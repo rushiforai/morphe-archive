@@ -3483,14 +3483,6 @@
                 "updatedAt": 1793428170849
             },
             {
-                "name": "pdalife-morphe-patches",
-                "source": "https://raw.githubusercontent.com/steeepaaaan/pdalife-morphe-patches/main/patches-bundle.json",
-                "autoUpdate": true,
-                "sortOrder": 531,
-                "createdAt": 1793428171226,
-                "updatedAt": 1793428171226
-            },
-            {
                 "name": "xposed-newx-patches",
                 "source": "https://raw.githubusercontent.com/Sylonin/xposed-newx-patches/main/patches-bundle.json",
                 "autoUpdate": true,
@@ -3729,14 +3721,6 @@
                 "sortOrder": 571,
                 "createdAt": 1793943517934,
                 "updatedAt": 1793943517934
-            },
-            {
-                "name": "morphe-patches",
-                "source": "https://raw.githubusercontent.com/agrokenga/morphe-patches/main/patches-bundle.json",
-                "autoUpdate": true,
-                "sortOrder": 572,
-                "createdAt": 1793943518569,
-                "updatedAt": 1793943518569
             },
             {
                 "name": "morphe-patches",
@@ -6033,14 +6017,6 @@
                 "sortOrder": 892,
                 "createdAt": 1795763159243,
                 "updatedAt": 1795763159243
-            },
-            {
-                "name": "waze-custom-patches",
-                "source": "https://raw.githubusercontent.com/aaayd/waze-custom-patches/main/patches-bundle.json",
-                "autoUpdate": true,
-                "sortOrder": 893,
-                "createdAt": 1795763159843,
-                "updatedAt": 1795763159843
             },
             {
                 "name": "ytmusic-patches",
@@ -8409,6 +8385,78 @@
                 "sortOrder": 1207,
                 "createdAt": 1797918871928,
                 "updatedAt": 1797918871928
+            },
+            {
+                "name": "private-sofabaton-app",
+                "source": "https://raw.githubusercontent.com/0xc1c4da/private-sofabaton-app/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1208,
+                "createdAt": 1798003833177,
+                "updatedAt": 1798003833177
+            },
+            {
+                "name": "morphe-patches",
+                "source": "https://raw.githubusercontent.com/70ny0/morphe-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1209,
+                "createdAt": 1798003834224,
+                "updatedAt": 1798003834224
+            },
+            {
+                "name": "blockout-morphe-patches",
+                "source": "https://raw.githubusercontent.com/Blabbleu/blockout-morphe-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1210,
+                "createdAt": 1798003837651,
+                "updatedAt": 1798003837651
+            },
+            {
+                "name": "Hushgram",
+                "source": "https://raw.githubusercontent.com/Muthu1203-abi/Hushgram/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1211,
+                "createdAt": 1798003852132,
+                "updatedAt": 1798003852132
+            },
+            {
+                "name": "Morphe_Shein",
+                "source": "https://raw.githubusercontent.com/OneMoreKyra/Morphe_Shein/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1212,
+                "createdAt": 1798003853931,
+                "updatedAt": 1798003853931
+            },
+            {
+                "name": "waze-custom-patches",
+                "source": "https://gitlab.com/spartan-lab/morphe/waze-custom-patches/-/raw/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1213,
+                "createdAt": 1798003873553,
+                "updatedAt": 1798003873553
+            },
+            {
+                "name": "firetv-youtube-patches",
+                "source": "https://raw.githubusercontent.com/imursatyam/firetv-youtube-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1214,
+                "createdAt": 1798003877508,
+                "updatedAt": 1798003877508
+            },
+            {
+                "name": "Barepatch",
+                "source": "https://raw.githubusercontent.com/smacur/Barepatch/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1215,
+                "createdAt": 1798003890697,
+                "updatedAt": 1798003890697
+            },
+            {
+                "name": "morphe-patches",
+                "source": "https://raw.githubusercontent.com/tdortman/morphe-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1216,
+                "createdAt": 1798003893958,
+                "updatedAt": 1798003893958
             }
         ]
     }

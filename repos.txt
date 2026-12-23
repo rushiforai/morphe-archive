@@ -5,6 +5,7 @@
 0x11DFE/morphe-patches
 0xJohnnyboy/morphe-patches
 0xRJDev/shikify
+0xc1c4da/private-sofabaton-app
 0xtalos/365score-patches
 0xtalos/vibe-patches
 1-Felix/jimaku-patches
@@ -22,6 +23,7 @@
 6ixfalls/revanced-patches
 6jarjar6/morphe-patches
 6zev/morphe-patches
+70ny0/morphe-patches
 AAK1767/SaveInstants
 AJcubes/morphe-patches
 ARHCOS/arhcos-patches
@@ -77,6 +79,7 @@ BatteryPlug/maps-ev-patches
 Bensonheimer992/Morphe-Patches
 Berkelyum9/reddit-nsfw-only
 BholeyKaBhakt/android-patches-xtra
+Blabbleu/blockout-morphe-patches
 BlazeFTL/FTL-Patches
 BlazeFTL/FaceBook-Lite-Morphe
 BlazeFTL/Morphe-Portal-Patches-New
@@ -311,6 +314,7 @@ OgunHva/SyncIt
 Okazakee/iptv-morphe-patches
 Okazakee/musescore-morphe-patches
 OmarBrbutovic/merak-patches
+OneMoreKyra/Morphe_Shein
 OrangeTree-Dev/Morphe-Patches
 OsamuDazai666/stremio-skip-intro
 Overhypedcat/overhypedcat-twitch-patches
@@ -1085,6 +1089,7 @@ sjshb57/Pairip-Patches
 sk1nnnny/morphe-patche
 skmedix/Neptune-Patches
 skulldogged/cobalt-morphe
+smacur/Barepatch
 smartworldarafath/Gboard_Pro
 smtgpm/morphe-patches-smtgpm
 snowyegret23/morphe-patches
@@ -1116,6 +1121,7 @@ syrupderg/TekelSilen
 t1224-dev/twitcasting-patches
 tachibana-shin/morphe-patches
 tadikwa/google-clock-morphe-patches
+tdortman/morphe-patches
 tedcook94/pebble-patches
 testiwy268/morphe-patches
 tgw314/piko-ja-units
