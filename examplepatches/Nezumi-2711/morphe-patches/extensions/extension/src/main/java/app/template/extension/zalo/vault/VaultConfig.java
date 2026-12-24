@@ -28,6 +28,8 @@ public final class VaultConfig {
     static final String FILE = "nezumi_zvault";
 
     static final String ENABLED = "enabled";
+    /** When the main switch was last turned on; the manual scan goes no further back. Absent on older installs. */
+    static final String ENABLED_AT = "enabled_at";
     /** Message backup (TextBackup), a separate switch under {@link #ENABLED}; and when it was last turned on. */
     static final String TEXT_ENABLED = "text_enabled";
     static final String TEXT_ENABLED_AT = "text_enabled_at";
@@ -73,6 +75,9 @@ public final class VaultConfig {
     /** When the last backfill scan completed, and how many files it added to the queue. */
     static final String BACKFILL_DONE_AT = "backfill_done_at";
     static final String BACKFILL_ADDED = "backfill_added";
+    /** Server, bucket and account of the listing kept by {@link VaultCatalog}, and when it was made. */
+    static final String CATALOG_TARGET = "catalog_target";
+    static final String CATALOG_AT = "catalog_at";
 
     /** Keys a settings backup always includes: plain preferences, no secrets. */
     public static final String[] BACKUP_KEYS = { WIFI_ONLY, MAX_FILE_MB, GROUP_LIMIT, CONVERSATION_OVERRIDES };

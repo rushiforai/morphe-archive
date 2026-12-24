@@ -1,5 +1,7 @@
 # KazeXor Patches — Provenance Ledger (Superseded Pointer)
 
+The standard catalog has 211 entries, including 79 for Zalo 26.12.01. The [14 Lab selections](../engineering/zalo-901-preview/README.md) reuse existing project modules. The [registry](provenance-registry.json) records their implementation sites and shared dependencies.
+
 > 2026-12-20 · See [component notices](MORPHE_NOTICES.md) and the [Locket review](LOCKET_PROVENANCE.md) for the current scope. Earlier assessments do not establish release clearance.
 
 > **Notice:** This legacy 8-app provenance summary has been superseded by the comprehensive, CI-enforced provenance audit and machine-readable registry:
@@ -10,7 +12,8 @@
 > - [`docs/UPSTREAM.md`](UPSTREAM.md)
 > - [`docs/provenance-registry.json`](provenance-registry.json)
 
-The development catalog contains 200 patches for four applications. Google Photos (35), Locket Widget (50), Netflix (50), Zalo (65). See the [215 file credits](provenance-registry.json).
+The development catalog contains 85 patches for three applications. Google Photos (17), Locket Widget (42), Zalo (26).
+Quarantined Photos and Zalo launcher edits include manifest logic attributed to https://github.com/Nezumi-2711/morphe-patches (GPL-3.0). See the [217 file credits](provenance-registry.json).
 
 Google Photos — [Akash-Sriram/morphe-google-photos](https://github.com/Akash-Sriram/morphe-google-photos), [bearinmindcat/morphe-patches](https://github.com/bearinmindcat/morphe-patches), [lokesh-sparrow/loki-patches](https://github.com/lokesh-sparrow/loki-patches), [rushiforai/morphe-patches](https://github.com/rushiforai/morphe-patches), [RookieEnough/De-Vanced](https://github.com/RookieEnough/De-Vanced), [hmy0901/GPhotos-MediaScanner](https://github.com/hmy0901/GPhotos-MediaScanner), [MorpheApp/MicroG-RE](https://github.com/MorpheApp/MicroG-RE)
 

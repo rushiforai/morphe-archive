@@ -17,6 +17,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -532,7 +533,7 @@ public final class SubscriberBridge {
 
     private static final class ModInterceptor implements Interceptor {
         @Override
-        public Response intercept(Chain chain) {
+        public Response intercept(Chain chain) throws IOException {
             Request request = chain.request();
             String url = String.valueOf(request.url());
             String base = url;
@@ -608,6 +609,9 @@ public final class SubscriberBridge {
                     }
                 }
                 return resp;
+            } catch (IOException io) {
+                // Network failures belong to OkHttp's onFailure path, not a crash.
+                throw io;
             } catch (Throwable t) {
                 Log.e("x70ny0", "intercept failed " + base, t);
                 if (t instanceof RuntimeException) throw (RuntimeException) t;

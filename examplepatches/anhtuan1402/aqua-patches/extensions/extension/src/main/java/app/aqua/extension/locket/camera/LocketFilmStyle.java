@@ -359,19 +359,30 @@ public final class LocketFilmStyle {
         if (!LocketSettings.cameraPatchRegistered()) {
             return bitmap;
         }
-        return apply(bitmap, LocketSettings.getFilmStyleId());
+        Bitmap beautified = LocketBeautyEngine.applyCurrent(bitmap);
+        Bitmap graded = apply(beautified, LocketSettings.getFilmStyleId());
+        if (beautified != bitmap && beautified != graded && !beautified.isRecycled()) {
+            beautified.recycle();
+        }
+        return graded;
     }
 
     public static Bitmap applyCurrent(Bitmap bitmap) {
         if (!LocketSettings.cameraPatchRegistered()) {
             return bitmap;
         }
-        Bitmap graded = apply(bitmap, LocketSettings.getFilmStyleId());
-        String frameId = LocketSettings.getCameraFrameId();
-        if (LocketOverlayFrames.isActive(frameId) && !LocketPhotobooth.isSessionActive()) {
-            return LocketOverlayFrames.compositeOnBitmap(LocketSettings.getAppContext(), graded, frameId);
+        Bitmap out = applyFilterOnly(bitmap);
+        if (!LocketPhotobooth.isSessionActive()) {
+            String frameId = LocketSettings.getCameraFrameId();
+            if (LocketOverlayFrames.isActive(frameId)) {
+                out = LocketOverlayFrames.compositeOnBitmap(LocketSettings.getAppContext(), out, frameId);
+            }
+            String animId = LocketSettings.getAnimatedFrameId();
+            if (LocketAnimatedFrames.isActive(animId)) {
+                out = LocketAnimatedFrames.compositeOnBitmap(out, animId, LocketSettings.getFrameSignature());
+            }
         }
-        return graded;
+        return out;
     }
 
     public static Bitmap apply(Bitmap bitmap, String presetId) {

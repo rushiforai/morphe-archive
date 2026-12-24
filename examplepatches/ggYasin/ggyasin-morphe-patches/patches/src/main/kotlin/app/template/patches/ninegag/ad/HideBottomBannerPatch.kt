@@ -25,10 +25,15 @@ val hideBottomBannerPatch = bytecodePatch {
     compatibleWith(COMPATIBILITY_NINEGAG)
 
     execute {
-        val latest = packageMetadata.versionName == "8.26.1"
-        val bannerClass = if (latest) "Lg3b;" else "Lo02;"
-        val bannerMethod = if (latest) "f" else "i"
-        val callbackClass = if (latest) "Li04;" else "Lmc;"
+        val (bannerClass, bannerMethod, callbackClass) = when (packageMetadata.versionName) {
+            "8.30.07" -> Triple("Ltyc;", "l", "Ly74;")
+            "8.26.1" -> Triple("Lg3b;", "f", "Li04;")
+            "8.23.0" -> Triple("Lo02;", "i", "Lmc;")
+            else -> error("Unaudited 9GAG version: ${packageMetadata.versionName}")
+        }
+        val modern = packageMetadata.versionName != "8.23.0"
+        val bindingResource = if (packageMetadata.versionName == "8.30.07") "Lhk8;" else "Le38;"
+        val bindingClass = if (packageMetadata.versionName == "8.30.07") "Lvm0;" else "Lkl0;"
         val candidates = mutableListOf<Pair<ClassDef, Method>>()
         val expectedFlags = AccessFlags.PUBLIC.value or
             AccessFlags.STATIC.value or AccessFlags.FINAL.value
@@ -48,13 +53,13 @@ val hideBottomBannerPatch = bytecodePatch {
                 val strings = references.filterIsInstance<StringReference>()
                     .map { it.string }
                 val calls = references.filterIsInstance<MethodReference>()
-                val identityMatches = if (latest) {
+                val identityMatches = if (modern) {
                     method.implementation?.registerCount == 11 &&
                         method.implementation?.instructions?.count() == 54 &&
                         references.filterIsInstance<FieldReference>().any {
-                            it.definingClass == "Le38;" && it.name == "adview_banner_binding" && it.type == "I"
+                            it.definingClass == bindingResource && it.name == "adview_banner_binding" && it.type == "I"
                         } && calls.any {
-                            it.definingClass == "Lkl0;" && it.name == "<init>" &&
+                            it.definingClass == bindingClass && it.name == "<init>" &&
                                 it.parameterTypes.map { type -> type.toString() } ==
                                 listOf("Landroid/widget/FrameLayout;", callbackClass)
                         }

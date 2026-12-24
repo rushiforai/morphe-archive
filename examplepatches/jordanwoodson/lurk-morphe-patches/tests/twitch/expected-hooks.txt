@@ -282,6 +282,9 @@ TwitchPlayback.showManualRecommendation
 # if background_audio
 TwitchPlayback.backgroundAudioDefault
 
+# if no_auto_pip
+TwitchPlayback.autoPip
+
 # if pip_audio_button
 # Audio button in picture-in-picture: the native player's picture-in-picture actions, the theatre's leave, the
 # activity leaving picture-in-picture and the background audio choice's read.
@@ -297,7 +300,7 @@ TwitchPlayback.qualityPreferenceFallback
 TwitchPlayback.storageQualityDefault
 
 # if native_player
-TwitchPlayback.routeLiveToReactNative
+TwitchPlayback.routeToReactNative
 # Follower emotes in the native picker (issue 80): the chat input's state, and the picker's own sets.
 TwitchFollowerEmotes.chatState
 TwitchFollowerEmotes.ownedSets
@@ -403,3 +406,10 @@ TwitchLists.filter
 # if no_feed_refresh
 # No automatic feed refresh: instead of the timer of native Home, Browse's two lists and a category's videos.
 TwitchFeedRefresh.due
+
+# if app_font emoji_font
+# App font: every typeface the app sets on a paint or a text view, and new text paints.
+AppFont.setTypeface
+AppFont.typeface
+AppFont.created
+AppFont.drawAsMeasured

@@ -1,15 +1,14 @@
-// The room's template editor, which the row in a chat's settings opens: the template URL, one card
+// The room's template editor, which the row in a chat's settings and the one in a story's menu open: the template URL, one card
 // per placeholder with its name, how its values are read, the values, and its role in the gallery,
 // what the setup makes, and the switch 스포일러 방지, one choice for every room's gallery. Nothing is
 // asked of an image host here: 미리보기 saves the setup for the room and opens the gallery.
-import type { ScreenChat } from '../../lib/chat-screen.ts';
 import { crack, showToast } from '../../lib/crack.ts';
 import { errorMessage } from '../../lib/util.ts';
 import { ButtonRow, LinkRow, Note, Section, SelectRow, TextRow } from '../../lib/kit.tsx';
 import { h, useEffect, useState } from '../../lib/react.ts';
 import { ScreenPage, useVisits } from '../../lib/screen.tsx';
 import type { Navigation } from '../../lib/screen.tsx';
-import type { Store } from './store.ts';
+import type { GalleryRoom, Store } from './store.ts';
 import {
   addParam,
   expand,
@@ -40,6 +39,19 @@ const PLACEHOLDERS: Record<ParamType, string> = {
   fixed: 'webp',
 };
 
+/** The most characters of a parameter's values its folded card shows. */
+const SUMMARY = 40;
+
+/** What a folded card says about its parameter: its role, or that it is fixed, and the start of its values. */
+function summaryOf(param: Param): string {
+  const shown = param.type === 'fixed' ? param.type : param.role;
+  const kind = [...TYPES, ...ROLES].find(([, value]) => value === shown)?.[0];
+  const values =
+    param.values.length > SUMMARY ? `${param.values.slice(0, SUMMARY)}…` : param.values;
+  return `${kind} · ${values}`;
+}
+
+/** A parameter's card, folded to its name and a summary, or its problem, until it is pressed. */
 function ParamCard(props: {
   param: Param;
   problem?: string;
@@ -50,8 +62,33 @@ function ParamCard(props: {
 }) {
   const { View } = crack();
   const { param } = props;
+  const [open, setOpen] = useState(false);
+  const toggle = () => {
+    // The box that shows a refused name goes away, so the name goes with it.
+    if (open && props.nameProblem) {
+      props.onRename(param.name);
+    }
+    setOpen(!open);
+  };
+  const row = (
+    <LinkRow
+      label={param.name}
+      desc={open ? undefined : (props.problem ?? summaryOf(param))}
+      tone={!open && props.problem ? 'error' : undefined}
+      expanded={open}
+      onPress={toggle}
+    />
+  );
+  if (!open) {
+    return (
+      <View border rounded={8} ph={12} pv={8}>
+        {row}
+      </View>
+    );
+  }
   return (
-    <View border rounded={8} p={12} gap={12}>
+    <View border rounded={8} ph={12} pt={8} pb={12} gap={12}>
+      {row}
       <TextRow label="변수 이름" value={param.name} onChange={(name) => props.onRename(name)} />
       {props.nameProblem ? <Note text={props.nameProblem} tone="error" /> : null}
       <SelectRow
@@ -80,7 +117,7 @@ function ParamCard(props: {
 }
 
 export function EditorScreen(props: {
-  chat: ScreenChat;
+  chat: GalleryRoom;
   store: Store;
   navigation: Navigation;
   openDraft(storyId: string): void;
@@ -179,7 +216,8 @@ export function EditorScreen(props: {
         ) : null}
         <TextRow
           label="템플릿 URL"
-          desc="값이 바뀌는 자리를 {이름}으로 적습니다."
+          desc="한 줄에 URL을 하나씩 입력하세요. {이름}이 같은 변수는 값을 공유합니다."
+          multiline
           value={setup.template}
           placeholder="https://…/{캐릭터}_{컷}.webp"
           onChange={(text) => edit(importSiranLink(text) ?? withTemplate(setup, text))}

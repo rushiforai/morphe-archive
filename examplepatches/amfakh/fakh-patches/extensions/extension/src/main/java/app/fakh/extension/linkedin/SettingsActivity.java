@@ -906,6 +906,7 @@ public final class SettingsActivity extends Activity {
                 {"Show More tab items in profile menu", Features.has(Settings.MOVE_MORE_ITEMS)},
                 {"Puzzle games shortcut", Features.has(Settings.GAMES_SHORTCUT)},
                 {"GmsCore support", Settings.isGmsCoreSupportIncluded()},
+                {"Add to Google Wallet", Settings.isAddToGoogleWalletIncluded()},
         };
     }
 

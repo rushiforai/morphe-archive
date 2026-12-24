@@ -5,6 +5,7 @@ const vm = require('node:vm');
 const source = fs.readFileSync('patches/src/main/resources/gboard/clipcascade.js', 'utf8');
 const messages = [], sent = [], confirmations = [], statuses = [];
 const timers = [];
+let ready = 0, expired = 0, watchdog;
 class FakeSocket {
   constructor(url) { this.url = url; this.readyState = 1; this.sent = []; FakeSocket.last = this; }
   send(data) { this.sent.push(data); }
@@ -26,9 +27,9 @@ class FakePeer {
 }
 const ctx = {
   window: {}, WebSocket: FakeSocket, RTCPeerConnection: FakePeer, TextEncoder, TextDecoder,
-  UrroClip: {received: (value,type) => messages.push([value,type]), sent: (id,ok) => confirmations.push([id,ok]), status: value => statuses.push(value)},
-  setTimeout: fn => { timers.push(fn); return timers.length; }, clearTimeout:()=>{}, setInterval:()=>1, clearInterval:()=>{},
-  console,
+  UrroClip: {received: (value,type) => messages.push([value,type]), sent: (id,ok) => confirmations.push([id,ok]), status: value => statuses.push(value), ready: () => ready++, expired: () => expired++},
+  setTimeout: fn => { timers.push(fn); return timers.length; }, clearTimeout:()=>{}, setInterval: fn => { watchdog = fn; return 1; }, clearInterval:()=>{},
+  console, Date: class extends Date {},
 };
 vm.runInNewContext(source, ctx);
 const tick = () => new Promise(resolve => setImmediate(resolve));
@@ -67,5 +68,20 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
   assert.equal(packets[0].metadata.combinedRawPayloadSizeInBytes, new TextEncoder().encode(long).length);
   assert.deepEqual(confirmations.pop(), ['2',true]);
   ctx.window.urroStop();
+  // A silent server is detected from the missing heartbeat, without waiting for a close event.
+  ctx.window.urroStart({mode:'P2S',url:'wss://test/clipsocket',limit:1048576});
+  const quiet = FakeSocket.last; quiet.onopen();
+  await quiet.onmessage({data:'CONNECTED\nversion:1.2\nheart-beat:20000,0\n\n\0'});
+  assert.equal(ready, 3);
+  watchdog(); assert.equal(FakeSocket.last, quiet, 'A live socket must be kept');
+  const now = Date.now; ctx.Date.now = () => now() + 61000; watchdog(); ctx.Date.now = now;
+  assert.notEqual(FakeSocket.last, quiet, 'A dead socket must be replaced');
+  assert.equal(quiet.readyState, 3);
+  // A changed network replaces the socket; three refused sockets in a row ask for a new login.
+  const before = FakeSocket.last; ctx.window.urroReconnect();
+  assert.notEqual(FakeSocket.last, before);
+  timers.length = 0;
+  FakeSocket.last.close(); timers.shift()(); FakeSocket.last.close(); timers.shift()(); FakeSocket.last.close();
+  assert.equal(expired, 1); assert.equal(timers.length, 0);
   console.log('PASS: P2S framing, P2P signaling order, ICE, fragments, text and image protocol checks');
 })().catch(error => { console.error(error); process.exitCode = 1; });

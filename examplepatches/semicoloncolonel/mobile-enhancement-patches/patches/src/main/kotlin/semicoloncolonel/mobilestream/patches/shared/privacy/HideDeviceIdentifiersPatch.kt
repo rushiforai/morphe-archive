@@ -18,88 +18,23 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
-import org.w3c.dom.Element
-import semicoloncolonel.mobilestream.patches.fandango.shared.Constants as Fandango
-import semicoloncolonel.mobilestream.patches.moviesanywhere.shared.Constants as MoviesAnywhere
-import semicoloncolonel.mobilestream.patches.cbsnews.shared.Constants as CbsNews
-import semicoloncolonel.mobilestream.patches.nbcnews.shared.Constants as NbcNews
-import semicoloncolonel.mobilestream.patches.foxlocal.shared.Constants as FoxLocal
-import semicoloncolonel.mobilestream.patches.abcnews.shared.Constants as AbcNews
-import semicoloncolonel.mobilestream.patches.moviebase.shared.Constants as Moviebase
-import semicoloncolonel.mobilestream.patches.shared.SHOPPING_APPS
-import semicoloncolonel.mobilestream.patches.amc.shared.Constants as Amc
-import semicoloncolonel.mobilestream.patches.pbs.shared.Constants as Pbs
-import semicoloncolonel.mobilestream.patches.starz.shared.Constants as Starz
-import semicoloncolonel.mobilestream.patches.cnn.shared.Constants as Cnn
-import semicoloncolonel.mobilestream.patches.espn.shared.Constants as Espn
-import semicoloncolonel.mobilestream.patches.nfl.shared.Constants as Nfl
-import semicoloncolonel.mobilestream.patches.nba.shared.Constants as Nba
-import semicoloncolonel.mobilestream.patches.disney.shared.Constants as Disney
-import semicoloncolonel.mobilestream.patches.hulu.shared.Constants as Hulu
-import semicoloncolonel.mobilestream.patches.netflix.shared.Constants as Netflix
-import semicoloncolonel.mobilestream.patches.foxnews.shared.Constants as FoxNews
-import semicoloncolonel.mobilestream.patches.foxone.shared.Constants as FoxOne
-import semicoloncolonel.mobilestream.patches.hbomax.shared.Constants as HboMax
-import semicoloncolonel.mobilestream.patches.mgm.shared.Constants as Mgm
-import semicoloncolonel.mobilestream.patches.msnow.shared.Constants as MsNow
-import semicoloncolonel.mobilestream.patches.nytimes.shared.Constants as NyTimes
-import semicoloncolonel.mobilestream.patches.nytcooking.shared.Constants as NytCooking
-import semicoloncolonel.mobilestream.patches.nytgames.shared.Constants as NytGames
-import semicoloncolonel.mobilestream.patches.paramount.shared.Constants as Paramount
-import semicoloncolonel.mobilestream.patches.peacock.shared.Constants as Peacock
-import semicoloncolonel.mobilestream.patches.primevideo.shared.Constants as PrimeVideo
-import semicoloncolonel.mobilestream.patches.pluto.shared.Constants as Pluto
-import semicoloncolonel.mobilestream.patches.tmobileplay.shared.Constants as TMobilePlay
-import semicoloncolonel.mobilestream.patches.justwatch.shared.Constants as JustWatch
-import semicoloncolonel.mobilestream.patches.mint.shared.Constants as Mint
-import semicoloncolonel.mobilestream.patches.verizon.shared.Constants as Verizon
-import semicoloncolonel.mobilestream.patches.xfinity.shared.Constants as Xfinity
-import semicoloncolonel.mobilestream.patches.att.shared.Constants as Att
-import semicoloncolonel.mobilestream.patches.visible.shared.Constants as Visible
-import semicoloncolonel.mobilestream.patches.whitehouse.shared.Constants as WhiteHouse
-import semicoloncolonel.mobilestream.patches.recgov.shared.Constants as RecGov
-import semicoloncolonel.mobilestream.patches.nfg.shared.Constants as Nfg
-import semicoloncolonel.mobilestream.patches.reuters.shared.Constants as Reuters
-import semicoloncolonel.mobilestream.patches.bumble.shared.Constants as Bumble
-import semicoloncolonel.mobilestream.patches.hinge.shared.Constants as Hinge
-import semicoloncolonel.mobilestream.patches.nhkworld.shared.Constants as NhkWorld
-import semicoloncolonel.mobilestream.patches.nikkeiasia.shared.Constants as NikkeiAsia
-import semicoloncolonel.mobilestream.patches.aljazeera.shared.Constants as AlJazeera
-import semicoloncolonel.mobilestream.patches.scmp.shared.Constants as Scmp
-import semicoloncolonel.mobilestream.patches.businesstimes.shared.Constants as BusinessTimes
-import semicoloncolonel.mobilestream.patches.economist.shared.Constants as Economist
-import semicoloncolonel.mobilestream.patches.weatherchannel.shared.Constants as WeatherChannel
-import semicoloncolonel.mobilestream.patches.watchduty.shared.Constants as WatchDuty
-import semicoloncolonel.mobilestream.patches.bbcnews.shared.Constants as BbcNews
-import semicoloncolonel.mobilestream.patches.tubi.shared.Constants as Tubi
-import semicoloncolonel.mobilestream.patches.viki.shared.Constants as Viki
-import semicoloncolonel.mobilestream.patches.xumo.shared.Constants as Xumo
-import semicoloncolonel.mobilestream.patches.mlb.shared.Constants as Mlb
-import semicoloncolonel.mobilestream.patches.npr.shared.Constants as Npr
-import semicoloncolonel.mobilestream.patches.apnews.shared.Constants as ApNews
-import semicoloncolonel.mobilestream.patches.substack.shared.Constants as Substack
-import semicoloncolonel.mobilestream.patches.cspan.shared.Constants as Cspan
-import semicoloncolonel.mobilestream.patches.newsnation.shared.Constants as NewsNation
-import semicoloncolonel.mobilestream.patches.dailywire.shared.Constants as DailyWire
-import semicoloncolonel.mobilestream.patches.usatoday.shared.Constants as UsaToday
-import semicoloncolonel.mobilestream.patches.newsbreak.shared.Constants as NewsBreak
-import semicoloncolonel.mobilestream.patches.settingshome.shared.Constants as SettingsHome
-import semicoloncolonel.mobilestream.patches.shudder.shared.Constants as Shudder
-import semicoloncolonel.mobilestream.patches.sundancenow.shared.Constants as SundanceNow
-import semicoloncolonel.mobilestream.patches.theathletic.shared.Constants as TheAthletic
-import semicoloncolonel.mobilestream.patches.thescore.shared.Constants as TheScore
-import semicoloncolonel.mobilestream.patches.wsj.shared.Constants as Wsj
-import semicoloncolonel.mobilestream.patches.washingtonpost.shared.Constants as WashingtonPost
-import semicoloncolonel.mobilestream.patches.appletv.shared.Constants as AppleTv
-import semicoloncolonel.mobilestream.patches.nps.shared.Constants as Nps
-import semicoloncolonel.mobilestream.patches.fema.shared.Constants as Fema
-import semicoloncolonel.mobilestream.patches.truthsocial.shared.Constants as TruthSocial
+import java.util.logging.Logger
+import semicoloncolonel.mobilestream.patches.retailmenot.privacy.ExpoBackgroundLocation
+import semicoloncolonel.mobilestream.patches.retailmenot.privacy.expoBackgroundLocation
+import semicoloncolonel.mobilestream.patches.retailmenot.privacy.expoBackgroundLocationPatch
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Hide device identifiers (OPT-IN, default OFF).
+// Hide device identifiers (OPT-IN, default OFF). Universal: Morphe Manager
+// offers it for every app, including apps this project does not list.
 //
 // One patch with a checkbox per item, so each app lists one entry instead of
-// nine. Each option runs the shared code it names and adds nothing when it is
+// nine. Every option rewrites calls to Android framework classes, whose names
+// are the same in every app, so an app that never makes a call is left
+// unchanged by that option. The app-specific parts run only in their app:
+// Truth Social (layer 4, below), T-Life (layer 1 is skipped, below), and the
+// Expo apps such as RetailMeNot (Background location).
+//
+// Each option runs the shared code it names and adds nothing when it is
 // off:
 //
 //   Android ID and advertising ID   hideIds(), below (on by default)
@@ -132,6 +67,12 @@ import semicoloncolonel.mobilestream.patches.truthsocial.shared.Constants as Tru
 //      is renamed so the bind finds no service and they get no ID, the same
 //      as on a device without Play Services. Google's own client keeps the
 //      real action, because layer 2 already zeroes what it returns.
+//
+//      A class that carries Google's own "main thread" warning is Google's
+//      client under an R8-renamed name. It keeps the real action: renaming it
+//      there makes the client throw an IOException that its caller may not
+//      catch (seen in CNN for Android TV). Layer 2 cannot zero what a
+//      renamed client returns, so in such an app the ad ID is not hidden.
 //
 //   4. Truth Social: the app sends Adjust's device ID to its own server
 //      (/api/v1/attribution/device). Its request body is given a random
@@ -171,6 +112,14 @@ private fun Instruction.isSecureGetString(): Boolean {
         listOf("Landroid/content/ContentResolver;", "Ljava/lang/String;")
 }
 
+// Google's AdvertisingIdClient passes this to its not-on-main-thread check.
+// String literals survive R8, so it also marks a renamed copy of the client.
+private const val AD_ID_CLIENT_MARKER = "Calling this from your main thread can lead to deadlock"
+
+private fun Instruction.isAdIdClientMarker(): Boolean =
+    (opcode == Opcode.CONST_STRING || opcode == Opcode.CONST_STRING_JUMBO) &&
+        ((this as ReferenceInstruction).reference as? StringReference)?.string == AD_ID_CLIENT_MARKER
+
 private fun Instruction.isAdIdServiceAction(): Boolean =
     (opcode == Opcode.CONST_STRING || opcode == Opcode.CONST_STRING_JUMBO) &&
         ((this as ReferenceInstruction).reference as? StringReference)?.string == AD_ID_SERVICE_ACTION
@@ -207,7 +156,8 @@ internal fun BytecodePatchContext.hideIds(spoofAndroidId: Boolean = true) {
         val instructions = classDef.methods.flatMap { it.implementation?.instructions ?: emptyList() }
         if (spoofAndroidId && instructions.any { it.isSecureGetString() }) idTargets += classDef.type
         if (!classDef.type.startsWith(AD_ID_CLIENT_PACKAGE) &&
-            instructions.any { it.isAdIdServiceAction() }
+            instructions.any { it.isAdIdServiceAction() } &&
+            instructions.none { it.isAdIdClientMarker() }
         ) {
             actionTargets += classDef.type
         }
@@ -263,24 +213,39 @@ internal fun BytecodePatchContext.hideIds(spoofAndroidId: Boolean = true) {
     }
 }
 
-// RetailMeNot's Expo permission module rejects calls about a permission the
-// manifest does not declare, and 10.1.0's root screen asks about background
-// location at startup, so removing it left a blank screen. RetailMeNot has its
-// own Block background location, which denies the permission through Expo.
-private const val RETAILMENOT = "com.whaleshark.retailmenot"
+private val logger = Logger.getLogger("MobileStreamPatches")
+
+// T-Mobile's sign-in fraud check in T-Life reads the Android ID, and a random
+// one can force identity verification at sign-in. On T-Life the Android ID
+// option zeroes only the advertising ID. T-Life's own Mask device identity
+// patch can also replace the Android ID.
+private const val TLIFE = "com.tmobile.tuesdays"
 
 // False for an option that is not declared.
 private fun option(key: String): Boolean =
     runCatching { hideDeviceIdentifiersPatch.options[key].value == true }.getOrDefault(false)
 
+// Runs after expoBackgroundLocationPatch, which it depends on, so it knows
+// whether the app uses Expo's permission module. Expo rejects calls about a
+// permission the manifest does not declare, and RetailMeNot 10.1.0 showed a
+// blank screen when background location was removed. In an Expo app the
+// permission stays, and Expo reports it as denied instead.
 internal val deviceIdentifiersManifestPatch: ResourcePatch = resourcePatch {
+    dependsOn(expoBackgroundLocationPatch)
+
     execute {
         if (option("bluetooth")) removeBeaconWakeup()
         if (option("backgroundLocation")) {
-            val packageName = document("AndroidManifest.xml").use {
-                (it.getElementsByTagName("manifest").item(0) as Element).getAttribute("package")
+            when (expoBackgroundLocation) {
+                ExpoBackgroundLocation.NO_EXPO -> removeBackgroundLocation()
+                ExpoBackgroundLocation.DENIED_THROUGH_EXPO ->
+                    logger.info("Hide device identifiers: background location is denied through Expo.")
+                ExpoBackgroundLocation.LEFT_UNCHANGED ->
+                    logger.warning(
+                        "Hide device identifiers: this app uses Expo, whose permission methods were not found, " +
+                            "so background location was left unchanged.",
+                    )
             }
-            if (packageName != RETAILMENOT) removeBackgroundLocation()
         }
     }
 }
@@ -289,11 +254,10 @@ internal val deviceIdentifiersManifestPatch: ResourcePatch = resourcePatch {
 val hideDeviceIdentifiersPatch: BytecodePatch = bytecodePatch(
     name = "Hide device identifiers",
     description = "Hides details about your phone from the app. " +
-        "Choose which ones in the patch options.",
+        "Choose which ones in the patch options. Works on any app.",
     default = false,
 ) {
-    category("Privacy")
-    compatibleWith(Tubi.COMPATIBILITY, Viki.COMPATIBILITY, Disney.COMPATIBILITY, Hulu.COMPATIBILITY, Pluto.COMPATIBILITY, Paramount.COMPATIBILITY, HboMax.COMPATIBILITY, HboMax.STREAM_COMPATIBILITY, Peacock.COMPATIBILITY, PrimeVideo.COMPATIBILITY, Mgm.COMPATIBILITY, FoxOne.COMPATIBILITY, NyTimes.COMPATIBILITY, NytGames.COMPATIBILITY, NytCooking.COMPATIBILITY, TheAthletic.COMPATIBILITY, WashingtonPost.COMPATIBILITY, Wsj.COMPATIBILITY, Amc.COMPATIBILITY, Starz.COMPATIBILITY, Pbs.COMPATIBILITY, FoxNews.COMPATIBILITY, MsNow.COMPATIBILITY, Cnn.COMPATIBILITY, Espn.COMPATIBILITY, Nfl.COMPATIBILITY, Nba.COMPATIBILITY, Fandango.COMPATIBILITY, MoviesAnywhere.COMPATIBILITY, CbsNews.COMPATIBILITY, NbcNews.COMPATIBILITY, FoxLocal.COMPATIBILITY, AbcNews.COMPATIBILITY, Moviebase.COMPATIBILITY, TMobilePlay.COMPATIBILITY, JustWatch.COMPATIBILITY, Mint.COMPATIBILITY, Xfinity.COMPATIBILITY, Att.COMPATIBILITY, Verizon.COMPATIBILITY, Visible.COMPATIBILITY, WhiteHouse.COMPATIBILITY, Nps.COMPATIBILITY, Fema.COMPATIBILITY, RecGov.COMPATIBILITY, *SHOPPING_APPS, AppleTv.COMPATIBILITY, Xumo.COMPATIBILITY, Mlb.COMPATIBILITY, Npr.COMPATIBILITY, ApNews.COMPATIBILITY, NewsBreak.COMPATIBILITY, Shudder.COMPATIBILITY, SundanceNow.COMPATIBILITY, TheScore.COMPATIBILITY, Substack.COMPATIBILITY, Cspan.COMPATIBILITY, NewsNation.COMPATIBILITY, DailyWire.COMPATIBILITY, UsaToday.COMPATIBILITY, TruthSocial.COMPATIBILITY, SettingsHome.COMPATIBILITY, Netflix.COMPATIBILITY, Nfg.COMPATIBILITY, Reuters.COMPATIBILITY, BbcNews.COMPATIBILITY, NhkWorld.COMPATIBILITY, NikkeiAsia.COMPATIBILITY, AlJazeera.COMPATIBILITY, Scmp.COMPATIBILITY, BusinessTimes.COMPATIBILITY, Economist.COMPATIBILITY, WeatherChannel.COMPATIBILITY, WatchDuty.COMPATIBILITY, Bumble.COMPATIBILITY, Bumble.BFF_COMPATIBILITY, Hinge.COMPATIBILITY)
+    category("Universal")
 
     dependsOn(deviceIdentifiersManifestPatch)
 
@@ -304,7 +268,7 @@ val hideDeviceIdentifiersPatch: BytecodePatch = bytecodePatch(
         default = true,
         title = "Android ID and advertising ID",
         description = "Gives the app a random Android ID and a zeroed advertising ID. The DRM ID is left alone, " +
-            "so playback works.",
+            "so playback works. On T-Life, only the advertising ID is zeroed, so sign-in keeps working.",
     )
     val carrier = booleanOption(
         key = "carrier",
@@ -374,11 +338,11 @@ val hideDeviceIdentifiersPatch: BytecodePatch = bytecodePatch(
         title = "Background location",
         description =
             "Removes the app's access to your location while it is closed or in the background. " +
-                "Store-arrival features and pickup check-in can stop working. RetailMeNot has its own patch for this.",
+                "Store-arrival features and pickup check-in can stop working.",
     )
 
     execute {
-        if (deviceIds == true) hideIds()
+        if (deviceIds == true) hideIds(spoofAndroidId = packageMetadata.packageName != TLIFE)
         if (carrier?.value == true) spoofCarrier(carrierName?.value ?: "")
         // Before the Wi-Fi networks rewrite, which also covers the calls this
         // one rewrote.

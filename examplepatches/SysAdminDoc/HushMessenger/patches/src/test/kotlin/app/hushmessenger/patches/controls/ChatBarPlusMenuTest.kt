@@ -1,30 +1,28 @@
 package app.hushmessenger.patches.controls
 
+import app.hushmessenger.patches.stockApksByProfile
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.DexFileFactory
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
-import java.nio.file.Files
-import java.nio.file.Path
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
+import app.hushmessenger.patches.StockFixtureCache
 
 private const val CONFIG = "Lcom/facebook/mobileconfig/factory/MobileConfigUnsafeContext;"
 private const val THREAD_KEY = "Lcom/facebook/messaging/model/threadkey/ThreadKey;"
 internal const val SYNTHETIC_CHAT_BAR_TEST = "LX/Cbt;->A00($THREAD_KEY)Z"
 internal const val SYNTHETIC_CHAT_BAR_MENU = "LX/Cbo;->A1C()LX/Cbn;"
-internal const val SYNTHETIC_CHAT_BAR_MIC = "LX/Cbo;->A8E(LX/Cbp;)V"
+internal const val SYNTHETIC_CHAT_BAR_LAYOUT = "LX/Cbv;->CJq()Ljava/lang/Integer;"
 internal const val SYNTHETIC_CHAT_BAR_LAZIES = "LX/Cbr;->A04(LX/Cbr;I)Ljava/lang/Object;"
 private const val OTHER_CHECK = "LX/Cbt;->A01($THREAD_KEY)Z"
 
@@ -46,7 +44,7 @@ private val TEST_BODY = """
     return v3
 """.trimIndent()
 
-/** The + menu's builder cut down: the gallery row behind the check and its flag, the camera's notice, the mic's row behind both. */
+/** The + menu's builder cut down, as 591 writes it: the gallery row behind the check and its flag, then the camera's notice. */
 private val MENU_BODY = """
     invoke-static {}, LX/Cbc;->A06()LX/Cbs;
     move-result-object v4
@@ -64,56 +62,30 @@ private val MENU_BODY = """
     const-string v5, "gallery"
     :camera
     const-string v5, "upload_video_interstitial"
-    invoke-virtual {v1, v6}, $SYNTHETIC_CHAT_BAR_TEST
-    move-result v0
-    if-eqz v0, :done
-    sget-object v0, LX/Cbd;->A0A:LX/Cbd;
-    const-wide v2, ${CHAT_BAR_VOICE_FLAG}L
-    check-cast v4, $CONFIG
-    invoke-interface {v4, v0, v2, v3}, $CONFIG->BAE(LX/Cbd;J)Z
-    move-result v0
-    if-eqz v0, :done
-    const-string v5, "upload_audio_interstitial"
-    :done
     const/4 v0, 0x0
     return-object v0
 """.trimIndent()
 
-/** The mic's composer setup, behind the check and the mic's flag. */
-private val MIC_BODY = """
-    iget-object v1, p0, LX/Cbo;->A0p:LX/Cbt;
-    iget-object v3, p0, LX/Cbo;->A0o:$THREAD_KEY
-    invoke-virtual {v1, v3}, $SYNTHETIC_CHAT_BAR_TEST
-    move-result v0
-    if-eqz v0, :done
+/** 591's second place that asks the test: the bar's layout, the test's flag alone. */
+private val LAYOUT_BODY = """
     invoke-static {}, LX/Cbc;->A06()LX/Cbs;
     move-result-object v2
-    sget-object v3, LX/Cbd;->A0A:LX/Cbd;
-    const-wide v0, ${CHAT_BAR_VOICE_FLAG}L
-    check-cast v2, $CONFIG
-    invoke-interface {v2, v3, v0, v1}, $CONFIG->BAE(LX/Cbd;J)Z
-    move-result v0
-    if-eqz v0, :done
-    invoke-interface {p1}, LX/Cbp;->FeL()V
-    :done
-    return-void
-""".trimIndent()
-
-/** The bar's lazy answers, one per button, as Redex merges them: the mic's and the gallery's. */
-private val LAZIES_BODY = """
-    if-nez p1, :gallery
-    invoke-static {}, LX/Cbc;->A06()LX/Cbs;
-    move-result-object v2
-    const-wide v0, ${CHAT_BAR_VOICE_FLAG}L
+    const-wide v0, ${CHAT_BAR_MENU_FLAG}L
     check-cast v2, $CONFIG
     invoke-interface {v2, v0, v1}, $CONFIG->BA3(J)Z
-    move-result v1
-    const/4 v0, 0x1
-    if-nez v1, :voice
-    const/4 v0, 0x0
-    :voice
-    invoke-static {v0}, Ljava/lang/Boolean;->valueOf(Z)Ljava/lang/Boolean;
-    move-result-object v0
+    move-result v0
+    if-eqz v0, :stock
+    sget-object v0, LX/Cbw;->A01:Ljava/lang/Integer;
+    return-object v0
+    :stock
+    sget-object v0, LX/Cbw;->A00:Ljava/lang/Integer;
+    return-object v0
+""".trimIndent()
+
+/** The bar's lazy answers, one per button, as Redex merges them: another button's, with no flag, and the gallery's. */
+private val LAZIES_BODY = """
+    if-nez p1, :gallery
+    sget-object v0, Ljava/lang/Boolean;->TRUE:Ljava/lang/Boolean;
     return-object v0
     :gallery
     invoke-static {}, LX/Cbc;->A06()LX/Cbs;
@@ -135,7 +107,7 @@ private val STATIC = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value
 
 private fun test(body: String = TEST_BODY) = fixtureMethod(SYNTHETIC_CHAT_BAR_TEST, body, 6)
 private fun menu(body: String = MENU_BODY) = fixtureMethod(SYNTHETIC_CHAT_BAR_MENU, body, 8)
-private fun mic(body: String = MIC_BODY) = fixtureMethod(SYNTHETIC_CHAT_BAR_MIC, body, 6)
+private fun layout(body: String = LAYOUT_BODY) = fixtureMethod(SYNTHETIC_CHAT_BAR_LAYOUT, body, 4)
 private fun lazies(body: String = LAZIES_BODY) = fixtureMethod(SYNTHETIC_CHAT_BAR_LAZIES, body, 5, STATIC)
 
 /** [body] with the first [from] swapped for [to], which has to be there. */
@@ -144,21 +116,22 @@ private fun String.swap(from: String, to: String) = replaceFirst(from, to).also 
 internal fun chatBarMenuFixture(
     test: MutableMethod = test(),
     menu: MutableMethod = menu(),
-    mic: MutableMethod = mic(),
+    layout: MutableMethod = layout(),
     lazies: MutableMethod = lazies(),
 ): List<MutableClass> = listOf(
     fixtureClass("LX/Cbt;", listOf(test, fixtureMethod(OTHER_CHECK, "const/4 v0, 0x0\nreturn v0", 6))),
-    fixtureClass("LX/Cbo;", listOf(menu, mic)),
+    fixtureClass("LX/Cbo;", listOf(menu)),
+    fixtureClass("LX/Cbv;", listOf(layout)),
     fixtureClass("LX/Cbr;", listOf(lazies)),
 )
 
-private val ALL = setOf(SYNTHETIC_CHAT_BAR_TEST, SYNTHETIC_CHAT_BAR_MENU, SYNTHETIC_CHAT_BAR_MIC, SYNTHETIC_CHAT_BAR_LAZIES)
+private val ALL = setOf(SYNTHETIC_CHAT_BAR_TEST, SYNTHETIC_CHAT_BAR_MENU, SYNTHETIC_CHAT_BAR_LAYOUT, SYNTHETIC_CHAT_BAR_LAZIES)
 
 private fun Method.code() = implementation!!.instructions.toList()
 
 private fun Method.helperCalls() = code().indices.filter { (code()[it] as? ReferenceInstruction)?.reference?.toString() == CHAT_BAR_PLUS_MENU_CALL }
 
-/** #241: on 588 the switch answers Messenger's own flags for moving the chat bar's buttons into the + menu. */
+/** #241: since 588 the switch answers Messenger's own flags for moving the chat bar's buttons into the + menu. */
 class ChatBarPlusMenuTest {
     @AfterTest fun reset() {
         activeProfile = SYNTHETIC_PROFILE
@@ -170,30 +143,34 @@ class ChatBarPlusMenuTest {
         assertEquals(ALL, found(chatBarMenuFixture()))
         validateControls(mirroredControls(chatBarMenuFixture()), setOf(CHAT_BAR_PLUS_MENU))
         assertEquals(listOf(CHAT_BAR_MENU_FLAG), test().chatBarMenuSites().map { it.flag })
-        assertEquals(listOf(CHAT_BAR_GALLERY_FLAG, CHAT_BAR_VOICE_FLAG), menu().chatBarMenuSites().map { it.flag })
-        assertEquals(listOf(CHAT_BAR_VOICE_FLAG), mic().chatBarMenuSites().map { it.flag })
-        assertEquals(listOf(CHAT_BAR_VOICE_FLAG, CHAT_BAR_GALLERY_FLAG), lazies().chatBarMenuSites().map { it.flag })
+        assertEquals(listOf(CHAT_BAR_GALLERY_FLAG), menu().chatBarMenuSites().map { it.flag })
+        assertEquals(listOf(CHAT_BAR_MENU_FLAG), layout().chatBarMenuSites().map { it.flag })
+        assertEquals(listOf(CHAT_BAR_GALLERY_FLAG), lazies().chatBarMenuSites().map { it.flag })
     }
 
     @Test fun eachMappingHooksItsOwnFourMethods() {
         assertEquals(ALL, SYNTHETIC_PROFILE.hooks.getValue(CHAT_BAR_PLUS_MENU))
-        assertEquals(setOf("LX/9Tp;->A0k()LX/9Y6;", "LX/9Tp;->A8O(LX/Vsc;)V", "LX/9V5;->A00($THREAD_KEY)Z",
-            "LX/Ax0;->A02(LX/Ax0;I)Ljava/lang/Object;"), PROFILE_348023504.hooks.getValue(CHAT_BAR_PLUS_MENU))
+        assertEquals(setOf("LX/8yD;->A0l()LX/91U;", "LX/8zJ;->A00($THREAD_KEY)Z", "LX/8zL;->CJq()Ljava/lang/Integer;",
+            "LX/AqB;->A03(LX/AqB;I)Ljava/lang/Object;"), PROFILE_348119500.hooks.getValue(CHAT_BAR_PLUS_MENU))
     }
 
     // The switch says the buttons move into the + menu. A reader that asks some other way, or a set that doesn't tie
     // back to the menu's builder, could turn on something else, so nothing gets a hook.
     @Test fun anyOtherShapeLeavesTheControlUnapplied() {
-        val interstitials = "const-string v0, \"upload_video_interstitial\"\nconst-string v0, \"upload_audio_interstitial\"\n"
+        val galleryRead = "const-wide v2, ${CHAT_BAR_GALLERY_FLAG}L\ncheck-cast v4, $CONFIG\ninvoke-interface {v4, v0, v2, v3}, $CONFIG->BAE(LX/Cbd;J)Z\nmove-result v0\n"
         val cases = mapOf(
-            "no builder" to chatBarMenuFixture(menu = menu(MENU_BODY.swap("upload_audio_interstitial", "audio"))),
-            "a second builder" to chatBarMenuFixture(mic = mic(interstitials + MIC_BODY)),
+            "no builder" to chatBarMenuFixture(menu = menu(MENU_BODY.swap("upload_video_interstitial", "video"))),
+            "a second builder" to chatBarMenuFixture(layout = layout("const-string v0, \"upload_video_interstitial\"\n" + LAYOUT_BODY)),
+            "a Voice row the switch can't answer" to chatBarMenuFixture(menu = menu(MENU_BODY.swap("const-string v5, \"upload_video_interstitial\"",
+                "const-string v5, \"upload_video_interstitial\"\nconst-string v5, \"upload_audio_interstitial\""))),
             "the test's flag read in the builder" to chatBarMenuFixture(menu = menu(MENU_BODY.swap("${CHAT_BAR_GALLERY_FLAG}L", "${CHAT_BAR_MENU_FLAG}L"))),
-            "the test's flag read in a second method" to chatBarMenuFixture(lazies = lazies(LAZIES_BODY.swap("${CHAT_BAR_VOICE_FLAG}L", "${CHAT_BAR_MENU_FLAG}L"))),
+            "a second check that reads the gallery's flag too" to chatBarMenuFixture(layout = layout(LAYOUT_BODY.swap("if-eqz v0, :stock",
+                "const-wide v0, ${CHAT_BAR_GALLERY_FLAG}L\ncheck-cast v2, $CONFIG\ninvoke-interface {v2, v0, v1}, $CONFIG->BA3(J)Z\nmove-result v0\nif-eqz v0, :stock"))),
             "a check that reads another flag too" to chatBarMenuFixture(test = test(TEST_BODY.swap("const/4 v3, 0x1",
-                "const-wide v0, ${CHAT_BAR_VOICE_FLAG}L\ncheck-cast v2, $CONFIG\ninvoke-interface {v2, v0, v1}, $CONFIG->BA3(J)Z\nmove-result v3\nconst/4 v3, 0x1"))),
+                "const-wide v0, ${CHAT_BAR_GALLERY_FLAG}L\ncheck-cast v2, $CONFIG\ninvoke-interface {v2, v0, v1}, $CONFIG->BA3(J)Z\nmove-result v3\nconst/4 v3, 0x1"))),
             "a builder that doesn't ask the check" to chatBarMenuFixture(menu = menu(MENU_BODY.replace(SYNTHETIC_CHAT_BAR_TEST, OTHER_CHECK))),
-            "the gallery flag read twice by the builder" to chatBarMenuFixture(menu = menu(MENU_BODY.swap("${CHAT_BAR_VOICE_FLAG}L", "${CHAT_BAR_GALLERY_FLAG}L"))),
+            "the gallery flag read twice by the builder" to chatBarMenuFixture(menu = menu(MENU_BODY.swap("const-string v5, \"gallery\"",
+                "sget-object v0, LX/Cbd;->A0A:LX/Cbd;\n" + galleryRead + "const-string v5, \"gallery\""))),
             "no gallery read in the builder" to chatBarMenuFixture(menu = menu(MENU_BODY.swap("${CHAT_BAR_GALLERY_FLAG}L", "0x1L"))),
             "a read with no cast" to chatBarMenuFixture(lazies = lazies(LAZIES_BODY.swap("check-cast v2, $CONFIG\n", ""))),
             "a cast to another type than the check's" to chatBarMenuFixture(test = test(TEST_BODY.swap("check-cast v2, $CONFIG", "check-cast v2, LX/Cbs;"))),
@@ -216,7 +193,7 @@ class ChatBarPlusMenuTest {
     }
 
     @Test fun everyAnswerPassesThroughTheSwitchBeforeAnythingReadsIt() {
-        for (method in listOf(test(), menu(), mic(), lazies())) {
+        for (method in listOf(test(), menu(), layout(), lazies())) {
             val sites = method.chatBarMenuSites()
             val before = method.code()
             injectControl(CHAT_BAR_PLUS_MENU, mapOf(CHAT_BAR_PLUS_MENU to listOf(method)))
@@ -235,7 +212,7 @@ class ChatBarPlusMenuTest {
             // Everything else runs as Messenger wrote it.
             assertEquals(before.map { it.opcode }, code.filterIndexed { i, _ -> calls.none { i == it || i == it + 1 } }.map { it.opcode }, method.hookId())
         }
-        // The mic's bar answer still branches on what the switch handed back.
+        // The gallery's bar answer still branches on what the switch handed back.
         val method = lazies()
         injectControl(CHAT_BAR_PLUS_MENU, mapOf(CHAT_BAR_PLUS_MENU to listOf(method)))
         val code = method.code()
@@ -256,22 +233,18 @@ class ChatBarPlusMenuTest {
         }
     }
 
-    @Test fun everySupportedBuildPassesEveryFlagReadThroughTheSwitch() {
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        assertEquals(controlProfiles.size, apks.size)
+    @Tag("native") @Test fun everySupportedBuildPassesEveryFlagReadThroughTheSwitch() {
+        val apks = stockApksByProfile()
         for (apk in apks) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
             activeProfile = controlProfileFor(code)
-            val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val hooks = findChatBarPlusMenu(dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes })
+            val hooks = findChatBarPlusMenu(StockFixtureCache.classes(apk))
             assertEquals(activeProfile.hooks.getValue(CHAT_BAR_PLUS_MENU), hooks.map { it.hookId() }.toSet(), code)
             validateControls(mapOf(CHAT_BAR_PLUS_MENU to hooks), setOf(CHAT_BAR_PLUS_MENU))
-            // The test's flag once, in the check, and the gallery's and the mic's wherever the bar and the menu read them.
-            val flags = hooks.flatMap { MutableMethod(it).chatBarMenuSites().map { s -> s.flag } }
-            assertEquals(1, flags.count { it == CHAT_BAR_MENU_FLAG }, code)
-            assertEquals(setOf(CHAT_BAR_MENU_FLAG, CHAT_BAR_GALLERY_FLAG, CHAT_BAR_VOICE_FLAG), flags.toSet(), code)
+            // The test's flag alone in each check that asks it, and the gallery's wherever the bar and the menu read it.
+            val reads = hooks.map { MutableMethod(it).chatBarMenuSites().map { s -> s.flag } }
+            assertTrue(reads.all { CHAT_BAR_MENU_FLAG !in it || it == listOf(CHAT_BAR_MENU_FLAG) }, code)
+            assertEquals(setOf(CHAT_BAR_MENU_FLAG, CHAT_BAR_GALLERY_FLAG), reads.flatten().toSet(), code)
             for (hook in hooks) {
                 val method = MutableMethod(hook)
                 val sites = method.chatBarMenuSites()

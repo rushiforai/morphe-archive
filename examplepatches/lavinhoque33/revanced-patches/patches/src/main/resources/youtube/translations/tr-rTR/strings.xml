@@ -4285,4 +4285,63 @@ Short’un açıklamasını açmak için buna dokunun; Shorts menüsündeki Aç�
     <string name="rvx_runtime_version">Kurulu sürüm: %1$s</string>
     <string name="rvx_runtime_version_unknown">Algılanamadı</string>
     <string name="rvx_runtime_video_delay">Video gecikmesi</string>
+    <string name="morphe_gms_core_remote_auth_not_available">MicroG-RE\'nin en son sürüme güncellenmesi gerekir</string>
+    <string name="morphe_gms_core_remote_auth_summary">GmsCore\'da oturum açılmış hesapla Android VR gibi diğer<!--
+    --> Google uygulamalarında oturum açmaya izin verir</string>
+    <string name="morphe_gms_core_remote_auth_title">Google uygulamalarında oturum aç</string>
+    <string name="morphe_settings_new_indicator_clear_dialog_message">Nokta tüm yeni ayar ve seçeneklerden<!--
+    --> kaldırılır. Gelecekteki güncellemelerle eklenen ayarlar yine de vurgulanır.</string>
+    <string name="morphe_settings_new_indicator_clear_dialog_title">Tüm ayarlar görüldü olarak işaretlensin mi?</string>
+    <string name="morphe_settings_new_indicator_clear_summary">Tüm yeni ayar ve seçeneklerden noktayı kaldır</string>
+    <string name="morphe_settings_new_indicator_clear_title">Tüm ayarları görüldü olarak işaretle</string>
+    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_remote">"GmsCore tarafından<!--
+    --> kontrol edilir
+
+Cihaz kodu ile oturum açmayı kullanmak için \'Google uygulamalarında oturum aç\' seçeneğini kapatın"</string>
+    <string name="revanced_custom_font_failed_to_load">Özel yazı tipi yüklenemedi, bu nedenle uygulama yazı tipi<!--
+    --> kullanılıyor</string>
+    <string name="revanced_custom_font_file_invalid">Seçilen dosya kullanılabilecek bir TTF veya OTF yazı tipi<!--
+    --> değil</string>
+    <string name="revanced_custom_font_file_summary">Cihaz depolamasından bir TTF veya OTF yazı tipi dosyası<!--
+    --> seçin</string>
+    <string name="revanced_custom_font_file_title">Yazı tipi dosyası</string>
+    <string name="revanced_custom_font_reset_summary">YouTube yazı tipini yeniden gösterir ve kayıtlı yazı tipi<!--
+    --> dosyasını kaldırır</string>
+    <string name="revanced_custom_font_reset_title">Yazı tipini sıfırla</string>
+    <string name="revanced_disable_avatar_zoom_transition_summary">Akış videosunun avatarından, avatarı kanal<!--
+    --> sayfasına yakınlaştırmadan kanal açar ve ters yakınlaştırma olmadan kapatır. Açtıkları sayfaya resim büyüten<!--
+    --> diğer kartlar da aynı şekilde davranır</string>
+    <string name="revanced_disable_avatar_zoom_transition_title">Avatar yakınlaştırma geçişini devre dışı bırak</string>
+    <string name="revanced_font_source_entry_custom">Özel yazı tipi dosyası</string>
+    <string name="revanced_font_source_entry_default">YouTube yazı tipi</string>
+    <string name="revanced_font_source_entry_system">Cihaz yazı tipi</string>
+    <string name="revanced_font_source_title">Yazı tipi</string>
+    <string name="revanced_shorts_view_count_summary_off">İzlenme sayısı Shorts düğmelerinde gösterilmez</string>
+    <string name="revanced_shorts_view_count_summary_on">"Shorts videosunun izlenme sayısı Beğenme düğmesinin<!--
+    --> üzerinde gösterilir
+
+İzlenme sayısı olmayan bir Shorts için gösterilmez"</string>
+    <string name="revanced_shorts_view_count_title">İzlenme sayısını göster</string>
+    <string name="morphe_local_queue_autoplay_summary">"Bir video bittiğinde sıradaki kuyruk videosunu başlatır
+
+Kapalıyken oynatma, kuyruğun başlattığı bir videonun sonunda durur ve kuyruğun geri kalanı korunur. Sıradaki,<!--
+    --> Sonrakini oynat, yeniden sıralama ve kuyruktan video seçme çalışmaya devam eder. YouTube\'un kendi otomatik<!--
+    --> oynatması ancak o zaman iptal edilir"</string>
+    <string name="morphe_local_queue_autoplay_title">Sıradaki kuyruk videosunu otomatik oynat</string>
+    <string name="morphe_video_codec_button_flyout_title">Video kodek menüsünü göster</string>
+    <string name="morphe_video_codec_entry_automatic">Otomatik</string>
+    <string name="morphe_video_codec_entry_av1">AV1</string>
+    <string name="morphe_video_codec_entry_av1_hdr">AV1 HDR</string>
+    <string name="morphe_video_codec_entry_avc">AVC (H.264)</string>
+    <string name="morphe_video_codec_entry_vp9">VP9</string>
+    <string name="morphe_video_codec_entry_vp9_hdr">VP9 HDR</string>
+    <string name="morphe_video_codec_entry_with_height">%1$s (%2$dp\'ye kadar)</string>
+    <string name="morphe_video_codec_failed_toast">%1$s bu cihazda oynatılamaz</string>
+    <string name="morphe_video_codec_title">Video kodek</string>
+    <string name="morphe_video_codec_unavailable_toast">Video kodekleri henüz bilinmiyor. Video oynarken tekrar<!--
+    --> deneyin.</string>
+    <string name="revanced_offline_eta">Kalan süre</string>
+    <string name="revanced_offline_speed_limit_summary">Devam eden indirmeleri etkiler. Sınırsız hız için 0<!--
+    --> girin.</string>
+    <string name="revanced_offline_speed_limit_title">İndirme hızı sınırı (KB/s)</string>
 </resources>

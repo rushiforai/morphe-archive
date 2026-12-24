@@ -70,6 +70,8 @@ public final class FeedTextSize {
         /** The post date beside the name: sized with it, never rebinds the row itself. */
         boolean date;
         boolean hiddenName;
+        /** A post date whose shift to the name's baseline was taken off while the name is hidden. */
+        boolean shiftTaken;
         final FeedTextStyle.Tint tint = new FeedTextStyle.Tint();
         final FeedTextStyle.Band band = new FeedTextStyle.Band();
         WeakReference<Object> owner = new WeakReference<>(null);
@@ -82,14 +84,26 @@ public final class FeedTextSize {
         final WeakReference<View> view;
         float requestedPx;
         int requestedColor;
+        /** What was left out of the caption when it was laid out, see {@link #leftOut}. */
+        int requestedParts;
         boolean rebuilding;
         final FeedTextStyle.Band band = new FeedTextStyle.Band();
 
-        DescriptionSize(View view, float requestedPx, int requestedColor) {
+        DescriptionSize(View view, float requestedPx, int requestedColor, int requestedParts) {
             this.view = new WeakReference<>(view);
             this.requestedPx = requestedPx;
             this.requestedColor = requestedColor;
+            this.requestedParts = requestedParts;
         }
+    }
+
+    /**
+     * What Hide caption extras takes out of a caption (#777). A caption already laid out keeps it
+     * until it's laid out again, so a change here rebuilds it the way a new size does.
+     */
+    private static int leftOut() {
+        return (Settings.HIDE_CAPTION_SEARCH_WORDS.get() ? 1 : 0) | (Settings.HIDE_CAPTION_HASHTAGS.get() ? 2 : 0)
+                | (Settings.HIDE_CAPTION_TRANSLATE_LINK.get() ? 4 : 0);
     }
 
     private FeedTextSize() { }
@@ -106,11 +120,12 @@ public final class FeedTextSize {
         resizeDescriptionBuilder(builder, view);
         DescriptionSize state = DESCRIPTIONS.get(owner);
         if (state == null || state.view.get() != view) {
-            state = new DescriptionSize(view, descriptionPixels(view), FeedTextStyle.color());
+            state = new DescriptionSize(view, descriptionPixels(view), FeedTextStyle.color(), leftOut());
             DESCRIPTIONS.put(owner, state);
         } else {
             state.requestedPx = descriptionPixels(view);
             state.requestedColor = FeedTextStyle.color();
+            state.requestedParts = leftOut();
         }
         state.band.apply(view);
     }
@@ -130,8 +145,8 @@ public final class FeedTextSize {
         // The controller's cached layouts outlive its View, so the replacement inherits the size
         // they were built at. Seeding it from the setting would hide a change made while detached.
         if (view != null && (state == null || state.view.get() != view)) {
-            state = state == null ? new DescriptionSize(view, descriptionPixels(view), FeedTextStyle.color())
-                    : new DescriptionSize(view, state.requestedPx, state.requestedColor);
+            state = state == null ? new DescriptionSize(view, descriptionPixels(view), FeedTextStyle.color(), leftOut())
+                    : new DescriptionSize(view, state.requestedPx, state.requestedColor, state.requestedParts);
             DESCRIPTIONS.put(owner, state);
         }
         return clampSize(Settings.FEED_DESCRIPTION_TEXT_SIZE.get()) != 0 || FeedTextStyle.color() != 0
@@ -259,8 +274,37 @@ public final class FeedTextSize {
         } else {
             restoreName(text, state);
         }
+        if (state.date) keepInRow(text, state);
         state.tint.apply(text);
         state.band.apply(text);
+    }
+
+    /**
+     * TikTok moves the post date down to the name's baseline once the row is laid out. A name
+     * hidden here has no baseline, and next to a photo post's pill that moved the date up out of
+     * its row, cut in half (#785). So the date stays where its row puts it while the name is
+     * hidden, and goes to the name's baseline again once the name is back. Runs after every
+     * layout, before the frame is drawn.
+     */
+    private static void keepInRow(TextView date, AuthorSize state) {
+        Object owner = state.owner.get();
+        TextView name = owner == null ? null : authorViewOf(owner);
+        AuthorSize named = name == null ? null : AUTHORS.get(name);
+        if (named == null) return;
+        if (named.hiddenName && name.getVisibility() == View.GONE) {
+            if (date.getTranslationY() == 0) return;
+            date.setTranslationY(0);
+            state.shiftTaken = true;
+        } else if (state.shiftTaken && name.getVisibility() == View.VISIBLE
+                && name.getHeight() > 0 && !name.isLayoutRequested()) {
+            state.shiftTaken = false;
+            int[] nameAt = new int[2];
+            int[] dateAt = new int[2];
+            name.getLocationOnScreen(nameAt);
+            date.getLocationOnScreen(dateAt);
+            date.setTranslationY(date.getTranslationY()
+                    + nameAt[1] + name.getBaseline() - dateAt[1] - date.getBaseline());
+        }
     }
 
     private static void restoreName(TextView text, AuthorSize state) {
@@ -414,10 +458,13 @@ public final class FeedTextSize {
         state.band.apply(view);
         float wanted = descriptionPixels(view);
         int color = FeedTextStyle.color();
-        if (Float.compare(state.requestedPx, wanted) == 0 && state.requestedColor == color) return;
+        int parts = leftOut();
+        if (Float.compare(state.requestedPx, wanted) == 0 && state.requestedColor == color
+                && state.requestedParts == parts) return;
         // Native refresh can synchronously cause another layout pass.
         state.requestedPx = wanted;
         state.requestedColor = color;
+        state.requestedParts = parts;
         state.rebuilding = true;
         try {
             refreshDescription(owner);

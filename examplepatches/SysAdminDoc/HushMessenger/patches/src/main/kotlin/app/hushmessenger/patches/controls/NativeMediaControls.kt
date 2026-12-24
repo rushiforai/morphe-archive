@@ -15,23 +15,22 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 internal const val EPHEMERAL_VIEWER = "Lcom/facebook/messaging/media/ephemeralmedia/viewer/EphemeralMediaViewerFragment;"
 internal const val QUICKSNAP_VIEWER = "Lcom/facebook/messaging/quicksnap/consumption/viewer/MsgrQuicksnapViewerFragment;"
-/** "Generate AI stickers" in Messenger 590's string pack (0x7f14055c in 589). Each release renumbers it. */
-internal const val GENERATE_AI_LABEL = 0x7f14054c
+/** "Generate AI stickers" in Messenger 591's string pack (0x7f14054c in 590). Each release renumbers it. */
+internal const val GENERATE_AI_LABEL = 0x7f14054d
 /**
- * "Generate" in 590's string pack on 348023523, 348023594 and 348023597 (0x7f141c8c in 589): the same cell when an
- * account gets more than one sticker maker.
+ * "Generate" in 591's string pack (0x7f141cad in 590): the same cell when an account gets more than one sticker maker.
  * Its tap opens a menu of custom, AI and music stickers, so it fronts the AI maker too.
  */
-internal const val GENERATE_MENU_LABEL = 0x7f141cad
-/** "Generate" in 590's 348023504 string pack, three resources past the other builds' (589's armv7 pack was two past). */
-internal const val GENERATE_MENU_LABEL_504 = 0x7f141cb0
+internal const val GENERATE_MENU_LABEL = 0x7f141cc8
+/** "Generate" in 591's armeabi-v7a string packs, which hold two more strings before it. */
+internal const val GENERATE_MENU_LABEL_V7A = 0x7f141cca
 /**
- * The viewer's onCreateDialog override, A1Z in 590 (589 named it A1O, 588 A1N on arm64 and A1L on armv7, 587 A1L,
- * 586 A1K). Older releases used other names for this body, so the name is what keeps their viewers out.
+ * The viewer's onCreateDialog override, known by what it takes and returns: 591's builds name it A1b, A1a or, on
+ * armeabi-v7a, A1U.
  */
-internal const val EPHEMERAL_DIALOG = "A1Z"
-internal val EPHEMERAL_DIALOGS = setOf(EPHEMERAL_DIALOG)
-/** The Quicksnap viewer's onCreateView frame in 590 and 589 (588's arm64 builds had 39, its armv7 ones 40). */
+internal fun Method.isEphemeralDialog() = definingClass == EPHEMERAL_VIEWER && parameterTypes.map { it.toString() } == listOf("Landroid/os/Bundle;") &&
+    returnType == "Landroid/app/Dialog;"
+/** The Quicksnap viewer's onCreateView frame in 591, as in 590 and 589. */
 internal const val QUICKSNAP_REGISTERS = 40
 internal val QUICKSNAP_FRAMES = setOf(QUICKSNAP_REGISTERS)
 private const val WINDOW = "Landroid/view/Window;"
@@ -39,7 +38,7 @@ private const val SET_FLAGS = "$WINDOW->setFlags(II)V"
 private const val ADD_FLAGS = "$WINDOW->addFlags(I)V"
 private const val CLEAR_FLAGS = "$WINDOW->clearFlags(I)V"
 private const val SECURE = 0x2000
-/** What 588's secure-window helper takes: the window, the account and yes to flag it, no to clear the flag. */
+/** What the Quicksnap viewer's secure-window helper takes: the window, the account and yes to flag it, no to clear the flag. */
 internal val QUICKSNAP_SECURE_PARAMS = listOf(WINDOW, FB_USER_SESSION, "Z")
 
 /** The (Window)V instance helper protected chats' photo and media viewers lock their window through (5rb.A00 in 588). */
@@ -60,23 +59,17 @@ internal fun MutableMethod.injectProtectedViewerWindow() {
     """.trimIndent(), ExternalLabel("stock_behavior", getInstruction(0)))
 }
 
-internal fun screenshotViewerHooks() = setOf(
-    "$EPHEMERAL_VIEWER->$EPHEMERAL_DIALOG(Landroid/os/Bundle;)Landroid/app/Dialog;",
-    "$EPHEMERAL_VIEWER->onResume()V",
-    "$QUICKSNAP_VIEWER->onCreateView(Landroid/view/LayoutInflater;Landroid/view/ViewGroup;Landroid/os/Bundle;)Landroid/view/View;",
-)
-
 private fun Instruction.mediaRef() = (this as? ReferenceInstruction)?.reference.toString()
 private fun Instruction.mediaRegister() = (this as? OneRegisterInstruction)?.registerA
 private fun Method.mediaCode() = implementation?.instructions?.toList().orEmpty()
 private fun mediaFailure(method: Method): Nothing = throw PatchException("Messenger controls: native media contract changed in ${method.hookId()}")
 
 /**
- * 588's Quicksnap viewer no longer flags its window itself: onCreateView hands its dialog's window to a helper with yes,
+ * The Quicksnap viewer doesn't flag its window itself: onCreateView hands its dialog's window to a helper with yes,
  * and the helper adds the flag for yes and clears it for no. The helper's id when the viewer has no window flag call of
- * its own and makes that one call, on the window `Dialog.getWindow()` gave it (590: a static helper given the viewer)
- * and a yes every path sets, or null. A missing dialog's tail hands it a null window instead, which the helper checks
- * before anything else.
+ * its own and makes that one call, on the window `Dialog.getWindow()` gave it (armeabi-v7a: a static helper given the
+ * viewer) and a yes every path sets, or null. A missing dialog's tail hands it a null window instead, which the helper
+ * checks before anything else.
  */
 internal fun Method.quicksnapSecureHelper(): String? {
     val code = mediaCode()
@@ -93,7 +86,7 @@ internal fun Method.quicksnapSecureHelper(): String? {
     val yeses = runCatching { flow.definitionsAt(call, args[3]) }.getOrNull() ?: return null
     fun dialogWindow(at: Int) = at >= 1 && code[at].opcode == Opcode.MOVE_RESULT_OBJECT &&
         code[at - 1].mediaRef() == "Landroid/app/Dialog;->getWindow()$WINDOW"
-    // The viewer itself: this, read where the call is or through the one copy the body made of it (590 copies it to v5).
+    // The viewer itself: this, read where the call is or through the one copy the body made of it.
     val viewer = parameterRegister(0)
     fun holdsViewer(at: Int, register: Int): Boolean {
         val defs = runCatching { flow.definitionsAt(at, register) }.getOrNull() ?: return false
@@ -102,7 +95,7 @@ internal fun Method.quicksnapSecureHelper(): String? {
         return code[copy].opcode in setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16) &&
             (code[copy] as TwoRegisterInstruction).registerB == viewer && runCatching { flow.definitionsAt(copy, viewer) }.getOrNull() == setOf(-1)
     }
-    // 590 asks a static helper for it instead (QHC.A0C: the fragment's dialog's window, or null without a dialog).
+    // 591's armeabi-v7a builds ask a static helper for it (Sqw.A0C: the fragment's dialog's window, or null without a dialog).
     fun helperWindow(at: Int) = at >= 1 && code[at].opcode == Opcode.MOVE_RESULT_OBJECT && code[at - 1].opcode == Opcode.INVOKE_STATIC &&
         ((code[at - 1] as? ReferenceInstruction)?.reference as? MethodReference)?.let { it.returnType == WINDOW && it.parameterTypes.size == 1 } == true &&
         code[at - 1].invokeArgs().singleOrNull()?.let { holdsViewer(at - 1, it) } == true
@@ -149,7 +142,7 @@ internal fun Method.screenshotViewerSites(): List<Int> {
     val valid = when {
         definingClass != EPHEMERAL_VIEWER && definingClass != QUICKSNAP_VIEWER && returnType == "V" &&
             parameterTypes.map { it.toString() } == QUICKSNAP_SECURE_PARAMS -> {
-            // 588's secure-window helper: the flag constant, then yes adds it and no clears it, each followed by the return.
+            // The Quicksnap viewer's secure-window helper: the flag constant, then yes adds it and no clears it, each followed by the return.
             //     const/16 vK, 0x2000
             //     if-eqz pYes, :clear
             //     invoke-virtual {pWindow, vK}, Window->addFlags(I)V
@@ -166,18 +159,18 @@ internal fun Method.screenshotViewerSites(): List<Int> {
                 call(site + 2, CLEAR_FLAGS, listOf(window, flag)) && op(site + 3, Opcode.RETURN_VOID) && code.size == site + 4 &&
                 code.none { it.writesRegister(window) }
         }
-        definingClass == EPHEMERAL_VIEWER && name in EPHEMERAL_DIALOGS &&
-            parameterTypes.map { it.toString() } == listOf("Landroid/os/Bundle;") && returnType == "Landroid/app/Dialog;" -> {
+        isEphemeralDialog() -> {
             sites = listOf(9); allowedJumps = emptySet()
             tries.isEmpty() && implementation!!.registerCount == 5 && code.size == 15 && result(4, "Landroid/app/Dialog;", 2) && window(5, "Landroid/app/Dialog;", 2, 1, 10) &&
                 literal(8, 0) && call(9, SET_FLAGS, listOf(1, 0, 0))
         }
         definingClass == EPHEMERAL_VIEWER && name == "onResume" && parameterTypes.isEmpty() && returnType == "V" -> {
-            // 590 casts the activity holder once more than 589 did, so each piece sits one later (47 instructions, 589 had 46).
+            // 591's tail also names the screenshot observer, so the body is 52 instructions in 6 registers (590 had 47 in 5).
+            // The guarded part starts at 8 like 590's.
             sites = listOf(15, 22); allowedJumps = setOf(16); jumpSources = setOf(11, 14)
-            tries.isEmpty() && implementation!!.registerCount == 5 && code.size == 47 && result(9, "Landroid/app/Activity;", 0) && literal(10, 1) &&
+            tries.isEmpty() && implementation!!.registerCount == 6 && code.size == 52 && result(9, "Landroid/app/Activity;", 0) && literal(10, 1) &&
                 nullCheck(11, 0, 16) && window(12, "Landroid/app/Activity;", 0, 0, 16) && call(15, SET_FLAGS, listOf(0, 1, 1)) &&
-                op(16, Opcode.INVOKE_VIRTUAL) && code[16].invokeArgs() == listOf(4) &&
+                op(16, Opcode.INVOKE_VIRTUAL) && code[16].invokeArgs() == listOf(5) &&
                 ((code[16] as? ReferenceInstruction)?.reference as? MethodReference)?.returnType == "Landroid/app/Dialog;" &&
                 op(17, Opcode.MOVE_RESULT_OBJECT) && reg(17) == 0 && nullCheck(18, 0, 23) &&
                 window(19, "Landroid/app/Dialog;", 0, 0, 23) && call(22, SET_FLAGS, listOf(0, 1, 1)) &&
@@ -243,7 +236,7 @@ internal data class AiCell(
 }
 
 /**
- * What tells the cell apart in each of 590's builds: the AI label it shows, how many renders offer that label,
+ * What tells the cell apart in each of 591's builds: the AI label it shows, how many renders offer that label,
  * how many instructions and registers its own render has, its Generate menu label and how many renders offer that.
  * Four renders offer the AI label and one the menu label. Every build names the cell and its types differently, so
  * discovery reads those off the class whose numbers match.
@@ -253,18 +246,18 @@ internal data class AiCellShape(
 )
 internal val aiCellShapes = listOf(
     AiCellShape(GENERATE_AI_LABEL, AI_CELL_SOURCES, AI_CELL_SIZE, GENERATE_MENU_LABEL, AI_MENU_SOURCES),
-    // 590's 348023504: its own Generate label, the same render.
-    AiCellShape(GENERATE_AI_LABEL, AI_CELL_SOURCES, AI_CELL_SIZE, GENERATE_MENU_LABEL_504, AI_MENU_SOURCES),
+    // The armeabi-v7a builds: their own Generate label, the same render.
+    AiCellShape(GENERATE_AI_LABEL, AI_CELL_SOURCES, AI_CELL_SIZE, GENERATE_MENU_LABEL_V7A, AI_MENU_SOURCES),
 )
-/** 590's cell render: 124 instructions in 33 registers (589's had 107 in 24). */
-internal const val AI_CELL_SIZE = 124
-internal const val AI_CELL_REGISTERS = 33
+/** 591's cell render: 126 instructions in 34 registers (590's had 124 in 33). */
+internal const val AI_CELL_SIZE = 126
+internal const val AI_CELL_REGISTERS = 34
 /**
- * The cell constructor's parameters, the label resource last (590 added a float and an Integer; 589 took 11). Its body
+ * The cell constructor's parameters, the label resource last. Its body
  * is the two null checks, the super call, the label store fourth among the field stores, and the return.
  */
 internal const val AI_CELL_PARAMETERS = 13
-/** The cell's label resource field: A01 in 590, where A00 is a new float (589 kept the label in A00). */
+/** The cell's label resource field: A01, after a float in A00. */
 internal const val AI_CELL_LABEL_FIELD = "A01"
 internal const val AI_CELL_SOURCES = 4
 internal const val AI_MENU_SOURCES = 1
@@ -322,7 +315,8 @@ internal fun discoverAiCells(classes: Iterable<ClassDef>): List<Pair<AiCell, Met
         val size = render.mediaCode().size
         val registers = render.implementation!!.registerCount
         // The music sticker branch jumps into the menu cell's constructor call, so the menu label counts either way.
-        val shape = aiCellShapes.firstOrNull { shape ->
+        // A cell offering both packs' Generate labels is neither build's.
+        val shape = aiCellShapes.singleOrNull { shape ->
             shape.size == size && shape.registers == registers && straight.count { it == shape.label } == shape.sources &&
                 labels.count { it == shape.menu } == shape.menuSources
         } ?: continue

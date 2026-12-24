@@ -1,7 +1,7 @@
 // Stops Crack from downloading JavaScript updates over the air, except the last-known-good bundle
 // when the "Pin last-known-good bundle" patch names one.
 //
-// Crack ships hot-updater (@hot-updater/react-native). In Crack 2.2.12 HotUpdaterProvider (module 1703)
+// Crack ships hot-updater (@hot-updater/react-native). Its HotUpdaterProvider (module 1703)
 // asks hot-updater.wrtn.ai for a new bundle when the app starts and every five minutes, downloads it,
 // and for a forced update shows a blocking screen and reloads into it. A bundle built for a newer
 // Crack can break the patches, which were written against the bundle in the APK.
@@ -17,9 +17,14 @@
 //   bundle that crashed at launch, which hot-updater rolled back, so a bad bundle is not tried twice.
 //
 // updateBundle downloads nothing but the pinned bundle, in case anything calls it directly.
+//
+// It also stops the forced update from Google Play. MinVersionControlProvider (module 11248) wraps the
+// app, watches the minimum version in Crack's Firestore, and covers everything with a screen that only
+// opens the store when the app is older. Its module's other export, checkStoreForceUpdateRequired, has
+// HotUpdaterProvider skip a forced hot update, which the pinned bundle is, while that screen is due.
 import type { HotUpdater } from '@hot-updater/react-native';
 import { defines } from '../../lib/modules.ts';
-import { isRecord } from '../../lib/util.ts';
+import { isFunction, isRecord } from '../../lib/util.ts';
 
 const METHODS = ['checkForUpdate', 'updateBundle', 'getBundleId', 'reload'];
 
@@ -77,6 +82,27 @@ palace.plugin({
               ? `Pinned bundle ${pinned.bundleId} in module ${id}; running ${client.getBundleId()}`
               : `Disabled hot updates in module ${id}`,
           );
+        },
+        { max: 1 },
+      ),
+    );
+
+    onCleanup(
+      palace.react.replaceComponent(
+        'MinVersionControlProvider',
+        ({ children }: { children?: unknown }) => children,
+      ),
+    );
+    onCleanup(
+      palace.modules.getModules(
+        defines<{ checkStoreForceUpdateRequired: () => Promise<boolean> }>({
+          checkStoreForceUpdateRequired: isFunction,
+        }),
+        (exports, id) => {
+          onCleanup(
+            instead(exports, 'checkStoreForceUpdateRequired', () => Promise.resolve(false)),
+          );
+          logger.log(`Disabled forced store updates in module ${id}`);
         },
         { max: 1 },
       ),

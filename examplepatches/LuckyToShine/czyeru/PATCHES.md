@@ -10,7 +10,7 @@ Every patch in Crazy Erudite Patches, by app, with its description and options. 
 
 <!-- The release workflow rewrites everything between PATCHES_START and PATCHES_END from patches-list.json. Edit outside the markers. -->
 <!-- PATCHES_START EXPANDED -->
-> **[v1.16.0](https://github.com/LuckyToShine/czyeru/releases/tag/v1.16.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;215 patches total
+> **[v1.17.0](https://github.com/LuckyToShine/czyeru/releases/tag/v1.17.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;223 patches total
 <details open>
 <summary>📦 Simple Time Tracker&nbsp;&nbsp;•&nbsp;&nbsp;14 patches</summary>
 <br>
@@ -258,6 +258,28 @@ Every patch in Crazy Erudite Patches, by app, with its description and options. 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
 | [AMOLED theme](#amoled-theme) | Forces a true black AMOLED theme across all Stickerly screens, Jetpack Compose UI, dialogs, and bottom sheets. |  |
+
+</details>
+
+<details open>
+<summary>📦 Tasks.org&nbsp;&nbsp;•&nbsp;&nbsp;8 patches</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 15.14.1 |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [AMOLED theme](#amoled-theme) | Makes the free Black theme pure black (#000000) everywhere: lists, cards, dialogs, menus, the navigation bar and the settings screens. Other themes don't change unless you turn on the option. | • Also for Dark and System default |
+| [Change app name](#change-app-name) | Shows a name you choose under the app icon, so the patched Tasks.org is easy to tell apart from another copy. Inside the app it still says Tasks.org. | • App name |
+| [Custom font](#custom-font) | Replaces the app font with your own .ttf or .otf file, in both the Compose screens and the older views. Compose text uses it on Android 9 and up. | • Font file |
+| [Custom launcher icon](#custom-launcher-icon) | Replaces the home screen icon with a square PNG of your own. Every icon color Tasks.org offers in its settings shows the same picture. | • Icon picture |
+| [Hide upgrade entries](#hide-upgrade-entries) | Hides the Upgrade card at the top of Settings and the donate banner in the task list. Paid features stay locked; the account and subscription cards still show. |  |
+| [Hide what's new](#hide-what-s-new) | Hides the "What's new" banner that the task list shows after an app update. |  |
+| [Material 3 Expressive](#material-3-expressive) | Turns on Material 3 Expressive: the expressive motion springs, and the expressive look of the components that already support it. Fonts and components that Tasks.org draws itself don't change. |  |
+| [Run beside the store app](#run-beside-the-store-app) | Renames the app's package so this copy installs beside the regular Tasks.org and keeps its own data. Google Tasks and Google Drive sign-in don't work in the copy; CalDAV, EteSync and the other accounts are not tied to the package. | • Package name |
 
 </details>
 

@@ -43,7 +43,7 @@ val disableAppsFlyerComscorePatch = bytecodePatch(
 
         val version = packageMetadata.versionName
         when (version) {
-            "6.73.0.5755393.393419c64" -> {
+            "6.73.0.5755393.393419c64", "6.73.0.5765603.63ad99ac1" -> {
                 method(COMSCORE_MODULE, "startWithConsent").returnEarly()
                 method("Lcom/comscore/Analytics;", "notifyEnterForeground").returnEarly()
                 method("Lcom/comscore/Analytics;", "notifyExitForeground").returnEarly()
@@ -71,7 +71,7 @@ val disableAppsFlyerComscorePatch = bytecodePatch(
         }
 
         method(STREAMSENSE_MODULE, "notify").let { notify ->
-            if (version == "6.73.0.5755393.393419c64") {
+            if (version in listOf("6.73.0.5755393.393419c64", "6.73.0.5765603.63ad99ac1")) {
                 notify.returnEarly()
             } else {
                 notify.addInstructions(notify.indexOfInstruction { it.opcode == Opcode.DOUBLE_TO_LONG }, "return-void")

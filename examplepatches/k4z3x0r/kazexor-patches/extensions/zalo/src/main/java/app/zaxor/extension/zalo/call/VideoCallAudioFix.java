@@ -65,6 +65,7 @@ public final class VideoCallAudioFix {
     }
 
     private static void reapply(String trigger, int attempt) {
+        app.zaxor.extension.zalo.settings.DeviceTools.preferSpeaker(trigger, attempt);
         String where = " (" + trigger + ", attempt " + attempt + ")";
         try {
             if (!isInVideoCall()) {

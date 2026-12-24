@@ -1,7 +1,5 @@
 package app.hushmessenger.patches.controls
 
-import com.android.tools.smali.dexlib2.DexFileFactory
-import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -16,6 +14,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotSame
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
+import app.hushmessenger.patches.StockFixtureCache
 
 /** The shared walk's reference index: the methods it hands a finder are the ones a walk over every method's code finds. */
 class CodeReferrersTest {
@@ -117,14 +117,13 @@ class CodeReferrersTest {
         assertEquals(6, calls)
     }
 
-    @Test fun nativeBuildsFindExactlyTheReferrers() {
+    @Tag("native") @Test fun nativeBuildsFindExactlyTheReferrers() {
         val root = System.getenv("HUSH_NATIVE_FIXTURES")
         assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        for (code in listOf("348023504", "348023597")) {
+        for (code in listOf("348119500", "348119478")) {
             val apk = Files.list(Path.of(root!!)).use { files -> files.filter { it.toString().endsWith("-$code.apk") }.toList() }.single()
-            val container = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val dexes = container.dexEntryNames.map { container.getEntry(it)!!.dexFile }
-            val classes = dexes.flatMap { it.classes }
+            val dexes = StockFixtureCache.dexFiles(apk)
+            val classes = StockFixtureCache.classes(apk)
             // Targets from every dex's own tables, some referenced nowhere, plus ones with huge and overloaded caller sets.
             val random = Random(code.toLong())
             val methods = dexes.flatMap { dex -> List(4) { dex.methodSection[random.nextInt(dex.methodSection.size)].toString() } }.toSet() +

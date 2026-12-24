@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — base version **v1.160.0** (`main`) · **200 patches** across **4 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — base version **v1.160.0** (`main`) · **211 patches** across **4 apps** · back to [README](README.md)
 
 ---
 
@@ -23,7 +23,7 @@
 | **Hide AI &amp; Gemini tools** | [6 Features] • Live Toggleable Hiding of Ask Photos • Gemini Integration • Help Me Edit • Magic Editor • Remix &amp; Photo-to-Video • Generative Create Tools |
 | **Hide Google One, storage &amp; print store promos** | Hides Google One upgrade banners, backup nags, winback offers, account storage upsells, and photo-book/print store promotional cards while preserving real storage-full and legal notices. |
 | **Hide Memories nags &amp; top stories carousel** | Suppresses 'Try this' launch cards, Creations promo tips, and optionally hides the top Memories stories carousel on the main photo grid. |
-| **Immich &amp; WebDAV local NAS backup bridge** | Checks the saved endpoint format and selects Immich or WebDAV locally. This preview does not upload or back up photos. |
+| **Immich and WebDAV Configuration Preview** | Checks the saved endpoint format and selects Immich or WebDAV locally. This preview does not upload or back up photos. |
 | **Install beside stock Photos (Clone)** | [Opt-In] • Renames package, all provider authorities (Samsung media-sync, Locked Folder, CleanShare), permissions, task affinities &amp; DEX literals for side-by-side install (requires GmsCore / MicroG-RE support)<br><sub>Options: Clone package name</sub> |
 | **Lift 200 MiB media cap to 10 GiB (4K)** | Raises legacy 200 MiB client-side media size thresholds to 10 GiB so large 4K/60fps local videos back up smoothly. |
 | **Live EXIF &amp; camera info viewer HUD** | Adds a compact viewer EXIF chip showing resolution, megapixels, camera lens, aperture, ISO, shutter speed, GPS risk, and 1-tap Clean Share. |
@@ -58,56 +58,53 @@
 
 | Patch | Details |
 |---|---|
-| **Locket 120Hz Refresh &amp; Awake Engine** | Locks preferred high display refresh rates, keeps the screen awake on camera, and optionally mutes haptics. |
 | **Locket 3D LUT Photo Grading** | Apply a local 3D .cube file with a standard input range and a grid of up to 33 points per axis. |
-| **Locket AMOLED &amp; Glass Backdrop Studio** | Applies pure OLED black system bars, frosted glass surfaces, and custom gold/accent palettes. |
 | **Locket Account Export &amp; ZIP Media Saver** | Request an account export in Locket settings and save supported media from a ZIP you select. Archive contents depend on Locket. |
-| **Locket Ad-Free History &amp; Nimbus Shield** | Blocks Nimbus ad SDK initialization in Locket so history and friend feeds remain ad-free. |
 | **Locket Aurora Control Hub** | Installs an exclusive native Settings entry, dynamic launcher shortcut, Aurora v6.0 Hub (222+ languages &amp; .kxprof backup), and opt-in floating pill (default OFF). |
-| **Locket Biometric &amp; PIN Vault Lock** | Locks Locket behind a local PIN gate when returning from background with panic blur protection. |
+| **Locket Black System Bars** | Request black status and navigation bars where Android allows it. |
+| **Locket Camera Grid and Level** | Show a rule-of-thirds grid and a tilt indicator. |
+| **Locket Caption Templates** | Choose a preset caption to copy to the clipboard. |
+| **Locket Copy Current Time** | Add the current time with seconds to the caption menu. |
 | **Locket Custom Launcher Label** | Changes the launcher label while preserving Locket’s package for sign-in. A differently signed APK cannot update the Play Store installation.<br><sub>Options: Package mode, Launcher label</sub> |
 | **Locket Custom Quick Emoji Reactions** | Edit the default emoji list in the reaction menu. Reopen Locket to reload. |
-| **Locket EXIF &amp; GPS Metadata Scrubber** | Losslessly strips GPS coordinates, camera serials, and EXIF metadata before photo upload. |
 | **Locket Email Sign-In Unlocker** | Keeps direct Email sign-in visible alongside phone authentication on Locket login screens. |
-| **Locket Exact Timestamps &amp; Text Copy** | Shows exact HH:mm:ss capture timestamps on moments and enables copying any caption or bio text. |
 | **Locket Film Tones** | Apply warm film or monochrome tones to a photo copy. |
 | **Locket Forced-Update Bypass** | Skips mandatory version-wall prompts on patched Locket builds so updates never lock out the app. |
-| **Locket Friend Mute, Lookup &amp; Quiet DND** | Mutes per-friend streak nudges, schedules quiet-hours DND, and enhances @username lookup. |
 | **Locket Gallery Photo Studio** | Preview a gallery photo and save a JPEG copy up to 2048 px. No automatic posting. |
-| **Locket Global Custom Font Studio** | Applies custom .ttf/.otf typefaces and live font scaling across Locket screens. |
-| **Locket High-Clarity 92% JPEG Pipeline** | Raises capture photo clarity and preserves crisp 92% JPEG upload encoding. |
 | **Locket History Catch Up** | Use the native Catch Up viewer when available. |
 | **Locket Horizontal Photo Flip** | Mirror the selected photo horizontally in the studio. |
+| **Locket JPEG Metadata Cleanup** | Remove EXIF data and comments when encoding JPEG images. |
+| **Locket JPEG Quality** | Use the JPEG compression quality selected in advanced settings. |
+| **Locket Limit Analytics** | Block selected analytics services at startup. |
 | **Locket Live Flag Lab** | Adjusts supported camera, history and widget display flags locally when Locket next reads them. |
 | **Locket Local Date Stamp** | Add the current local date to the photo copy. |
 | **Locket Local Gold &amp; Upsell Blocker** | Enables local Gold UI perks and celebrity star badge while hiding subscription upsell prompts. |
+| **Locket Local PIN Prompt** | Ask for the configured PIN when returning to Locket. |
+| **Locket Manual Cache Cleanup** | Adds a button to clear temporary cache files from Locket settings. |
 | **Locket Moment Recall &amp; Deleted Vault** | Archives recalled moments and unsent chat messages locally so deleted memories stay viewable. |
-| **Locket Multi-Window &amp; Foldable Mode** | Enables Android split-screen, freeform windows, and compact foldable layouts across all Locket activities. |
+| **Locket Multi-Window Support** | Requests resizable activities and removes the maximum aspect ratio constraint. |
 | **Locket Music Captions** | Show the music option in the native caption editor. |
+| **Locket Mute Camera Sounds** | Mute camera sounds played through Android media sound controls. |
+| **Locket Nimbus Startup Control** | Prevent the Nimbus advertising service from starting. |
+| **Locket Notification Quiet Hours** | Suppress notifications during the hours set in advanced settings. |
 | **Locket Photo Brightness** | Lighten or darken a copy of a photo in the studio. |
 | **Locket Photo Drawing** | Draw with your finger on a photo copy in the studio. |
-| **Locket Play Store Update Shield** | Raises the APK versionCode so Google Play Store never auto-overwrites your patched Locket build. |
+| **Locket Play Store Update Shield** | Raises the APK version code to discourage automatic replacement by the Play Store. |
 | **Locket Private Photo Draft** | Save one photo draft on this device. Saving again replaces it. |
 | **Locket Private Widget Placeholder** | Replace the next widget update with a private placeholder until disabled and refreshed. |
 | **Locket Quick Tile &amp; Shortcut Launcher** | Registers a Quick Settings tile and dynamic launcher shortcut for 1-tap Locket Aurora Hub access. |
-| **Locket Recents Veil &amp; Push Privacy** | Applies FLAG_SECURE in Recent Apps and masks sender previews on lockscreen push notifications. |
-| **Locket Screenshot Unblock &amp; PII Masker** | Allows screenshots cleanly and masks personal email and phone rows inside Settings. |
-| **Locket Seasonal &amp; Viral Caption Packs** | Provides quick-fill holiday, seasonal, and Vietnamese viral caption templates plus aesthetic story cards. |
-| **Locket Selfie Screen Fill Light** | Adds warm front-screen fill light for night selfies and boosts outdoor viewfinder brightness. |
+| **Locket Refresh Rate and Keep Awake** | Request the selected refresh rate, keep the screen on and mute touch feedback. |
+| **Locket Screen Fill Light** | Draw a warm light around the edges of the screen. |
+| **Locket Screen and Notification Privacy** | Restrict screenshots and mark public notifications as private. |
 | **Locket Shorter Shutter Delay** | Skip the optional wait before capture. Focus can be less stable. |
-| **Locket Silent Capture &amp; Shutter Sounds** | Intercepts MediaActionSound shutter tones so captures stay silent or use subtle click profiles. |
 | **Locket Silent Video Copy** | Save an MP4 copy of a selected video without its audio track. |
 | **Locket Stealth Moment &amp; Chat Ghost** | Suppresses moment view and typing beacons and supports private Only-Me journal posting. |
-| **Locket TLS Pinning &amp; Integrity Guard** | Optionally bypasses OkHttp CertificatePinner and Play Integrity checks for local inspection. |
-| **Locket Torch Hold &amp; Viewfinder Mic Mute** | Keeps the rear LED torch on while framing and provides a quick microphone mute switch for video. |
+| **Locket Text Size** | Apply the text scale selected in advanced settings. |
 | **Locket Two-Photo Collage** | Place a second photo beside the first in the studio. |
 | **Locket Ultra-Wide Lens** | Request the separate ultra-wide lens on supported devices. |
-| **Locket Viewfinder Grid &amp; Horizon Level** | Overlays 3x3 / golden-ratio composition grids and a real-time tilt horizon indicator. |
 | **Locket Viewfinder Rotation** | Allow the viewfinder to follow screen rotation. |
-| **Locket Volume Shutter &amp; Self-Timer** | Uses either volume key in Locket to display a 3-second countdown without taking a photo. |
-| **Locket Wi-Fi Autoplay &amp; Storage Guard** | Defers heavy HD uploads/autoplay to Wi-Fi and provides 1-tap Coil 3 cache cleanup. |
+| **Locket Volume Key Countdown** | Uses either volume key in Locket to display a 3-second countdown without taking a photo. |
 | **Locket Widget Refresh &amp; Battery Guard** | Limit repeated updates separately for each home widget while battery saver is active. |
-| **Locket Zero-Telemetry &amp; Sentry Blocker** | Disables AppsFlyer attribution, Sentry crash uploaders, and background analytics beacons. |
 
 ---
 
@@ -176,7 +173,7 @@
 
 <img src="https://publicmetadata.co.uk/com.zing.zalo" width="48" height="48" alt="">
 
-**Supported versions:** `26.12.02` `26.12.01`
+**Supported versions:** `26.12.01`
 
 | Patch | Details |
 |---|---|
@@ -191,12 +188,18 @@
 | **Bottom Navigation Customizer &amp; Minimal Top Bar** | Hides and reorders Zalo bottom navigation tabs and streamlines the top bar for a cleaner workspace. |
 | **CRM Contact Notes, Bookmarks, Reminders &amp; Drafts** | Stores searchable offline CRM notes per contact, Group Focus Digest &amp; VN Money Tally, unlimited local message bookmarks, per-chat local follow-up reminders, and auto-saved composer drafts. |
 | **Call, Send &amp; Sticker Confirmation Guards** | Prevents accidental taps with confirmation prompts before calling or sending messages/media/stickers (with 60s grace unlock), and hides chat-list call buttons. |
+| **Chat Attachment Audit and PDF Export** | Measure recent attachments, find duplicates and export a local PDF from the chat menu. |
 | **Chat Ergonomics, Multi-Select &amp; Pin Jump** | Auto-hides keyboard on scroll, expands input lines &amp; multi-select to 200/100, keeps screen awake, and adds 1-tap pin jump. |
 | **Chat File Keeper &amp; Bulk Media Purge** | Auto-archives chat documents in Chat File Keeper and adds 1-tap per-chat Delete All Media. |
 | **Clean Search, Private DNS &amp; Block Update/Rating Nags** | Removes OA promos from global search, bypasses built-in DoH so Android Private DNS / AdGuard work, and blocks rating &amp; update popups. |
+| **Composer Translation and Checked Copy** | Choose formatting shortcuts and confirm external translation or sensitive clipboard writes. |
+| **Confirm Calls in Floating Chats** | Confirm outgoing calls inside the originating chat window. Closing the window cancels the prompt. |
+| **Conversation Notification Groups and Quiet Hours** | Group ungrouped messages by account and chat, with scheduled redaction. |
+| **Conversation Tints and Bubble Contrast** | Choose chat-specific bubble colors and tune their contrast. |
 | **Custom &amp; Per-Contact Notification Ringtones** | Sets custom global alert sounds and distinct per-contact notification tones with Android 8+ channel sound-reset protection. |
 | **Custom Reactions, Thanos Delete &amp; Disable Chat FX** | Unlocks custom &amp; native expanded chat reaction emojis, hides quick media heart/forward icons (opt-in), adds Thanos snap instant-delete animations, and disables distracting chat effects. |
 | **Custom Wallpaper, Typeface, Font Scale &amp; Timestamps** | Applies custom per-chat wallpapers with WCAG AAA high-contrast timestamps, loads custom .ttf/.otf typefaces, and fine-tunes global font scaling from 89% to 160%. |
+| **Draft Countdown and Text Attachments** | Delay text sends, check the recipient and share long drafts as UTF-8 files after confirmation. |
 | **Dynamic Accent Colors, Bubble Text &amp; Avatar Comet** | Personalizes header gradients, dynamic accent themes, 5-target chat text &amp; bubble colors, and animated avatar comet rings. |
 | **EXIF Scrubber, CCCD Mosaic &amp; Local .kxv Vault** | Losslessly strips GPS/camera EXIF from shared photos, adds Privacy Mosaic &amp; CCCD Anti-Fraud Watermark Studio, and unlocks the Local Offline AES-256-GCM (.kxv) Vault with Decoy PIN. |
 | **External Link Opener, Partial Copy &amp; Exact Time** | Opens links in external browser, unlocks partial substring &amp; zero-width-free copy, and shows exact HH:mm:ss timestamps. |
@@ -204,10 +207,13 @@
 | **Glass Inbox Filter Chips, Tags &amp; Work Labels** | Adds Liquid Glass inbox filter chips, custom color chat tags, and unlocks Comm4Work chat classification labels. |
 | **Google Photos Picker Redirect** | [Opt-In] • Redirects Zalo's built-in Google Photos media picker &amp; queries manifest to a patched/cloned Google Photos package<br><sub>Options: Photos package name</sub> |
 | **Group Member Nicknames &amp; Quick Header Rename** | Enables custom group member nicknames and adds 1-tap quick contact rename in the chat header. |
-| **Hidden Zalo Client Features Lab (Undo, HTTP/3, CameraX, PDF)** | Adds 7 opt-in live toggles unlocking 40 verified hidden Zalo client flags: 10s Undo Delete, Floating Date, Realtime Inbox Preview, In-Chat Audio Player, MiniApp PDF, Native View Origin, HTTP/3 (QUIC), Modern CameraX, MediaPipe Face FX, Story Beauty, Friend Cleanup, E2EE Incognito, Clone Group, Account Data Export, Native TTS/STT (incl. E2EE), AI Vision OCR, CallStyle, and JPEG XL/HEIC. |
+| **Hidden Zalo Client Features Lab (Undo, HTTP/3, CameraX, PDF)** | Adds opt-in controls for partial quotes, pinned messages, GIF search, voice messages, media search, profile shortcuts and one-tap build information alongside the existing client labs. Some features require Zalo services or downloaded modules. |
+| **Highlighted Chat Filter** | Highlight individual conversations and filter the inbox to saved marks. |
 | **Inbox Privacy Declutter &amp; Compact Layout** | Adds per-chat inbox privacy declutter, local chat highlight flags, compact inbox row layout, and hides Media &amp; Business boxes. |
 | **Inline 8-Language Chat Translator &amp; Smart Auto-Reply** | Translates chat messages inline across 8 languages and runs schedule-linked auto-reply profiles (Driving/After-Work/Meeting/Weekend + VIP skip). |
+| **Local OA List and Timed Chat Mute** | Filter blocked IDs in inbox and alerts, and set per-chat mute deadlines. |
 | **Lossless Original Photos &amp; Wall Picker** | Sends uncompressed full-resolution photos and enables 4-surface Wall/Comment Google Photos picking. |
+| **Metered Network Photo Rules** | Prefer original photos on unmetered Wi-Fi and restore app defaults on cellular. |
 | **MicroG Dynamite Google Maps Location Bridge** | Routes Zalo's in-app location sharing map cleanly through 16KB-page-size crash-safe MicroG Dynamite Google Maps or an optional custom Google Maps API key (no MicroG required).<br><sub>Options: Custom Google Maps API key</sub> |
 | **MicroG-RE Drive Backup, OAuth, Intervals &amp; Media Age** | Restores Google Drive backup UI, bridges Drive tokens &amp; OAuth consent cleanly through MicroG-RE, bypasses Drive Contacts permission nags, unlocks 1h/3h/6h/12h intervals, and removes cloud media age cutoffs. |
 | **My Cloud PIN Lock, 10-Chat &amp; Share Pinning** | Unlocks My Cloud PIN protection, raises pinned-chat limit to 10, and pins favorite chats at top of Share/Forward sheet. |
@@ -216,11 +222,13 @@
 | **Notification Quick Mark-Read, Promo &amp; Stranger Filter** | Adds 1-tap Mark as Read directly on notifications, silences OA promo blasts, and controls stranger message alerts. |
 | **OLED Night Comfort Dimmer &amp; 120Hz Refresh Lock** | Adds a zero-overlay OLED night comfort &amp; warm amber dimmer plus 90/120/144Hz high refresh rate lock for silky scrolling. |
 | **Official Accounts &amp; zStyle Blocker** | Hides Official Accounts &amp; zStyle boxes from Messages with per-OA VN Bank/EVN allowlist support. |
+| **Offline Chat Image Text Search** | Search recent chat images with the installed recognition engine and optional additional scripts. |
 | **Offline HTML/TXT Chat History Exporter** | Exports complete Zalo conversation transcripts cleanly to offline HTML and plain-text archives via Android SAF. |
 | **Offline VietQR Invoice, Bill Splitter &amp; Entity Studio** | Generates scannable VietQR Invoice PNG cards (45+ VN NAPAS banks, CRC-16), Group Bill Splitter, Multi-Photo A4 PDF Binder, Zero-Perm Calendar Meeting Extractor, and Chat Entity Extractor (VN STK/Phones/Couriers). |
 | **On-Device Image OCR, QR Scanner &amp; Media Inspector** | Extracts Vietnamese/English text and scans QR/VietQR codes offline from chat images, and inspects resolution, file size, EXIF camera metadata, and GPS risk live on photos &amp; videos. |
 | **Passcode Relock Grace Timer** | Configures background relock grace intervals before re-prompting for biometric/PIN lock. |
 | **Per-Contact Call Auto-Record &amp; Auto-Mute** | Adds per-contact UID whitelist rules for automatic call recording and opt-in auto-mute microphone on call join. |
+| **Personal Maps SDK Credential** | Set an Android-restricted Maps SDK key in the patched manifest. The key is visible in the APK.<br><sub>Options: Android-restricted Maps SDK key</sub> |
 | **PrismGlass AGSL Nav Dock, Chat &amp; Context Menu** | Renders Cauchy-dispersion PrismGlass refractive glass across the navigation dock, chat chrome, and conversation context menus, plus an opt-in Full-Bleed iOS 26 Floating Glass mode. |
 | **Pro Camera &amp; 1080p Video Capture** | Upgrades Camera2/CameraX capture JPEG quality (95%/100% Pro Lossless) and unlocks 1080p/60fps video uploads. |
 | **Protected Chat Screenshot &amp; Copy Freedom** | Adds opt-in screenshot, screen recording, forwarding, and copy freedom in protected conversations. |
@@ -230,6 +238,7 @@
 | **Recents Shield, Message Blur &amp; Lockscreen Redactor** | Blanks Zalo previews in Android Recents, adds 1-tap shoulder-surfing Message Privacy Blur, and redacts lockscreen previews. |
 | **Rich Text Toolbar, Inline VN Calculator &amp; Quick Replies** | Adds Markdown/Rich Text toolbar (Aa), inline Vietnamese money/math calculator (=150k*3+30k + 1-tap VietQR), uncapped quick replies, and expandable input lines. |
 | **Scheduled Message Queue &amp; Birthday Auto-Sender** | Adds a local scheduled message queue with once/daily/yearly repeat scheduling inside Aurora Studios. |
+| **Sculpted Glass Chat Controls** | Add a gradient rim to glass chat controls. Includes the navigation glass and chat text color dependencies. |
 | **Side-by-side app clone** | [Opt-In] • Isolated ARM64 Zalo clone package (com.zing.zalo.clone) with custom label so you can run a second account beside stock Zalo<br><sub>Options: Clone package name, Clone app name</sub> |
 | **Smart Media &amp; Cache Auto-Purge** | Reclaims stale Zalo cache &amp; media files older than 7-90 days while strictly protecting .kxv encrypted vaults and databases. |
 | **Stealth Hidden Chat Search &amp; Biometric Shield** | Hides protected conversation UIDs from local search suggestions and requires biometric unlock before revealing stealth threads. |
@@ -241,7 +250,9 @@
 | **VN Notification Keyword Rules &amp; @All Mute** | Adds Work-Hours Quiet Schedule with VIP/call bypass, Vietnamese diacritic-insensitive alert rules, and Group @All mute. |
 | **Video Call Beauty, Rotation, Volume Boost &amp; HUD** | Adds GPU Bilateral Video Call Beauty Studio (6 presets, 5 sliders), smooth landscape rotation, live Wi-Fi/4G/5G call network quality HUD, earpiece/speaker volume boost, and silences Call-Ended toasts. |
 | **Video Call Speaker Volume Fix** | [Opt-In] • Hardware workaround re-applying speaker audio routing after video call connect for devices with low speaker volume |
+| **Visible Profile Image Export** | Confirm a local copy of a displayed avatar or cover. Protected windows are excluded. |
 | **Voice Note Mic Gain &amp; Noise Gate DSP** | Adds pure-Java 16-bit PCM mic gain boost (1.0x-3.0x) with soft-knee limiter and configurable noise-gate threshold. |
+| **Wristwatch Video Speaker Routing** | Prefer the phone speaker when the only external call route is an identified watch. |
 | **Zalo Core &amp; Aurora Hub** | [11 Features] • ARM64 ELF64 Native Signature Fix • Aurora v5.1 Spatial Glass Hub (222+ langs, Dual When ON/OFF cards) • 1-Tap Smart Scenarios &amp; Undo • 1-Tap Safe Mode • Live Hook Health &amp; Crash Flight Recorder • Opt-In Aurora Update Radar • Portable .kxprof Backup • Safe Category-Scoped Cache Sweeper • Chat Media Cache Breakdown • Optional Dev Tools Menu<br><sub>Options: Feedback gateway URL</sub> |
 | **Zalo custom app name** | [Opt-In] • Customizes Zalo's home-screen launcher display name (e.g. Zalo Aurora) without cloning the package<br><sub>Options: Launcher app name</sub> |
 | **Zero-Telemetry, Background Trackers &amp; QoS Blocker** | Strips Advertising ID &amp; Firebase Crashlytics, silences background GPS/WebView/MainTab/Timeline/QoS trackers and ZaloSDK preload wakeups, and blocks Zalo QoS tracking endpoints. |

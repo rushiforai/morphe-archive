@@ -219,6 +219,11 @@ object Constants {
         description = "Instead of code blocks.",
         group = "Markdown",
     )
+    val OPEN_IMAGES = Feature(
+        "fakh_open_images", "Open images full screen", "Comments and markdown", restart = false,
+        description = "Instead of the browser.",
+        group = "Markdown",
+    )
 
     val OVERRIDE_TAB_WIDTH = Feature("fakh_tab_width", "Override tab width", "Code", restart = false)
     val WHITESPACE_MARKS = Feature(
@@ -240,6 +245,11 @@ object Constants {
     )
     val HTML_PREVIEW_MENU = Feature(
         "fakh_html_preview", "Add Preview menu to HTML files", "Files and downloads", restart = false,
+        group = "Files",
+    )
+    val ZOOM_IMAGES = Feature(
+        "fakh_zoom_images", "Pinch to zoom images", "Files and downloads", restart = false,
+        description = "Pinch or double tap an image file.",
         group = "Files",
     )
     val FILE_DOWNLOAD_MENU = Feature(

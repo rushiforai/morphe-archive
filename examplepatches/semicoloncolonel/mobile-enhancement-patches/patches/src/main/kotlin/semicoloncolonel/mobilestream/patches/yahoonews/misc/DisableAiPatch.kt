@@ -24,6 +24,9 @@ import semicoloncolonel.mobilestream.patches.yahoonews.shared.videoOptOutPatch
 // The "Get answers with Yahoo Scout" announcement is a separate pop-up that
 // does not read those flags. startAskScoutAnnouncement and
 // recheckAskScoutAnnouncement, which schedule it, now return at once.
+// Yahoo News 103.0.0 no longer creates the pop-up: both functions and its text
+// are gone, so there is nothing to stop. If the text is there without the
+// functions, the patch fails instead of leaving the pop-up in place.
 //
 // Listen on articles reads them with Scout's AI voice. Its getter
 // (isArticleTtsEnabled) now answers false; it is already off for regular
@@ -38,8 +41,10 @@ private val disableAiInBundlePatch = rawResourcePatch {
         bundle.returnAtStart("get isAskScoutEntryEnabled", HermesBundle.Value.FALSE)
         bundle.returnAtStart("get areKeyTakeawaysEnabled", HermesBundle.Value.FALSE)
         bundle.returnAtStart("get areCommentSummariesEnabled", HermesBundle.Value.FALSE)
-        bundle.returnAtStart("startAskScoutAnnouncement", HermesBundle.Value.UNDEFINED)
-        bundle.returnAtStart("recheckAskScoutAnnouncement", HermesBundle.Value.UNDEFINED)
+        if (bundle.hasFunction("startAskScoutAnnouncement") || bundle.hasString("Get answers with Yahoo Scout")) {
+            bundle.returnAtStart("startAskScoutAnnouncement", HermesBundle.Value.UNDEFINED)
+            bundle.returnAtStart("recheckAskScoutAnnouncement", HermesBundle.Value.UNDEFINED)
+        }
         if (bundle.returnedAtStart(ARTICLE_TTS_GETTER) == HermesBundle.Value.TRUE) {
             throw PatchException(LISTEN_AI_CONFLICT)
         }

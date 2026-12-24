@@ -11,6 +11,6 @@ object Constants {
         description = "The Business Times news app.",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x1A1A1A,
-        targets = listOf(AppTarget("8.29.0", versionCode = 22045, isExperimental = true), AppTarget("8.27.0", versionCode = 22039, isExperimental = true))
+        targets = listOf(AppTarget("8.29.0", versionCode = 22045), AppTarget("8.27.0", versionCode = 22039))
     )
 }

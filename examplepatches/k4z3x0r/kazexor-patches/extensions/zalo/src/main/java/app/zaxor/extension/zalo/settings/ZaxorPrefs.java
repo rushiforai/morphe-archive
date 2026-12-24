@@ -606,7 +606,11 @@ public final class ZaxorPrefs {
     /** Also treat Work Quiet Schedule VIP contacts as Call Shield VIPs; default on. */
     public static final String CALL_SHIELD_SHARE_QUIET_VIPS = "call_shield_share_quiet_vips";
     /** Hidden Zalo Client Features Lab (opt-in toggles, all default off): */
-    /** Undo Delete Message (10s), Floating Date View, Realtime Inbox Preview & Reaction Detail/Undo. */
+    public static final String HIDDEN_VOICE_FIRST = "hidden_zalo_voice_first";
+    public static final String HIDDEN_SHORTCUTS = "hidden_zalo_shortcuts";
+    public static final String HIDDEN_VOICE_MEDIA = "hidden_zalo_voice_media";
+    public static final String HIDDEN_PROFILE_TOOLS = "hidden_zalo_profile_tools";
+    public static final String HIDDEN_BUILD_INFO = "hidden_zalo_build_info";
     public static final String HIDDEN_CHAT_UX = "hidden_zalo_chat_ux";
     /** In-Chat Audio Player, MiniApp PDF Preview, Native View Origin, EXIF Clear & Auto-Download HD. */
     public static final String HIDDEN_MEDIA_READER = "hidden_zalo_media_reader";

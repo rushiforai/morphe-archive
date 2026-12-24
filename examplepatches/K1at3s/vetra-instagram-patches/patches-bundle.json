@@ -1,0 +1,7 @@
+{
+  "created_at": "2026-12-20T18:52:39",
+  "description": "Vetra v0.2.2 (Release) for Instagram 458.0.0.58.163 (Morphe Patcher 2.8.2)\n\n- Fixed fatal `VerifyError` and `NullPointerException` crash on startup/main feed in `X.06nV.A00` (`HookFlagsPatch.forceEntrypointGate` was writing `localPlusEnabled()` into parameter register `v3`/`UserSession` instead of local register `v0`)",
+  "download_url": "https://github.com/K1at3s/vetra-instagram-patches/releases/download/v0.2.2/patches-0.2.2.mpp",
+  "signature_download_url": "",
+  "version": "0.2.2"
+}

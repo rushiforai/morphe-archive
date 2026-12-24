@@ -147,7 +147,11 @@ public class Settings extends SharedYouTubeSettings {
     public static final BooleanSetting DUAL_CAPTIONS_ENABLED = new BooleanSetting("morphe_dual_captions_enabled", TRUE);
     public static final StringSetting SECONDARY_CAPTION_LANGUAGE = new StringSetting("morphe_secondary_caption_language", "off", true,
             () -> android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q);
+    public static final BooleanSetting RESTORE_OLD_YOUTUBE_FONT =
+            new BooleanSetting("morphe_restore_old_youtube_font", FALSE, true);
     public static final IntegerSetting CAPTION_SCALE = new IntegerSetting("morphe_caption_scale", 100, true);
+    public static final BooleanSetting HIDE_CAPTIONS_ON_FULLSCREEN_DRAG =
+            new BooleanSetting("morphe_hide_captions_on_fullscreen_drag", FALSE, true);
     public static final IntegerSetting CAPTION_TIMING_OFFSET =
             new IntegerSetting("morphe_caption_timing_offset", 0, true);
     public static final BooleanSetting CAPTION_TIMING_APPLY_ALL = new BooleanSetting(
@@ -639,9 +643,12 @@ public class Settings extends SharedYouTubeSettings {
     public static final BooleanSetting HIDE_NAVIGATION_BAR = new BooleanSetting("revanced_hide_navigation_bar", FALSE, true);
     public static final BooleanSetting SWIPE_NAVIGATION =
             new BooleanSetting("revanced_swipe_navigation", FALSE, true, parentInverted(HIDE_NAVIGATION_BAR));
+    public static final BooleanSetting MOVE_YOU_BUTTON_TO_TOOLBAR =
+            new BooleanSetting("morphe_move_you_button_to_toolbar", FALSE, true);
     public static final BooleanSetting YOU_BUTTON_ACCOUNT_SWITCHER = new BooleanSetting(
             "morphe_you_button_account_switcher", FALSE, true,
-            parentsAll(parentInverted(HIDE_NAVIGATION_BAR), parentInverted(HIDE_NAVIGATION_LIBRARY_BUTTON)));
+            parentsAll(parentInverted(HIDE_NAVIGATION_LIBRARY_BUTTON),
+                    parentsAny(parentInverted(HIDE_NAVIGATION_BAR), parent(MOVE_YOU_BUTTON_TO_TOOLBAR))));
     public static final EnumSetting<NavigationBarStyle> NAVIGATION_BAR_STYLE = new EnumSetting<>("morphe_navigation_bar_style", NavigationBarStyle.DEFAULT, true, "morphe_navigation_bar_style_user_dialog_message", parentInverted(HIDE_NAVIGATION_BAR));
     public static final BooleanSetting OPAQUE_SYSTEM_NAVIGATION_BAR_LIGHT = new BooleanSetting(
             "morphe_opaque_system_navigation_bar_light", FALSE, true,
@@ -703,6 +710,10 @@ public class Settings extends SharedYouTubeSettings {
     public static final BooleanSetting NAVIGATION_BAR_ANIMATIONS = new BooleanSetting("revanced_navigation_bar_animations", FALSE, true, parentInverted(HIDE_NAVIGATION_BAR));
     public static final BooleanSetting SHOW_SETTINGS_BUTTON = new BooleanSetting("revanced_show_settings_button", FALSE, true, parentInverted(HIDE_NAVIGATION_BAR));
     public static final BooleanSetting SHOW_SETTINGS_BUTTON_TYPE = new BooleanSetting("revanced_show_settings_button_type", FALSE, true, parent(SHOW_SETTINGS_BUTTON));
+    public static final BooleanSetting SHOW_DOWNLOADS_BUTTON = new BooleanSetting(
+            "morphe_show_downloads_button", FALSE, true, parentInverted(HIDE_NAVIGATION_BAR));
+    public static final BooleanSetting SHOW_HISTORY_BUTTON = new BooleanSetting(
+            "morphe_show_history_button", FALSE, true, parentInverted(HIDE_NAVIGATION_BAR));
     public static final BooleanSetting SHOW_WATCH_LATER_BUTTON = new BooleanSetting("morphe_show_watch_later_button", FALSE, true, parentInverted(HIDE_NAVIGATION_BAR));
     public static final BooleanSetting HIDE_NAVIGATION_EXPLORE_BUTTON = new BooleanSetting("revanced_hide_navigation_explore_button", FALSE, true);
     public static final BooleanSetting SHOW_SEARCH_BUTTON = new BooleanSetting("revanced_show_search_button", FALSE, true, parentInverted(HIDE_NAVIGATION_BAR));
@@ -874,6 +885,8 @@ public class Settings extends SharedYouTubeSettings {
     public static final BooleanSetting DISABLE_AUTO_PLAYER_POPUP_PANELS = new BooleanSetting("revanced_disable_auto_player_popup_panels", TRUE, true);
     public static final BooleanSetting DISABLE_CONTINUE_WATCHING_PROMPT = new BooleanSetting("revanced_disable_continue_watching_prompt", FALSE);
     public static final BooleanSetting DISABLE_PLAYLIST_AUTOPLAY = new BooleanSetting("revanced_disable_playlist_autoplay", FALSE, true);
+    public static final BooleanSetting DISABLE_DOUBLE_TAP_SEEK_PILL =
+            new BooleanSetting("morphe_disable_double_tap_seek_pill", FALSE, true);
     public static final BooleanSetting DISABLE_CHAPTER_SKIP_DOUBLE_TAP = new BooleanSetting("revanced_disable_chapter_skip_double_tap", FALSE);
     public static final IntegerSetting DOUBLE_TAP_SEEK_BACKWARD =
             new IntegerSetting("revanced_double_tap_seek_backward", 0);
@@ -1190,6 +1203,8 @@ public class Settings extends SharedYouTubeSettings {
 
     // Feed video actions
     public static final BooleanSetting FEED_LONG_PRESS_MENU = new BooleanSetting("morphe_feed_long_press_menu", FALSE, true);
+    public static final BooleanSetting SHOW_FULL_FEED_TITLES =
+            new BooleanSetting("morphe_show_full_feed_titles", FALSE, true);
     public static final BooleanSetting FEED_WATCH_LATER_BUTTON = new BooleanSetting("morphe_feed_watch_later_button", FALSE, true);
     public static final StringSetting FEED_MENU_BUTTON_DESCRIPTION = new StringSetting("morphe_feed_menu_button_description", "", false, false);
     public static final BooleanSetting MARK_AS_WATCHED_FLYOUT_BUTTON = new BooleanSetting(
@@ -1455,6 +1470,8 @@ public class Settings extends SharedYouTubeSettings {
     // Playlists
     public static final BooleanSetting PLAYLIST_WIDE_DRAG_HANDLES =
             new BooleanSetting("morphe_playlist_wide_drag_handles", TRUE);
+    public static final BooleanSetting KEEP_PLAYLIST_PANEL_POSITION =
+            new BooleanSetting("morphe_keep_playlist_panel_position", FALSE);
     public static final BooleanSetting PLAYLIST_HIDE_REMOVAL_SNACKBAR =
             new BooleanSetting("morphe_playlist_hide_removal_snackbar", FALSE);
     public static final BooleanSetting PLAYLIST_LONG_PRESS_DRAG =

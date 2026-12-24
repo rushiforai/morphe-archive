@@ -146,6 +146,10 @@ final class LayoutCategory {
                         L10n.t("Asks Android to run Instagram at your screen's fastest refresh rate, at the same "
                                 + "resolution. Some phones keep their own limit for apps, and battery saver can "
                                 + "still lower it.")), RefreshRate::switchChanged), SettingsIcons.PHONE));
+                layout.addPreference(onFlip(toggle(context, Settings.ADAPTIVE_REFRESH,
+                        L10n.t("Ease off on low battery"),
+                        L10n.t("Stop requesting the highest rate at 20% battery or below, or while Battery Saver is on. Video matching stays independent.")),
+                        RefreshRate::switchChanged));
                 // Only Android 15 and up let a view ask for a frame rate.
                 if (Build.VERSION.SDK_INT >= 35) {
                     layout.addPreference(mark(toggle(context, Settings.MATCH_VIDEO_FRAME_RATE, L10n.t("Match the video's frame rate"),

@@ -1,23 +1,22 @@
 package app.hushmessenger.patches.controls
 
+import app.hushmessenger.patches.stockApksByProfile
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
-import com.android.tools.smali.dexlib2.DexFileFactory
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
-import java.nio.file.Files
-import java.nio.file.Path
-import org.junit.jupiter.api.Assumptions.assumeTrue
+import kotlin.test.assertContains
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
+import app.hushmessenger.patches.StockFixtureCache
 
 /** The thread check's own class up to 586. */
 internal const val THREAD_LEVEL_RESULT =
@@ -33,8 +32,8 @@ private const val FOLDER = "LX/204;"
 private const val NOTIFY_SETTING = "Lcom/facebook/messaging/model/threads/NotificationSetting;"
 private const val FOLDER_READ = "iget-object v5, v2, $THREAD_SUMMARY->A10:$FOLDER"
 
-/** The folder enum's type in each stock build. */
-private val NATIVE_FOLDERS = mapOf(PROFILE_348023504 to "LX/1EX;")
+/** The folder enum's type in the stock build being read, which its Community chats recipe ends on. */
+private fun nativeFolder() = activeProfile.nativeCommunityInbox.substringAfterLast(":")
 
 /**
  * The thread check cut down from 586: a chat or sender it can't load fails it, Other, Spam and Restricted end it, a
@@ -100,7 +99,7 @@ private const val FOLDER_MAP_LOOKUP = "LX/001;->A0W(Ljava/util/Map;I)Ljava/lang/
  * 590's way to the folder while the server switch (MobileConfig 0x20810a2c016a444e) is on: the chat's system folder id,
  * through the folder enum's own map, whose answer falls into the compares.
  */
-private const val FOLDER_BY_ID = "iget-object v3, p0, $THREAD_LEVEL_RESULT->A04:Ljava/lang/Object;\nconst-wide v0, 0x20810a2c016a444eL\n" +
+private const val FOLDER_BY_ID = "iget-object v3, p0, $THREAD_LEVEL_RESULT->A04:Ljava/lang/Object;\nconst-wide v0, 0x20810a17016a4482L\n" +
     "invoke-static {v3, v0, v1}, Lcom/facebook/mobileconfig/factory/MobileConfigUnsafeContext;->A09(Ljava/lang/Object;J)Z\n" +
     "move-result v0\nif-eqz v0, :read\niget-wide v0, p0, $THREAD_LEVEL_RESULT->A03:J\nlong-to-int v3, v0\n" +
     "sget-object v0, $FOLDER->A03:Ljava/util/Map;\ninvoke-static {v0, v3}, $FOLDER_MAP_LOOKUP\nmove-result-object v5\n"
@@ -301,30 +300,29 @@ class RestrictedNotifyTest {
         assertEquals(badBefore, bad.code())
     }
 
-    @Test fun everySupportedBuildGuardsTheSameFolderRead() {
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        assertEquals(controlProfiles.size, apks.size)
+    @Tag("native") @Test fun everySupportedBuildGuardsTheSameFolderRead() {
+        val apks = stockApksByProfile()
         for (apk in apks) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
             activeProfile = controlProfileFor(code)
-            val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val classes = dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes }
+            val classes = StockFixtureCache.classes(apk)
             val hooks = findRestrictedNotify(classes)
             assertEquals(activeProfile.hooks.getValue(RESTRICTED_NOTIFY), hooks.map { it.hookId() }.toSet(), code)
             validateControls(mapOf(RESTRICTED_NOTIFY to hooks), setOf(RESTRICTED_NOTIFY))
-            val folderClass = classes.single { it.type == NATIVE_FOLDERS.getValue(activeProfile) }.enumConstantFields()
+            val folderClass = classes.single { it.type == nativeFolder() }.enumConstantFields()
             val method = MutableMethod(hooks.single())
             val before = method.code()
             val site = method.folderRead()!!
-            assertEquals(NATIVE_FOLDERS.getValue(activeProfile), site.type, code)
+            assertEquals(nativeFolder(), site.type, code)
             assertEquals(5, site.register, code)
             assertTrue(folderClass.getValue(RESTRICTED_FOLDER) in site.compared && folderClass.getValue(INBOX_FOLDER) in site.compared, code)
             // 590 takes the folder from LX/1EX;->A03's map while a server switch is on, and off the summary when it's off. The
             // guard goes where both meet: the map's answer falls into it and the summary read's goto lands on it.
             assertTrue(site.joined, code)
-            assertEquals(FOLDER_MAP_LOOKUP, (before[site.index - 2] as ReferenceInstruction).reference.toString(), code)
+            // 591 names the lookup A0W in one family and A0X in the other, and some builds ask the map itself.
+            val lookup = (before[site.index - 2] as ReferenceInstruction).reference.toString()
+            assertContains(listOf(FOLDER_MAP_LOOKUP, FOLDER_MAP_LOOKUP.replace("->A0W(", "->A0X("),
+                "Ljava/util/Map;->get(Ljava/lang/Object;)Ljava/lang/Object;"), lookup, code)
             assertEquals(Opcode.MOVE_RESULT_OBJECT, before[site.index - 1].opcode, code)
             val back = before.indices.single { before.branchTarget(it) == site.index }
             assertEquals(Opcode.IGET_OBJECT, before[back - 1].opcode, code)

@@ -18,24 +18,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.12.02",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 26,
               "description": null
             }
           ]
@@ -59,24 +45,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.12.02",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 26,
               "description": null
             }
           ]
@@ -131,7 +103,7 @@
         {
           "packageName": "com.google.android.apps.photos",
           "name": "Google Photos",
-          "description": "Customize Google Photos with Photos Aurora (35 consolidated Studio & Feature non-root patches, 56 live in-app controls, 32+ Flagship Studios, Aurora v5.1 · 222 languages + 26 variants, 17 RTL): Auto Pixel XL 4K Unlimited Original Device Profile Engine (with Media3/ExoPlayer/CameraX/WorkManager isolation) + 3-Layer Play Protect Guard, Smart Backup Grace Window, Quick Share Privacy & Watermark Profiles, Filename-to-EXIF Date & GPS Restorer, Immich & WebDAV Local NAS Bridge, Smart Screenshot Auto-Expiry, Restore Creations & Made-for-You Archive, Proactive On-Device AI & MDD Prefetcher, Floating Pill Dock & Story Typography, External SD & USB OTG Gallery Bridge, Pro AI Video Boost & Relighting, Local Face Clustering & Private Album Filters, RAW Retention & Locked Folder Readiness, 10 GiB 4K Cap & Smart Video Backup Filter, Auto-Scrub EXIF/GPS on Share, Storage Hygiene & Android 11+ System Trash, Portable AES-256-GCM Encrypted Vault (.kxv), Timeline Filter v2, MX Viewer Gestures, Live EXIF Camera HUD, Bottom Nav Customizer, 6 Real Adaptive Vector Launcher Icons, Hide AI/Gemini & Promos, DCIM Control, Dynamic AMOLED Pure Black, Biometric/PIN App Lock, MicroG-RE Support, and Side-by-Side Clone.",
+          "description": "Google Photos viewer, sharing, local storage and privacy controls.",
           "apkFileType": "APK",
           "appIconColor": "#4285F4",
           "signatures": [
@@ -147,7 +119,7 @@
                 "ARM64_V8A": 52841733
               },
               "isExperimental": false,
-              "minSdk": 26,
+              "minSdk": 32,
               "description": null
             },
             {
@@ -216,24 +188,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.12.02",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 26,
               "description": null
             }
           ]
@@ -257,24 +215,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.12.02",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 26,
               "description": null
             }
           ]
@@ -291,7 +235,7 @@
         {
           "packageName": "com.google.android.apps.photos",
           "name": "Google Photos",
-          "description": "Customize Google Photos with Photos Aurora (35 consolidated Studio & Feature non-root patches, 56 live in-app controls, 32+ Flagship Studios, Aurora v5.1 · 222 languages + 26 variants, 17 RTL): Auto Pixel XL 4K Unlimited Original Device Profile Engine (with Media3/ExoPlayer/CameraX/WorkManager isolation) + 3-Layer Play Protect Guard, Smart Backup Grace Window, Quick Share Privacy & Watermark Profiles, Filename-to-EXIF Date & GPS Restorer, Immich & WebDAV Local NAS Bridge, Smart Screenshot Auto-Expiry, Restore Creations & Made-for-You Archive, Proactive On-Device AI & MDD Prefetcher, Floating Pill Dock & Story Typography, External SD & USB OTG Gallery Bridge, Pro AI Video Boost & Relighting, Local Face Clustering & Private Album Filters, RAW Retention & Locked Folder Readiness, 10 GiB 4K Cap & Smart Video Backup Filter, Auto-Scrub EXIF/GPS on Share, Storage Hygiene & Android 11+ System Trash, Portable AES-256-GCM Encrypted Vault (.kxv), Timeline Filter v2, MX Viewer Gestures, Live EXIF Camera HUD, Bottom Nav Customizer, 6 Real Adaptive Vector Launcher Icons, Hide AI/Gemini & Promos, DCIM Control, Dynamic AMOLED Pure Black, Biometric/PIN App Lock, MicroG-RE Support, and Side-by-Side Clone.",
+          "description": "Google Photos viewer, sharing, local storage and privacy controls.",
           "apkFileType": "APK",
           "appIconColor": "#4285F4",
           "signatures": [
@@ -307,7 +251,7 @@
                 "ARM64_V8A": 52841733
               },
               "isExperimental": false,
-              "minSdk": 26,
+              "minSdk": 32,
               "description": null
             },
             {
@@ -422,24 +366,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.12.02",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 26,
               "description": null
             }
           ]
@@ -501,24 +431,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.12.02",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 26,
               "description": null
             }
           ]
@@ -635,24 +551,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.12.02",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 26,
               "description": null
             }
           ]
@@ -793,7 +695,7 @@
         {
           "packageName": "com.google.android.apps.photos",
           "name": "Google Photos",
-          "description": "Customize Google Photos with Photos Aurora (35 consolidated Studio & Feature non-root patches, 56 live in-app controls, 32+ Flagship Studios, Aurora v5.1 · 222 languages + 26 variants, 17 RTL): Auto Pixel XL 4K Unlimited Original Device Profile Engine (with Media3/ExoPlayer/CameraX/WorkManager isolation) + 3-Layer Play Protect Guard, Smart Backup Grace Window, Quick Share Privacy & Watermark Profiles, Filename-to-EXIF Date & GPS Restorer, Immich & WebDAV Local NAS Bridge, Smart Screenshot Auto-Expiry, Restore Creations & Made-for-You Archive, Proactive On-Device AI & MDD Prefetcher, Floating Pill Dock & Story Typography, External SD & USB OTG Gallery Bridge, Pro AI Video Boost & Relighting, Local Face Clustering & Private Album Filters, RAW Retention & Locked Folder Readiness, 10 GiB 4K Cap & Smart Video Backup Filter, Auto-Scrub EXIF/GPS on Share, Storage Hygiene & Android 11+ System Trash, Portable AES-256-GCM Encrypted Vault (.kxv), Timeline Filter v2, MX Viewer Gestures, Live EXIF Camera HUD, Bottom Nav Customizer, 6 Real Adaptive Vector Launcher Icons, Hide AI/Gemini & Promos, DCIM Control, Dynamic AMOLED Pure Black, Biometric/PIN App Lock, MicroG-RE Support, and Side-by-Side Clone.",
+          "description": "Google Photos viewer, sharing, local storage and privacy controls.",
           "apkFileType": "APK",
           "appIconColor": "#4285F4",
           "signatures": [
@@ -809,7 +711,7 @@
                 "ARM64_V8A": 52841733
               },
               "isExperimental": false,
-              "minSdk": 26,
+              "minSdk": 32,
               "description": null
             },
             {
@@ -840,24 +742,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.12.02",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 26,
               "description": null
             }
           ]
@@ -967,24 +855,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.12.02",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 26,
               "description": null
             }
           ]
@@ -1046,24 +920,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.12.02",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 26,
               "description": null
             }
           ]
@@ -1087,24 +947,37 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.12.02",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
               "description": null
-            },
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Chat Attachment Audit and PDF Export",
+      "description": "Measure recent attachments, find duplicates and export a local PDF from the chat menu.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
             {
-              "version": null,
+              "version": "26.12.01",
               "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 26,
+              "isExperimental": false,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -1128,24 +1001,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.12.02",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 26,
               "description": null
             }
           ]
@@ -1169,24 +1028,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.12.02",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 26,
               "description": null
             }
           ]
@@ -1276,15 +1121,41 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.12.02",
+              "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
               "description": null
-            },
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Clean share, EXIF scrub, link sanitizer & profiles",
+      "description": "Losslessly auto-scrubs GPS/EXIF/XMP/IPTC & Motion trailers on JPEG Share, strips utm_*/fbclid/gclid/igsh tracking params from shared links, adds 1-tap Share Profiles (Original/Privacy/Compact/Copyright), and bridges Auto-Geo upload stamping.",
+      "default": true,
+      "category": "04 · Privacy & Security",
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.photos",
+          "name": "Google Photos",
+          "description": "Google Photos viewer, sharing, local storage and privacy controls.",
+          "apkFileType": "APK",
+          "appIconColor": "#4285F4",
+          "signatures": [
+            "5aad2bee6db95d17e05a08d7d1e64c10a1511879154483916b6ae6c7fd9cb0c6",
+            "3d7a1223019aa39d9ea0e3436ab7c0896bfb4fb679f4de5fe7c23f326c8f994a",
+            "3257d599a49d2c961a471ca9843f59d341a405884583fc087df4237b733bbd6d"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
             {
-              "version": "26.12.01",
-              "versionCodes": null,
+              "version": "8.4.0.1038368332",
+              "versionCodes": {
+                "ARM64_V8A": 52841733
+              },
               "isExperimental": false,
               "minSdk": 32,
               "description": null
@@ -1302,38 +1173,106 @@
       "options": []
     },
     {
-      "name": "Clean share, EXIF scrub, link sanitizer & profiles",
-      "description": "Losslessly auto-scrubs GPS/EXIF/XMP/IPTC & Motion trailers on JPEG Share, strips utm_*/fbclid/gclid/igsh tracking params from shared links, adds 1-tap Share Profiles (Original/Privacy/Compact/Copyright), and bridges Auto-Geo upload stamping.",
+      "name": "Composer Translation and Checked Copy",
+      "description": "Choose formatting shortcuts and confirm external translation or sensitive clipboard writes.",
       "default": true,
-      "category": "04 · Privacy & Security",
+      "category": null,
       "compatiblePackages": [
         {
-          "packageName": "com.google.android.apps.photos",
-          "name": "Google Photos",
-          "description": "Customize Google Photos with Photos Aurora (35 consolidated Studio & Feature non-root patches, 56 live in-app controls, 32+ Flagship Studios, Aurora v5.1 · 222 languages + 26 variants, 17 RTL): Auto Pixel XL 4K Unlimited Original Device Profile Engine (with Media3/ExoPlayer/CameraX/WorkManager isolation) + 3-Layer Play Protect Guard, Smart Backup Grace Window, Quick Share Privacy & Watermark Profiles, Filename-to-EXIF Date & GPS Restorer, Immich & WebDAV Local NAS Bridge, Smart Screenshot Auto-Expiry, Restore Creations & Made-for-You Archive, Proactive On-Device AI & MDD Prefetcher, Floating Pill Dock & Story Typography, External SD & USB OTG Gallery Bridge, Pro AI Video Boost & Relighting, Local Face Clustering & Private Album Filters, RAW Retention & Locked Folder Readiness, 10 GiB 4K Cap & Smart Video Backup Filter, Auto-Scrub EXIF/GPS on Share, Storage Hygiene & Android 11+ System Trash, Portable AES-256-GCM Encrypted Vault (.kxv), Timeline Filter v2, MX Viewer Gestures, Live EXIF Camera HUD, Bottom Nav Customizer, 6 Real Adaptive Vector Launcher Icons, Hide AI/Gemini & Promos, DCIM Control, Dynamic AMOLED Pure Black, Biometric/PIN App Lock, MicroG-RE Support, and Side-by-Side Clone.",
-          "apkFileType": "APK",
-          "appIconColor": "#4285F4",
-          "signatures": [
-            "5aad2bee6db95d17e05a08d7d1e64c10a1511879154483916b6ae6c7fd9cb0c6",
-            "3d7a1223019aa39d9ea0e3436ab7c0896bfb4fb679f4de5fe7c23f326c8f994a",
-            "3257d599a49d2c961a471ca9843f59d341a405884583fc087df4237b733bbd6d"
-          ],
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "8.4.0.1038368332",
-              "versionCodes": {
-                "ARM64_V8A": 52841733
-              },
-              "isExperimental": false,
-              "minSdk": 26,
-              "description": null
-            },
-            {
-              "version": null,
+              "version": "26.12.01",
               "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 26,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Confirm Calls in Floating Chats",
+      "description": "Confirm outgoing calls inside the originating chat window. Closing the window cancels the prompt.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Conversation Notification Groups and Quiet Hours",
+      "description": "Group ungrouped messages by account and chat, with scheduled redaction.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Conversation Tints and Bubble Contrast",
+      "description": "Choose chat-specific bubble colors and tune their contrast.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -1357,24 +1296,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.12.02",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 26,
               "description": null
             }
           ]
@@ -1398,24 +1323,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.12.02",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 26,
               "description": null
             }
           ]
@@ -1536,24 +1447,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.12.02",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 26,
               "description": null
             }
           ]
@@ -1570,7 +1467,7 @@
         {
           "packageName": "com.google.android.apps.photos",
           "name": "Google Photos",
-          "description": "Customize Google Photos with Photos Aurora (35 consolidated Studio & Feature non-root patches, 56 live in-app controls, 32+ Flagship Studios, Aurora v5.1 · 222 languages + 26 variants, 17 RTL): Auto Pixel XL 4K Unlimited Original Device Profile Engine (with Media3/ExoPlayer/CameraX/WorkManager isolation) + 3-Layer Play Protect Guard, Smart Backup Grace Window, Quick Share Privacy & Watermark Profiles, Filename-to-EXIF Date & GPS Restorer, Immich & WebDAV Local NAS Bridge, Smart Screenshot Auto-Expiry, Restore Creations & Made-for-You Archive, Proactive On-Device AI & MDD Prefetcher, Floating Pill Dock & Story Typography, External SD & USB OTG Gallery Bridge, Pro AI Video Boost & Relighting, Local Face Clustering & Private Album Filters, RAW Retention & Locked Folder Readiness, 10 GiB 4K Cap & Smart Video Backup Filter, Auto-Scrub EXIF/GPS on Share, Storage Hygiene & Android 11+ System Trash, Portable AES-256-GCM Encrypted Vault (.kxv), Timeline Filter v2, MX Viewer Gestures, Live EXIF Camera HUD, Bottom Nav Customizer, 6 Real Adaptive Vector Launcher Icons, Hide AI/Gemini & Promos, DCIM Control, Dynamic AMOLED Pure Black, Biometric/PIN App Lock, MicroG-RE Support, and Side-by-Side Clone.",
+          "description": "Google Photos viewer, sharing, local storage and privacy controls.",
           "apkFileType": "APK",
           "appIconColor": "#4285F4",
           "signatures": [
@@ -1586,7 +1483,7 @@
                 "ARM64_V8A": 52841733
               },
               "isExperimental": false,
-              "minSdk": 26,
+              "minSdk": 32,
               "description": null
             },
             {
@@ -1636,7 +1533,7 @@
         {
           "packageName": "com.google.android.apps.photos",
           "name": "Google Photos",
-          "description": "Customize Google Photos with Photos Aurora (35 consolidated Studio & Feature non-root patches, 56 live in-app controls, 32+ Flagship Studios, Aurora v5.1 · 222 languages + 26 variants, 17 RTL): Auto Pixel XL 4K Unlimited Original Device Profile Engine (with Media3/ExoPlayer/CameraX/WorkManager isolation) + 3-Layer Play Protect Guard, Smart Backup Grace Window, Quick Share Privacy & Watermark Profiles, Filename-to-EXIF Date & GPS Restorer, Immich & WebDAV Local NAS Bridge, Smart Screenshot Auto-Expiry, Restore Creations & Made-for-You Archive, Proactive On-Device AI & MDD Prefetcher, Floating Pill Dock & Story Typography, External SD & USB OTG Gallery Bridge, Pro AI Video Boost & Relighting, Local Face Clustering & Private Album Filters, RAW Retention & Locked Folder Readiness, 10 GiB 4K Cap & Smart Video Backup Filter, Auto-Scrub EXIF/GPS on Share, Storage Hygiene & Android 11+ System Trash, Portable AES-256-GCM Encrypted Vault (.kxv), Timeline Filter v2, MX Viewer Gestures, Live EXIF Camera HUD, Bottom Nav Customizer, 6 Real Adaptive Vector Launcher Icons, Hide AI/Gemini & Promos, DCIM Control, Dynamic AMOLED Pure Black, Biometric/PIN App Lock, MicroG-RE Support, and Side-by-Side Clone.",
+          "description": "Google Photos viewer, sharing, local storage and privacy controls.",
           "apkFileType": "APK",
           "appIconColor": "#4285F4",
           "signatures": [
@@ -1652,7 +1549,7 @@
                 "ARM64_V8A": 52841733
               },
               "isExperimental": false,
-              "minSdk": 26,
+              "minSdk": 32,
               "description": null
             },
             {
@@ -1704,7 +1601,7 @@
         {
           "packageName": "com.google.android.apps.photos",
           "name": "Google Photos",
-          "description": "Customize Google Photos with Photos Aurora (35 consolidated Studio & Feature non-root patches, 56 live in-app controls, 32+ Flagship Studios, Aurora v5.1 · 222 languages + 26 variants, 17 RTL): Auto Pixel XL 4K Unlimited Original Device Profile Engine (with Media3/ExoPlayer/CameraX/WorkManager isolation) + 3-Layer Play Protect Guard, Smart Backup Grace Window, Quick Share Privacy & Watermark Profiles, Filename-to-EXIF Date & GPS Restorer, Immich & WebDAV Local NAS Bridge, Smart Screenshot Auto-Expiry, Restore Creations & Made-for-You Archive, Proactive On-Device AI & MDD Prefetcher, Floating Pill Dock & Story Typography, External SD & USB OTG Gallery Bridge, Pro AI Video Boost & Relighting, Local Face Clustering & Private Album Filters, RAW Retention & Locked Folder Readiness, 10 GiB 4K Cap & Smart Video Backup Filter, Auto-Scrub EXIF/GPS on Share, Storage Hygiene & Android 11+ System Trash, Portable AES-256-GCM Encrypted Vault (.kxv), Timeline Filter v2, MX Viewer Gestures, Live EXIF Camera HUD, Bottom Nav Customizer, 6 Real Adaptive Vector Launcher Icons, Hide AI/Gemini & Promos, DCIM Control, Dynamic AMOLED Pure Black, Biometric/PIN App Lock, MicroG-RE Support, and Side-by-Side Clone.",
+          "description": "Google Photos viewer, sharing, local storage and privacy controls.",
           "apkFileType": "APK",
           "appIconColor": "#4285F4",
           "signatures": [
@@ -1720,7 +1617,7 @@
                 "ARM64_V8A": 52841733
               },
               "isExperimental": false,
-              "minSdk": 26,
+              "minSdk": 32,
               "description": null
             },
             {
@@ -1953,6 +1850,33 @@
       ]
     },
     {
+      "name": "Draft Countdown and Text Attachments",
+      "description": "Delay text sends, check the recipient and share long drafts as UTF-8 files after confirmation.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Dynamic Accent Colors, Bubble Text & Avatar Comet",
       "description": "Personalizes header gradients, dynamic accent themes, 5-target chat text & bubble colors, and animated avatar comet rings.",
       "default": true,
@@ -1968,24 +1892,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.12.02",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 26,
               "description": null
             }
           ]
@@ -2009,24 +1919,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.12.02",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 26,
               "description": null
             }
           ]
@@ -2050,24 +1946,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.12.02",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 26,
               "description": null
             }
           ]
@@ -2144,24 +2026,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.12.02",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 26,
               "description": null
             }
           ]
@@ -2185,24 +2053,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.12.02",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 26,
               "description": null
             }
           ]
@@ -2219,7 +2073,7 @@
         {
           "packageName": "com.google.android.apps.photos",
           "name": "Google Photos",
-          "description": "Customize Google Photos with Photos Aurora (35 consolidated Studio & Feature non-root patches, 56 live in-app controls, 32+ Flagship Studios, Aurora v5.1 · 222 languages + 26 variants, 17 RTL): Auto Pixel XL 4K Unlimited Original Device Profile Engine (with Media3/ExoPlayer/CameraX/WorkManager isolation) + 3-Layer Play Protect Guard, Smart Backup Grace Window, Quick Share Privacy & Watermark Profiles, Filename-to-EXIF Date & GPS Restorer, Immich & WebDAV Local NAS Bridge, Smart Screenshot Auto-Expiry, Restore Creations & Made-for-You Archive, Proactive On-Device AI & MDD Prefetcher, Floating Pill Dock & Story Typography, External SD & USB OTG Gallery Bridge, Pro AI Video Boost & Relighting, Local Face Clustering & Private Album Filters, RAW Retention & Locked Folder Readiness, 10 GiB 4K Cap & Smart Video Backup Filter, Auto-Scrub EXIF/GPS on Share, Storage Hygiene & Android 11+ System Trash, Portable AES-256-GCM Encrypted Vault (.kxv), Timeline Filter v2, MX Viewer Gestures, Live EXIF Camera HUD, Bottom Nav Customizer, 6 Real Adaptive Vector Launcher Icons, Hide AI/Gemini & Promos, DCIM Control, Dynamic AMOLED Pure Black, Biometric/PIN App Lock, MicroG-RE Support, and Side-by-Side Clone.",
+          "description": "Google Photos viewer, sharing, local storage and privacy controls.",
           "apkFileType": "APK",
           "appIconColor": "#4285F4",
           "signatures": [
@@ -2235,7 +2089,7 @@
                 "ARM64_V8A": 52841733
               },
               "isExperimental": false,
-              "minSdk": 26,
+              "minSdk": 32,
               "description": null
             },
             {
@@ -2280,24 +2134,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.12.02",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 26,
               "description": null
             }
           ]
@@ -2331,24 +2171,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.12.02",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 26,
               "description": null
             }
           ]
@@ -2396,7 +2222,7 @@
     },
     {
       "name": "Hidden Zalo Client Features Lab (Undo, HTTP/3, CameraX, PDF)",
-      "description": "Adds 7 opt-in live toggles unlocking 40 verified hidden Zalo client flags: 10s Undo Delete, Floating Date, Realtime Inbox Preview, In-Chat Audio Player, MiniApp PDF, Native View Origin, HTTP/3 (QUIC), Modern CameraX, MediaPipe Face FX, Story Beauty, Friend Cleanup, E2EE Incognito, Clone Group, Account Data Export, Native TTS/STT (incl. E2EE), AI Vision OCR, CallStyle, and JPEG XL/HEIC.",
+      "description": "Adds opt-in controls for partial quotes, pinned messages, GIF search, voice messages, media search, profile shortcuts and one-tap build information alongside the existing client labs. Some features require Zalo services or downloaded modules.",
       "default": true,
       "category": "10 · Experimental Labs",
       "compatiblePackages": [
@@ -2410,24 +2236,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.12.02",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 26,
               "description": null
             }
           ]
@@ -2444,7 +2256,7 @@
         {
           "packageName": "com.google.android.apps.photos",
           "name": "Google Photos",
-          "description": "Customize Google Photos with Photos Aurora (35 consolidated Studio & Feature non-root patches, 56 live in-app controls, 32+ Flagship Studios, Aurora v5.1 · 222 languages + 26 variants, 17 RTL): Auto Pixel XL 4K Unlimited Original Device Profile Engine (with Media3/ExoPlayer/CameraX/WorkManager isolation) + 3-Layer Play Protect Guard, Smart Backup Grace Window, Quick Share Privacy & Watermark Profiles, Filename-to-EXIF Date & GPS Restorer, Immich & WebDAV Local NAS Bridge, Smart Screenshot Auto-Expiry, Restore Creations & Made-for-You Archive, Proactive On-Device AI & MDD Prefetcher, Floating Pill Dock & Story Typography, External SD & USB OTG Gallery Bridge, Pro AI Video Boost & Relighting, Local Face Clustering & Private Album Filters, RAW Retention & Locked Folder Readiness, 10 GiB 4K Cap & Smart Video Backup Filter, Auto-Scrub EXIF/GPS on Share, Storage Hygiene & Android 11+ System Trash, Portable AES-256-GCM Encrypted Vault (.kxv), Timeline Filter v2, MX Viewer Gestures, Live EXIF Camera HUD, Bottom Nav Customizer, 6 Real Adaptive Vector Launcher Icons, Hide AI/Gemini & Promos, DCIM Control, Dynamic AMOLED Pure Black, Biometric/PIN App Lock, MicroG-RE Support, and Side-by-Side Clone.",
+          "description": "Google Photos viewer, sharing, local storage and privacy controls.",
           "apkFileType": "APK",
           "appIconColor": "#4285F4",
           "signatures": [
@@ -2460,7 +2272,7 @@
                 "ARM64_V8A": 52841733
               },
               "isExperimental": false,
-              "minSdk": 26,
+              "minSdk": 32,
               "description": null
             },
             {
@@ -2559,7 +2371,7 @@
         {
           "packageName": "com.google.android.apps.photos",
           "name": "Google Photos",
-          "description": "Customize Google Photos with Photos Aurora (35 consolidated Studio & Feature non-root patches, 56 live in-app controls, 32+ Flagship Studios, Aurora v5.1 · 222 languages + 26 variants, 17 RTL): Auto Pixel XL 4K Unlimited Original Device Profile Engine (with Media3/ExoPlayer/CameraX/WorkManager isolation) + 3-Layer Play Protect Guard, Smart Backup Grace Window, Quick Share Privacy & Watermark Profiles, Filename-to-EXIF Date & GPS Restorer, Immich & WebDAV Local NAS Bridge, Smart Screenshot Auto-Expiry, Restore Creations & Made-for-You Archive, Proactive On-Device AI & MDD Prefetcher, Floating Pill Dock & Story Typography, External SD & USB OTG Gallery Bridge, Pro AI Video Boost & Relighting, Local Face Clustering & Private Album Filters, RAW Retention & Locked Folder Readiness, 10 GiB 4K Cap & Smart Video Backup Filter, Auto-Scrub EXIF/GPS on Share, Storage Hygiene & Android 11+ System Trash, Portable AES-256-GCM Encrypted Vault (.kxv), Timeline Filter v2, MX Viewer Gestures, Live EXIF Camera HUD, Bottom Nav Customizer, 6 Real Adaptive Vector Launcher Icons, Hide AI/Gemini & Promos, DCIM Control, Dynamic AMOLED Pure Black, Biometric/PIN App Lock, MicroG-RE Support, and Side-by-Side Clone.",
+          "description": "Google Photos viewer, sharing, local storage and privacy controls.",
           "apkFileType": "APK",
           "appIconColor": "#4285F4",
           "signatures": [
@@ -2575,7 +2387,7 @@
                 "ARM64_V8A": 52841733
               },
               "isExperimental": false,
-              "minSdk": 26,
+              "minSdk": 32,
               "description": null
             },
             {
@@ -2637,7 +2449,7 @@
         {
           "packageName": "com.google.android.apps.photos",
           "name": "Google Photos",
-          "description": "Customize Google Photos with Photos Aurora (35 consolidated Studio & Feature non-root patches, 56 live in-app controls, 32+ Flagship Studios, Aurora v5.1 · 222 languages + 26 variants, 17 RTL): Auto Pixel XL 4K Unlimited Original Device Profile Engine (with Media3/ExoPlayer/CameraX/WorkManager isolation) + 3-Layer Play Protect Guard, Smart Backup Grace Window, Quick Share Privacy & Watermark Profiles, Filename-to-EXIF Date & GPS Restorer, Immich & WebDAV Local NAS Bridge, Smart Screenshot Auto-Expiry, Restore Creations & Made-for-You Archive, Proactive On-Device AI & MDD Prefetcher, Floating Pill Dock & Story Typography, External SD & USB OTG Gallery Bridge, Pro AI Video Boost & Relighting, Local Face Clustering & Private Album Filters, RAW Retention & Locked Folder Readiness, 10 GiB 4K Cap & Smart Video Backup Filter, Auto-Scrub EXIF/GPS on Share, Storage Hygiene & Android 11+ System Trash, Portable AES-256-GCM Encrypted Vault (.kxv), Timeline Filter v2, MX Viewer Gestures, Live EXIF Camera HUD, Bottom Nav Customizer, 6 Real Adaptive Vector Launcher Icons, Hide AI/Gemini & Promos, DCIM Control, Dynamic AMOLED Pure Black, Biometric/PIN App Lock, MicroG-RE Support, and Side-by-Side Clone.",
+          "description": "Google Photos viewer, sharing, local storage and privacy controls.",
           "apkFileType": "APK",
           "appIconColor": "#4285F4",
           "signatures": [
@@ -2653,7 +2465,7 @@
                 "ARM64_V8A": 52841733
               },
               "isExperimental": false,
-              "minSdk": 26,
+              "minSdk": 32,
               "description": null
             },
             {
@@ -2783,7 +2595,34 @@
       "options": []
     },
     {
-      "name": "Immich & WebDAV local NAS backup bridge",
+      "name": "Highlighted Chat Filter",
+      "description": "Highlight individual conversations and filter the inbox to saved marks.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Immich and WebDAV Configuration Preview",
       "description": "Checks the saved endpoint format and selects Immich or WebDAV locally. This preview does not upload or back up photos.",
       "default": true,
       "category": "05 · MicroG & System",
@@ -2791,7 +2630,7 @@
         {
           "packageName": "com.google.android.apps.photos",
           "name": "Google Photos",
-          "description": "Customize Google Photos with Photos Aurora (35 consolidated Studio & Feature non-root patches, 56 live in-app controls, 32+ Flagship Studios, Aurora v5.1 · 222 languages + 26 variants, 17 RTL): Auto Pixel XL 4K Unlimited Original Device Profile Engine (with Media3/ExoPlayer/CameraX/WorkManager isolation) + 3-Layer Play Protect Guard, Smart Backup Grace Window, Quick Share Privacy & Watermark Profiles, Filename-to-EXIF Date & GPS Restorer, Immich & WebDAV Local NAS Bridge, Smart Screenshot Auto-Expiry, Restore Creations & Made-for-You Archive, Proactive On-Device AI & MDD Prefetcher, Floating Pill Dock & Story Typography, External SD & USB OTG Gallery Bridge, Pro AI Video Boost & Relighting, Local Face Clustering & Private Album Filters, RAW Retention & Locked Folder Readiness, 10 GiB 4K Cap & Smart Video Backup Filter, Auto-Scrub EXIF/GPS on Share, Storage Hygiene & Android 11+ System Trash, Portable AES-256-GCM Encrypted Vault (.kxv), Timeline Filter v2, MX Viewer Gestures, Live EXIF Camera HUD, Bottom Nav Customizer, 6 Real Adaptive Vector Launcher Icons, Hide AI/Gemini & Promos, DCIM Control, Dynamic AMOLED Pure Black, Biometric/PIN App Lock, MicroG-RE Support, and Side-by-Side Clone.",
+          "description": "Google Photos viewer, sharing, local storage and privacy controls.",
           "apkFileType": "APK",
           "appIconColor": "#4285F4",
           "signatures": [
@@ -2807,7 +2646,7 @@
                 "ARM64_V8A": 52841733
               },
               "isExperimental": false,
-              "minSdk": 26,
+              "minSdk": 32,
               "description": null
             },
             {
@@ -2838,24 +2677,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.12.02",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 26,
               "description": null
             }
           ]
@@ -2879,24 +2704,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.12.02",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 26,
               "description": null
             }
           ]
@@ -2913,7 +2724,7 @@
         {
           "packageName": "com.google.android.apps.photos",
           "name": "Google Photos",
-          "description": "Customize Google Photos with Photos Aurora (35 consolidated Studio & Feature non-root patches, 56 live in-app controls, 32+ Flagship Studios, Aurora v5.1 · 222 languages + 26 variants, 17 RTL): Auto Pixel XL 4K Unlimited Original Device Profile Engine (with Media3/ExoPlayer/CameraX/WorkManager isolation) + 3-Layer Play Protect Guard, Smart Backup Grace Window, Quick Share Privacy & Watermark Profiles, Filename-to-EXIF Date & GPS Restorer, Immich & WebDAV Local NAS Bridge, Smart Screenshot Auto-Expiry, Restore Creations & Made-for-You Archive, Proactive On-Device AI & MDD Prefetcher, Floating Pill Dock & Story Typography, External SD & USB OTG Gallery Bridge, Pro AI Video Boost & Relighting, Local Face Clustering & Private Album Filters, RAW Retention & Locked Folder Readiness, 10 GiB 4K Cap & Smart Video Backup Filter, Auto-Scrub EXIF/GPS on Share, Storage Hygiene & Android 11+ System Trash, Portable AES-256-GCM Encrypted Vault (.kxv), Timeline Filter v2, MX Viewer Gestures, Live EXIF Camera HUD, Bottom Nav Customizer, 6 Real Adaptive Vector Launcher Icons, Hide AI/Gemini & Promos, DCIM Control, Dynamic AMOLED Pure Black, Biometric/PIN App Lock, MicroG-RE Support, and Side-by-Side Clone.",
+          "description": "Google Photos viewer, sharing, local storage and privacy controls.",
           "apkFileType": "APK",
           "appIconColor": "#4285F4",
           "signatures": [
@@ -2929,7 +2740,7 @@
                 "ARM64_V8A": 52841733
               },
               "isExperimental": false,
-              "minSdk": 26,
+              "minSdk": 32,
               "description": null
             },
             {
@@ -3001,7 +2812,7 @@
         {
           "packageName": "com.google.android.apps.photos",
           "name": "Google Photos",
-          "description": "Customize Google Photos with Photos Aurora (35 consolidated Studio & Feature non-root patches, 56 live in-app controls, 32+ Flagship Studios, Aurora v5.1 · 222 languages + 26 variants, 17 RTL): Auto Pixel XL 4K Unlimited Original Device Profile Engine (with Media3/ExoPlayer/CameraX/WorkManager isolation) + 3-Layer Play Protect Guard, Smart Backup Grace Window, Quick Share Privacy & Watermark Profiles, Filename-to-EXIF Date & GPS Restorer, Immich & WebDAV Local NAS Bridge, Smart Screenshot Auto-Expiry, Restore Creations & Made-for-You Archive, Proactive On-Device AI & MDD Prefetcher, Floating Pill Dock & Story Typography, External SD & USB OTG Gallery Bridge, Pro AI Video Boost & Relighting, Local Face Clustering & Private Album Filters, RAW Retention & Locked Folder Readiness, 10 GiB 4K Cap & Smart Video Backup Filter, Auto-Scrub EXIF/GPS on Share, Storage Hygiene & Android 11+ System Trash, Portable AES-256-GCM Encrypted Vault (.kxv), Timeline Filter v2, MX Viewer Gestures, Live EXIF Camera HUD, Bottom Nav Customizer, 6 Real Adaptive Vector Launcher Icons, Hide AI/Gemini & Promos, DCIM Control, Dynamic AMOLED Pure Black, Biometric/PIN App Lock, MicroG-RE Support, and Side-by-Side Clone.",
+          "description": "Google Photos viewer, sharing, local storage and privacy controls.",
           "apkFileType": "APK",
           "appIconColor": "#4285F4",
           "signatures": [
@@ -3017,7 +2828,7 @@
                 "ARM64_V8A": 52841733
               },
               "isExperimental": false,
-              "minSdk": 26,
+              "minSdk": 32,
               "description": null
             },
             {
@@ -3041,7 +2852,7 @@
         {
           "packageName": "com.google.android.apps.photos",
           "name": "Google Photos",
-          "description": "Customize Google Photos with Photos Aurora (35 consolidated Studio & Feature non-root patches, 56 live in-app controls, 32+ Flagship Studios, Aurora v5.1 · 222 languages + 26 variants, 17 RTL): Auto Pixel XL 4K Unlimited Original Device Profile Engine (with Media3/ExoPlayer/CameraX/WorkManager isolation) + 3-Layer Play Protect Guard, Smart Backup Grace Window, Quick Share Privacy & Watermark Profiles, Filename-to-EXIF Date & GPS Restorer, Immich & WebDAV Local NAS Bridge, Smart Screenshot Auto-Expiry, Restore Creations & Made-for-You Archive, Proactive On-Device AI & MDD Prefetcher, Floating Pill Dock & Story Typography, External SD & USB OTG Gallery Bridge, Pro AI Video Boost & Relighting, Local Face Clustering & Private Album Filters, RAW Retention & Locked Folder Readiness, 10 GiB 4K Cap & Smart Video Backup Filter, Auto-Scrub EXIF/GPS on Share, Storage Hygiene & Android 11+ System Trash, Portable AES-256-GCM Encrypted Vault (.kxv), Timeline Filter v2, MX Viewer Gestures, Live EXIF Camera HUD, Bottom Nav Customizer, 6 Real Adaptive Vector Launcher Icons, Hide AI/Gemini & Promos, DCIM Control, Dynamic AMOLED Pure Black, Biometric/PIN App Lock, MicroG-RE Support, and Side-by-Side Clone.",
+          "description": "Google Photos viewer, sharing, local storage and privacy controls.",
           "apkFileType": "APK",
           "appIconColor": "#4285F4",
           "signatures": [
@@ -3057,7 +2868,7 @@
                 "ARM64_V8A": 52841733
               },
               "isExperimental": false,
-              "minSdk": 26,
+              "minSdk": 32,
               "description": null
             },
             {
@@ -3065,6 +2876,33 @@
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Local OA List and Timed Chat Mute",
+      "description": "Filter blocked IDs in inbox and alerts, and set per-chat mute deadlines.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -3081,7 +2919,7 @@
         {
           "packageName": "com.google.android.apps.photos",
           "name": "Google Photos",
-          "description": "Customize Google Photos with Photos Aurora (35 consolidated Studio & Feature non-root patches, 56 live in-app controls, 32+ Flagship Studios, Aurora v5.1 · 222 languages + 26 variants, 17 RTL): Auto Pixel XL 4K Unlimited Original Device Profile Engine (with Media3/ExoPlayer/CameraX/WorkManager isolation) + 3-Layer Play Protect Guard, Smart Backup Grace Window, Quick Share Privacy & Watermark Profiles, Filename-to-EXIF Date & GPS Restorer, Immich & WebDAV Local NAS Bridge, Smart Screenshot Auto-Expiry, Restore Creations & Made-for-You Archive, Proactive On-Device AI & MDD Prefetcher, Floating Pill Dock & Story Typography, External SD & USB OTG Gallery Bridge, Pro AI Video Boost & Relighting, Local Face Clustering & Private Album Filters, RAW Retention & Locked Folder Readiness, 10 GiB 4K Cap & Smart Video Backup Filter, Auto-Scrub EXIF/GPS on Share, Storage Hygiene & Android 11+ System Trash, Portable AES-256-GCM Encrypted Vault (.kxv), Timeline Filter v2, MX Viewer Gestures, Live EXIF Camera HUD, Bottom Nav Customizer, 6 Real Adaptive Vector Launcher Icons, Hide AI/Gemini & Promos, DCIM Control, Dynamic AMOLED Pure Black, Biometric/PIN App Lock, MicroG-RE Support, and Side-by-Side Clone.",
+          "description": "Google Photos viewer, sharing, local storage and privacy controls.",
           "apkFileType": "APK",
           "appIconColor": "#4285F4",
           "signatures": [
@@ -3097,7 +2935,7 @@
                 "ARM64_V8A": 52841733
               },
               "isExperimental": false,
-              "minSdk": 26,
+              "minSdk": 32,
               "description": null
             },
             {
@@ -3121,7 +2959,7 @@
         {
           "packageName": "com.google.android.apps.photos",
           "name": "Google Photos",
-          "description": "Customize Google Photos with Photos Aurora (35 consolidated Studio & Feature non-root patches, 56 live in-app controls, 32+ Flagship Studios, Aurora v5.1 · 222 languages + 26 variants, 17 RTL): Auto Pixel XL 4K Unlimited Original Device Profile Engine (with Media3/ExoPlayer/CameraX/WorkManager isolation) + 3-Layer Play Protect Guard, Smart Backup Grace Window, Quick Share Privacy & Watermark Profiles, Filename-to-EXIF Date & GPS Restorer, Immich & WebDAV Local NAS Bridge, Smart Screenshot Auto-Expiry, Restore Creations & Made-for-You Archive, Proactive On-Device AI & MDD Prefetcher, Floating Pill Dock & Story Typography, External SD & USB OTG Gallery Bridge, Pro AI Video Boost & Relighting, Local Face Clustering & Private Album Filters, RAW Retention & Locked Folder Readiness, 10 GiB 4K Cap & Smart Video Backup Filter, Auto-Scrub EXIF/GPS on Share, Storage Hygiene & Android 11+ System Trash, Portable AES-256-GCM Encrypted Vault (.kxv), Timeline Filter v2, MX Viewer Gestures, Live EXIF Camera HUD, Bottom Nav Customizer, 6 Real Adaptive Vector Launcher Icons, Hide AI/Gemini & Promos, DCIM Control, Dynamic AMOLED Pure Black, Biometric/PIN App Lock, MicroG-RE Support, and Side-by-Side Clone.",
+          "description": "Google Photos viewer, sharing, local storage and privacy controls.",
           "apkFileType": "APK",
           "appIconColor": "#4285F4",
           "signatures": [
@@ -3137,7 +2975,7 @@
                 "ARM64_V8A": 52841733
               },
               "isExperimental": false,
-              "minSdk": 26,
+              "minSdk": 32,
               "description": null
             },
             {
@@ -3145,40 +2983,6 @@
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": 26,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Locket 120Hz Refresh & Awake Engine",
-      "description": "Locks preferred high display refresh rates, keeps the screen awake on camera, and optionally mutes haptics.",
-      "default": true,
-      "category": "06 · Appearance & Speed",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": null,
-          "apkFileType": null,
-          "appIconColor": "#FFB800",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.6.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": "2.6.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
               "description": null
             }
           ]
@@ -3221,76 +3025,8 @@
       "options": []
     },
     {
-      "name": "Locket AMOLED & Glass Backdrop Studio",
-      "description": "Applies pure OLED black system bars, frosted glass surfaces, and custom gold/accent palettes.",
-      "default": true,
-      "category": "06 · Appearance & Speed",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": null,
-          "apkFileType": null,
-          "appIconColor": "#FFB800",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.6.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": "2.6.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Locket Account Export & ZIP Media Saver",
       "description": "Request an account export in Locket settings and save supported media from a ZIP you select. Archive contents depend on Locket.",
-      "default": true,
-      "category": "04 · Feed, Captions & Gold",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": null,
-          "apkFileType": null,
-          "appIconColor": "#FFB800",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.6.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": "2.6.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Locket Ad-Free History & Nimbus Shield",
-      "description": "Blocks Nimbus ad SDK initialization in Locket so history and friend feeds remain ad-free.",
       "default": true,
       "category": "04 · Feed, Captions & Gold",
       "compatiblePackages": [
@@ -3357,10 +3093,112 @@
       "options": []
     },
     {
-      "name": "Locket Biometric & PIN Vault Lock",
-      "description": "Locks Locket behind a local PIN gate when returning from background with panic blur protection.",
+      "name": "Locket Black System Bars",
+      "description": "Request black status and navigation bars where Android allows it.",
       "default": true,
-      "category": "05 · Privacy & Security",
+      "category": "06 · Appearance & Speed",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#FFB800",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "2.6.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Locket Camera Grid and Level",
+      "description": "Show a rule-of-thirds grid and a tilt indicator.",
+      "default": true,
+      "category": "02 · Camera & Capture Studio",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#FFB800",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "2.6.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Locket Caption Templates",
+      "description": "Choose a preset caption to copy to the clipboard.",
+      "default": true,
+      "category": "04 · Feed, Captions & Gold",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#FFB800",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "2.6.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Locket Copy Current Time",
+      "description": "Add the current time with seconds to the caption menu.",
+      "default": true,
+      "category": "04 · Feed, Captions & Gold",
       "compatiblePackages": [
         {
           "packageName": "com.locket.Locket",
@@ -3478,78 +3316,10 @@
       "options": []
     },
     {
-      "name": "Locket EXIF & GPS Metadata Scrubber",
-      "description": "Losslessly strips GPS coordinates, camera serials, and EXIF metadata before photo upload.",
-      "default": true,
-      "category": "05 · Privacy & Security",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": null,
-          "apkFileType": null,
-          "appIconColor": "#FFB800",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.6.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": "2.6.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Locket Email Sign-In Unlocker",
       "description": "Keeps direct Email sign-in visible alongside phone authentication on Locket login screens.",
       "default": true,
       "category": "01 · Core & Aurora Hub",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": null,
-          "apkFileType": null,
-          "appIconColor": "#FFB800",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.6.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": "2.6.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Locket Exact Timestamps & Text Copy",
-      "description": "Shows exact HH:mm:ss capture timestamps on moments and enables copying any caption or bio text.",
-      "default": true,
-      "category": "04 · Feed, Captions & Gold",
       "compatiblePackages": [
         {
           "packageName": "com.locket.Locket",
@@ -3648,110 +3418,8 @@
       "options": []
     },
     {
-      "name": "Locket Friend Mute, Lookup & Quiet DND",
-      "description": "Mutes per-friend streak nudges, schedules quiet-hours DND, and enhances @username lookup.",
-      "default": true,
-      "category": "05 · Privacy & Security",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": null,
-          "apkFileType": null,
-          "appIconColor": "#FFB800",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.6.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": "2.6.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Locket Gallery Photo Studio",
       "description": "Preview a gallery photo and save a JPEG copy up to 2048 px. No automatic posting.",
-      "default": true,
-      "category": "02 · Camera & Capture Studio",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": null,
-          "apkFileType": null,
-          "appIconColor": "#FFB800",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.6.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": "2.6.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Locket Global Custom Font Studio",
-      "description": "Applies custom .ttf/.otf typefaces and live font scaling across Locket screens.",
-      "default": true,
-      "category": "06 · Appearance & Speed",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": null,
-          "apkFileType": null,
-          "appIconColor": "#FFB800",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.6.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": "2.6.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Locket High-Clarity 92% JPEG Pipeline",
-      "description": "Raises capture photo clarity and preserves crisp 92% JPEG upload encoding.",
       "default": true,
       "category": "02 · Camera & Capture Studio",
       "compatiblePackages": [
@@ -3822,6 +3490,108 @@
       "description": "Mirror the selected photo horizontally in the studio.",
       "default": true,
       "category": "02 · Camera & Capture Studio",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#FFB800",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "2.6.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Locket JPEG Metadata Cleanup",
+      "description": "Remove EXIF data and comments when encoding JPEG images.",
+      "default": true,
+      "category": "05 · Privacy & Security",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#FFB800",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "2.6.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Locket JPEG Quality",
+      "description": "Use the JPEG compression quality selected in advanced settings.",
+      "default": true,
+      "category": "02 · Camera & Capture Studio",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#FFB800",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "2.6.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Locket Limit Analytics",
+      "description": "Block selected analytics services at startup.",
+      "default": true,
+      "category": "05 · Privacy & Security",
       "compatiblePackages": [
         {
           "packageName": "com.locket.Locket",
@@ -3954,6 +3724,74 @@
       "options": []
     },
     {
+      "name": "Locket Local PIN Prompt",
+      "description": "Ask for the configured PIN when returning to Locket.",
+      "default": true,
+      "category": "05 · Privacy & Security",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#FFB800",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "2.6.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Locket Manual Cache Cleanup",
+      "description": "Adds a button to clear temporary cache files from Locket settings.",
+      "default": true,
+      "category": "06 · Appearance & Speed",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#FFB800",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "2.6.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Locket Moment Recall & Deleted Vault",
       "description": "Archives recalled moments and unsent chat messages locally so deleted memories stay viewable.",
       "default": true,
@@ -3988,8 +3826,8 @@
       "options": []
     },
     {
-      "name": "Locket Multi-Window & Foldable Mode",
-      "description": "Enables Android split-screen, freeform windows, and compact foldable layouts across all Locket activities.",
+      "name": "Locket Multi-Window Support",
+      "description": "Requests resizable activities and removes the maximum aspect ratio constraint.",
       "default": true,
       "category": "01 · Core & Aurora Hub",
       "compatiblePackages": [
@@ -4026,6 +3864,108 @@
       "description": "Show the music option in the native caption editor.",
       "default": true,
       "category": "04 · Feed, Captions & Gold",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#FFB800",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "2.6.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Locket Mute Camera Sounds",
+      "description": "Mute camera sounds played through Android media sound controls.",
+      "default": true,
+      "category": "02 · Camera & Capture Studio",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#FFB800",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "2.6.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Locket Nimbus Startup Control",
+      "description": "Prevent the Nimbus advertising service from starting.",
+      "default": true,
+      "category": "04 · Feed, Captions & Gold",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#FFB800",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "2.6.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Locket Notification Quiet Hours",
+      "description": "Suppress notifications during the hours set in advanced settings.",
+      "default": true,
+      "category": "05 · Privacy & Security",
       "compatiblePackages": [
         {
           "packageName": "com.locket.Locket",
@@ -4125,7 +4065,7 @@
     },
     {
       "name": "Locket Play Store Update Shield",
-      "description": "Raises the APK versionCode so Google Play Store never auto-overwrites your patched Locket build.",
+      "description": "Raises the APK version code to discourage automatic replacement by the Play Store.",
       "default": false,
       "category": "07 · Widget & Packaging",
       "compatiblePackages": [
@@ -4260,10 +4200,10 @@
       "options": []
     },
     {
-      "name": "Locket Recents Veil & Push Privacy",
-      "description": "Applies FLAG_SECURE in Recent Apps and masks sender previews on lockscreen push notifications.",
+      "name": "Locket Refresh Rate and Keep Awake",
+      "description": "Request the selected refresh rate, keep the screen on and mute touch feedback.",
       "default": true,
-      "category": "05 · Privacy & Security",
+      "category": "06 · Appearance & Speed",
       "compatiblePackages": [
         {
           "packageName": "com.locket.Locket",
@@ -4294,78 +4234,44 @@
       "options": []
     },
     {
-      "name": "Locket Screenshot Unblock & PII Masker",
-      "description": "Allows screenshots cleanly and masks personal email and phone rows inside Settings.",
-      "default": true,
-      "category": "05 · Privacy & Security",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": null,
-          "apkFileType": null,
-          "appIconColor": "#FFB800",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.6.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": "2.6.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Locket Seasonal & Viral Caption Packs",
-      "description": "Provides quick-fill holiday, seasonal, and Vietnamese viral caption templates plus aesthetic story cards.",
-      "default": true,
-      "category": "04 · Feed, Captions & Gold",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": null,
-          "apkFileType": null,
-          "appIconColor": "#FFB800",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.6.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": "2.6.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Locket Selfie Screen Fill Light",
-      "description": "Adds warm front-screen fill light for night selfies and boosts outdoor viewfinder brightness.",
+      "name": "Locket Screen Fill Light",
+      "description": "Draw a warm light around the edges of the screen.",
       "default": true,
       "category": "02 · Camera & Capture Studio",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#FFB800",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "2.6.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Locket Screen and Notification Privacy",
+      "description": "Restrict screenshots and mark public notifications as private.",
+      "default": true,
+      "category": "05 · Privacy & Security",
       "compatiblePackages": [
         {
           "packageName": "com.locket.Locket",
@@ -4398,40 +4304,6 @@
     {
       "name": "Locket Shorter Shutter Delay",
       "description": "Skip the optional wait before capture. Focus can be less stable.",
-      "default": true,
-      "category": "02 · Camera & Capture Studio",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": null,
-          "apkFileType": null,
-          "appIconColor": "#FFB800",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.6.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": "2.6.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Locket Silent Capture & Shutter Sounds",
-      "description": "Intercepts MediaActionSound shutter tones so captures stay silent or use subtle click profiles.",
       "default": true,
       "category": "02 · Camera & Capture Studio",
       "compatiblePackages": [
@@ -4532,44 +4404,10 @@
       "options": []
     },
     {
-      "name": "Locket TLS Pinning & Integrity Guard",
-      "description": "Optionally bypasses OkHttp CertificatePinner and Play Integrity checks for local inspection.",
+      "name": "Locket Text Size",
+      "description": "Apply the text scale selected in advanced settings.",
       "default": true,
-      "category": "05 · Privacy & Security",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": null,
-          "apkFileType": null,
-          "appIconColor": "#FFB800",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.6.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": "2.6.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Locket Torch Hold & Viewfinder Mic Mute",
-      "description": "Keeps the rear LED torch on while framing and provides a quick microphone mute switch for video.",
-      "default": true,
-      "category": "02 · Camera & Capture Studio",
+      "category": "06 · Appearance & Speed",
       "compatiblePackages": [
         {
           "packageName": "com.locket.Locket",
@@ -4668,40 +4506,6 @@
       "options": []
     },
     {
-      "name": "Locket Viewfinder Grid & Horizon Level",
-      "description": "Overlays 3x3 / golden-ratio composition grids and a real-time tilt horizon indicator.",
-      "default": true,
-      "category": "02 · Camera & Capture Studio",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": null,
-          "apkFileType": null,
-          "appIconColor": "#FFB800",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.6.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": "2.6.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Locket Viewfinder Rotation",
       "description": "Allow the viewfinder to follow screen rotation.",
       "default": true,
@@ -4736,44 +4540,10 @@
       "options": []
     },
     {
-      "name": "Locket Volume Shutter & Self-Timer",
+      "name": "Locket Volume Key Countdown",
       "description": "Uses either volume key in Locket to display a 3-second countdown without taking a photo.",
       "default": true,
       "category": "02 · Camera & Capture Studio",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": null,
-          "apkFileType": null,
-          "appIconColor": "#FFB800",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.6.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": "2.6.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Locket Wi-Fi Autoplay & Storage Guard",
-      "description": "Defers heavy HD uploads/autoplay to Wi-Fi and provides 1-tap Coil 3 cache cleanup.",
-      "default": true,
-      "category": "06 · Appearance & Speed",
       "compatiblePackages": [
         {
           "packageName": "com.locket.Locket",
@@ -4838,40 +4608,6 @@
       "options": []
     },
     {
-      "name": "Locket Zero-Telemetry & Sentry Blocker",
-      "description": "Disables AppsFlyer attribution, Sentry crash uploaders, and background analytics beacons.",
-      "default": true,
-      "category": "05 · Privacy & Security",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": null,
-          "apkFileType": null,
-          "appIconColor": "#FFB800",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.6.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": "2.6.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Lossless Original Photos & Wall Picker",
       "description": "Sends uncompressed full-resolution photos and enables 4-surface Wall/Comment Google Photos picking.",
       "default": true,
@@ -4887,24 +4623,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.12.02",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 26,
               "description": null
             }
           ]
@@ -4959,7 +4681,7 @@
         {
           "packageName": "com.google.android.apps.photos",
           "name": "Google Photos",
-          "description": "Customize Google Photos with Photos Aurora (35 consolidated Studio & Feature non-root patches, 56 live in-app controls, 32+ Flagship Studios, Aurora v5.1 · 222 languages + 26 variants, 17 RTL): Auto Pixel XL 4K Unlimited Original Device Profile Engine (with Media3/ExoPlayer/CameraX/WorkManager isolation) + 3-Layer Play Protect Guard, Smart Backup Grace Window, Quick Share Privacy & Watermark Profiles, Filename-to-EXIF Date & GPS Restorer, Immich & WebDAV Local NAS Bridge, Smart Screenshot Auto-Expiry, Restore Creations & Made-for-You Archive, Proactive On-Device AI & MDD Prefetcher, Floating Pill Dock & Story Typography, External SD & USB OTG Gallery Bridge, Pro AI Video Boost & Relighting, Local Face Clustering & Private Album Filters, RAW Retention & Locked Folder Readiness, 10 GiB 4K Cap & Smart Video Backup Filter, Auto-Scrub EXIF/GPS on Share, Storage Hygiene & Android 11+ System Trash, Portable AES-256-GCM Encrypted Vault (.kxv), Timeline Filter v2, MX Viewer Gestures, Live EXIF Camera HUD, Bottom Nav Customizer, 6 Real Adaptive Vector Launcher Icons, Hide AI/Gemini & Promos, DCIM Control, Dynamic AMOLED Pure Black, Biometric/PIN App Lock, MicroG-RE Support, and Side-by-Side Clone.",
+          "description": "Google Photos viewer, sharing, local storage and privacy controls.",
           "apkFileType": "APK",
           "appIconColor": "#4285F4",
           "signatures": [
@@ -4975,7 +4697,7 @@
                 "ARM64_V8A": 52841733
               },
               "isExperimental": false,
-              "minSdk": 26,
+              "minSdk": 32,
               "description": null
             },
             {
@@ -5111,6 +4833,33 @@
       ]
     },
     {
+      "name": "Metered Network Photo Rules",
+      "description": "Prefer original photos on unmetered Wi-Fi and restore app defaults on cellular.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "MicroG Dynamite Google Maps Location Bridge",
       "description": "Routes Zalo's in-app location sharing map cleanly through 16KB-page-size crash-safe MicroG Dynamite Google Maps or an optional custom Google Maps API key (no MicroG required).",
       "default": true,
@@ -5126,24 +4875,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.12.02",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 26,
               "description": null
             }
           ]
@@ -5177,24 +4912,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.12.02",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 26,
               "description": null
             }
           ]
@@ -5256,24 +4977,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.12.02",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 26,
               "description": null
             }
           ]
@@ -5488,24 +5195,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.12.02",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 26,
               "description": null
             }
           ]
@@ -5529,24 +5222,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.12.02",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 26,
               "description": null
             }
           ]
@@ -5570,24 +5249,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.12.02",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 26,
               "description": null
             }
           ]
@@ -5611,24 +5276,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.12.02",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 26,
               "description": null
             }
           ]
@@ -5652,24 +5303,37 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.12.02",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
               "description": null
-            },
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Offline Chat Image Text Search",
+      "description": "Search recent chat images with the installed recognition engine and optional additional scripts.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
             {
-              "version": null,
+              "version": "26.12.01",
               "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 26,
+              "isExperimental": false,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -5693,24 +5357,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.12.02",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 26,
               "description": null
             }
           ]
@@ -5734,24 +5384,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.12.02",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 26,
               "description": null
             }
           ]
@@ -5775,24 +5411,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.12.02",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 26,
               "description": null
             }
           ]
@@ -5816,24 +5438,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.12.02",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 26,
               "description": null
             }
           ]
@@ -5857,24 +5465,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.12.02",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 26,
               "description": null
             }
           ]
@@ -6008,6 +5602,43 @@
       ]
     },
     {
+      "name": "Personal Maps SDK Credential",
+      "description": "Set an Android-restricted Maps SDK key in the patched manifest. The key is visible in the APK.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "personalMapsKey",
+          "title": "Android-restricted Maps SDK key",
+          "description": "This key is embedded in the APK. Restrict it to your signed application.",
+          "required": true,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": null,
+          "values": null
+        }
+      ]
+    },
+    {
       "name": "Photos Aurora Settings Hub",
       "description": "[28 Quick Studios] • Aurora v5.1 Spatial Glass Hub (222+ langs/17 RTL, Dual When ON/OFF cards, 1-Tap Smart Scenarios & Undo, Safe Mode, Crash Flight Recorder, Update Radar, .kxprof Backup) • Universal Capture Location Engine (JPEG/MP4/PNG/WebP/GIF) & Real-Time Auto-Geo Upload Interceptor • Hardware Target-MB Video Compressor (MediaCodec + Keep GPS) • Storage Hygiene (3-Zone SHA-256 Duplicates, dHash Blur/Similar, Corrupt Sweeper, Heavy Videos, System Trash) • Privacy Mosaic & CCCD Watermark • RAW .dng Orphan Guard • Photos Wrapped • 4-Corner PDF Doc Scanner • 8x A/B Loupe • Target-KB Compressor & Stitcher • Takeout JSON->EXIF & GPS Home-Leak Auditor • .nomedia Shield & Batch Renamer • Motion & Ultra HDR Lab • Batch EXIF Date Fixer & Film Frames • Local AES-256 .kxv Vault + Decoy PIN • HEIC->JPEG / Mute / .m4a / 4K Frame Grabber • Backup Dry-Run & MicroG Health Monitor",
       "default": true,
@@ -6016,7 +5647,7 @@
         {
           "packageName": "com.google.android.apps.photos",
           "name": "Google Photos",
-          "description": "Customize Google Photos with Photos Aurora (35 consolidated Studio & Feature non-root patches, 56 live in-app controls, 32+ Flagship Studios, Aurora v5.1 · 222 languages + 26 variants, 17 RTL): Auto Pixel XL 4K Unlimited Original Device Profile Engine (with Media3/ExoPlayer/CameraX/WorkManager isolation) + 3-Layer Play Protect Guard, Smart Backup Grace Window, Quick Share Privacy & Watermark Profiles, Filename-to-EXIF Date & GPS Restorer, Immich & WebDAV Local NAS Bridge, Smart Screenshot Auto-Expiry, Restore Creations & Made-for-You Archive, Proactive On-Device AI & MDD Prefetcher, Floating Pill Dock & Story Typography, External SD & USB OTG Gallery Bridge, Pro AI Video Boost & Relighting, Local Face Clustering & Private Album Filters, RAW Retention & Locked Folder Readiness, 10 GiB 4K Cap & Smart Video Backup Filter, Auto-Scrub EXIF/GPS on Share, Storage Hygiene & Android 11+ System Trash, Portable AES-256-GCM Encrypted Vault (.kxv), Timeline Filter v2, MX Viewer Gestures, Live EXIF Camera HUD, Bottom Nav Customizer, 6 Real Adaptive Vector Launcher Icons, Hide AI/Gemini & Promos, DCIM Control, Dynamic AMOLED Pure Black, Biometric/PIN App Lock, MicroG-RE Support, and Side-by-Side Clone.",
+          "description": "Google Photos viewer, sharing, local storage and privacy controls.",
           "apkFileType": "APK",
           "appIconColor": "#4285F4",
           "signatures": [
@@ -6032,7 +5663,7 @@
                 "ARM64_V8A": 52841733
               },
               "isExperimental": false,
-              "minSdk": 26,
+              "minSdk": 32,
               "description": null
             },
             {
@@ -6071,7 +5702,7 @@
         {
           "packageName": "com.google.android.apps.photos",
           "name": "Google Photos",
-          "description": "Customize Google Photos with Photos Aurora (35 consolidated Studio & Feature non-root patches, 56 live in-app controls, 32+ Flagship Studios, Aurora v5.1 · 222 languages + 26 variants, 17 RTL): Auto Pixel XL 4K Unlimited Original Device Profile Engine (with Media3/ExoPlayer/CameraX/WorkManager isolation) + 3-Layer Play Protect Guard, Smart Backup Grace Window, Quick Share Privacy & Watermark Profiles, Filename-to-EXIF Date & GPS Restorer, Immich & WebDAV Local NAS Bridge, Smart Screenshot Auto-Expiry, Restore Creations & Made-for-You Archive, Proactive On-Device AI & MDD Prefetcher, Floating Pill Dock & Story Typography, External SD & USB OTG Gallery Bridge, Pro AI Video Boost & Relighting, Local Face Clustering & Private Album Filters, RAW Retention & Locked Folder Readiness, 10 GiB 4K Cap & Smart Video Backup Filter, Auto-Scrub EXIF/GPS on Share, Storage Hygiene & Android 11+ System Trash, Portable AES-256-GCM Encrypted Vault (.kxv), Timeline Filter v2, MX Viewer Gestures, Live EXIF Camera HUD, Bottom Nav Customizer, 6 Real Adaptive Vector Launcher Icons, Hide AI/Gemini & Promos, DCIM Control, Dynamic AMOLED Pure Black, Biometric/PIN App Lock, MicroG-RE Support, and Side-by-Side Clone.",
+          "description": "Google Photos viewer, sharing, local storage and privacy controls.",
           "apkFileType": "APK",
           "appIconColor": "#4285F4",
           "signatures": [
@@ -6087,7 +5718,7 @@
                 "ARM64_V8A": 52841733
               },
               "isExperimental": false,
-              "minSdk": 26,
+              "minSdk": 32,
               "description": null
             },
             {
@@ -6111,7 +5742,7 @@
         {
           "packageName": "com.google.android.apps.photos",
           "name": "Google Photos",
-          "description": "Customize Google Photos with Photos Aurora (35 consolidated Studio & Feature non-root patches, 56 live in-app controls, 32+ Flagship Studios, Aurora v5.1 · 222 languages + 26 variants, 17 RTL): Auto Pixel XL 4K Unlimited Original Device Profile Engine (with Media3/ExoPlayer/CameraX/WorkManager isolation) + 3-Layer Play Protect Guard, Smart Backup Grace Window, Quick Share Privacy & Watermark Profiles, Filename-to-EXIF Date & GPS Restorer, Immich & WebDAV Local NAS Bridge, Smart Screenshot Auto-Expiry, Restore Creations & Made-for-You Archive, Proactive On-Device AI & MDD Prefetcher, Floating Pill Dock & Story Typography, External SD & USB OTG Gallery Bridge, Pro AI Video Boost & Relighting, Local Face Clustering & Private Album Filters, RAW Retention & Locked Folder Readiness, 10 GiB 4K Cap & Smart Video Backup Filter, Auto-Scrub EXIF/GPS on Share, Storage Hygiene & Android 11+ System Trash, Portable AES-256-GCM Encrypted Vault (.kxv), Timeline Filter v2, MX Viewer Gestures, Live EXIF Camera HUD, Bottom Nav Customizer, 6 Real Adaptive Vector Launcher Icons, Hide AI/Gemini & Promos, DCIM Control, Dynamic AMOLED Pure Black, Biometric/PIN App Lock, MicroG-RE Support, and Side-by-Side Clone.",
+          "description": "Google Photos viewer, sharing, local storage and privacy controls.",
           "apkFileType": "APK",
           "appIconColor": "#4285F4",
           "signatures": [
@@ -6127,7 +5758,7 @@
                 "ARM64_V8A": 52841733
               },
               "isExperimental": false,
-              "minSdk": 26,
+              "minSdk": 32,
               "description": null
             },
             {
@@ -6151,7 +5782,7 @@
         {
           "packageName": "com.google.android.apps.photos",
           "name": "Google Photos",
-          "description": "Customize Google Photos with Photos Aurora (35 consolidated Studio & Feature non-root patches, 56 live in-app controls, 32+ Flagship Studios, Aurora v5.1 · 222 languages + 26 variants, 17 RTL): Auto Pixel XL 4K Unlimited Original Device Profile Engine (with Media3/ExoPlayer/CameraX/WorkManager isolation) + 3-Layer Play Protect Guard, Smart Backup Grace Window, Quick Share Privacy & Watermark Profiles, Filename-to-EXIF Date & GPS Restorer, Immich & WebDAV Local NAS Bridge, Smart Screenshot Auto-Expiry, Restore Creations & Made-for-You Archive, Proactive On-Device AI & MDD Prefetcher, Floating Pill Dock & Story Typography, External SD & USB OTG Gallery Bridge, Pro AI Video Boost & Relighting, Local Face Clustering & Private Album Filters, RAW Retention & Locked Folder Readiness, 10 GiB 4K Cap & Smart Video Backup Filter, Auto-Scrub EXIF/GPS on Share, Storage Hygiene & Android 11+ System Trash, Portable AES-256-GCM Encrypted Vault (.kxv), Timeline Filter v2, MX Viewer Gestures, Live EXIF Camera HUD, Bottom Nav Customizer, 6 Real Adaptive Vector Launcher Icons, Hide AI/Gemini & Promos, DCIM Control, Dynamic AMOLED Pure Black, Biometric/PIN App Lock, MicroG-RE Support, and Side-by-Side Clone.",
+          "description": "Google Photos viewer, sharing, local storage and privacy controls.",
           "apkFileType": "APK",
           "appIconColor": "#4285F4",
           "signatures": [
@@ -6167,7 +5798,7 @@
                 "ARM64_V8A": 52841733
               },
               "isExperimental": false,
-              "minSdk": 26,
+              "minSdk": 32,
               "description": null
             },
             {
@@ -6347,24 +5978,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.12.02",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 26,
               "description": null
             }
           ]
@@ -6381,7 +5998,7 @@
         {
           "packageName": "com.google.android.apps.photos",
           "name": "Google Photos",
-          "description": "Customize Google Photos with Photos Aurora (35 consolidated Studio & Feature non-root patches, 56 live in-app controls, 32+ Flagship Studios, Aurora v5.1 · 222 languages + 26 variants, 17 RTL): Auto Pixel XL 4K Unlimited Original Device Profile Engine (with Media3/ExoPlayer/CameraX/WorkManager isolation) + 3-Layer Play Protect Guard, Smart Backup Grace Window, Quick Share Privacy & Watermark Profiles, Filename-to-EXIF Date & GPS Restorer, Immich & WebDAV Local NAS Bridge, Smart Screenshot Auto-Expiry, Restore Creations & Made-for-You Archive, Proactive On-Device AI & MDD Prefetcher, Floating Pill Dock & Story Typography, External SD & USB OTG Gallery Bridge, Pro AI Video Boost & Relighting, Local Face Clustering & Private Album Filters, RAW Retention & Locked Folder Readiness, 10 GiB 4K Cap & Smart Video Backup Filter, Auto-Scrub EXIF/GPS on Share, Storage Hygiene & Android 11+ System Trash, Portable AES-256-GCM Encrypted Vault (.kxv), Timeline Filter v2, MX Viewer Gestures, Live EXIF Camera HUD, Bottom Nav Customizer, 6 Real Adaptive Vector Launcher Icons, Hide AI/Gemini & Promos, DCIM Control, Dynamic AMOLED Pure Black, Biometric/PIN App Lock, MicroG-RE Support, and Side-by-Side Clone.",
+          "description": "Google Photos viewer, sharing, local storage and privacy controls.",
           "apkFileType": "APK",
           "appIconColor": "#4285F4",
           "signatures": [
@@ -6397,7 +6014,7 @@
                 "ARM64_V8A": 52841733
               },
               "isExperimental": false,
-              "minSdk": 26,
+              "minSdk": 32,
               "description": null
             },
             {
@@ -6428,24 +6045,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.12.02",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 26,
               "description": null
             }
           ]
@@ -6462,7 +6065,7 @@
         {
           "packageName": "com.google.android.apps.photos",
           "name": "Google Photos",
-          "description": "Customize Google Photos with Photos Aurora (35 consolidated Studio & Feature non-root patches, 56 live in-app controls, 32+ Flagship Studios, Aurora v5.1 · 222 languages + 26 variants, 17 RTL): Auto Pixel XL 4K Unlimited Original Device Profile Engine (with Media3/ExoPlayer/CameraX/WorkManager isolation) + 3-Layer Play Protect Guard, Smart Backup Grace Window, Quick Share Privacy & Watermark Profiles, Filename-to-EXIF Date & GPS Restorer, Immich & WebDAV Local NAS Bridge, Smart Screenshot Auto-Expiry, Restore Creations & Made-for-You Archive, Proactive On-Device AI & MDD Prefetcher, Floating Pill Dock & Story Typography, External SD & USB OTG Gallery Bridge, Pro AI Video Boost & Relighting, Local Face Clustering & Private Album Filters, RAW Retention & Locked Folder Readiness, 10 GiB 4K Cap & Smart Video Backup Filter, Auto-Scrub EXIF/GPS on Share, Storage Hygiene & Android 11+ System Trash, Portable AES-256-GCM Encrypted Vault (.kxv), Timeline Filter v2, MX Viewer Gestures, Live EXIF Camera HUD, Bottom Nav Customizer, 6 Real Adaptive Vector Launcher Icons, Hide AI/Gemini & Promos, DCIM Control, Dynamic AMOLED Pure Black, Biometric/PIN App Lock, MicroG-RE Support, and Side-by-Side Clone.",
+          "description": "Google Photos viewer, sharing, local storage and privacy controls.",
           "apkFileType": "APK",
           "appIconColor": "#4285F4",
           "signatures": [
@@ -6478,7 +6081,7 @@
                 "ARM64_V8A": 52841733
               },
               "isExperimental": false,
-              "minSdk": 26,
+              "minSdk": 32,
               "description": null
             },
             {
@@ -6509,24 +6112,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.12.02",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 26,
               "description": null
             }
           ]
@@ -6550,24 +6139,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.12.02",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 26,
               "description": null
             }
           ]
@@ -6591,24 +6166,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.12.02",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 26,
               "description": null
             }
           ]
@@ -6625,7 +6186,7 @@
         {
           "packageName": "com.google.android.apps.photos",
           "name": "Google Photos",
-          "description": "Customize Google Photos with Photos Aurora (35 consolidated Studio & Feature non-root patches, 56 live in-app controls, 32+ Flagship Studios, Aurora v5.1 · 222 languages + 26 variants, 17 RTL): Auto Pixel XL 4K Unlimited Original Device Profile Engine (with Media3/ExoPlayer/CameraX/WorkManager isolation) + 3-Layer Play Protect Guard, Smart Backup Grace Window, Quick Share Privacy & Watermark Profiles, Filename-to-EXIF Date & GPS Restorer, Immich & WebDAV Local NAS Bridge, Smart Screenshot Auto-Expiry, Restore Creations & Made-for-You Archive, Proactive On-Device AI & MDD Prefetcher, Floating Pill Dock & Story Typography, External SD & USB OTG Gallery Bridge, Pro AI Video Boost & Relighting, Local Face Clustering & Private Album Filters, RAW Retention & Locked Folder Readiness, 10 GiB 4K Cap & Smart Video Backup Filter, Auto-Scrub EXIF/GPS on Share, Storage Hygiene & Android 11+ System Trash, Portable AES-256-GCM Encrypted Vault (.kxv), Timeline Filter v2, MX Viewer Gestures, Live EXIF Camera HUD, Bottom Nav Customizer, 6 Real Adaptive Vector Launcher Icons, Hide AI/Gemini & Promos, DCIM Control, Dynamic AMOLED Pure Black, Biometric/PIN App Lock, MicroG-RE Support, and Side-by-Side Clone.",
+          "description": "Google Photos viewer, sharing, local storage and privacy controls.",
           "apkFileType": "APK",
           "appIconColor": "#4285F4",
           "signatures": [
@@ -6641,7 +6202,7 @@
                 "ARM64_V8A": 52841733
               },
               "isExperimental": false,
-              "minSdk": 26,
+              "minSdk": 32,
               "description": null
             },
             {
@@ -6672,24 +6233,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.12.02",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 26,
               "description": null
             }
           ]
@@ -6713,24 +6260,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.12.02",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 26,
               "description": null
             }
           ]
@@ -6747,7 +6280,7 @@
         {
           "packageName": "com.google.android.apps.photos",
           "name": "Google Photos",
-          "description": "Customize Google Photos with Photos Aurora (35 consolidated Studio & Feature non-root patches, 56 live in-app controls, 32+ Flagship Studios, Aurora v5.1 · 222 languages + 26 variants, 17 RTL): Auto Pixel XL 4K Unlimited Original Device Profile Engine (with Media3/ExoPlayer/CameraX/WorkManager isolation) + 3-Layer Play Protect Guard, Smart Backup Grace Window, Quick Share Privacy & Watermark Profiles, Filename-to-EXIF Date & GPS Restorer, Immich & WebDAV Local NAS Bridge, Smart Screenshot Auto-Expiry, Restore Creations & Made-for-You Archive, Proactive On-Device AI & MDD Prefetcher, Floating Pill Dock & Story Typography, External SD & USB OTG Gallery Bridge, Pro AI Video Boost & Relighting, Local Face Clustering & Private Album Filters, RAW Retention & Locked Folder Readiness, 10 GiB 4K Cap & Smart Video Backup Filter, Auto-Scrub EXIF/GPS on Share, Storage Hygiene & Android 11+ System Trash, Portable AES-256-GCM Encrypted Vault (.kxv), Timeline Filter v2, MX Viewer Gestures, Live EXIF Camera HUD, Bottom Nav Customizer, 6 Real Adaptive Vector Launcher Icons, Hide AI/Gemini & Promos, DCIM Control, Dynamic AMOLED Pure Black, Biometric/PIN App Lock, MicroG-RE Support, and Side-by-Side Clone.",
+          "description": "Google Photos viewer, sharing, local storage and privacy controls.",
           "apkFileType": "APK",
           "appIconColor": "#4285F4",
           "signatures": [
@@ -6763,7 +6296,7 @@
                 "ARM64_V8A": 52841733
               },
               "isExperimental": false,
-              "minSdk": 26,
+              "minSdk": 32,
               "description": null
             },
             {
@@ -6871,7 +6404,7 @@
         {
           "packageName": "com.google.android.apps.photos",
           "name": "Google Photos",
-          "description": "Customize Google Photos with Photos Aurora (35 consolidated Studio & Feature non-root patches, 56 live in-app controls, 32+ Flagship Studios, Aurora v5.1 · 222 languages + 26 variants, 17 RTL): Auto Pixel XL 4K Unlimited Original Device Profile Engine (with Media3/ExoPlayer/CameraX/WorkManager isolation) + 3-Layer Play Protect Guard, Smart Backup Grace Window, Quick Share Privacy & Watermark Profiles, Filename-to-EXIF Date & GPS Restorer, Immich & WebDAV Local NAS Bridge, Smart Screenshot Auto-Expiry, Restore Creations & Made-for-You Archive, Proactive On-Device AI & MDD Prefetcher, Floating Pill Dock & Story Typography, External SD & USB OTG Gallery Bridge, Pro AI Video Boost & Relighting, Local Face Clustering & Private Album Filters, RAW Retention & Locked Folder Readiness, 10 GiB 4K Cap & Smart Video Backup Filter, Auto-Scrub EXIF/GPS on Share, Storage Hygiene & Android 11+ System Trash, Portable AES-256-GCM Encrypted Vault (.kxv), Timeline Filter v2, MX Viewer Gestures, Live EXIF Camera HUD, Bottom Nav Customizer, 6 Real Adaptive Vector Launcher Icons, Hide AI/Gemini & Promos, DCIM Control, Dynamic AMOLED Pure Black, Biometric/PIN App Lock, MicroG-RE Support, and Side-by-Side Clone.",
+          "description": "Google Photos viewer, sharing, local storage and privacy controls.",
           "apkFileType": "APK",
           "appIconColor": "#4285F4",
           "signatures": [
@@ -6887,7 +6420,7 @@
                 "ARM64_V8A": 52841733
               },
               "isExperimental": false,
-              "minSdk": 26,
+              "minSdk": 32,
               "description": null
             },
             {
@@ -6918,24 +6451,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.12.02",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 26,
               "description": null
             }
           ]
@@ -6952,7 +6471,7 @@
         {
           "packageName": "com.google.android.apps.photos",
           "name": "Google Photos",
-          "description": "Customize Google Photos with Photos Aurora (35 consolidated Studio & Feature non-root patches, 56 live in-app controls, 32+ Flagship Studios, Aurora v5.1 · 222 languages + 26 variants, 17 RTL): Auto Pixel XL 4K Unlimited Original Device Profile Engine (with Media3/ExoPlayer/CameraX/WorkManager isolation) + 3-Layer Play Protect Guard, Smart Backup Grace Window, Quick Share Privacy & Watermark Profiles, Filename-to-EXIF Date & GPS Restorer, Immich & WebDAV Local NAS Bridge, Smart Screenshot Auto-Expiry, Restore Creations & Made-for-You Archive, Proactive On-Device AI & MDD Prefetcher, Floating Pill Dock & Story Typography, External SD & USB OTG Gallery Bridge, Pro AI Video Boost & Relighting, Local Face Clustering & Private Album Filters, RAW Retention & Locked Folder Readiness, 10 GiB 4K Cap & Smart Video Backup Filter, Auto-Scrub EXIF/GPS on Share, Storage Hygiene & Android 11+ System Trash, Portable AES-256-GCM Encrypted Vault (.kxv), Timeline Filter v2, MX Viewer Gestures, Live EXIF Camera HUD, Bottom Nav Customizer, 6 Real Adaptive Vector Launcher Icons, Hide AI/Gemini & Promos, DCIM Control, Dynamic AMOLED Pure Black, Biometric/PIN App Lock, MicroG-RE Support, and Side-by-Side Clone.",
+          "description": "Google Photos viewer, sharing, local storage and privacy controls.",
           "apkFileType": "APK",
           "appIconColor": "#4285F4",
           "signatures": [
@@ -6968,7 +6487,7 @@
                 "ARM64_V8A": 52841733
               },
               "isExperimental": false,
-              "minSdk": 26,
+              "minSdk": 32,
               "description": null
             },
             {
@@ -7047,24 +6566,37 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.12.02",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
               "description": null
-            },
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Sculpted Glass Chat Controls",
+      "description": "Add a gradient rim to glass chat controls. Includes the navigation glass and chat text color dependencies.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
             {
-              "version": null,
+              "version": "26.12.01",
               "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 26,
+              "isExperimental": false,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -7136,24 +6668,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.12.02",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 26,
               "description": null
             }
           ]
@@ -7265,7 +6783,7 @@
         {
           "packageName": "com.google.android.apps.photos",
           "name": "Google Photos",
-          "description": "Customize Google Photos with Photos Aurora (35 consolidated Studio & Feature non-root patches, 56 live in-app controls, 32+ Flagship Studios, Aurora v5.1 · 222 languages + 26 variants, 17 RTL): Auto Pixel XL 4K Unlimited Original Device Profile Engine (with Media3/ExoPlayer/CameraX/WorkManager isolation) + 3-Layer Play Protect Guard, Smart Backup Grace Window, Quick Share Privacy & Watermark Profiles, Filename-to-EXIF Date & GPS Restorer, Immich & WebDAV Local NAS Bridge, Smart Screenshot Auto-Expiry, Restore Creations & Made-for-You Archive, Proactive On-Device AI & MDD Prefetcher, Floating Pill Dock & Story Typography, External SD & USB OTG Gallery Bridge, Pro AI Video Boost & Relighting, Local Face Clustering & Private Album Filters, RAW Retention & Locked Folder Readiness, 10 GiB 4K Cap & Smart Video Backup Filter, Auto-Scrub EXIF/GPS on Share, Storage Hygiene & Android 11+ System Trash, Portable AES-256-GCM Encrypted Vault (.kxv), Timeline Filter v2, MX Viewer Gestures, Live EXIF Camera HUD, Bottom Nav Customizer, 6 Real Adaptive Vector Launcher Icons, Hide AI/Gemini & Promos, DCIM Control, Dynamic AMOLED Pure Black, Biometric/PIN App Lock, MicroG-RE Support, and Side-by-Side Clone.",
+          "description": "Google Photos viewer, sharing, local storage and privacy controls.",
           "apkFileType": "APK",
           "appIconColor": "#4285F4",
           "signatures": [
@@ -7281,7 +6799,7 @@
                 "ARM64_V8A": 52841733
               },
               "isExperimental": false,
-              "minSdk": 26,
+              "minSdk": 32,
               "description": null
             },
             {
@@ -7394,24 +6912,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.12.02",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 26,
               "description": null
             }
           ]
@@ -7466,7 +6970,7 @@
         {
           "packageName": "com.google.android.apps.photos",
           "name": "Google Photos",
-          "description": "Customize Google Photos with Photos Aurora (35 consolidated Studio & Feature non-root patches, 56 live in-app controls, 32+ Flagship Studios, Aurora v5.1 · 222 languages + 26 variants, 17 RTL): Auto Pixel XL 4K Unlimited Original Device Profile Engine (with Media3/ExoPlayer/CameraX/WorkManager isolation) + 3-Layer Play Protect Guard, Smart Backup Grace Window, Quick Share Privacy & Watermark Profiles, Filename-to-EXIF Date & GPS Restorer, Immich & WebDAV Local NAS Bridge, Smart Screenshot Auto-Expiry, Restore Creations & Made-for-You Archive, Proactive On-Device AI & MDD Prefetcher, Floating Pill Dock & Story Typography, External SD & USB OTG Gallery Bridge, Pro AI Video Boost & Relighting, Local Face Clustering & Private Album Filters, RAW Retention & Locked Folder Readiness, 10 GiB 4K Cap & Smart Video Backup Filter, Auto-Scrub EXIF/GPS on Share, Storage Hygiene & Android 11+ System Trash, Portable AES-256-GCM Encrypted Vault (.kxv), Timeline Filter v2, MX Viewer Gestures, Live EXIF Camera HUD, Bottom Nav Customizer, 6 Real Adaptive Vector Launcher Icons, Hide AI/Gemini & Promos, DCIM Control, Dynamic AMOLED Pure Black, Biometric/PIN App Lock, MicroG-RE Support, and Side-by-Side Clone.",
+          "description": "Google Photos viewer, sharing, local storage and privacy controls.",
           "apkFileType": "APK",
           "appIconColor": "#4285F4",
           "signatures": [
@@ -7482,7 +6986,7 @@
                 "ARM64_V8A": 52841733
               },
               "isExperimental": false,
-              "minSdk": 26,
+              "minSdk": 32,
               "description": null
             },
             {
@@ -7531,24 +7035,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.12.02",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 26,
               "description": null
             }
           ]
@@ -7572,24 +7062,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.12.02",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 26,
               "description": null
             }
           ]
@@ -7613,24 +7089,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.12.02",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 26,
               "description": null
             }
           ]
@@ -7647,7 +7109,7 @@
         {
           "packageName": "com.google.android.apps.photos",
           "name": "Google Photos",
-          "description": "Customize Google Photos with Photos Aurora (35 consolidated Studio & Feature non-root patches, 56 live in-app controls, 32+ Flagship Studios, Aurora v5.1 · 222 languages + 26 variants, 17 RTL): Auto Pixel XL 4K Unlimited Original Device Profile Engine (with Media3/ExoPlayer/CameraX/WorkManager isolation) + 3-Layer Play Protect Guard, Smart Backup Grace Window, Quick Share Privacy & Watermark Profiles, Filename-to-EXIF Date & GPS Restorer, Immich & WebDAV Local NAS Bridge, Smart Screenshot Auto-Expiry, Restore Creations & Made-for-You Archive, Proactive On-Device AI & MDD Prefetcher, Floating Pill Dock & Story Typography, External SD & USB OTG Gallery Bridge, Pro AI Video Boost & Relighting, Local Face Clustering & Private Album Filters, RAW Retention & Locked Folder Readiness, 10 GiB 4K Cap & Smart Video Backup Filter, Auto-Scrub EXIF/GPS on Share, Storage Hygiene & Android 11+ System Trash, Portable AES-256-GCM Encrypted Vault (.kxv), Timeline Filter v2, MX Viewer Gestures, Live EXIF Camera HUD, Bottom Nav Customizer, 6 Real Adaptive Vector Launcher Icons, Hide AI/Gemini & Promos, DCIM Control, Dynamic AMOLED Pure Black, Biometric/PIN App Lock, MicroG-RE Support, and Side-by-Side Clone.",
+          "description": "Google Photos viewer, sharing, local storage and privacy controls.",
           "apkFileType": "APK",
           "appIconColor": "#4285F4",
           "signatures": [
@@ -7663,7 +7125,7 @@
                 "ARM64_V8A": 52841733
               },
               "isExperimental": false,
-              "minSdk": 26,
+              "minSdk": 32,
               "description": null
             },
             {
@@ -7687,7 +7149,7 @@
         {
           "packageName": "com.google.android.apps.photos",
           "name": "Google Photos",
-          "description": "Customize Google Photos with Photos Aurora (35 consolidated Studio & Feature non-root patches, 56 live in-app controls, 32+ Flagship Studios, Aurora v5.1 · 222 languages + 26 variants, 17 RTL): Auto Pixel XL 4K Unlimited Original Device Profile Engine (with Media3/ExoPlayer/CameraX/WorkManager isolation) + 3-Layer Play Protect Guard, Smart Backup Grace Window, Quick Share Privacy & Watermark Profiles, Filename-to-EXIF Date & GPS Restorer, Immich & WebDAV Local NAS Bridge, Smart Screenshot Auto-Expiry, Restore Creations & Made-for-You Archive, Proactive On-Device AI & MDD Prefetcher, Floating Pill Dock & Story Typography, External SD & USB OTG Gallery Bridge, Pro AI Video Boost & Relighting, Local Face Clustering & Private Album Filters, RAW Retention & Locked Folder Readiness, 10 GiB 4K Cap & Smart Video Backup Filter, Auto-Scrub EXIF/GPS on Share, Storage Hygiene & Android 11+ System Trash, Portable AES-256-GCM Encrypted Vault (.kxv), Timeline Filter v2, MX Viewer Gestures, Live EXIF Camera HUD, Bottom Nav Customizer, 6 Real Adaptive Vector Launcher Icons, Hide AI/Gemini & Promos, DCIM Control, Dynamic AMOLED Pure Black, Biometric/PIN App Lock, MicroG-RE Support, and Side-by-Side Clone.",
+          "description": "Google Photos viewer, sharing, local storage and privacy controls.",
           "apkFileType": "APK",
           "appIconColor": "#4285F4",
           "signatures": [
@@ -7703,7 +7165,7 @@
                 "ARM64_V8A": 52841733
               },
               "isExperimental": false,
-              "minSdk": 26,
+              "minSdk": 32,
               "description": null
             },
             {
@@ -7727,7 +7189,7 @@
         {
           "packageName": "com.google.android.apps.photos",
           "name": "Google Photos",
-          "description": "Customize Google Photos with Photos Aurora (35 consolidated Studio & Feature non-root patches, 56 live in-app controls, 32+ Flagship Studios, Aurora v5.1 · 222 languages + 26 variants, 17 RTL): Auto Pixel XL 4K Unlimited Original Device Profile Engine (with Media3/ExoPlayer/CameraX/WorkManager isolation) + 3-Layer Play Protect Guard, Smart Backup Grace Window, Quick Share Privacy & Watermark Profiles, Filename-to-EXIF Date & GPS Restorer, Immich & WebDAV Local NAS Bridge, Smart Screenshot Auto-Expiry, Restore Creations & Made-for-You Archive, Proactive On-Device AI & MDD Prefetcher, Floating Pill Dock & Story Typography, External SD & USB OTG Gallery Bridge, Pro AI Video Boost & Relighting, Local Face Clustering & Private Album Filters, RAW Retention & Locked Folder Readiness, 10 GiB 4K Cap & Smart Video Backup Filter, Auto-Scrub EXIF/GPS on Share, Storage Hygiene & Android 11+ System Trash, Portable AES-256-GCM Encrypted Vault (.kxv), Timeline Filter v2, MX Viewer Gestures, Live EXIF Camera HUD, Bottom Nav Customizer, 6 Real Adaptive Vector Launcher Icons, Hide AI/Gemini & Promos, DCIM Control, Dynamic AMOLED Pure Black, Biometric/PIN App Lock, MicroG-RE Support, and Side-by-Side Clone.",
+          "description": "Google Photos viewer, sharing, local storage and privacy controls.",
           "apkFileType": "APK",
           "appIconColor": "#4285F4",
           "signatures": [
@@ -7743,7 +7205,7 @@
                 "ARM64_V8A": 52841733
               },
               "isExperimental": false,
-              "minSdk": 26,
+              "minSdk": 32,
               "description": null
             },
             {
@@ -7774,24 +7236,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.12.02",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 26,
               "description": null
             }
           ]
@@ -7863,24 +7311,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.12.02",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 26,
               "description": null
             }
           ]
@@ -7942,24 +7376,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.12.02",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 26,
               "description": null
             }
           ]
@@ -8040,24 +7460,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.12.02",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 26,
               "description": null
             }
           ]
@@ -8081,24 +7487,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.12.02",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 26,
               "description": null
             }
           ]
@@ -8122,24 +7514,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.12.02",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 26,
               "description": null
             }
           ]
@@ -8156,7 +7534,7 @@
         {
           "packageName": "com.google.android.apps.photos",
           "name": "Google Photos",
-          "description": "Customize Google Photos with Photos Aurora (35 consolidated Studio & Feature non-root patches, 56 live in-app controls, 32+ Flagship Studios, Aurora v5.1 · 222 languages + 26 variants, 17 RTL): Auto Pixel XL 4K Unlimited Original Device Profile Engine (with Media3/ExoPlayer/CameraX/WorkManager isolation) + 3-Layer Play Protect Guard, Smart Backup Grace Window, Quick Share Privacy & Watermark Profiles, Filename-to-EXIF Date & GPS Restorer, Immich & WebDAV Local NAS Bridge, Smart Screenshot Auto-Expiry, Restore Creations & Made-for-You Archive, Proactive On-Device AI & MDD Prefetcher, Floating Pill Dock & Story Typography, External SD & USB OTG Gallery Bridge, Pro AI Video Boost & Relighting, Local Face Clustering & Private Album Filters, RAW Retention & Locked Folder Readiness, 10 GiB 4K Cap & Smart Video Backup Filter, Auto-Scrub EXIF/GPS on Share, Storage Hygiene & Android 11+ System Trash, Portable AES-256-GCM Encrypted Vault (.kxv), Timeline Filter v2, MX Viewer Gestures, Live EXIF Camera HUD, Bottom Nav Customizer, 6 Real Adaptive Vector Launcher Icons, Hide AI/Gemini & Promos, DCIM Control, Dynamic AMOLED Pure Black, Biometric/PIN App Lock, MicroG-RE Support, and Side-by-Side Clone.",
+          "description": "Google Photos viewer, sharing, local storage and privacy controls.",
           "apkFileType": "APK",
           "appIconColor": "#4285F4",
           "signatures": [
@@ -8172,7 +7550,7 @@
                 "ARM64_V8A": 52841733
               },
               "isExperimental": false,
-              "minSdk": 26,
+              "minSdk": 32,
               "description": null
             },
             {
@@ -8231,7 +7609,7 @@
         {
           "packageName": "com.google.android.apps.photos",
           "name": "Google Photos",
-          "description": "Customize Google Photos with Photos Aurora (35 consolidated Studio & Feature non-root patches, 56 live in-app controls, 32+ Flagship Studios, Aurora v5.1 · 222 languages + 26 variants, 17 RTL): Auto Pixel XL 4K Unlimited Original Device Profile Engine (with Media3/ExoPlayer/CameraX/WorkManager isolation) + 3-Layer Play Protect Guard, Smart Backup Grace Window, Quick Share Privacy & Watermark Profiles, Filename-to-EXIF Date & GPS Restorer, Immich & WebDAV Local NAS Bridge, Smart Screenshot Auto-Expiry, Restore Creations & Made-for-You Archive, Proactive On-Device AI & MDD Prefetcher, Floating Pill Dock & Story Typography, External SD & USB OTG Gallery Bridge, Pro AI Video Boost & Relighting, Local Face Clustering & Private Album Filters, RAW Retention & Locked Folder Readiness, 10 GiB 4K Cap & Smart Video Backup Filter, Auto-Scrub EXIF/GPS on Share, Storage Hygiene & Android 11+ System Trash, Portable AES-256-GCM Encrypted Vault (.kxv), Timeline Filter v2, MX Viewer Gestures, Live EXIF Camera HUD, Bottom Nav Customizer, 6 Real Adaptive Vector Launcher Icons, Hide AI/Gemini & Promos, DCIM Control, Dynamic AMOLED Pure Black, Biometric/PIN App Lock, MicroG-RE Support, and Side-by-Side Clone.",
+          "description": "Google Photos viewer, sharing, local storage and privacy controls.",
           "apkFileType": "APK",
           "appIconColor": "#4285F4",
           "signatures": [
@@ -8247,7 +7625,7 @@
                 "ARM64_V8A": 52841733
               },
               "isExperimental": false,
-              "minSdk": 26,
+              "minSdk": 32,
               "description": null
             },
             {
@@ -8255,6 +7633,33 @@
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Visible Profile Image Export",
+      "description": "Confirm a local copy of a displayed avatar or cover. Protected windows are excluded.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -8278,24 +7683,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.12.02",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 26,
               "description": null
             }
           ]
@@ -8358,6 +7749,33 @@
       ]
     },
     {
+      "name": "Wristwatch Video Speaker Routing",
+      "description": "Prefer the phone speaker when the only external call route is an identified watch.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Zalo Core & Aurora Hub",
       "description": "[11 Features] • ARM64 ELF64 Native Signature Fix • Aurora v5.1 Spatial Glass Hub (222+ langs, Dual When ON/OFF cards) • 1-Tap Smart Scenarios & Undo • 1-Tap Safe Mode • Live Hook Health & Crash Flight Recorder • Opt-In Aurora Update Radar • Portable .kxprof Backup • Safe Category-Scoped Cache Sweeper • Chat Media Cache Breakdown • Optional Dev Tools Menu",
       "default": true,
@@ -8373,24 +7791,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.12.02",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 26,
               "description": null
             }
           ]
@@ -8424,24 +7828,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.12.02",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 26,
               "description": null
             }
           ]
@@ -8523,24 +7913,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.12.02",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
               "version": "26.12.01",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 26,
               "description": null
             }
           ]

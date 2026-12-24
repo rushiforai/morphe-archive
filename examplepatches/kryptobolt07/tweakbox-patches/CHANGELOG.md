@@ -1,3 +1,38 @@
+## [1.8.1](https://github.com/kryptobolt07/tweakbox-patches/compare/v1.8.0...v1.8.1) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* open posts in withheld mature communities signed out without the age prompt ([2c26992](https://github.com/kryptobolt07/tweakbox-patches/commit/2c26992e98d203e6936ef252f145994e3ccd0069))
+* open the right bottom bar tab, end finished profiles cleanly and keep subreddit filters strict ([de357e2](https://github.com/kryptobolt07/tweakbox-patches/commit/de357e2f7498cc7574cd7712a42c52b47de4a485))
+* show the message sent with each picture in chat Media and badge the ones you sent ([58a3eee](https://github.com/kryptobolt07/tweakbox-patches/commit/58a3eeed022adf96dd14cf2539a0076068543e68))
+* stop post menus and full comment cards crashing on Reddit 2026.49.0 ([589e345](https://github.com/kryptobolt07/tweakbox-patches/commit/589e34564c9153a9addfb27d12f189581b37af61))
+* style chat Media like Reddit's own search and mark sent pictures with a small arrow ([39a4712](https://github.com/kryptobolt07/tweakbox-patches/commit/39a47127b50b41b28c17fd24ca8589aaade1461d))
+
+## [1.8.1-dev.4](https://github.com/kryptobolt07/tweakbox-patches/compare/v1.8.1-dev.3...v1.8.1-dev.4) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* open the right bottom bar tab, end finished profiles cleanly and keep subreddit filters strict ([de357e2](https://github.com/kryptobolt07/tweakbox-patches/commit/de357e2f7498cc7574cd7712a42c52b47de4a485))
+
+## [1.8.1-dev.3](https://github.com/kryptobolt07/tweakbox-patches/compare/v1.8.1-dev.2...v1.8.1-dev.3) (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* style chat Media like Reddit's own search and mark sent pictures with a small arrow ([39a4712](https://github.com/kryptobolt07/tweakbox-patches/commit/39a47127b50b41b28c17fd24ca8589aaade1461d))
+
+## [1.8.1-dev.2](https://github.com/kryptobolt07/tweakbox-patches/compare/v1.8.1-dev.1...v1.8.1-dev.2) (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* open posts in withheld mature communities signed out without the age prompt ([2c26992](https://github.com/kryptobolt07/tweakbox-patches/commit/2c26992e98d203e6936ef252f145994e3ccd0069))
+
+## [1.8.1-dev.1](https://github.com/kryptobolt07/tweakbox-patches/compare/v1.8.0...v1.8.1-dev.1) (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* show the message sent with each picture in chat Media and badge the ones you sent ([58a3eee](https://github.com/kryptobolt07/tweakbox-patches/commit/58a3eeed022adf96dd14cf2539a0076068543e68))
+* stop post menus and full comment cards crashing on Reddit 2026.49.0 ([589e345](https://github.com/kryptobolt07/tweakbox-patches/commit/589e34564c9153a9addfb27d12f189581b37af61))
+
 ## [1.8.0](https://github.com/kryptobolt07/tweakbox-patches/compare/v1.7.0...v1.8.0) (2026-12-21)
 
 ### ✨ New Features

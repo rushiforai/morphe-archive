@@ -57,10 +57,12 @@ public final class TmdbClient {
     public static final class Images {
         public final List<Image> posters;
         public final List<Image> backdrops;
+        public final List<Image> logos;
 
-        Images(List<Image> posters, List<Image> backdrops) {
+        Images(List<Image> posters, List<Image> backdrops, List<Image> logos) {
             this.posters = posters;
             this.backdrops = backdrops;
+            this.logos = logos;
         }
     }
 
@@ -134,7 +136,8 @@ public final class TmdbClient {
     public Images images(String id) throws Failure {
         JSONObject response = movieImages(id);
         return new Images(images(response.optJSONArray("posters"), "w342"),
-                images(response.optJSONArray("backdrops"), "w300"));
+                images(response.optJSONArray("backdrops"), "w300"),
+                images(response.optJSONArray("logos"), "w500"));
     }
 
     private JSONObject movieImages(String id) throws Failure {

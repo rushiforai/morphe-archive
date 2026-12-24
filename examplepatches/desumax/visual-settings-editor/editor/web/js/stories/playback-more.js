@@ -537,7 +537,8 @@ scen("captions", "community_captions", (box, on) => {
 });
 // ------------------------------------------------------------------ Discord Rich Presence (Morphe 2.6, read from its code)
 // DiscordPresence.activity: the activity on your Discord profile while a video plays. "Watching" + the Activity name
-// (YouTube, YouTube Morphe, or the channel's name / the video's title from the track), the video's picture, the First line
+// (YouTube, YouTube Morphe, the channel's name / the video's title from the track, or a text of your own with the same
+// placeholders: Custom, Morphe 2.7), the video's picture, the First line
 // (details, a link to the video) and the Second line (state) from their templates ({video.name}, {channel.name}; a blank
 // template uses the default), the elapsed and remaining time only while playing (Show timestamps), one button that opens
 // the video (Show button; its Button label, blank = the default, cut at 32 characters). DiscordRpcManager: while paused
@@ -552,7 +553,8 @@ const DR_LEN = 250;
 function drPhone(o = {}) {
   const val = (k, d) => (k in o ? o[k] : V("morphe_discord_rpc_" + k) ?? d);
   const on = val("enabled", false), playing = o.playing !== false, ts = playing && val("show_timestamps", true), btn = val("show_buttons", true);
-  const name = esc(DR_NAMES[val("activity_name", "YOUTUBE_MORPHE")] || "YouTube Morphe");
+  const pick = val("activity_name", "YOUTUBE_MORPHE");
+  const name = esc(pick === "CUSTOM" ? drText("morphe_discord_rpc_custom_activity_name", o.custom_activity_name) : DR_NAMES[pick] || "YouTube Morphe");
   const l1 = esc(drText("morphe_discord_rpc_details_template", o.details_template)), l2 = esc(drText("morphe_discord_rpc_state_template", o.state_template));
   const label = esc(drText("morphe_discord_rpc_button_label", o.button_label).slice(0, 32));
   const act = on && (playing || !val("hide_when_paused", true));
@@ -595,6 +597,8 @@ for (const k of ["activity_name", "details_template", "state_template", "button_
   SCN_HOLD["morphe_discord_rpc_" + k] = 3200;
   scen("discord", "discord_rpc_" + k, drStory(k, v => ({ enabled: true, [k]: v })));
 }
+SCN_HOLD.morphe_discord_rpc_custom_activity_name = 3200;
+scen("discord", "discord_rpc_custom_activity_name", drStory("custom_activity_name", v => ({ enabled: true, activity_name: "CUSTOM", custom_activity_name: v })));
 // Hide when paused: the finger pauses the video; On, the activity leaves the profile; Off, it stays, without its times
 SCN_HOLD.morphe_discord_rpc_hide_when_paused = 3600;
 scen("discord", "discord_rpc_hide_when_paused", (box, on) => {

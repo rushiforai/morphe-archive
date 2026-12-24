@@ -12,6 +12,7 @@ import app.tweakbox.patches.reddit.network.redditNetworkPatch
 import app.tweakbox.patches.reddit.settings.tweakboxSettingsPatch
 import app.tweakbox.patches.reddit.signedout.replaceSignedOutBridge
 import app.tweakbox.patches.shared.Constants.COMPATIBILITY_REDDIT
+import app.tweakbox.patches.shared.executeNamed
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
@@ -28,7 +29,7 @@ val chatSpeedPatch = patch(
     extendWith("extensions/reddit.mpe")
     dependsOn(tweakboxSettingsPatch, redditNetworkPatch)
 
-    execute {
+    executeNamed("Faster chats") {
         checkNotNull(SpeedResources::class.java.getResourceAsStream("/reddit/speed/values/strings.xml")).use { source ->
             readXml(source).use { strings ->
                 resourceXml("res/values/strings.xml").use { destination ->

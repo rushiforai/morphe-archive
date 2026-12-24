@@ -15,7 +15,7 @@ import org.junit.Test;
 /**
  * Automix plans every 250 ms tick. The song's whole-song walks (the sung-span carve, the anchor
  * search, the whole-song loudness) are done once, not again each tick: the extension's crackle
- * (c42bb5f) was a cache keyed on the analysis object, which the planner copies every plan.
+ * (564df62) was a cache keyed on the analysis object, which the planner copies every plan.
  */
 @SuppressWarnings("unchecked")
 public class PlanCacheTest {

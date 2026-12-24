@@ -119,6 +119,7 @@ HOST_DELAYS = (
 DEFAULT_HOST_DELAY = 0.5
 
 TMP_DIRS = {
+    "atvtools": "atvTools",
     "calm": "calm",
     "chesscom": "chess_com",
     "duolingo": "duolingo",
@@ -134,6 +135,7 @@ TMP_DIRS = {
     "snorelab": "snorelab",
     "solidexplorer": "solid_explorer",
     "sparkle": "sparkle_tv",
+    "symfonium": "symfonium",
     "trakt": "trakt",
 }
 
@@ -959,7 +961,10 @@ def version_dir_name(version: str) -> str:
         or "\x00" in version
     ):
         raise ValueError(f"invalid version: {version}")
-    normalized = re.sub(r"[^A-Za-z0-9._+-]+", "-", version).strip("-.")
+    # Spaces become underscores so "16.0.0 TV" maps to the existing
+    # `.tmp/<app>/16.0.0_TV/` convention; other separators become hyphens.
+    normalized = re.sub(r"\s+", "_", version.strip())
+    normalized = re.sub(r"[^A-Za-z0-9._+-]+", "-", normalized).strip("-.")
     if not normalized or normalized in (".", ".."):
         raise ValueError(f"invalid version: {version}")
     return normalized
@@ -2226,7 +2231,7 @@ def run_download(
                 f"https://github.com/{GITHUB_REPOS['projectivy']}/releases"
             )
 
-    for destination, size, digest, source in ctx.downloaded:
+    for destination, size, digest, _source in ctx.downloaded:
         print(f"  Saved: {destination} ({size:,} bytes, sha256 {digest})")
     for message in ctx.messages:
         print(f"  Note: {message}")

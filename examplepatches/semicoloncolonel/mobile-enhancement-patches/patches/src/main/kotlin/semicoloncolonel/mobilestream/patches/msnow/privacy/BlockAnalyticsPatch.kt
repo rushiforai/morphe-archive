@@ -56,7 +56,7 @@ internal object RemoteConfigBooleanFingerprint : Fingerprint(
 
 @Suppress("unused")
 val blockAnalyticsPatch: BytecodePatch = bytecodePatch(
-    name = "Block analytics & tracking",
+    name = "Block MS NOW analytics & tracking",
     description = "Blocks the tracking you choose in the patch options.",
 ) {
     category("Privacy")

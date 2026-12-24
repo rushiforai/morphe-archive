@@ -85,9 +85,9 @@ Rules:
 
 - [ ] A failed qualifying release run whose patch commit stays unpublished is only retried
       by the next patch-relevant push on `main`/`dev` or a manual rerun (`gh run rerun`).
-      A following docs/tools push runs only `verify`/skip, and the repair lane cannot
-      recreate a missing asset. This is the accepted tradeoff for the simpler per-push
-      scope check; restore pending-release awareness only if this becomes frequent.
+      A following docs/tools push is skipped by the release scope check, and the repair
+      lane cannot recreate a missing asset. This is the accepted tradeoff for the simpler
+      per-push scope check; restore pending-release awareness only if this becomes frequent.
       (`.github/workflows/release.yml` `scope` job; CodeRabbit architecture review
       `6431431541`, Minor)
 
@@ -103,3 +103,31 @@ Rules:
       digest. (`tools/download_app.py` `fetch_apkmirror_stock` /
       `verify_downloaded`; CodeRabbit architecture review `6431903383`,
       Minor)
+
+## Deferred from PR #195 (atvTools 2.0.0 + Disable tracking)
+
+- [ ] Selecting only `Disable tracking` applies and reports success, but the re-signed APK
+      still trips atvTools's native `liba.so` integrity check (SIGABRT) because
+      `DisableSignatureCheckPatch` lives under `Unlock Premium`. The limitation is documented;
+      reject the unsupported combination or surface that the output is static-only.
+      (`patches/src/main/kotlin/dev/hyzor/patches/atvtools/tracking/DisableTrackingPatch.kt`;
+      CodeRabbit architecture review `6489346744`, Minor)
+- [ ] With `Unlock Premium` active, the restore UI reads the synthetic entitlement and reports
+      restore success without a billing-backed restore; `docs/device-checks.md` treats that
+      message as a pass. Distinguish local entitlement from a Play Billing restore.
+      (`patches/src/main/kotlin/dev/hyzor/patches/atvtools/premium/UnlockPremiumPatch.kt`,
+      `docs/device-checks.md`; CodeRabbit architecture review `6489346744`, Minor)
+- [ ] `UmpConsentRequestFingerprint` still pins the consent SDK's `Y0.c` names after the
+      app-owned listener parameters were unpinned; a future SDK rename needs re-resolution.
+      Replace with a structural anchor from the method body if the body stays uniquely
+      matchable. (`patches/src/main/kotlin/dev/hyzor/patches/atvtools/tracking/Fingerprints.kt`;
+      CodeRabbit review `6489346744`, Minor)
+
+## Deferred from PR #185 (Chess.com 4.10.38 bump)
+
+- [ ] Move the version-specific puzzle descriptors in
+      `patches/src/main/kotlin/dev/hyzor/patches/chesscom/lichesspuzzle/LichessPuzzlesPatch.kt`
+      (the classic state/rating history/rating point, puzzle settings/stats events, path stats
+      and hub state constants) into `patches/src/main/kotlin/dev/hyzor/patches/chesscom/shared/Constants.kt`
+      and reference them from the patch, per the descriptor-placement path instruction.
+      (CodeRabbit review `6472504805`, Minor, maintainability)

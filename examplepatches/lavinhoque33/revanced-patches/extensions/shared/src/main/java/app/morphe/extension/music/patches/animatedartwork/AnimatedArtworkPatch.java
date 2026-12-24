@@ -44,6 +44,7 @@ import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+import app.morphe.extension.music.patches.downloads.StreamSwap;
 import app.morphe.extension.music.patches.lyrics.requests.SpotifyProvider;
 import app.morphe.extension.music.settings.Settings;
 import app.morphe.extension.music.shared.VideoInformation;
@@ -291,7 +292,8 @@ public final class AnimatedArtworkPatch {
         String mediaId = getMetadataString(metadata, MediaMetadata.METADATA_KEY_MEDIA_ID);
         String metadataVideoId = ArtworkTrackIdentity.videoIdFromMediaId(mediaId);
         ArtworkTrackIdentity identity = new ArtworkTrackIdentity(videoId, title, artist);
-        if (!identity.matchesMetadata(metadataVideoId, observedVideoId, lastTrack)) {
+        String songTitle = metadataVideoId == null ? StreamSwap.selectedSongTitle(videoId) : null;
+        if (!identity.matchesMetadata(metadataVideoId, observedVideoId, lastTrack, songTitle)) {
             if (metadataVideoId != null) pendingMetadata = new PendingMetadata(metadataVideoId, metadata);
             return;
         }

@@ -277,7 +277,7 @@ final class SegmentBand extends View {
         partW = new float[n];
         chipW = new float[n];
         for (int i = 0; i < n; i++) {
-            parts[i] = SegmentStrip.rubyParts(values[i], readings[i]);
+            parts[i] = Ruby.parts(values[i], readings[i]);
             float w = 0;
             for (String[] part : parts[i]) w += Math.max(base.measureText(part[0]), ruby.measureText(part[1]));
             partW[i] = w;

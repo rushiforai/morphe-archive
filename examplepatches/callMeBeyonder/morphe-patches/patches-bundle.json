@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-23T04:04:45",
-  "description": "## [1.37.1](https://github.com/callMeBeyonder/morphe-patches/compare/v1.37.0...v1.37.1) (2026-12-23)\n\n### 🐛 Bug Fixes\n\n* **alphaprogression:** restore local notification receivers gutted by PairIP bypass ([703910d](https://github.com/callMeBeyonder/morphe-patches/commit/703910d8688a876443ad9a784fcec00af404fde8))",
-  "download_url": "https://github.com/callMeBeyonder/morphe-patches/releases/download/v1.37.1/patches-1.37.1.mpp",
+  "created_at": "2026-12-23T16:21:45",
+  "description": "## [1.44.0](https://github.com/callMeBeyonder/morphe-patches/compare/v1.43.0...v1.44.0) (2026-12-23)\n\n### ✨ New Features\n\n* **lyfta:** add premium unlock for 1.628 ([af677bc](https://github.com/callMeBeyonder/morphe-patches/commit/af677bc5a1b54fc9fbfda1929eedf54729d739c6))",
+  "download_url": "https://github.com/callMeBeyonder/morphe-patches/releases/download/v1.44.0/patches-1.44.0.mpp",
   "signature_download_url": "",
-  "version": "1.37.1"
+  "version": "1.44.0"
 }

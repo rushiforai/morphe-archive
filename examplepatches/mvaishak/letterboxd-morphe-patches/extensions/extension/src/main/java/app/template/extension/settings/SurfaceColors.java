@@ -26,6 +26,25 @@ public final class SurfaceColors {
         return resolve(ctx, new String[]{"gray202830", "gray1C242C"}, 0xFF161616);
     }
 
+    /** Quiet editor chrome; stock dark uses neutral charcoal, overlays use their themed tones. */
+    public static int filmEditorSurface(Context ctx) {
+        if (background(ctx) == 0xFF181C20) return 0xFF141414;
+        return resolve(ctx, new String[]{"gray14181C", "gray1C242C"}, elevated(ctx));
+    }
+
+    public static int filmEditorBorder(Context ctx) {
+        if (background(ctx) == 0xFF181C20) return 0xFF333333;
+        return resolve(ctx, new String[]{"gray303840", "gray334455"}, elevated(ctx));
+    }
+
+    public static int primaryText(Context ctx) {
+        return resolve(ctx, new String[]{"textColorPrimary"}, 0xFFFFFFFF);
+    }
+
+    public static int secondaryText(Context ctx) {
+        return resolve(ctx, new String[]{"textColorSecondary"}, 0xFF99AABB);
+    }
+
     private static int resolve(Context ctx, String[] names, int fallback) {
         for (String name : names) {
             try {

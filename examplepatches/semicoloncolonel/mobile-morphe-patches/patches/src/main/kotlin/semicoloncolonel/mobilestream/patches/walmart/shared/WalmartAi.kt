@@ -19,6 +19,13 @@ import semicoloncolonel.mobilestream.patches.shared.misc.prependGate
 // glass.platform.config.api: getBoolean() for a value, and H6() for a flow
 // that emits the value as it changes. Both are gated so AI keys read as off.
 // AiFeatureFilter.isWalmartAiKey has the matching rule.
+//
+// Two keys are left on: feature.search.unifiedSearchSparky.enabled and
+// feature.search.sparky.nonProductQuery.enabled. Walmart 26.42.3 marks some
+// searches with the experience UNIFIED_SEARCH_SPARKY or NON_PRODUCT, and with
+// these keys on the app opens such a search in the view the server built it
+// for. With them off the app shows the classic results page, which then has a
+// result count and filters but no products (issue 422).
 // ─────────────────────────────────────────────────────────────────────────────
 
 private const val AI_CONFIG_PACKAGE = "Lglass/platform/config/"

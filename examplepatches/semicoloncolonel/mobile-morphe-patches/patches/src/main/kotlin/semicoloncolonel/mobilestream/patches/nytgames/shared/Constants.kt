@@ -12,6 +12,6 @@ object Constants {
         description = "The New York Times Games app.",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x000000,
-        targets = listOf(AppTarget("6.51.0", versionCode = 6428514), devTarget("6.52.0", versionCode = 6428639)),
+        targets = listOf(AppTarget("6.51.0", versionCode = 6428514), devTarget("6.52.0", versionCode = 6428639), devTarget("6.53.0", versionCode = 6428696)),
     )
 }

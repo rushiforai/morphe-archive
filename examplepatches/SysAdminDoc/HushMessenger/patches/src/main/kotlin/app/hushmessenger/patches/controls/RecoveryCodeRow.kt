@@ -12,18 +12,20 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 /**
  * #197: Message storage offers "Generate 40-character code" only while a server flag is off. With the flag on, the same
  * spot lists "More options" and the code row is gone, though tapping it never depended on the flag.
  *
- * The page's render method picks each of these rows with an if and an else that load a title, a row code and the row's
- * tap action, then meet where the row is built and added. With the switch on, the flag's side first builds and adds the
- * else side's row, from the title, code, action and registers the else side itself uses. "More options" stays where it was.
+ * The page's render method picks each of these rows with an if and an else that load a title and a row code, then meet
+ * where the row's tap action and the row itself are made and added. With the switch on, the flag's side first builds and
+ * adds the else side's row: the else side's title and code, then the code both sides share, on the registers it already
+ * uses. "More options" stays where it was.
  */
 internal const val RECOVERY_CODE_ROW = "recovery_code_row"
 internal const val RECOVERY_CODE_ROW_CALL = "$SETTINGS->recoveryCodeRow()Z"
@@ -32,168 +34,182 @@ private const val RECOVERY_ROW_STRING = "Ljava/lang/String;"
 private const val RECOVERY_ROW_ACTION = "Lkotlin/jvm/functions/Function0;"
 
 /**
- * The else titles of the page's two picked rows, "Create PIN" and "Generate 40-character code", in 590's string packs
- * (0x7f1417b4 and 0x7f1417b6 in 589). 348023504's pack numbers both three higher than the other builds'.
+ * The else titles of the page's two picked rows, "Create PIN" and "Generate 40-character code": in 591's arm64 and x86
+ * string packs, then in its armeabi-v7a ones, where both ids are two higher.
  */
-private val RECOVERY_ROW_TITLES = setOf(0x7f1417c5 to 0x7f1417c7, 0x7f1417c8 to 0x7f1417ca)
+private val RECOVERY_ROW_TITLES = setOf(0x7f1417ea to 0x7f1417ec, 0x7f1417ec to 0x7f1417ee)
 
-/**
- * One side of a picked row: its title and row code, the lookup that reads the title, the tap action built from the page
- * and the code, and the registers those use.
- */
-private class RecoveryArm(
+private val RECOVERY_MOVES = setOf(
+    Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16, Opcode.MOVE, Opcode.MOVE_FROM16, Opcode.MOVE_16,
+)
+
+/** One side of a picked row: its title and row code, the lookup that reads the title, and the registers those use. */
+private data class RecoveryArm(
     val title: Int,
-    val rowCode: Int,
+    val titleRegister: Int,
     val label: String,
     val owner: Int,
     val text: Int,
+    val rowCode: Int,
+    val codeRegister: Int,
+)
+
+/** What both sides go on to: the tap action, the moves that stage the row builder's registers, the builder and the add. */
+private class RecoveryRow(
     val action: String,
     val actionInit: String,
     val actionRegister: Int,
     val self: Int,
-)
-
-private class RecoveryChoice(
-    val at: Int,
-    val flag: Int,
-    val otherwise: RecoveryArm,
-    val none: Int,
+    val staged: List<String>,
+    val first: Int,
     val build: String,
-    val enabled: Int,
     val row: Int,
     val add: String,
     val list: Int,
 )
 
-/** Where the flag's side starts, and everything needed to build and add the else side's row there. */
-internal class RecoveryCodeSite(
-    val at: Int,
-    val flag: Int,
-    val text: Int,
-    val owner: Int,
-    val title: Int,
-    val rowCode: Int,
-    val label: String,
-    val action: String,
-    val actionInit: String,
-    val actionRegister: Int,
-    val self: Int,
-    val none: Int,
-    val build: String,
-    val enabled: Int,
-    val row: Int,
-    val add: String,
-    val list: Int,
-)
+private class RecoveryChoice(val at: Int, val otherwise: RecoveryArm, val row: RecoveryRow)
+
+/** Where the flag's side starts, the register its flag was in, and the smali that builds and adds the else side's row. */
+internal class RecoveryCodeSite(val at: Int, val flag: Int, val title: Int, val rowCode: Int, val row: String)
 
 private fun Instruction.recoveryCall() = (this as? ReferenceInstruction)?.reference as? MethodReference
 
-private fun Instruction.recoveryArguments(): List<Int>? {
-    val call = this as? FiveRegisterInstruction ?: return null
-    return listOf(call.registerC, call.registerD, call.registerE, call.registerF, call.registerG).take(call.registerCount)
+private fun Instruction.recoveryArguments(): List<Int>? = when (this) {
+    is FiveRegisterInstruction -> listOf(registerC, registerD, registerE, registerF, registerG).take(registerCount)
+    is RegisterRangeInstruction -> (startRegister until startRegister + registerCount).toList()
+    else -> null
 }
 
 private fun Instruction.recoveryRegister() = (this as? OneRegisterInstruction)?.registerA
 
-/**
- * The six instructions of a side: title, lookup, its result, row code, then the tap action made from the page and the
- * code. Null for anything else.
- */
-private fun List<Instruction>.recoveryArm(at: Int, flag: Int): RecoveryArm? {
-    if (at < 0 || at + 5 > lastIndex) return null
+private fun MethodReference.recoveryTypes() = parameterTypes.map { it.toString() }
+
+/** The four instructions of a side: title, lookup, its result and row code. Null for anything else. */
+private fun List<Instruction>.recoveryArm(at: Int): RecoveryArm? {
+    if (at < 0 || at + 3 > lastIndex) return null
     val (title, lookup, result, rowCode) = subList(at, at + 4)
-    val action = this[at + 4]
-    val init = this[at + 5]
-    if (title.opcode != Opcode.CONST || title.recoveryRegister() != flag) return null
-    if (rowCode.opcode != Opcode.CONST_16 || rowCode.recoveryRegister() != flag) return null
-    if (result.opcode != Opcode.MOVE_RESULT_OBJECT || action.opcode != Opcode.NEW_INSTANCE) return null
-    val text = result.recoveryRegister()!!
-    val actionRegister = action.recoveryRegister()!!
+    if (title.opcode != Opcode.CONST || result.opcode != Opcode.MOVE_RESULT_OBJECT ||
+        rowCode.opcode != Opcode.CONST_4 && rowCode.opcode != Opcode.CONST_16) return null
+    val titleRegister = title.recoveryRegister()!!
     val label = lookup.recoveryCall() ?: return null
     val arguments = lookup.takeIf { it.opcode == Opcode.INVOKE_STATIC }?.recoveryArguments() ?: return null
-    if (text == flag || arguments.size != 2 || arguments[1] != flag || label.returnType != RECOVERY_ROW_STRING ||
-        label.parameterTypes.lastOrNull()?.toString() != "I") return null
-    val actionType = ((action as ReferenceInstruction).reference).toString()
-    val made = init.recoveryCall() ?: return null
-    val madeWith = init.takeIf { it.opcode == Opcode.INVOKE_DIRECT }?.recoveryArguments() ?: return null
-    if (made.definingClass != actionType || made.name != "<init>" || made.parameterTypes.map { it.toString() } != listOf("Ljava/lang/Object;", "I") ||
-        madeWith.size != 3 || madeWith[0] != actionRegister || madeWith[2] != flag || actionRegister in setOf(flag, text)) return null
+    if (arguments.size != 2 || arguments[1] != titleRegister || label.returnType != RECOVERY_ROW_STRING ||
+        label.recoveryTypes().lastOrNull() != "I") return null
     return RecoveryArm(
         (title as NarrowLiteralInstruction).narrowLiteral,
-        (rowCode as NarrowLiteralInstruction).narrowLiteral,
+        titleRegister,
         label.toString(),
         arguments[0],
-        text,
-        actionType,
-        made.toString(),
-        actionRegister,
-        madeWith[1],
+        result.recoveryRegister()!!,
+        (rowCode as NarrowLiteralInstruction).narrowLiteral,
+        rowCode.recoveryRegister()!!,
     )
 }
 
 /**
- * Every if and else in the method that picks a row this way, in code order. Both sides meet at a null second line, the
- * row builder (text, null, action, enabled) and the add of its result to the page's list. The hook writes the registers
- * the flag's side writes before reading them, so none of those may be one the side only reads.
+ * What both sides go on to at [at], followed register by register from what [arm] leaves behind: the tap action made
+ * from the page and the row code, a few moves, the row builder on six registers in a row (no icon, the title, a second
+ * line, the action and two switches) and the add of its row to the page's list.
+ *
+ * The hook runs a side and this once more ahead of the stock side, so whatever they read from before the side has to
+ * stay as it was. Null when they also write any of that, and for anything that isn't this shape.
  */
+private fun List<Instruction>.recoveryRow(at: Int, arm: RecoveryArm, page: String): RecoveryRow? {
+    val held = mutableMapOf(arm.titleRegister to "title")
+    held[arm.text] = "text"
+    held[arm.codeRegister] = "code"
+    val borrowed = mutableSetOf(arm.owner)
+    fun holds(register: Int) = held[register] ?: "before".also { borrowed += register }
+
+    val action = getOrNull(at)?.takeIf { it.opcode == Opcode.NEW_INSTANCE } ?: return null
+    val actionType = (action as ReferenceInstruction).reference.toString()
+    val actionRegister = action.recoveryRegister()!!
+    held[actionRegister] = "action"
+    val init = getOrNull(at + 1)?.takeIf { it.opcode == Opcode.INVOKE_DIRECT } ?: return null
+    val made = init.recoveryCall() ?: return null
+    val madeWith = init.recoveryArguments().orEmpty()
+    if (made.definingClass != actionType || made.name != "<init>" || made.recoveryTypes() != listOf("Ljava/lang/Object;", "I") ||
+        madeWith.map(::holds) != listOf("action", "before", "code") || madeWith[0] != actionRegister) return null
+
+    val staged = mutableListOf<String>()
+    var next = at + 2
+    while (true) {
+        val step = getOrNull(next) ?: return null
+        val to = step.recoveryRegister()
+        if (step.opcode in RECOVERY_MOVES) {
+            val from = (step as TwoRegisterInstruction).registerB
+            held[to!!] = holds(from)
+            staged += "${step.opcode.name} v$to, v$from"
+        } else if ((step.opcode == Opcode.CONST_4 || step.opcode == Opcode.CONST_16) && (step as NarrowLiteralInstruction).narrowLiteral == 0) {
+            held[to!!] = "null"
+            staged += "${step.opcode.name} v$to, 0x0"
+        } else break
+        if (staged.size > 6) return null
+        next++
+    }
+    if (next + 2 > lastIndex) return null
+    val (built, row, added) = subList(next, next + 3)
+    val build = built.takeIf { it.opcode == Opcode.INVOKE_STATIC_RANGE }?.recoveryCall() ?: return null
+    val buildWith = built.recoveryArguments().orEmpty()
+    val types = build.recoveryTypes()
+    if (build.definingClass != page || !build.returnType.startsWith("L") || types.size != 6 || !types[0].startsWith("L") ||
+        types.drop(1) != listOf(RECOVERY_ROW_STRING, RECOVERY_ROW_STRING, RECOVERY_ROW_ACTION, "Z", "Z") || buildWith.size != 6) return null
+    val given = buildWith.map(::holds)
+    if (given[0] != "null" || given[1] != "text" || given[2] !in setOf("null", "before") || given[3] != "action" ||
+        given[4] != "before" || given[5] != "before") return null
+    if (row.opcode != Opcode.MOVE_RESULT_OBJECT) return null
+    val result = row.recoveryRegister()!!
+    held[result] = "row"
+    val add = added.takeIf { it.opcode == Opcode.INVOKE_VIRTUAL }?.recoveryCall() ?: return null
+    val addWith = added.recoveryArguments().orEmpty()
+    if (add.returnType != "V" || add.recoveryTypes() != listOf(build.returnType) || addWith.map(::holds) != listOf("before", "row")) return null
+    if (borrowed.any { it in held }) return null
+    return RecoveryRow(actionType, made.toString(), actionRegister, madeWith[1], staged, buildWith[0], build.toString(), result, add.toString(), addWith[0])
+}
+
+/** Every if and else in the method that picks a row this way, in code order. The else side's registers are the flag side's. */
 private fun Method.recoveryChoices(): List<RecoveryChoice> {
     val code = implementation?.instructions?.toList() ?: return emptyList()
-    val addresses = IntArray(code.size + 1)
-    for (i in code.indices) addresses[i + 1] = addresses[i] + code[i].codeUnits
-    val indexAt = code.indices.associateBy { addresses[it] }
     return code.indices.mapNotNull { at ->
-        val branch = code[at]
-        if (branch.opcode != Opcode.IF_EQZ) return@mapNotNull null
-        val flag = branch.recoveryRegister()!!
-        val chosen = code.recoveryArm(at + 1, flag) ?: return@mapNotNull null
-        val joinAt = at + 7
-        if (joinAt + 3 > code.lastIndex) return@mapNotNull null
-        val (none, built, row, added) = code.subList(joinAt, joinAt + 4)
-        if (none.opcode != Opcode.CONST_4 || (none as NarrowLiteralInstruction).narrowLiteral != 0) return@mapNotNull null
-        val nothing = none.recoveryRegister()!!
-        val build = built.recoveryCall() ?: return@mapNotNull null
-        val buildWith = built.takeIf { it.opcode == Opcode.INVOKE_STATIC }?.recoveryArguments() ?: return@mapNotNull null
-        if (build.definingClass != definingClass || build.returnType == "V" ||
-            build.parameterTypes.map { it.toString() } != listOf(RECOVERY_ROW_STRING, RECOVERY_ROW_STRING, RECOVERY_ROW_ACTION, "Z") ||
-            buildWith.size != 4 || buildWith[0] != chosen.text || buildWith[1] != nothing || buildWith[2] != chosen.actionRegister) return@mapNotNull null
-        val enabled = buildWith[3]
-        if (row.opcode != Opcode.MOVE_RESULT_OBJECT) return@mapNotNull null
-        val made = row.recoveryRegister()!!
-        val add = added.recoveryCall() ?: return@mapNotNull null
-        val addWith = added.takeIf { it.opcode == Opcode.INVOKE_VIRTUAL }?.recoveryArguments() ?: return@mapNotNull null
-        if (add.returnType != "V" || add.parameterTypes.map { it.toString() } != listOf(build.returnType) || addWith.size != 2 ||
-            addWith[1] != made) return@mapNotNull null
-        val list = addWith[0]
-        val written = setOf(flag, chosen.text, chosen.actionRegister, nothing, made)
-        if (written.any { it in setOf(chosen.owner, chosen.self, enabled, list) } || nothing == chosen.text || nothing == chosen.actionRegister) {
-            return@mapNotNull null
-        }
-        val elseAt = indexAt[addresses[at] + (branch as OffsetInstruction).codeOffset] ?: return@mapNotNull null
-        val otherwise = code.recoveryArm(elseAt, flag) ?: return@mapNotNull null
-        if (otherwise.label != chosen.label || otherwise.owner != chosen.owner || otherwise.text != chosen.text ||
-            otherwise.actionRegister != chosen.actionRegister || otherwise.self != chosen.self) return@mapNotNull null
-        val back = code.getOrNull(elseAt + 6) ?: return@mapNotNull null
-        if (back.opcode != Opcode.GOTO && back.opcode != Opcode.GOTO_16 && back.opcode != Opcode.GOTO_32) return@mapNotNull null
-        if (indexAt[addresses[elseAt + 6] + (back as OffsetInstruction).codeOffset] != joinAt) return@mapNotNull null
-        RecoveryChoice(at + 1, flag, otherwise, nothing, build.toString(), enabled, made, add.toString(), list)
+        if (code[at].opcode != Opcode.IF_EQZ) return@mapNotNull null
+        val chosen = code.recoveryArm(at + 1)?.takeIf { it.titleRegister == code[at].recoveryRegister() } ?: return@mapNotNull null
+        val joinAt = at + 5
+        val row = code.recoveryRow(joinAt, chosen, definingClass) ?: return@mapNotNull null
+        val elseAt = code.branchTarget(at)
+        val otherwise = code.recoveryArm(elseAt) ?: return@mapNotNull null
+        if (otherwise.copy(title = chosen.title, rowCode = chosen.rowCode) != chosen) return@mapNotNull null
+        if (code.getOrNull(elseAt + 4)?.opcode !in setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32) ||
+            code.branchTarget(elseAt + 4) != joinAt) return@mapNotNull null
+        RecoveryChoice(at + 1, otherwise, row)
     }
 }
 
 /**
  * The second of the page's two picked rows, or null for any other method. The two are told apart by their else titles,
- * since their code is identical apart from those numbers.
+ * since their code is alike apart from those numbers.
  */
 internal fun Method.recoveryCodeSite(): RecoveryCodeSite? {
     if (name != "render" || AccessFlags.STATIC.isSet(accessFlags) || returnType == "V" || parameterTypes.size != 1) return null
     val choices = recoveryChoices()
     if (choices.size != 2 || (choices[0].otherwise.title to choices[1].otherwise.title) !in RECOVERY_ROW_TITLES) return null
-    val row = choices[1]
-    if (row.at in jumpTargets()) return null
-    val arm = row.otherwise
-    return RecoveryCodeSite(
-        row.at, row.flag, arm.text, arm.owner, arm.title, arm.rowCode, arm.label, arm.action, arm.actionInit, arm.actionRegister,
-        arm.self, row.none, row.build, row.enabled, row.row, row.add, row.list,
+    val at = choices[1].at
+    if (at in jumpTargets()) return null
+    val arm = choices[1].otherwise
+    val row = choices[1].row
+    val smali = listOf(
+        "const v${arm.titleRegister}, 0x${arm.title.toString(16)}",
+        "invoke-static {v${arm.owner}, v${arm.titleRegister}}, ${arm.label}",
+        "move-result-object v${arm.text}",
+        "const/16 v${arm.codeRegister}, 0x${arm.rowCode.toString(16)}",
+        "new-instance v${row.actionRegister}, ${row.action}",
+        "invoke-direct {v${row.actionRegister}, v${row.self}, v${arm.codeRegister}}, ${row.actionInit}",
+    ) + row.staged + listOf(
+        "invoke-static/range {v${row.first} .. v${row.first + 5}}, ${row.build}",
+        "move-result-object v${row.row}",
+        "invoke-virtual {v${row.list}, v${row.row}}, ${row.add}",
     )
+    return RecoveryCodeSite(at, arm.titleRegister, arm.title, arm.rowCode, smali.joinToString("\n"))
 }
 
 internal val recoveryCodeRows = methodCheck { _, method -> method.recoveryCodeSite() != null }
@@ -215,26 +231,9 @@ internal fun Method.validateRecoveryCodeRow() {
  */
 internal fun MutableMethod.injectRecoveryCodeRow() {
     val site = recoveryCodeSite() ?: recoveryCodeChanged(this)
-    val flag = "v${site.flag}"
-    val text = "v${site.text}"
-    val action = "v${site.actionRegister}"
     addInstructionsWithLabels(
         site.at,
-        """
-            invoke-static {}, $RECOVERY_CODE_ROW_CALL
-            move-result $flag
-            if-eqz $flag, :stock_row
-            const $flag, 0x${site.title.toString(16)}
-            invoke-static {v${site.owner}, $flag}, ${site.label}
-            move-result-object $text
-            const/16 $flag, 0x${site.rowCode.toString(16)}
-            new-instance $action, ${site.action}
-            invoke-direct {$action, v${site.self}, $flag}, ${site.actionInit}
-            const/4 v${site.none}, 0x0
-            invoke-static {$text, v${site.none}, $action, v${site.enabled}}, ${site.build}
-            move-result-object v${site.row}
-            invoke-virtual {v${site.list}, v${site.row}}, ${site.add}
-        """.trimIndent(),
+        "invoke-static {}, $RECOVERY_CODE_ROW_CALL\nmove-result v${site.flag}\nif-eqz v${site.flag}, :stock_row\n${site.row}",
         ExternalLabel("stock_row", getInstruction(site.at)),
     )
 }

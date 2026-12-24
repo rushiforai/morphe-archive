@@ -31,21 +31,23 @@ internal fun MutableMethod.injectChatBarPlus() {
 /**
  * #241: 588 draws the chat bar in Litho, so the views [CHAT_BAR_PLUS] looks for never turn up there. Messenger has the
  * move built in behind a server test instead. With the test's flag on, a chat's bar hands the camera to the menu + opens,
- * and with the gallery's and the mic's own flags on too, those two go with it. The menu's builder then adds a Camera, a
- * Gallery and a Voice row for them. The switch turns those three flags on wherever Messenger reads them: the check every
- * chat asks, the menu's builder, the bar's answer for each button and the mic's composer setup. The test's flag is the
- * same on every 589 build.
+ * and with the gallery's own flag on too, the gallery goes with it. The menu's builder then adds a Camera and a Gallery
+ * row for them. The switch turns both flags on wherever Messenger reads them: the checks that ask the test, the menu's
+ * builder and the bar's answer for the gallery. Through 590 the mic moved too, behind a third flag; 591 dropped that
+ * flag and the menu's Voice row, so the mic stays in the bar.
  */
 internal const val CHAT_BAR_PLUS_MENU = "chat_bar_plus_menu"
-internal const val CHAT_BAR_MENU_FLAG = 0x10104d4000742b1L
-internal const val CHAT_BAR_GALLERY_FLAG = 0x10104d4000f42b2L
-internal const val CHAT_BAR_VOICE_FLAG = 0x10104d4001442b5L
+internal const val CHAT_BAR_MENU_FLAG = 0x10104d00007431eL
+internal const val CHAT_BAR_GALLERY_FLAG = 0x10104d0000f431fL
 internal const val CHAT_BAR_PLUS_MENU_CALL = "Lapp/hushmessenger/extension/ChatBarPlus;->menuFlag(I)Z"
 
-private val CHAT_BAR_MENU_FLAGS = setOf(CHAT_BAR_MENU_FLAG, CHAT_BAR_GALLERY_FLAG, CHAT_BAR_VOICE_FLAG)
+private val CHAT_BAR_MENU_FLAGS = setOf(CHAT_BAR_MENU_FLAG, CHAT_BAR_GALLERY_FLAG)
 
-/** The upload notices of the menu's camera and voice rows. Only the + menu's builder loads them. */
-private val CHAT_BAR_MENU_NOTICES = setOf("upload_video_interstitial", "upload_audio_interstitial")
+/** The upload notice of the menu's Camera row. Only the + menu's builder loads it. */
+private const val CHAT_BAR_CAMERA_NOTICE = "upload_video_interstitial"
+
+/** The upload notice of the Voice row 590's menu had. A builder that loads it has a row the switch can't answer. */
+private const val CHAT_BAR_VOICE_NOTICE = "upload_audio_interstitial"
 
 /** One flag read: which flag, the move-result that takes the answer and the register it fills. */
 internal class ChatBarMenuSite(val flag: Long, val result: Int, val register: Int)
@@ -85,25 +87,26 @@ internal fun Method.chatBarMenuSites(): List<ChatBarMenuSite> {
     return sites
 }
 
-private fun Method.loadsEveryNotice() = implementation?.instructions?.mapNotNull {
+private fun Method.notices() = implementation?.instructions?.mapNotNull {
     ((it as? ReferenceInstruction)?.reference as? StringReference)?.string
-}?.toSet()?.containsAll(CHAT_BAR_MENU_NOTICES) == true
+}?.toSet().orEmpty()
 
 /**
- * Every method that reads one of the three flags, taken only as one set: every read has the tested shape, the one reader
- * that loads both upload notices (the + menu's builder) reads the gallery and mic flags once each and never the test's,
- * and the test's flag is read once, alone, in a check the builder calls.
+ * Every method that reads one of the two flags, taken only as one set: every read has the tested shape, the one reader
+ * that loads the Camera row's notice (the + menu's builder) reads the gallery's flag once, never the test's, and has
+ * no Voice row, and each method that reads the test's flag reads it once and nothing else, the builder calling one of
+ * them. 591 asks the test in a second place, which picks the bar's layout.
  */
 internal fun findChatBarPlusMenu(classes: Iterable<ClassDef>): List<Method> {
     val readers = chatBarMenuReaders.methods(classes).distinctBy { it.hookId() }
     val flags = readers.map { reader -> runCatching { reader.chatBarMenuSites() }.getOrNull()?.map { it.flag } ?: return emptyList() }
-    val builder = readers.indices.singleOrNull { readers[it].loadsEveryNotice() } ?: return emptyList()
-    if (flags[builder].count { it == CHAT_BAR_GALLERY_FLAG } != 1 || flags[builder].count { it == CHAT_BAR_VOICE_FLAG } != 1 ||
-        CHAT_BAR_MENU_FLAG in flags[builder]) return emptyList()
-    val test = flags.indices.singleOrNull { CHAT_BAR_MENU_FLAG in flags[it] } ?: return emptyList()
-    if (flags[test] != listOf(CHAT_BAR_MENU_FLAG)) return emptyList()
-    val testId = readers[test].hookId()
-    if (readers[builder].implementation!!.instructions.none { (it as? ReferenceInstruction)?.reference?.toString() == testId }) return emptyList()
+    val builder = readers.indices.singleOrNull { CHAT_BAR_CAMERA_NOTICE in readers[it].notices() } ?: return emptyList()
+    if (flags[builder].count { it == CHAT_BAR_GALLERY_FLAG } != 1 || CHAT_BAR_MENU_FLAG in flags[builder] ||
+        CHAT_BAR_VOICE_NOTICE in readers[builder].notices()) return emptyList()
+    val tests = flags.indices.filter { CHAT_BAR_MENU_FLAG in flags[it] }
+    if (tests.isEmpty() || tests.any { flags[it] != listOf(CHAT_BAR_MENU_FLAG) }) return emptyList()
+    val testIds = tests.map { readers[it].hookId() }.toSet()
+    if (readers[builder].implementation!!.instructions.none { (it as? ReferenceInstruction)?.reference?.toString() in testIds }) return emptyList()
     return readers
 }
 

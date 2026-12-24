@@ -2,6 +2,7 @@
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
  * Written by lavinhoque33, 2026-12-10.
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.extension.youtube.settings.preference;
@@ -51,7 +52,7 @@ import app.morphe.extension.youtube.patches.overlaybutton.OverlayButtonsLayout;
 import app.morphe.extension.youtube.settings.Settings;
 
 /**
- * Lets the user arrange the buttons of the bottom player overlay by dragging them.
+ * Lets the user arrange the buttons between the top and bottom player rows by dragging them.
  * <p>
  * The order is saved when the dialog's OK button is pressed, and the controls that are showing are arranged
  * at once. Only the buttons this build has are listed. A button that is turned off by its own setting is
@@ -106,11 +107,11 @@ public class OverlayButtonOrderPreference extends Preference {
 
     /** Updates the summary after an import or a change made by another preference instance. */
     public void updateSummary() {
-        StringBuilder summary = new StringBuilder();
-        for (OverlayButton button : OverlayButtonOrder.editorOrder(
-                Settings.OVERLAY_BUTTONS_ORDER.get(), getBuildButtons(getContext()))) {
-            if (summary.length() > 0) summary.append(" → ");
-            summary.append(getLabel(button));
+        var rows = OverlayButtonOrder.rows(Settings.OVERLAY_BUTTONS_ORDER.get(), getBuildButtons(getContext()));
+        StringBuilder summary = new StringBuilder(str("revanced_overlay_order_top"));
+        for (int i = 0; i < rows.buttons().size(); i++) {
+            if (i == rows.topCount()) summary.append("\n").append(str("revanced_overlay_order_bottom"));
+            summary.append(i == rows.topCount() || i == 0 ? ": " : " → ").append(getLabel(rows.buttons().get(i)));
         }
         setSummary(summary.toString());
     }
@@ -120,7 +121,7 @@ public class OverlayButtonOrderPreference extends Preference {
         showOrderDialog();
     }
 
-    /** @return The buttons this build has in the bottom controls layout, in their default order. */
+    /** @return The buttons this build has in the player controls layout, in their default order. */
     static List<OverlayButton> getBuildButtons(Context context) {
         List<OverlayButton> buttons = new ArrayList<>();
         for (OverlayButton button : OverlayButton.defaultOrder()) {
@@ -134,7 +135,7 @@ public class OverlayButtonOrderPreference extends Preference {
     private void showOrderDialog() {
         Context context = getContext();
         PendingOrder pendingOrder = new PendingOrder(getBuildButtons(context));
-        OverlayButtonAdapter adapter = new OverlayButtonAdapter(context, pendingOrder.buttons);
+        OverlayButtonAdapter adapter = new OverlayButtonAdapter(context, pendingOrder);
 
         ListView listView = getListView(context, adapter);
 
@@ -147,7 +148,7 @@ public class OverlayButtonOrderPreference extends Preference {
         content.addView(instructions);
         content.addView(listView, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
-                Utils.dipToPixels(Math.min(ROW_HEIGHT_DIP * pendingOrder.buttons.size(), MAX_LIST_HEIGHT_DIP))));
+                Utils.dipToPixels(Math.min(ROW_HEIGHT_DIP * adapter.getCount(), MAX_LIST_HEIGHT_DIP))));
 
         Pair<Dialog, LinearLayout> dialogPair = CustomDialog.create(
                 context,
@@ -280,20 +281,39 @@ public class OverlayButtonOrderPreference extends Preference {
     static final class PendingOrder {
         private final List<OverlayButton> defaultOrder;
         final List<OverlayButton> buttons;
+        int topCount;
 
         PendingOrder(List<OverlayButton> defaultOrder) {
             this.defaultOrder = List.copyOf(defaultOrder);
-            this.buttons = OverlayButtonOrder.editorOrder(Settings.OVERLAY_BUTTONS_ORDER.get(), defaultOrder);
+            var rows = OverlayButtonOrder.rows(Settings.OVERLAY_BUTTONS_ORDER.get(), defaultOrder);
+            buttons = rows.buttons();
+            topCount = rows.topCount();
         }
 
         void reset() {
             buttons.clear();
             buttons.addAll(defaultOrder);
+            topCount = OverlayButtonOrder.rows("", defaultOrder).topCount();
+        }
+
+        boolean move(OverlayButton button, int slot) {
+            int from = buttons.indexOf(button);
+            if (from < 0 || slot < 0 || slot > buttons.size() + 1) return false;
+            // Both section headers accept drops, including when the section has no buttons.
+            boolean top = slot <= topCount;
+            int firstBottom = topCount - (from < topCount ? 1 : 0);
+            int to = top ? Math.max(0, slot - 1) : Math.max(firstBottom, slot - 2);
+            if (from == to && top == (from < topCount)) return false;
+            if (from < topCount) topCount--;
+            if (top) topCount++;
+            buttons.remove(from);
+            buttons.add(to, button);
+            return true;
         }
 
         /** @return If the saved order changed. */
         boolean save() {
-            String serialized = OverlayButtonOrder.serialize(buttons, defaultOrder);
+            String serialized = new OverlayButtonOrder.Rows(buttons, topCount).encode(defaultOrder);
             boolean changed = !serialized.equals(Settings.OVERLAY_BUTTONS_ORDER.get());
             Settings.OVERLAY_BUTTONS_ORDER.save(serialized);
             return changed;
@@ -306,28 +326,29 @@ public class OverlayButtonOrderPreference extends Preference {
 
     private static final class OverlayButtonAdapter extends BaseAdapter {
         private final Context context;
-        private final List<OverlayButton> buttons;
+        private final PendingOrder pending;
         private final int foregroundColor;
 
-        private OverlayButtonAdapter(Context context, List<OverlayButton> buttons) {
+        private OverlayButtonAdapter(Context context, PendingOrder pending) {
             this.context = context;
-            this.buttons = buttons;
+            this.pending = pending;
             this.foregroundColor = BaseThemeUtils.getAppForegroundColor();
         }
 
         @Override
         public int getCount() {
-            return buttons.size();
+            return pending.buttons.size() + 2;
         }
 
         @Override
         public OverlayButton getItem(int position) {
-            return buttons.get(position);
+            if (position == 0 || position == pending.topCount + 1) return null;
+            return pending.buttons.get(position - (position <= pending.topCount ? 1 : 2));
         }
 
         @Override
         public long getItemId(int position) {
-            return getItem(position).ordinal();
+            return position;
         }
 
         @SuppressLint({"ClickableViewAccessibility", "SetTextI18n"})
@@ -341,6 +362,15 @@ public class OverlayButtonOrderPreference extends Preference {
             row.setLayoutParams(new AbsListView.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, Utils.dipToPixels(ROW_HEIGHT_DIP)));
             row.setPadding(Utils.dipToPixels(8), 0, Utils.dipToPixels(8), 0);
+
+            if (button == null) {
+                TextView title = new TextView(context);
+                title.setText(str(position == 0 ? "revanced_overlay_order_top" : "revanced_overlay_order_bottom"));
+                title.setTextColor(foregroundColor);
+                title.setTypeface(Typeface.DEFAULT_BOLD);
+                row.addView(title);
+                return row;
+            }
 
             View icon = createIcon(button);
             LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(
@@ -364,6 +394,10 @@ public class OverlayButtonOrderPreference extends Preference {
             handle.setGravity(Gravity.CENTER);
             handle.setMinWidth(Utils.dipToPixels(ROW_HEIGHT_DIP));
             handle.setContentDescription(str("revanced_overlay_buttons_order_drag_handle", getLabel(button)));
+            row.setOnClickListener(v -> {
+                int index = pending.buttons.indexOf(button);
+                moveButton(button, index < pending.topCount ? pending.topCount + 1 : 0);
+            });
             handle.setOnTouchListener((view, event) -> {
                 if (event.getAction() == MotionEvent.ACTION_DOWN) {
                     // The list and the dialog must not take the gesture over from the drag.
@@ -417,15 +451,7 @@ public class OverlayButtonOrderPreference extends Preference {
         }
 
         private void moveButton(OverlayButton button, int targetPosition) {
-            int currentPosition = buttons.indexOf(button);
-            if (currentPosition < 0 || currentPosition == targetPosition
-                    || targetPosition < 0 || targetPosition >= buttons.size()) {
-                return;
-            }
-
-            buttons.remove(currentPosition);
-            buttons.add(targetPosition, button);
-            notifyDataSetChanged();
+            if (pending.move(button, targetPosition)) notifyDataSetChanged();
         }
     }
 }

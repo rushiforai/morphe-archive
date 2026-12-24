@@ -1,12 +1,11 @@
 package app.hushmessenger.patches.controls
 
+import app.hushmessenger.patches.stockApksByProfile
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.DexFileFactory
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -19,9 +18,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableField
-import java.nio.file.Files
-import java.nio.file.Path
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -31,6 +27,8 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
+import app.hushmessenger.patches.StockFixtureCache
 
 private const val UM_KIND = "LX/UmKind;"
 private const val UM_LISTENER = "LX/UmListener;"
@@ -245,7 +243,8 @@ internal fun unsendMoreFixture(
     check: String = UM_CHECK_BODY,
     factory: String = UM_FACTORY_BODY,
     idHelper: String = UM_ID_HELPER_BODY,
-    pickRegisters: Int = 2,
+    pick: String = "return-void",
+    pickRegisters: Int = 1,
     successRegisters: Int = 3,
     dialogSuper: String = CONFIRM_DIALOG,
     sessionFlags: Int = UM_PUBLIC,
@@ -257,7 +256,7 @@ internal fun unsendMoreFixture(
     ), superclass = dialogSuper, extraFields = listOf(umField(UNSEND_DIALOG, "A00", UM_HOLDER),
         umField(UNSEND_DIALOG, "A01", FB_USER_SESSION, sessionFlags), umField(UNSEND_DIALOG, "A02", MESSAGE), umField(UNSEND_DIALOG, "A04", "Z"))),
     fixtureClass(CONFIRM_DIALOG, listOf(
-        fixtureMethod(SYNTHETIC_UNSEND_MORE_PICK, "return-void", registers = pickRegisters),
+        fixtureMethod(SYNTHETIC_UNSEND_MORE_PICK, pick, registers = pickRegisters),
         fixtureMethod("$CONFIRM_DIALOG->A1n()V", "return-void", registers = 2),
         fixtureMethod("$CONFIRM_DIALOG->A0w(Landroid/os/Bundle;)Landroid/app/Dialog;", builder, registers = 7),
     ), superclass = UM_FRAGMENT, extraFields = listOf(umField(CONFIRM_DIALOG, "A00", CONFIRM_PARAMS))),
@@ -293,6 +292,15 @@ private fun umSite(classes: List<ClassDef>, id: String): MutableMethod =
 private fun MutableMethod.umCode() = implementation!!.instructions.toList()
 
 private fun List<Instruction>.umNoNops() = filter { it.opcode != Opcode.NOP }
+
+/** 591's armeabi-v7a middle button handler: another confirm dialog's own handler folded in behind a type check, nothing for the rest. */
+private val UM_MERGED_PICK_BODY = """
+    instance-of v0, p0, LX/PaymentsConfirm;
+    if-eqz v0, :other
+    invoke-virtual {p0}, $CONFIRM_DIALOG->A1n()V
+    :other
+    return-void
+""".trimIndent()
 
 private fun Instruction.umRef() = (this as? ReferenceInstruction)?.reference?.toString()
 
@@ -341,12 +349,22 @@ private fun assertLabelHook(method: MutableMethod, before: List<Instruction>, br
     assertEquals(1, after.count { it.umRef() == UNSEND_MORE_LABEL }, label)
 }
 
-/** Four instructions at the top: the extension asked with the dialog, and a return when it took the tap. */
+/**
+ * An empty handler gets one call in front of its return, told the dialog. A merged one gets four instructions: the
+ * extension asked with the dialog, and a return when it took the tap.
+ */
 private fun assertPickHook(method: MutableMethod, before: List<Instruction>, branches: Map<Int, Int>, label: String) {
     val after = method.umCode()
-    assertEquals(before.umNoNops().size + 4, after.umNoNops().size, label)
+    assertEquals(Opcode.INVOKE_STATIC_RANGE, after[0].opcode, label)
     assertEquals(UNSEND_MORE_PICKED, after[0].umRef(), label)
     assertEquals(listOf(method.parameterRegister(0)), after[0].umArgs(), label)
+    assertEquals(1, after.count { it.umRef() == UNSEND_MORE_PICKED }, label)
+    if (before.size == 1) {
+        assertEquals(listOf(Opcode.INVOKE_STATIC_RANGE, Opcode.RETURN_VOID), after.map { it.opcode }, label)
+        assertSame(before[0], after[1], label)
+        return
+    }
+    assertEquals(before.umNoNops().size + 4, after.umNoNops().size, label)
     assertEquals(Opcode.MOVE_RESULT, after[1].opcode, label)
     assertEquals(0, (after[1] as OneRegisterInstruction).registerA, label)
     assertEquals(Opcode.IF_EQZ, after[2].opcode, label)
@@ -355,7 +373,6 @@ private fun assertPickHook(method: MutableMethod, before: List<Instruction>, bra
     assertSame(before[0], after[4], label)
     assertStockKept(before.umNoNops(), after.drop(4).umNoNops(), label)
     assertEquals(branches.umShifted(0, 4), after.umBranches() - 2, "$label: stock branches")
-    assertEquals(1, after.count { it.umRef() == UNSEND_MORE_PICKED }, label)
 }
 
 /** Three instructions at the top: the callback copied into v0, how it went into v1, and the call. */
@@ -474,6 +491,22 @@ class UnsendMoreTest {
         assertEquals(5, (sites[0].umCode()[11] as OneRegisterInstruction).registerA)
     }
 
+    @Test fun theMergedMiddleButtonAsksTheExtensionAndKeepsItsOwnBranches() {
+        val classes = umClasses(unsendMoreFixture(pick = UM_MERGED_PICK_BODY, pickRegisters = 2))
+        val found = mirroredControls(classes)
+        assertEquals(UM_SITES.toSet(), found.getValue(UNSEND_MORE).map { it.hookId() }.toSet())
+        validateControls(found, setOf(UNSEND_MORE))
+        val sites = UM_SITES.map { umSite(classes, it) }
+        val before = sites.map { it.umCode() }
+        val branches = before.map { it.umBranches() }
+        assertTrue(branches[1].isNotEmpty())
+        injectUnsendMore(sites)
+        assertAllFourHooks(sites, before, branches, "merged")
+        val once = sites.map { it.umCode() }
+        injectUnsendMore(sites)
+        assertEquals(once.map { it.size }, sites.map { it.umCode().size }, "second pass")
+    }
+
     @Test fun aSecondPassLeavesEveryHookAlone() {
         val classes = umClasses()
         findUnsendMore(classes)
@@ -511,7 +544,12 @@ class UnsendMoreTest {
             "the answer going to another callback" to unsendMoreFixture(unsend = changed(UM_UNSEND_BODY, "new-instance v1, $UM_CALLBACK",
                 "new-instance v1, Ljava/lang/Object;")),
             "no failure log" to unsendMoreFixture(failure = changed(UM_FAILURE_BODY, UNSEND_FAILURE, "UnsendMessageUIController::other")),
-            "no local in the middle button" to unsendMoreFixture(pickRegisters = 1),
+            "a middle button that does something" to unsendMoreFixture(pick = "invoke-virtual {p0}, $CONFIRM_DIALOG->A1n()V\nreturn-void"),
+            "a merged middle button with no local" to unsendMoreFixture(pick = UM_MERGED_PICK_BODY.replace("v0", "p0")),
+            "a merged middle button asking about another object" to unsendMoreFixture(pick = changed(UM_MERGED_PICK_BODY,
+                "instance-of v0, p0", "instance-of v0, v1"), pickRegisters = 3),
+            "a merged middle button that knows the unsend dialog" to unsendMoreFixture(pick = changed(UM_MERGED_PICK_BODY,
+                "LX/PaymentsConfirm;", UNSEND_DIALOG), pickRegisters = 2),
             "one local in the success" to unsendMoreFixture(successRegisters = 2),
             "a private account field" to unsendMoreFixture(sessionFlags = AccessFlags.PRIVATE.value),
             "a private user id" to unsendMoreFixture(userIdFlags = AccessFlags.PRIVATE.value),
@@ -536,7 +574,8 @@ class UnsendMoreTest {
         findUnsendMore(classes)
         val cases = listOf(
             Triple("the dialog without its params call", 0, fixtureMethod(SYNTHETIC_UNSEND_MORE_CREATE, "return-void", registers = 12)),
-            Triple("the middle button with no local", 1, fixtureMethod(SYNTHETIC_UNSEND_MORE_PICK, "return-void", registers = 1)),
+            Triple("the middle button that does something", 1, fixtureMethod(SYNTHETIC_UNSEND_MORE_PICK,
+                "invoke-virtual {p0}, $CONFIRM_DIALOG->A1n()V\nreturn-void", registers = 1)),
             Triple("the success with one local", 2, fixtureMethod(SYNTHETIC_UNSEND_MORE_SUCCESS, "return-void", registers = 2)),
             Triple("the failure without its log", 3, fixtureMethod(SYNTHETIC_UNSEND_MORE_FAILURE, "const-string v0, \"other\"\nreturn-void", registers = 5)),
         )
@@ -597,16 +636,12 @@ class UnsendMoreTest {
         }
     }
 
-    @Test fun everySupportedBuildGetsAllFourHooksAndItsStubs() {
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        assertEquals(controlProfiles.size, apks.size)
+    @Tag("native") @Test fun everySupportedBuildGetsAllFourHooksAndItsStubs() {
+        val apks = stockApksByProfile()
         for (apk in apks) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
             activeProfile = controlProfileFor(code)
-            val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val classes = dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes }
+            val classes = StockFixtureCache.classes(apk)
             // 590 looks the cutover flag's key up in a string table, which findControls reads before it asks the finder.
             activeStringTables = redexStringTables(classes)
             val found = findUnsendMore(classes)
@@ -619,7 +654,8 @@ class UnsendMoreTest {
             injectUnsendMore(sites)
             assertAllFourHooks(sites, before, branches, code)
             injectUnsendMore(sites)
-            assertEquals(listOf(2, 4, 3, 3).zip(before).map { (added, stock) -> stock.umNoNops().size + added },
+            // The middle button gets one instruction when Messenger left it empty and four when it's merged.
+            assertEquals(listOf(2, if (before[1].size == 1) 1 else 4, 3, 3).zip(before).map { (added, stock) -> stock.umNoNops().size + added },
                 sites.map { it.umCode().umNoNops().size }, "$code second pass")
             assertEquals(UNSEND_MORE_STUBS, unsendMoreBuilders(recipe) { unsendMoreStub(it) }.map { it.second.hookId() }, code)
         }

@@ -56,6 +56,15 @@ public sealed class Main(AndroidDriver driver, Action noteShown)
     private static bool ShowsThePosts(ScreenSnapshot screen) =>
         screen.WithAppId(PostsListId).Any(list => list.Displayed) && !screen.WithAppId(MenuId).Any(menu => menu.Displayed);
 
+    /// <summary>
+    /// Waits until Santa's sleigh ("Christmas theme") comes in along the bottom of the screen: it crosses it every two
+    /// minutes.
+    /// </summary>
+    public Task WaitUntilSleighShownAsync() => ChristmasDrawing.WaitUntilSleighShownAsync(driver, TimeSpan.FromSeconds(150));
+
+    /// <summary>Whether Santa's sleigh crosses the bottom of the screen.</summary>
+    public Task<SleighSnapshot> ReadSleighAsync() => ChristmasDrawing.ReadSleighAsync(driver);
+
     /// <summary>Waits until the main screen is shown: its toolbar and the list its posts load into.</summary>
     public async Task WaitUntilShownAsync()
     {

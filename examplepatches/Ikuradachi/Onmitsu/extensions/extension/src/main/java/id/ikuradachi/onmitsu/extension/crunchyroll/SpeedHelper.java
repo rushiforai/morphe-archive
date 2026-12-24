@@ -30,6 +30,9 @@ public final class SpeedHelper {
     }
 
     public static void replaceSpeedList(Object viewModel) {
+        if (viewModel == null) {
+            return;
+        }
         try {
             List<Float> speeds = buildSpeeds();
             for (Field field : viewModel.getClass().getDeclaredFields()) {

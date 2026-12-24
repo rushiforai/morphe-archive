@@ -387,6 +387,62 @@ class RailHoldAnchorsTest {
                 assertEquals("${apk.name}: a drop takes the handler and the post", 2, (drop as FiveRegisterInstruction).registerCount)
             }
             assertTrue("${apk.name}: the listener no longer runs the hold check", instructions.any { it.asksHoldCheck() })
+            assertEquals("${apk.name}: the listener posts its hold once (#780)", 1, instructions.count { it.postsLater() })
+
+            // The check's yes goes on to the post, with the extension's look at the drawn buttons between (#675).
+            fun kind(opcode: Opcode) = if (opcode == Opcode.GOTO_16 || opcode == Opcode.GOTO_32) Opcode.GOTO else opcode
+            val mutable = MutableMethod(taken.single().second)
+            val stock = mutable.implementation!!.instructions.map { kind(it.opcode) }.filter { it != Opcode.NOP }
+            mutable.checkHoldAgainstDrawnButtons()
+            val code = mutable.implementation!!.instructions.toList()
+            val hookAt = code.indexOfFirst { it.asksHoldCheck() } + 2
+            val hook = code[hookAt] as FiveRegisterInstruction
+            assertEquals("$RAIL_HOLD_EXTENSION->holdStarts(ILandroid/view/View;Landroid/view/MotionEvent;)Z",
+                (hook as ReferenceInstruction).reference.toString())
+            val answer = (code[hookAt - 1] as OneRegisterInstruction).registerA
+            val registers = mutable.implementation!!.registerCount
+            assertEquals("${apk.name}: the answer, the cell and the press", listOf(3, answer, registers - 2, registers - 1),
+                listOf(hook.registerCount, hook.registerC, hook.registerD, hook.registerE))
+            assertEquals(Opcode.MOVE_RESULT, code[hookAt + 1].opcode)
+            assertEquals(answer, (code[hookAt + 1] as OneRegisterInstruction).registerA)
+            assertEquals("${apk.name}: a no doesn't skip the post", Opcode.IF_EQZ, code[hookAt + 2].opcode)
+            assertEquals(answer, (code[hookAt + 2] as OneRegisterInstruction).registerA)
+            assertTrue("${apk.name}: a yes doesn't go on to the post", code.drop(hookAt + 3).any { it.postsLater() })
+            assertEquals("${apk.name}: TikTok's hold listener changed", stock,
+                code.filterIndexed { index, _ -> index != hookAt && index != hookAt + 1 }
+                    .map { kind(it.opcode) }.filter { it != Opcode.NOP })
+        }
+    }
+
+    @Test
+    fun `the second menu timer's listener is one method on every fixture and takes the extension's answer`() {
+        for (apk in Fixtures.apks()) {
+            val build = Build(apk)
+            val taken = build.methods.filter { (classDef, method) -> MenuTimerTouchFingerprint.takes(method, classDef) }.toList()
+            assertEquals("${apk.name}: ${taken.map { "${it.first.type}->${it.second.name}" }}", 1, taken.size)
+            val mutable = MutableMethod(taken.single().second)
+            mutable.keepMenuTimerOffHeldPress()
+            val code = mutable.implementation!!.instructions.toList()
+            val hookAt = code.indexOfFirst { it.asksHoldCheck() } + 2
+            assertEquals("$RAIL_HOLD_EXTENSION->heldForMenu(Z)Z", (code[hookAt] as ReferenceInstruction).reference.toString())
+            val answer = (code[hookAt - 1] as OneRegisterInstruction).registerA
+            assertEquals(answer, (code[hookAt + 1] as OneRegisterInstruction).registerA)
+            assertEquals("${apk.name}: the answer isn't what's branched on", Opcode.IF_NE, code[hookAt + 2].opcode)
+        }
+    }
+
+    /** Every page that opens a held video's menu shows the one class the service's builder gives back (#782). */
+    @Test
+    fun `the hold menu is one dialog class with a show of its own on every fixture`() {
+        for (apk in Fixtures.apks()) {
+            val build = Build(apk)
+            val taken = build.methods.filter { (classDef, method) -> HoldMenuServiceFingerprint.takes(method, classDef) }.toList()
+            assertEquals("${apk.name}: ${taken.map { "${it.first.type}->${it.second.name}" }}", 1, taken.size)
+            val menu = build.byType.getValue(taken.single().second.holdMenuType())
+            val show = menu.holdMenuShow()
+            assertTrue("${apk.name}: the hook needs a free register", show.implementation!!.registerCount > 1)
+            val dialogs = generateSequence(menu.superclass) { build.byType[it]?.superclass }.toList()
+            assertTrue("${apk.name}: ${menu.type} is no dialog: $dialogs", "Landroid/app/Dialog;" in dialogs)
         }
     }
 
@@ -513,6 +569,8 @@ class RailHoldAnchorsTest {
         assertTrue("Share's long presses are not wrapped", source.contains("ShareViewCreatedFingerprint.method.routeLongClicks(\"setShareLongClick\")"))
         assertTrue("Like's hit test still turns a press down unlooked on accounts without the held repost",
             source.contains(".letLikeHitTestLook()"))
+        assertTrue("a hold still starts on a button drawn away from where TikTok looks for it",
+            source.contains("HoldTouchFingerprint.method.checkHoldAgainstDrawnButtons()"))
     }
 
     /** One fixture's classes by type; methods are walked on each ask, never held (the dex has millions). */

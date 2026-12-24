@@ -36,6 +36,8 @@ public final class SBrowserXStartPageSettingsActivity extends Activity {
     private static final int REQ_PICK_WALLPAPER = 5201;
 
     private TextView wallpaperModeSummary;
+    private TextView onlineSourceSummary;
+    private TextView wallpaperIntervalSummary;
     private boolean awaitingSamsungWallpaper = false;
     private long samsungWallpaperPrevMod = -1L;
     private TextView wallpaperDimValue;
@@ -98,20 +100,32 @@ public final class SBrowserXStartPageSettingsActivity extends Activity {
                 SBrowserXStrings.get(SBrowserXStrings.SP_WP_SAMSUNG_SUM),
                 textPrimary, textSecondary, v -> launchSamsungWallpaperPicker());
         wpCard.addView(divider(night));
-        addSwitchRow(wpCard,
-                SBrowserXStrings.get(SBrowserXStrings.SP_WP_DAILY_TITLE),
-                SBrowserXStrings.get(SBrowserXStrings.SP_WP_DAILY_SUM),
-                SBrowserXPrefs.isStartPageDailyWallpaperEnabled(this), night, textPrimary, textSecondary,
-                (btn, checked) -> SBrowserXPrefs.setStartPageDailyWallpaperEnabled(this, checked));
+        final View onlineSourceDot = createTealDot();
+        onlineSourceDot.setVisibility(SBrowserXPrefs.isFeatureNew(this, SBrowserXPrefs.FEATURE_ONLINE_WP_SOURCE_165)
+                ? View.VISIBLE : View.GONE);
+        onlineSourceSummary = addRow(wpCard,
+                SBrowserXStrings.get(SBrowserXStrings.SP_ONLINE_WP_SOURCE),
+                onlineSourceLabel(SBrowserXPrefs.getStartPageOnlineWallpaperSource(this)),
+                textPrimary, textSecondary, onlineSourceDot, v -> showOnlineSourceDialog(night, onlineSourceDot));
+        wpCard.addView(divider(night));
+        final View wallpaperIntervalDot = createTealDot();
+        wallpaperIntervalDot.setVisibility(SBrowserXPrefs.isFeatureNew(this, SBrowserXPrefs.FEATURE_ONLINE_WP_INTERVAL_165)
+                ? View.VISIBLE : View.GONE);
+        wallpaperIntervalSummary = addRow(wpCard,
+                SBrowserXStrings.get(SBrowserXStrings.SP_WP_INTERVAL),
+                wallpaperIntervalLabel(SBrowserXPrefs.getStartPageWallpaperInterval(this)),
+                textPrimary, textSecondary, wallpaperIntervalDot, v -> showWallpaperIntervalDialog(night, wallpaperIntervalDot));
         wpCard.addView(divider(night));
         final View onlineWpDot = createTealDot();
-        onlineWpDot.setVisibility(SBrowserXPrefs.isFeatureNew(this, SBrowserXPrefs.FEATURE_ONLINE_WP_GALLERY)
+        onlineWpDot.setVisibility((SBrowserXPrefs.isFeatureNew(this, SBrowserXPrefs.FEATURE_ONLINE_WP_GALLERY)
+                || SBrowserXPrefs.isFeatureNew(this, SBrowserXPrefs.FEATURE_ONLINE_WP_GALLERY_165))
                 ? View.VISIBLE : View.GONE);
         addRow(wpCard,
                 SBrowserXStrings.get("sp_change_online_wp"),
-                SBrowserXStrings.get("sp_wp_gallery_sum"),
+                SBrowserXStrings.get(SBrowserXStrings.SP_ONLINE_WP_GALLERY_SUM),
                 textPrimary, textSecondary, onlineWpDot, v -> {
                     SBrowserXPrefs.markFeatureViewed(this, SBrowserXPrefs.FEATURE_ONLINE_WP_GALLERY);
+                    SBrowserXPrefs.markFeatureViewed(this, SBrowserXPrefs.FEATURE_ONLINE_WP_GALLERY_165);
                     onlineWpDot.setVisibility(View.GONE);
                     openOnlineWallpaperGallery();
                 });
@@ -341,6 +355,12 @@ public final class SBrowserXStartPageSettingsActivity extends Activity {
         if (wallpaperModeSummary != null) {
             wallpaperModeSummary.setText(wallpaperModeLabel(SBrowserXPrefs.getStartPageWallpaperMode(this)));
         }
+        if (onlineSourceSummary != null) {
+            onlineSourceSummary.setText(onlineSourceLabel(SBrowserXPrefs.getStartPageOnlineWallpaperSource(this)));
+        }
+        if (wallpaperIntervalSummary != null) {
+            wallpaperIntervalSummary.setText(wallpaperIntervalLabel(SBrowserXPrefs.getStartPageWallpaperInterval(this)));
+        }
         boolean wxOn = SBrowserXPrefs.isStartPageWeatherEnabled(this);
         if (weatherCityRow != null) {
             weatherCityRow.setEnabled(wxOn);
@@ -565,6 +585,99 @@ public final class SBrowserXStartPageSettingsActivity extends Activity {
                             launchSamsungWallpaperPicker();
                         }
                     }
+                    refreshState();
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private String onlineSourceLabel(String source) {
+        if (SBrowserXStartPageServer.ONLINE_SRC_SPOTLIGHT.equals(source)) {
+            return "Windows Spotlight (4K)";
+        }
+        if (SBrowserXStartPageServer.ONLINE_SRC_NASA.equals(source)) {
+            return SBrowserXStrings.get(SBrowserXStrings.SP_ONLINE_SRC_NASA);
+        }
+        if (SBrowserXStartPageServer.ONLINE_SRC_MIX.equals(source)) {
+            return SBrowserXStrings.get(SBrowserXStrings.SP_ONLINE_SRC_MIX);
+        }
+        return "Bing Daily";
+    }
+
+    private void showOnlineSourceDialog(boolean night, final View dot) {
+        int theme = night ? android.R.style.Theme_DeviceDefault_Dialog_Alert
+                : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert;
+        String[] values = new String[] {
+                SBrowserXStartPageServer.ONLINE_SRC_BING,
+                SBrowserXStartPageServer.ONLINE_SRC_SPOTLIGHT,
+                SBrowserXStartPageServer.ONLINE_SRC_NASA,
+                SBrowserXStartPageServer.ONLINE_SRC_MIX
+        };
+        String[] labels = new String[] {
+                "Bing Daily",
+                "Windows Spotlight (4K)",
+                SBrowserXStrings.get(SBrowserXStrings.SP_ONLINE_SRC_NASA),
+                SBrowserXStrings.get(SBrowserXStrings.SP_ONLINE_SRC_MIX)
+        };
+        String cur = SBrowserXPrefs.getStartPageOnlineWallpaperSource(this);
+        int sel = 0;
+        for (int i = 0; i < values.length; i++) if (values[i].equals(cur)) sel = i;
+        new AlertDialog.Builder(this, theme)
+                .setTitle(SBrowserXStrings.get(SBrowserXStrings.SP_ONLINE_WP_SOURCE))
+                .setSingleChoiceItems(labels, sel, (d, which) -> {
+                    SBrowserXPrefs.setStartPageOnlineWallpaperSource(this, values[which]);
+                    SBrowserXPrefs.markFeatureViewed(this, SBrowserXPrefs.FEATURE_ONLINE_WP_SOURCE_165);
+                    if (dot != null) dot.setVisibility(View.GONE);
+                    d.dismiss();
+                    refreshState();
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private String wallpaperIntervalLabel(String interval) {
+        if (SBrowserXStartPageServer.WP_INTERVAL_6H.equals(interval)) {
+            return SBrowserXStrings.get(SBrowserXStrings.SP_WP_INT_6H);
+        }
+        if (SBrowserXStartPageServer.WP_INTERVAL_12H.equals(interval)) {
+            return SBrowserXStrings.get(SBrowserXStrings.SP_WP_INT_12H);
+        }
+        if (SBrowserXStartPageServer.WP_INTERVAL_LAUNCH.equals(interval)) {
+            return SBrowserXStrings.get(SBrowserXStrings.SP_WP_INT_LAUNCH);
+        }
+        if (SBrowserXStartPageServer.WP_INTERVAL_MANUAL.equals(interval)) {
+            return SBrowserXStrings.get(SBrowserXStrings.SP_WP_INT_MANUAL);
+        }
+        return SBrowserXStrings.get(SBrowserXStrings.SP_WP_INT_DAILY);
+    }
+
+    private void showWallpaperIntervalDialog(boolean night, final View dot) {
+        int theme = night ? android.R.style.Theme_DeviceDefault_Dialog_Alert
+                : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert;
+        String[] values = new String[] {
+                SBrowserXStartPageServer.WP_INTERVAL_DAILY,
+                SBrowserXStartPageServer.WP_INTERVAL_6H,
+                SBrowserXStartPageServer.WP_INTERVAL_12H,
+                SBrowserXStartPageServer.WP_INTERVAL_LAUNCH,
+                SBrowserXStartPageServer.WP_INTERVAL_MANUAL
+        };
+        String[] labels = new String[] {
+                SBrowserXStrings.get(SBrowserXStrings.SP_WP_INT_DAILY),
+                SBrowserXStrings.get(SBrowserXStrings.SP_WP_INT_6H),
+                SBrowserXStrings.get(SBrowserXStrings.SP_WP_INT_12H),
+                SBrowserXStrings.get(SBrowserXStrings.SP_WP_INT_LAUNCH),
+                SBrowserXStrings.get(SBrowserXStrings.SP_WP_INT_MANUAL)
+        };
+        String cur = SBrowserXPrefs.getStartPageWallpaperInterval(this);
+        int sel = 0;
+        for (int i = 0; i < values.length; i++) if (values[i].equals(cur)) sel = i;
+        new AlertDialog.Builder(this, theme)
+                .setTitle(SBrowserXStrings.get(SBrowserXStrings.SP_WP_INTERVAL))
+                .setSingleChoiceItems(labels, sel, (d, which) -> {
+                    SBrowserXPrefs.setStartPageWallpaperInterval(this, values[which]);
+                    SBrowserXPrefs.markFeatureViewed(this, SBrowserXPrefs.FEATURE_ONLINE_WP_INTERVAL_165);
+                    if (dot != null) dot.setVisibility(View.GONE);
+                    d.dismiss();
                     refreshState();
                 })
                 .setNegativeButton(android.R.string.cancel, null)

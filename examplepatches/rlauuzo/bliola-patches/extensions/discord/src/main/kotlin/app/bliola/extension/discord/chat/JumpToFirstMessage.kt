@@ -33,7 +33,7 @@ private val NAV_BUTTON = view { on("press"); within(JUMP_TO_PRESENT) }
 // older than every message in the channel, so Discord's own link handling loads the first messages.
 fun jumpToFirstMessage(switch: Switch) {
     OpenServer.follow()
-    OpenChannel.follow()
+    ChatChannel.follow()
     switch.gated {
         // The slot overlays the chat through a negative top margin, so growing it upward takes no room.
         Views.edit(JUMP_TO_PRESENT) {
@@ -45,7 +45,7 @@ fun jumpToFirstMessage(switch: Switch) {
             justify = "end"
         }
         // A copy of the button goes with it when Phoenix takes the button away.
-        Views.clone(view { matching(NAV_BUTTON); child(ARROW_DOWN) }) { button ->
+        Views.clone(view { on("press"); child(ARROW_DOWN); within(JUMP_TO_PRESENT) }) { button ->
             edit(button) {
                 accessibilityId = FIRST_MESSAGE
                 accessibilityLabel = "Jump to first message"
@@ -54,8 +54,8 @@ fun jumpToFirstMessage(switch: Switch) {
             }
             edit(IMAGE) { uri = iconUri("ic_mana_arrow_large_up") }
         }
-        Views.on(view { accessibilityId(FIRST_MESSAGE) }, "press") { _, _ ->
-            OpenChannel.id?.let { channel ->
+        Views.on(view { accessibilityId(FIRST_MESSAGE) }, "press") { button, _ ->
+            ChatChannel.of(button)?.let { channel ->
                 Host.send(Link(url = "https://discord.com/channels/${OpenServer.id ?: "@me"}/$channel/$channel", isColdStart = false))
             }
             false

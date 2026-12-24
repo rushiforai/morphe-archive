@@ -27,7 +27,23 @@
       "notes": "jadx CLI+GUI without bundled JRE (latest stable on 2026-12-15). publishedSha256 is the GitHub release asset digest shown on the v1.5.7 release page."
     },
     "hermesc": {
+      "version": "260318099.0.5",
+      "hbc": 99,
+      "url": "https://registry.npmjs.org/hermes-compiler/-/hermes-compiler-260318099.0.5.tgz",
+      "file": "hermes-compiler-260318099.0.5.tgz",
+      "download": "tools/_downloads/hermes-compiler-260318099.0.5.tgz",
+      "archive": "tgz",
+      "extractTo": "tools/hermesc/260318099.0.5",
+      "path": "tools/hermesc/260318099.0.5/package/hermesc/win64-bin/hermesc.exe",
+      "sha256": "de02013952127c87f16b7c3e7d176c5bfa0dfdb1a3493c9097f45b9d540245de",
+      "publishedSha1": "8439c5d5bb3faee97ba19de30f3f5acfa5fb4954",
+      "setupFlag": "",
+      "required": false,
+      "notes": "Official Hermes compiler matching com.facebook.hermes:hermes-android 260318099.0.5 of Laftel 3.126.0 (HBC bytecode version 99). It reads only that bytecode version, so prepare-apk.ps1 picks between hermesc and hermesc-98 by the bundle's version (hbc). Used only for 'hermesc -b -dump-bytecode'. It cannot assemble an edited .hasm. publishedSha1 is the npm registry dist.shasum."
+    },
+    "hermesc-98": {
       "version": "250829098.0.16",
+      "hbc": 98,
       "url": "https://registry.npmjs.org/hermes-compiler/-/hermes-compiler-250829098.0.16.tgz",
       "file": "hermes-compiler-250829098.0.16.tgz",
       "download": "tools/_downloads/hermes-compiler-250829098.0.16.tgz",
@@ -38,7 +54,7 @@
       "publishedSha1": "10ace3a47c1f0068c55bf75ddef3501fcd3e5fb0",
       "setupFlag": "",
       "required": false,
-      "notes": "Official Hermes compiler matching react-native 0.86.2 (HBC bytecode version 98). Used only for 'hermesc -b -dump-bytecode'. It cannot assemble an edited .hasm. publishedSha1 is the npm registry dist.shasum."
+      "notes": "Official Hermes compiler matching react-native 0.86.2 (HBC bytecode version 98). For Laftel 3.124.0. Used only for 'hermesc -b -dump-bytecode'. It cannot assemble an edited .hasm. publishedSha1 is the npm registry dist.shasum."
     },
     "apkeditor": {
       "version": "1.4.9",

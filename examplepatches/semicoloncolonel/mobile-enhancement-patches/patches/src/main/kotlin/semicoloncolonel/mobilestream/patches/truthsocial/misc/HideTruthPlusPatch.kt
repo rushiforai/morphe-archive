@@ -34,7 +34,11 @@ private val TRUTH_PLUS_COMPOSABLES = listOf(
 
 // The top bar's actions slot, a lambda that takes the row scope, the
 // composer, and the change flags. Its only content is the Truth+ button.
-private const val TOP_BAR_ACTIONS = "com.truthsocial.app.features.timeline.feeds.ComposableSingletons\$FeedsTopBarContentKt.lambda\$"
+// Truth Social 1.29.1 names it "<get-lambda$N>" where 1.29.0 has "lambda$N".
+private const val TOP_BAR = "com.truthsocial.app.features.timeline.feeds.ComposableSingletons\$FeedsTopBarContentKt"
+private val TOP_BAR_ACTIONS = listOf("$TOP_BAR.lambda\$", "$TOP_BAR.<get-lambda\$")
+
+private fun String.isTopBarActions() = TOP_BAR_ACTIONS.any { startsWith(it) }
 
 private fun Method.traceNames() = implementation?.instructions
     ?.filter { it.opcode == Opcode.CONST_STRING }
@@ -44,7 +48,7 @@ private fun Method.traceNames() = implementation?.instructions
 private fun Method.isTruthPlusComposable(): Boolean {
     val names = traceNames()
     if (names.any { name -> TRUTH_PLUS_COMPOSABLES.any { name.startsWith(it) } }) return true
-    return parameterTypes.size == 3 && names.any { it.startsWith(TOP_BAR_ACTIONS) }
+    return parameterTypes.size == 3 && names.any { it.isTopBarActions() }
 }
 
 @Suppress("unused")
@@ -59,8 +63,8 @@ val hideTruthPlusPatch = bytecodePatch(
         val found = mutableSetOf<String>()
         forEachMatchingMethod({ true }, { it.isTruthPlusComposable() }) { method ->
             found += method.traceNames().first { name ->
-                TRUTH_PLUS_COMPOSABLES.any { name.startsWith(it) } || name.startsWith(TOP_BAR_ACTIONS)
-            }.substringBefore(" (").substringBefore(".lambda")
+                TRUTH_PLUS_COMPOSABLES.any { name.startsWith(it) } || name.isTopBarActions()
+            }.let { if (it.isTopBarActions()) TOP_BAR else it.substringBefore(" (") }
 
             if (method.returnType == "V") {
                 method.addInstructions(0, "return-void")

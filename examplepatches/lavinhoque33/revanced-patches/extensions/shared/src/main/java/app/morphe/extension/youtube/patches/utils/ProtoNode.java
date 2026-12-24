@@ -5,6 +5,7 @@
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Modified by lavinhoque33, 2026-11-24.
  * Modified by lavinhoque33, 2026-12-04.
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.extension.youtube.patches.utils;
@@ -90,12 +91,25 @@ public final class ProtoNode {
      */
     @Nullable
     public static List<ProtoNode> parse(byte[] bytes) {
-        return parse(bytes, 0, bytes.length, null, 0);
+        return parse(bytes, 0, bytes.length, null, 0, true);
+    }
+
+    /** Parse just this level. Large opaque fields such as player responses must not be walked. */
+    @Nullable
+    public static List<ProtoNode> parseShallow(byte[] bytes) {
+        return parse(bytes, 0, bytes.length, null, 0, false);
+    }
+
+    /** Open one known sub-message, retaining its original bytes unless edited. */
+    public List<ProtoNode> parseChildren() {
+        if (!isLengthDelimited()) return List.of();
+        if (children == null) children = parse(bytes, valueStart, valueEnd, this, 0, false);
+        return children == null ? List.of() : children;
     }
 
     @Nullable
     private static List<ProtoNode> parse(byte[] bytes, int start, int end, @Nullable ProtoNode parent,
-                                         int depth) {
+                                         int depth, boolean recursive) {
         if (depth > MAX_DEPTH || start >= end) {
             return null;
         }
@@ -128,10 +142,10 @@ public final class ProtoNode {
 
                 ProtoNode node = new ProtoNode(parent, WireFormat.getTagFieldNumber(tag), bytes,
                         tagStart, valueStart, valueEnd, wireType);
-                if (lengthDelimited) {
+                if (lengthDelimited && recursive) {
                     node.text = decodeText(bytes, valueStart, valueEnd, false);
                     if (node.text == null) {
-                        node.children = parse(bytes, valueStart, valueEnd, node, depth + 1);
+                        node.children = parse(bytes, valueStart, valueEnd, node, depth + 1, true);
                     }
                 }
                 nodes.add(node);

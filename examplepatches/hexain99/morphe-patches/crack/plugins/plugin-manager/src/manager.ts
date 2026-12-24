@@ -125,6 +125,8 @@ export function createManager(platform: ManagerPlatform): Manager {
   /** Why the index could not be read. Saving then would forget every plugin it lists. */
   let unreadable: string | null = null;
   let writing: Promise<void> = Promise.resolve();
+  /** The last task on each build's file, by path. */
+  const fileTasks = new Map<string, Promise<void>>();
   const listeners = new Set<() => void>();
 
   function changed(): void {
@@ -188,11 +190,37 @@ export function createManager(platform: ManagerPlatform): Manager {
 
   const fileOf = (id: string, sha256: string) => `${DIRECTORY}/${id}/${sha256}.hbc`;
 
-  function deleteFile(id: string, sha256: string): Promise<void> {
-    return files
-      .delete(fileOf(id, sha256))
-      .catch((error: unknown) => warn(`Cannot delete the file of ${id}: ${errorMessage(error)}`));
+  /**
+   * Runs the task after every earlier task on the same build's file. A download keeps its turn until
+   * the index names the file, so that no delete comes between the two.
+   */
+  function withFile<T>(id: string, sha256: string, task: () => Promise<T>): Promise<T> {
+    const path = fileOf(id, sha256);
+    const result = (fileTasks.get(path) ?? Promise.resolve()).then(task);
+    fileTasks.set(
+      path,
+      result.then(
+        () => {},
+        () => {},
+      ),
+    );
+    return result;
   }
+
+  /** Deletes a build's file unless the index names it. Runs inside withFile. */
+  async function discard(id: string, sha256: string): Promise<void> {
+    if (installed.some((plugin) => plugin.id === id && plugin.sha256 === sha256)) {
+      return;
+    }
+    try {
+      await files.delete(fileOf(id, sha256));
+    } catch (error) {
+      warn(`Cannot delete the file of ${id}: ${errorMessage(error)}`);
+    }
+  }
+
+  const deleteFile = (id: string, sha256: string) =>
+    withFile(id, sha256, () => discard(id, sha256));
 
   function parseManifest(text: string, manifestUrl: string): Manifest {
     let json: unknown;
@@ -236,6 +264,7 @@ export function createManager(platform: ManagerPlatform): Manager {
     });
 
     let next: Pick<Installed, 'name' | 'version' | 'sha256' | 'cache'>;
+    let buildUrl: string | null = null;
     if (response.status === 304) {
       next = {
         name: plugin.name,
@@ -253,7 +282,7 @@ export function createManager(platform: ManagerPlatform): Manager {
       }
       const build = await chooseBuild(manifest);
       if (build.sha256 !== plugin.sha256) {
-        await loader.download(build.url, build.sha256, id);
+        buildUrl = build.url;
       }
       next = {
         name: manifest.name,
@@ -263,25 +292,38 @@ export function createManager(platform: ManagerPlatform): Manager {
       };
     }
 
-    // The user may have removed the plugin while this waited.
-    if (!installed.some((candidate) => candidate.id === id && candidate.sha256 === plugin.sha256)) {
-      if (next.sha256 !== plugin.sha256) {
-        await deleteFile(id, next.sha256);
+    // The user may remove the plugin while this waits, and install another build of it.
+    const replaced = () =>
+      !installed.some((candidate) => candidate.id === id && candidate.sha256 === plugin.sha256);
+    const saved = await withFile(id, next.sha256, async () => {
+      if (replaced()) {
+        return false;
       }
-      return;
-    }
-    try {
-      await save(
-        installed.map((candidate) => (candidate.id === id ? { ...candidate, ...next } : candidate)),
-      );
-    } catch (error) {
-      // The index still names the build that runs, so the one just downloaded has no record.
-      if (next.sha256 !== plugin.sha256) {
-        await deleteFile(id, next.sha256);
+      if (buildUrl) {
+        await loader.download(buildUrl, next.sha256, id);
       }
-      throw error;
-    }
-    if (next.sha256 === plugin.sha256) {
+      if (replaced()) {
+        if (buildUrl) {
+          await discard(id, next.sha256);
+        }
+        return false;
+      }
+      try {
+        await save(
+          installed.map((candidate) =>
+            candidate.id === id ? { ...candidate, ...next } : candidate,
+          ),
+        );
+      } catch (error) {
+        // The index still names the build that runs, so the one just downloaded has no record.
+        if (buildUrl) {
+          await discard(id, next.sha256);
+        }
+        throw error;
+      }
+      return true;
+    });
+    if (!saved || !buildUrl) {
       return;
     }
     updated.add(id);
@@ -354,25 +396,27 @@ export function createManager(platform: ManagerPlatform): Manager {
       if (installed.some((plugin) => plugin.id === manifest.id)) {
         throw new Error(`이미 설치된 플러그인: ${manifest.id}`);
       }
-      try {
-        await loader.download(build.url, build.sha256, manifest.id);
-      } catch (error) {
-        // The bridge's error is a Java stack trace, whose first line says what failed.
-        throw new Error(
-          `플러그인을 받지 못했거나 확인에 실패함: ${errorMessage(error).split('\n')[0]}`,
+      await withFile(manifest.id, build.sha256, async () => {
+        try {
+          await loader.download(build.url, build.sha256, manifest.id);
+        } catch (error) {
+          // The bridge's error is a Java stack trace, whose first line says what failed.
+          throw new Error(
+            `플러그인을 받지 못했거나 확인에 실패함: ${errorMessage(error).split('\n')[0]}`,
+          );
+        }
+        await save(
+          installed.concat({
+            id: manifest.id,
+            name: manifest.name,
+            version: manifest.version,
+            manifestUrl,
+            sha256: build.sha256,
+            enabled: true,
+            cache,
+          }),
         );
-      }
-      await save(
-        installed.concat({
-          id: manifest.id,
-          name: manifest.name,
-          version: manifest.version,
-          manifestUrl,
-          sha256: build.sha256,
-          enabled: true,
-          cache,
-        }),
-      );
+      });
       await run(manifest.id);
     },
 

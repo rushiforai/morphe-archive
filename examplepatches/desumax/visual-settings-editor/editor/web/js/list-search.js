@@ -1,6 +1,6 @@
 "use strict";
 // Search.
-import "./list-lock.js"; // runs first: the files keep their old order (tools/esm/convert.js)
+import "./ready.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { ext, expose } from "./env.js";
 import { textOf } from "./text-plan.js";
 import { hook } from "./hooks.js";
@@ -20,6 +20,7 @@ import { setPicker, renderStage } from "./list-menu.js";
 import { sumHtml, summaryFor, typedLinesOut, cleanSum } from "./list-words.js";
 import { fmtSum } from "./list-controls.js";
 import { renderList } from "./list-render.js";
+import { readyTake } from "./ready.js";
 import { snack, PROXY_K } from "./interactions.js";
 import { cancelSwitch, goToSetting } from "./select.js";
 import { applyAppColors, applyLayout } from "./layout.js";
@@ -265,7 +266,8 @@ function renderInspector() {
 }
 function selectPre() { const pre = $("json"); if (!pre) return; const r = document.createRange(); r.selectNodeContents(pre); const s = getSelection(); s.removeAllRanges(); s.addRange(r); snack("Press Ctrl+C to copy"); }
 
-function renderAll() { renderBar(); renderStage(); renderList(); renderInspector(); applyLayout(); store.save(); }
+// (a screen drawn ahead goes in first: the bar's own layout would lay out the old screen once more)
+function renderAll() { const there = readyTake(); renderBar(); if (!there) { renderStage(); renderList(); } renderInspector(); applyLayout(); store.save(); }
 // sel: the setting about to be selected, when the preview draws from it: drawn for it straight away, so select() need not
 // draw the preview a second time in the same tap (afterChange)
 function commit(sel) {

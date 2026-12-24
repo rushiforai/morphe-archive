@@ -37,7 +37,7 @@ private val premiumStatusMapper4130 = Fingerprint(
     },
 )
 
-// 4.20.0+ (4.20.0, 4.21.4, 4.22.0): dedicated resolve(License, ProStatus)ProStatus
+// 4.20.0+ (4.20.0, 4.21.4, 4.22.0, 4.22.1): dedicated resolve(License, ProStatus)ProStatus
 // method loading the three obfuscated Pro-status enum fields. The enum type is
 // not hardcoded; it is whatever self-typed enum the method loads and returns.
 private val premiumStatusMapper4200 = Fingerprint(
@@ -69,19 +69,26 @@ val unlockPremiumPatch = patch(
                 AppTarget(version = "4.20.0", versionCode = 468, isExperimental = false, minSdk = 29),
                 AppTarget(version = "4.21.4", versionCode = 481, isExperimental = false, minSdk = 29),
                 AppTarget(version = "4.22.0", versionCode = 507, isExperimental = false, minSdk = 29),
+                AppTarget(version = "4.22.1", versionCode = 509, isExperimental = false, minSdk = 29),
             ),
         ),
     )
 
     execute {
-        val supported = mapOf("4.13.0" to "358", "4.20.0" to "468", "4.21.4" to "481", "4.22.0" to "507")
+        val supported = mapOf(
+            "4.13.0" to "358",
+            "4.20.0" to "468",
+            "4.21.4" to "481",
+            "4.22.0" to "507",
+            "4.22.1" to "509",
+        )
         if (packageMetadata.packageName != "com.bergfex.mobile.android" ||
             supported[packageMetadata.versionName] != packageMetadata.versionCode
         ) {
             throw PatchException(
                 "Unlock premium supports only bergfex/Ski 4.13.0 (version code 358), " +
                     "4.20.0 (version code 468), 4.21.4 (version code 481), " +
-                    "and 4.22.0 (version code 507).",
+                    "4.22.0 (version code 507), and 4.22.1 (version code 509).",
             )
         }
 

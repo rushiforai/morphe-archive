@@ -46,7 +46,7 @@ final class CommentProjection {
                     subredditName(post),
                     subredditName(postInfo),
                     search != null ? subredditName(search.optJSONObject("postInfo")) : null,
-                    subredditFromPermalink(permalink));
+                    CommentCommunities.fromPermalink(permalink));
             String subredditIcon = firstNonEmpty(
                     subredditIcon(post),
                     search != null ? subredditIcon(search.optJSONObject("postInfo")) : null);

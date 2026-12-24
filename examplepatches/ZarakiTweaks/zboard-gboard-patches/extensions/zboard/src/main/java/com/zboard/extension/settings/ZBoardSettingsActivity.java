@@ -1,0 +1,1168 @@
+package com.zboard.extension.settings;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.graphics.Typeface;
+import android.graphics.drawable.ClipDrawable;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.LayerDrawable;
+import android.os.Build;
+import android.os.Bundle;
+import android.text.InputType;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.Window;
+import android.view.WindowInsetsController;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.SeekBar;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import com.zboard.extension.drawable.CouiGlassKeyDrawable;
+import com.zboard.extension.drawable.CouiVectorIcons;
+import com.zboard.extension.motion.OplusHaptics;
+import com.zboard.extension.drawable.ZBoardCalcCapsuleDrawable;
+import com.zboard.extension.pack.ZBoardFontInspector;
+import com.zboard.extension.pack.ZBoardPackDownloader;
+import com.zboard.extension.theme.ZBoardPalette;
+import com.zboard.extension.theme.ZBoardPrefs;
+import com.zboard.extension.theme.CouiTypefaceLoader;
+import com.zboard.extension.theme.HctColorUtil;
+
+/**
+ * Live customization screen for Z-Board Gboard settings, styled with Z-Board grouped cards,
+ * floating glass header controls, Monet-tinted switches/sliders, and an inline keyboard test field.
+ */
+public final class ZBoardSettingsActivity extends Activity {
+    private static final int[] CUSTOM_SWATCHES = {
+            0xFFFF2E93, // Rose Pink
+            0xFF0080FF, // Z-Board Blue
+            0xFF8B5CF6, // Electric Violet
+            0xFF00C27A, // Emerald
+            0xFFFF9800, // Warm Amber
+            0xFFFF453A  // Crimson Coral
+    };
+
+    private static final int REQ_IMPORT_FONT = 4101;
+    private static final int REQ_IMPORT_EMOJI = 4102;
+    private TextView activeFontPreview;
+    private TextView activeEmojiPreview;
+
+    private float density;
+    private boolean uiDark;
+    private int accentColor;
+    private Typeface fontRegular;
+    private Typeface fontMedium;
+    private Typeface fontSemiBold;
+
+    private LinearLayout rootLayout;
+    private LinearLayout contentColumn;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        density = getResources().getDisplayMetrics().density;
+        fontRegular = CouiTypefaceLoader.getKeyTypeface();
+        fontMedium = CouiTypefaceLoader.getUiMedium();
+        fontSemiBold = CouiTypefaceLoader.getUiSemiBold();
+        buildUi();
+    }
+
+    private void buildUi() {
+        ZBoardPrefs.Config cfg = ZBoardPrefs.snapshot(this);
+        ZBoardPalette palette = ZBoardPalette.resolve(this, cfg);
+        uiDark = palette.dark;
+        accentColor = palette.enterAccent;
+
+        int pageBg = uiDark ? 0xFF000000 : 0xFFF0F1F2;
+        int primaryText = uiDark ? 0xE6FFFFFF : 0xE6000000;
+
+        rootLayout = new LinearLayout(this);
+        rootLayout.setOrientation(LinearLayout.VERTICAL);
+        rootLayout.setBackgroundColor(pageBg);
+        rootLayout.setFitsSystemWindows(false);
+
+        // Status bar spacer + Z-Board top bar (floating circular back glass button + title + Reset pill)
+        LinearLayout topBarWrap = new LinearLayout(this);
+        topBarWrap.setOrientation(LinearLayout.VERTICAL);
+        topBarWrap.setPadding(dp(16), getStatusBarHeight() + dp(10), dp(16), dp(8));
+
+        LinearLayout topBar = new LinearLayout(this);
+        topBar.setOrientation(LinearLayout.HORIZONTAL);
+        topBar.setGravity(Gravity.CENTER_VERTICAL);
+
+        // Floating circular glass back button
+        FrameLayout backBtn = new FrameLayout(this);
+        CouiGlassKeyDrawable backGlass = new CouiGlassKeyDrawable(
+                null, CouiGlassKeyDrawable.ROLE_CIRCLE_PILL, density, null, null, false);
+        backGlass.updateStyle(
+                uiDark ? 0xFF202022 : 0xF0FFFFFF,
+                uiDark ? 0xFF2D2D31 : 0xFFE6E8EC,
+                999f,
+                uiDark ? 0.115f : 0.62f,
+                uiDark ? 0.055f : 0.11f,
+                uiDark,
+                uiDark ? 0x30000000 : 0x16000000,
+                false,
+                cfg.version);
+        backBtn.setBackground(backGlass);
+        ImageView backIcon = new ImageView(this);
+        backIcon.setImageDrawable(CouiVectorIcons.create(CouiVectorIcons.ICON_BACK_ARROW, density, primaryText, 25.5f));
+        backIcon.setScaleType(ImageView.ScaleType.CENTER);
+        backBtn.addView(backIcon, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        backBtn.setOnClickListener(v -> finish());
+        topBar.addView(backBtn, new LinearLayout.LayoutParams(dp(42), dp(42)));
+
+        TextView title = new TextView(this);
+        title.setText("Z-Board Tweaks");
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 21f);
+        title.setTextColor(primaryText);
+        title.setTypeface(fontMedium);
+        LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        titleLp.setMarginStart(dp(14));
+        topBar.addView(title, titleLp);
+
+        TextView resetBtn = new TextView(this);
+        resetBtn.setText("Reset");
+        resetBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+        resetBtn.setTypeface(fontMedium);
+        resetBtn.setTextColor(primaryText);
+        resetBtn.setGravity(Gravity.CENTER);
+        resetBtn.setMinWidth(dp(82));
+        resetBtn.setPadding(dp(20), 0, dp(20), 0);
+        // Full-capsule glass pill matching the 42dp back button height
+        CouiGlassKeyDrawable resetGlass = new CouiGlassKeyDrawable(
+                null, CouiGlassKeyDrawable.ROLE_CHIP, density, null, null, false);
+        resetGlass.updateStyle(
+                uiDark ? 0xFF202022 : 0xF0FFFFFF,
+                uiDark ? 0xFF2D2D31 : 0xFFE6E8EC,
+                dp(21),
+                uiDark ? 0.115f : 0.58f,
+                uiDark ? 0.055f : 0.10f,
+                uiDark,
+                uiDark ? 0x26000000 : 0x12000000,
+                false,
+                cfg.version);
+        resetBtn.setBackground(resetGlass);
+        resetBtn.setOnClickListener(v -> {
+            ZBoardPrefs.resetDefaults(this);
+            Toast.makeText(this, "Z-Board Tweaks reset to defaults", Toast.LENGTH_SHORT).show();
+            rebuildUi();
+        });
+        topBar.addView(resetBtn, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(42)));
+        topBarWrap.addView(topBar);
+        rootLayout.addView(topBarWrap);
+
+        // Scrollable Settings list
+        ScrollView scroll = new ScrollView(this);
+        scroll.setVerticalScrollBarEnabled(false);
+        scroll.setOverScrollMode(View.OVER_SCROLL_ALWAYS);
+
+        contentColumn = new LinearLayout(this);
+        contentColumn.setOrientation(LinearLayout.VERTICAL);
+        contentColumn.setPadding(dp(16), dp(6), dp(16), dp(42));
+        scroll.addView(contentColumn, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        rootLayout.addView(scroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        populateSections(cfg);
+
+        setContentView(rootLayout);
+        configureSystemBars(pageBg, !uiDark);
+    }
+
+    private void rebuildUi() {
+        buildUi();
+    }
+
+    private void populateSections(ZBoardPrefs.Config cfg) {
+        contentColumn.removeAllViews();
+
+        // Inline text field for testing live keyboard changes
+        EditText testInput = new EditText(this);
+        testInput.setHint("Type any message or math expression");
+        testInput.setHintTextColor(uiDark ? 0x66FFFFFF : 0x66000000);
+        testInput.setTextColor(uiDark ? 0xE6FFFFFF : 0xE6000000);
+        testInput.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
+        testInput.setTypeface(fontRegular);
+        testInput.setSingleLine(true);
+        testInput.setInputType(InputType.TYPE_CLASS_TEXT);
+        testInput.setPadding(dp(20), dp(13), dp(20), dp(13));
+        testInput.setBackground(makeSquircle(uiDark ? 0xFF1A1A1A : 0xFFFFFFFF, dp(26)));
+        LinearLayout.LayoutParams inputLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        inputLp.bottomMargin = dp(8);
+        contentColumn.addView(testInput, inputLp);
+
+        // 1. Appearance & Mode
+        addSectionHeader("Appearance");
+        LinearLayout appCard = addGroupCard();
+        addSwitchRow(appCard, "Enable Z-Board Tweaks",
+                "Frosted glass blur, luminous contour glow & 120fps motion",
+                cfg.enabled, v -> saveBool(ZBoardPrefs.KEY_ENABLED, v, true));
+        addDivider(appCard);
+        addSegmentRow(appCard, "Visual effects tier",
+                new String[]{"Full Luminous", "Balanced", "Solid"},
+                cfg.visualTier, idx -> saveInt(ZBoardPrefs.KEY_VISUAL_TIER, idx, true));
+        addDivider(appCard);
+        addSegmentRow(appCard, "Theme mode",
+                new String[]{"Auto", "Dark Glass", "Light Glass"},
+                cfg.themeMode, idx -> saveInt(ZBoardPrefs.KEY_THEME_MODE, idx, true));
+
+        // 2. Keycap & UI Fonts (folds standalone OPPO Sans / One Sans toggle here — no duplicates)
+        addSectionHeader("Keycap & UI Fonts");
+        LinearLayout fontsCard = addGroupCard();
+        TextView fontPreview = new TextView(this);
+        activeFontPreview = fontPreview;
+        fontPreview.setText("Aa Bb Cc  The quick brown fox  0123456789");
+        fontPreview.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
+        fontPreview.setTextColor(uiDark ? 0xFFF2F5FA : 0xFF14171D);
+        fontPreview.setPadding(dp(20), dp(14), dp(20), dp(14));
+        fontPreview.setTypeface(fontRegular);
+        fontsCard.addView(fontPreview);
+        addDivider(fontsCard);
+        addSwitchRow(fontsCard, "OPPO Sans / One Sans font",
+                "Use native Z-Board system typography across all keys",
+                cfg.oppoFontEnabled, v -> saveBool(ZBoardPrefs.KEY_OPPO_FONT, v, false));
+        addDivider(fontsCard);
+        addDownloadRow(fontsCard, "Poppins (OFL · 160 KB)", "poppins",
+                "https://raw.githubusercontent.com/google/fonts/main/ofl/poppins/Poppins-Regular.ttf", false, fontPreview);
+        addDivider(fontsCard);
+        addDownloadRow(fontsCard, "Outfit (OFL · 111 KB)", "outfit",
+                "https://raw.githubusercontent.com/google/fonts/main/ofl/outfit/Outfit%5Bwght%5D.ttf", false, fontPreview);
+        addDivider(fontsCard);
+        addDownloadRow(fontsCard, "Inter — iOS SF Pro Style (OFL · 877 KB)", "inter",
+                "https://raw.githubusercontent.com/google/fonts/main/ofl/inter/Inter%5Bopsz%2Cwght%5D.ttf", false, fontPreview);
+        addDivider(fontsCard);
+        addDownloadRow(fontsCard, "Plus Jakarta Sans (OFL · 176 KB)", "plusjakartasans",
+                "https://raw.githubusercontent.com/google/fonts/main/ofl/plusjakartasans/PlusJakartaSans%5Bwght%5D.ttf", false, fontPreview);
+        addDivider(fontsCard);
+        addDownloadRow(fontsCard, "Space Grotesk (OFL · 137 KB)", "spacegrotesk",
+                "https://raw.githubusercontent.com/google/fonts/main/ofl/spacegrotesk/SpaceGrotesk%5Bwght%5D.ttf", false, fontPreview);
+        addDivider(fontsCard);
+        addDownloadRow(fontsCard, "JetBrains Mono — iOS SF Mono Style (OFL · 187 KB)", "jetbrainsmono",
+                "https://raw.githubusercontent.com/google/fonts/main/ofl/jetbrainsmono/JetBrainsMono%5Bwght%5D.ttf", false, fontPreview);
+        addDivider(fontsCard);
+        addDownloadRow(fontsCard, "Nunito — iOS SF Rounded Style (OFL · 277 KB)", "nunito",
+                "https://raw.githubusercontent.com/google/fonts/main/ofl/nunito/Nunito%5Bwght%5D.ttf", false, fontPreview);
+        addDivider(fontsCard);
+        addInfoActionRow(fontsCard, "iOS SF Pro / SF Rounded (Custom)", "Import .ttf/.otf/.zip or HTTPS URL", "Import / URL",
+                () -> showImportOrUrlChooser(false, fontPreview));
+        addDivider(fontsCard);
+        addInfoActionRow(fontsCard, "+ Import Font (.ttf / .otf / .zip)", "Select a local font or Magisk module zip", "Import",
+                () -> launchPackPicker(false));
+        addDivider(fontsCard);
+        addInfoActionRow(fontsCard, "+ Download Font from URL", "Direct HTTPS link to .ttf, .otf, or .zip", "URL",
+                () -> showUrlDownloadDialog(false, fontPreview));
+
+        // 2b. Emoji Style Packs
+        addSectionHeader("Emoji Style Packs");
+        LinearLayout emojiCard = addGroupCard();
+        TextView emojiNote = new TextView(this);
+        emojiNote.setText("Applies inside Z-Board's emoji picker, search grid, recent strip & preview popups (non-root Android apps render sent messages via /system/fonts/NotoColorEmoji.ttf).");
+        emojiNote.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+        emojiNote.setTextColor(uiDark ? 0x99FFFFFF : 0x99000000);
+        emojiNote.setPadding(dp(20), dp(12), dp(20), dp(8));
+        emojiCard.addView(emojiNote);
+        TextView emojiPreview = new TextView(this);
+        activeEmojiPreview = emojiPreview;
+        emojiPreview.setText("😀 😂 🥰 🔥 🎉 🚀 ✨ ❤️");
+        emojiPreview.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f);
+        emojiPreview.setPadding(dp(20), dp(6), dp(20), dp(12));
+        emojiCard.addView(emojiPreview);
+        addDivider(emojiCard);
+        addDownloadRow(emojiCard, "Twemoji (COLR · 1.4 MB)", "twemoji",
+                "https://github.com/mozilla/twemoji-colr/releases/download/v0.7.0/Twemoji.Mozilla.ttf", true, emojiPreview);
+        addDivider(emojiCard);
+        addDownloadRow(emojiCard, "OpenMoji Color (CBDT · 6.8 MB)", "openmoji",
+                "https://raw.githubusercontent.com/hfg-gmuend/openmoji/master/font/OpenMoji-color-cbdt/OpenMoji-color-cbdt.ttf", true, emojiPreview);
+        addDivider(emojiCard);
+        addDownloadRow(emojiCard, "Noto Color Emoji 2D (CBDT · 10.7 MB)", "noto2d",
+                "https://raw.githubusercontent.com/googlefonts/noto-emoji/main/2D/fonts/NotoColorEmoji.ttf", true, emojiPreview);
+        addDivider(emojiCard);
+        addInfoActionRow(emojiCard, "iOS Emoji Style", "Use CBDT/COLR .ttf or Magisk .zip", "Import / URL",
+                () -> showImportOrUrlChooser(true, emojiPreview));
+        addDivider(emojiCard);
+        addInfoActionRow(emojiCard, "Samsung One UI Emoji", "Use CBDT/COLR .ttf or Magisk .zip", "Import / URL",
+                () -> showImportOrUrlChooser(true, emojiPreview));
+        addDivider(emojiCard);
+        addInfoActionRow(emojiCard, "OnePlus / ColorOS Emoji", "Use CBDT/COLR .ttf or Magisk .zip", "Import / URL",
+                () -> showImportOrUrlChooser(true, emojiPreview));
+        addDivider(emojiCard);
+        addInfoActionRow(emojiCard, "+ Import Emoji Pack (.ttf / .otf / .zip)", "Select a local emoji pack or Magisk zip", "Import",
+                () -> launchPackPicker(true));
+        addDivider(emojiCard);
+        addInfoActionRow(emojiCard, "+ Download from HTTPS URL", "Direct HTTPS link to .ttf, .otf, or .zip", "URL",
+                () -> showUrlDownloadDialog(true, emojiPreview));
+
+        // 2c. Inline Calculator (clean settings only — live capsule renders inside keyboard center slot)
+        addSectionHeader("Inline Calculator");
+        LinearLayout calcCard = addGroupCard();
+        addSwitchRow(calcCard, "Inline Calculator",
+                "Solve math expressions live in the keyboard's center suggestion slot",
+                true, v -> saveBool("inline_calculator_enabled", v, false));
+        addDivider(calcCard);
+        addSwitchRow(calcCard, "Capsule Contour Glow",
+                "Glowing rounded capsule around calculator results",
+                cfg.contourEnabled, v -> saveBool(ZBoardPrefs.KEY_CONTOUR_ENABLED, v, false));
+        addDivider(calcCard);
+        addSwitchRow(calcCard, "Glow Shimmer on Result",
+                "Brief light sweep when an answer appears in Full Luminous mode",
+                true, v -> saveBool("calc_glow_shimmer", v, false));
+        addDivider(calcCard);
+        addSwitchRow(calcCard, "Show \"=\" Prefix",
+                "Display '=' before the calculated answer",
+                true, v -> saveBool("calc_show_equals_prefix", v, false));
+        addDivider(calcCard);
+        addSwitchRow(calcCard, "Group Thousands (Commas)",
+                "Format large answers like 1,250.5 instead of 1250.5",
+                false, v -> saveBool("calc_group_thousands", v, false));
+        addDivider(calcCard);
+        addSwitchRow(calcCard, "Haptic Tick on Tap / Copy",
+                "Subtle vibration when inserting or copying a result",
+                true, v -> saveBool("calc_haptic_on_tap", v, false));
+
+        // 2d. Z-Board Style & Layout
+        addSectionHeader("Style & layout");
+        LinearLayout styleCard = addGroupCard();
+        addSliderRow(styleCard, "Key font size", 80, 130, cfg.keyFontScalePct, "%",
+                val -> saveInt(ZBoardPrefs.KEY_FONT_SCALE_PCT, val, false));
+        addDivider(styleCard);
+        addSwitchRow(styleCard, "Z-Board icons",
+                "Use Z-Board icons for toolbox, mic, shift/caps, search & return",
+                cfg.oppoIconsEnabled, v -> saveBool(ZBoardPrefs.KEY_OPPO_ICONS, v, false));
+        addDivider(styleCard);
+        addSwitchRow(styleCard, "Gradient Writing Tools icon",
+                "Use colorful gradient pencil & sparkles icon on toolbar & menu",
+                cfg.writingToolsGradientEnabled, v -> saveBool(ZBoardPrefs.KEY_WRITING_TOOLS_GRADIENT, v, false));
+        addDivider(styleCard);
+        addSwitchRow(styleCard, "Spacebar waveform icon",
+                "Display the signature Z-Board 7-bar audio icon on spacebar",
+                cfg.spacebarWaveformEnabled, v -> saveBool(ZBoardPrefs.KEY_SPACEBAR_WAVEFORM, v, false));
+        addDivider(styleCard);
+        addSwitchRow(styleCard, "Hide top-row number hints",
+                "Remove small 1–0 corner digits on QWERTY (long-press still works)",
+                cfg.hideSubLabels, v -> saveBool(ZBoardPrefs.KEY_HIDE_SUB_LABELS, v, false));
+        addDivider(styleCard);
+        addSwitchRow(styleCard, "Right-align pinned toolbar tools",
+                "Keep toolbox left and pack Translate, Clipboard & tools beside mic",
+                cfg.rightAlignToolbar, v -> saveBool(ZBoardPrefs.KEY_RIGHT_ALIGN_TOOLBAR, v, false));
+        addDivider(styleCard);
+        addSliderRow(styleCard, "Side padding (width)", 0, 24, cfg.sidePaddingDp, "dp",
+                val -> saveInt(ZBoardPrefs.KEY_SIDE_PADDING_DP, val, false));
+
+        // 3. Frosted Glass & Blur
+        addSectionHeader("Frosted glass & blur");
+        LinearLayout glassCard = addGroupCard();
+        addSliderRow(glassCard, "Backdrop blur radius", 0, 96, cfg.blurRadiusPx, "px",
+                val -> saveInt(ZBoardPrefs.KEY_BLUR_RADIUS, val, false));
+        addDivider(glassCard);
+        int panelOpDisplay = cfg.panelOpacity < 0 ? (uiDark ? 66 : 78) : cfg.panelOpacity;
+        addSliderRow(glassCard, "Panel opacity", 15, 95, panelOpDisplay, "%",
+                val -> saveInt(ZBoardPrefs.KEY_PANEL_OPACITY, val, false));
+        addDivider(glassCard);
+        int keyOpDisplay = cfg.keyOpacity < 0 ? (uiDark ? 14 : 89) : cfg.keyOpacity;
+        addSliderRow(glassCard, "Keycap glass opacity", 8, 95, keyOpDisplay, "%",
+                val -> saveInt(ZBoardPrefs.KEY_KEY_OPACITY, val, false));
+        addDivider(glassCard);
+        addSliderRow(glassCard, "Key corner radius", 6, 16, cfg.keyCornerDp, "dp",
+                val -> saveInt(ZBoardPrefs.KEY_KEY_CORNER_DP, val, false));
+        addDivider(glassCard);
+        addSliderRow(glassCard, "Panel top corner radius", 0, 34, cfg.panelCornerDp, "dp",
+                val -> saveInt(ZBoardPrefs.KEY_PANEL_CORNER_DP, val, false));
+        addDivider(glassCard);
+        addSwitchRow(glassCard, "Seamless navigation bar",
+                "Extend frosted glass smoothly under the gesture pill",
+                cfg.seamlessNavBar, v -> saveBool(ZBoardPrefs.KEY_SEAMLESS_NAV, v, false));
+
+        // 4. Luminous Contour Glow
+        addSectionHeader("Luminous contour glow");
+        LinearLayout contourCard = addGroupCard();
+        addSwitchRow(contourCard, "Contour glow",
+                "Z-Board specular bevel arcs & soft inner glass bloom",
+                cfg.contourEnabled, v -> saveBool(ZBoardPrefs.KEY_CONTOUR_ENABLED, v, false));
+        addDivider(contourCard);
+        addSliderRow(contourCard, "Contour intensity", 0, 100, cfg.contourIntensity, "%",
+                val -> saveInt(ZBoardPrefs.KEY_CONTOUR_INTENSITY, val, false));
+        addDivider(contourCard);
+        addSwitchRow(contourCard, "Panel top contour rim",
+                "Trace the curved top keyboard boundary with specular light",
+                cfg.panelTopGlowEnabled, v -> saveBool(ZBoardPrefs.KEY_PANEL_TOP_GLOW, v, false));
+        addDivider(contourCard);
+        addSwitchRow(contourCard, "Keycap & toolbar rims",
+                "Apply Z-Board contour lighting to keys and circular buttons",
+                cfg.keyContourEnabled, v -> saveBool(ZBoardPrefs.KEY_KEY_CONTOUR, v, false));
+
+        // 5. Enter / Search Button
+        addSectionHeader("Enter & search button");
+        LinearLayout enterCard = addGroupCard();
+        boolean colorfulEnter = cfg.enterAccentMode != ZBoardPrefs.ACCENT_MATCH_KEYS;
+        addSwitchRow(enterCard, "Colorful Enter / Search button",
+                "Use accent color on Enter/Search; turn off for normal key glass",
+                colorfulEnter, v -> saveInt(ZBoardPrefs.KEY_ENTER_ACCENT_MODE,
+                        v ? ZBoardPrefs.ACCENT_MONET : ZBoardPrefs.ACCENT_MATCH_KEYS, true));
+        addDivider(enterCard);
+        addSegmentRow(enterCard, "Accent source",
+                new String[]{"Monet", "Normal", "Blue", "Rose", "Custom"},
+                mapAccentToSegment(cfg.enterAccentMode),
+                idx -> {
+                    int mode = mapSegmentToAccent(idx);
+                    saveInt(ZBoardPrefs.KEY_ENTER_ACCENT_MODE, mode, true);
+                });
+        addDivider(enterCard);
+        addSwatchRow(enterCard, cfg.enterCustomColor);
+        addDivider(enterCard);
+        addSwitchRow(enterCard, "Z-Board vibrancy boost",
+                "Enhance wallpaper Monet chroma via HCT tone curve",
+                cfg.enterMonetBoost, v -> saveBool(ZBoardPrefs.KEY_ENTER_MONET_BOOST, v, true));
+
+        // 6. Motion, Popups & Haptics
+        addSectionHeader("Motion, popups & haptics");
+        LinearLayout motionCard = addGroupCard();
+        addSegmentRow(motionCard, "Key press popups",
+                new String[]{"Minimal Monochrome", "Stock Gboard"},
+                cfg.popupMode == ZBoardPrefs.POPUP_STOCK ? 1 : 0,
+                idx -> saveInt(ZBoardPrefs.KEY_POPUP_MODE,
+                        idx == 1 ? ZBoardPrefs.POPUP_STOCK : ZBoardPrefs.POPUP_GLASS, false));
+        addDivider(motionCard);
+        addSwitchRow(motionCard, "Neighbor key proximity glow",
+                "Adjacent keys illuminate toward your pressed key",
+                cfg.neighborGlowEnabled, v -> saveBool(ZBoardPrefs.KEY_NEIGHBOR_GLOW, v, false));
+        addDivider(motionCard);
+        addSwitchRow(motionCard, "120fps spring key press",
+                "Area-weighted squeeze and elastic rebound on tap",
+                cfg.springPressEnabled, v -> saveBool(ZBoardPrefs.KEY_SPRING_PRESS, v, false));
+        addDivider(motionCard);
+        addSegmentRow(motionCard, "Spring feel",
+                new String[]{"Subtle", "Normal", "Bouncy"},
+                cfg.springStrength, idx -> saveInt(ZBoardPrefs.KEY_SPRING_STRENGTH, idx, false));
+        addDivider(motionCard);
+        addSwitchRow(motionCard, "Fingertip spotlight glow",
+                "AGSL radial light bloom under your finger on keypress",
+                cfg.spotlightEnabled, v -> saveBool(ZBoardPrefs.KEY_SPOTLIGHT, v, false));
+        addDivider(motionCard);
+        boolean oplusSupported = OplusHaptics.isSupported(this);
+        addSwitchRow(motionCard, "OPPO O-Haptics (Waveform 490)",
+                oplusSupported
+                        ? "Crisp Z-Board linear-motor keycap tick"
+                        : "OPlus linearmotor not detected on this device",
+                cfg.oplusHapticsEnabled, v -> saveBool(ZBoardPrefs.KEY_OPLUS_HAPTICS, v, false));
+        addDivider(motionCard);
+        addSwitchRow(motionCard, "Respect battery saver & reduce motion",
+                "Automatically switch to low-power rendering when enabled",
+                cfg.respectPowerMode, v -> saveBool(ZBoardPrefs.KEY_RESPECT_POWER_MODE, v, false));
+    }
+
+    private int mapAccentToSegment(int mode) {
+        switch (mode) {
+            case ZBoardPrefs.ACCENT_MATCH_KEYS: return 1;
+            case ZBoardPrefs.ACCENT_COUI_BLUE: return 2;
+            case ZBoardPrefs.ACCENT_ROSE_PINK: return 3;
+            case ZBoardPrefs.ACCENT_EMERALD:
+            case ZBoardPrefs.ACCENT_AMBER:
+            case ZBoardPrefs.ACCENT_CUSTOM: return 4;
+            case ZBoardPrefs.ACCENT_MONET:
+            default: return 0;
+        }
+    }
+
+    private int mapSegmentToAccent(int seg) {
+        switch (seg) {
+            case 1: return ZBoardPrefs.ACCENT_MATCH_KEYS;
+            case 2: return ZBoardPrefs.ACCENT_COUI_BLUE;
+            case 3: return ZBoardPrefs.ACCENT_ROSE_PINK;
+            case 4: return ZBoardPrefs.ACCENT_CUSTOM;
+            case 0:
+            default: return ZBoardPrefs.ACCENT_MONET;
+        }
+    }
+
+    private void addSectionHeader(String text) {
+        TextView tv = new TextView(this);
+        tv.setText(text);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
+        tv.setTypeface(fontMedium);
+        tv.setTextColor(uiDark ? 0x8AFFFFFF : 0x8A000000);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = dp(18);
+        lp.bottomMargin = dp(8);
+        lp.setMarginStart(dp(16));
+        contentColumn.addView(tv, lp);
+    }
+
+    private LinearLayout addGroupCard() {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        // Borderless rounded group card
+        card.setBackground(makeSquircle(uiDark ? 0xFF1A1A1A : 0xFFFFFFFF, dp(26)));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        contentColumn.addView(card, lp);
+        return card;
+    }
+
+    private void addDivider(LinearLayout card) {
+        View div = new View(this);
+        div.setBackgroundColor(uiDark ? 0x1AFFFFFF : 0x12000000);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(0.6f)));
+        lp.setMarginStart(dp(20));
+        lp.setMarginEnd(dp(20));
+        card.addView(div, lp);
+    }
+
+    private void addSwitchRow(LinearLayout card, String title, String subtitle, boolean checked, BoolCallback onChange) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(20), dp(16), dp(20), dp(16));
+
+        LinearLayout texts = new LinearLayout(this);
+        texts.setOrientation(LinearLayout.VERTICAL);
+
+        TextView t = new TextView(this);
+        t.setText(title);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f);
+        t.setTypeface(fontRegular);
+        t.setTextColor(uiDark ? 0xE6FFFFFF : 0xE6000000);
+        texts.addView(t);
+
+        if (subtitle != null && !subtitle.isEmpty()) {
+            TextView s = new TextView(this);
+            s.setText(subtitle);
+            s.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+            s.setTypeface(fontRegular);
+            s.setTextColor(uiDark ? 0x80FFFFFF : 0x80000000);
+            s.setPadding(0, dp(3), 0, 0);
+            texts.addView(s);
+        }
+
+        LinearLayout.LayoutParams textLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        textLp.setMarginEnd(dp(16));
+        row.addView(texts, textLp);
+
+        CouiSwitchView sw = new CouiSwitchView(this, checked, accentColor, uiDark);
+        row.addView(sw, new LinearLayout.LayoutParams(dp(48), dp(28)));
+
+        View.OnClickListener toggle = v -> {
+            boolean next = !sw.isChecked();
+            sw.setChecked(next, true);
+            onChange.onValue(next);
+        };
+        row.setOnClickListener(toggle);
+        sw.setOnClickListener(toggle);
+
+        card.addView(row);
+    }
+
+    private void addSegmentRow(
+            LinearLayout card,
+            String title,
+            String[] labels,
+            int selectedIndex,
+            IntCallback onChange) {
+        LinearLayout wrap = new LinearLayout(this);
+        wrap.setOrientation(LinearLayout.VERTICAL);
+        wrap.setPadding(dp(20), dp(15), dp(20), dp(16));
+
+        TextView t = new TextView(this);
+        t.setText(title);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f);
+        t.setTypeface(fontRegular);
+        t.setTextColor(uiDark ? 0xE6FFFFFF : 0xE6000000);
+        wrap.addView(t);
+
+        LinearLayout segBar = new LinearLayout(this);
+        segBar.setOrientation(LinearLayout.HORIZONTAL);
+        segBar.setBackground(makeSquircle(uiDark ? 0xFF28282C : 0xFFECEEF1, dp(26)));
+        segBar.setPadding(dp(4), dp(4), dp(4), dp(4));
+        LinearLayout.LayoutParams barLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        barLp.topMargin = dp(11);
+
+        final TextView[] buttons = new TextView[labels.length];
+        for (int i = 0; i < labels.length; i++) {
+            final int idx = i;
+            TextView btn = new TextView(this);
+            btn.setText(labels[i]);
+            btn.setGravity(Gravity.CENTER);
+            btn.setSingleLine(true);
+            btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, labels.length > 4 ? 11.8f : 13f);
+            btn.setPadding(dp(labels.length > 4 ? 3 : 6), dp(9), dp(labels.length > 4 ? 3 : 6), dp(9));
+            styleSegmentButton(btn, i == selectedIndex);
+            btn.setOnClickListener(v -> {
+                for (int j = 0; j < buttons.length; j++) {
+                    styleSegmentButton(buttons[j], j == idx);
+                }
+                onChange.onValue(idx);
+            });
+            buttons[i] = btn;
+            segBar.addView(btn, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        }
+
+        wrap.addView(segBar, barLp);
+        card.addView(wrap);
+    }
+
+    private void styleSegmentButton(TextView btn, boolean active) {
+        if (active) {
+            btn.setBackground(makeSquircle(accentColor, dp(22)));
+            btn.setTextColor(HctColorUtil.contrastForeground(accentColor));
+            btn.setTypeface(fontSemiBold);
+        } else {
+            btn.setBackground(null);
+            btn.setTextColor(uiDark ? 0xA8FFFFFF : 0xA8000000);
+            btn.setTypeface(fontRegular);
+        }
+    }
+
+    private void addSliderRow(
+            LinearLayout card,
+            String title,
+            int min,
+            int max,
+            int current,
+            String unit,
+            IntCallback onChange) {
+        LinearLayout wrap = new LinearLayout(this);
+        wrap.setOrientation(LinearLayout.VERTICAL);
+        wrap.setPadding(dp(20), dp(15), dp(20), dp(13));
+
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+
+        TextView t = new TextView(this);
+        t.setText(title);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f);
+        t.setTypeface(fontRegular);
+        t.setTextColor(uiDark ? 0xE6FFFFFF : 0xE6000000);
+        header.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView valueLabel = new TextView(this);
+        valueLabel.setText(current + unit);
+        valueLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+        valueLabel.setTypeface(fontMedium);
+        valueLabel.setTextColor(uiDark ? 0x99FFFFFF : 0x99000000);
+        header.addView(valueLabel);
+        wrap.addView(header);
+
+        SeekBar sb = new SeekBar(this);
+        sb.setMax(Math.max(1, max - min));
+        sb.setProgress(Math.max(0, Math.min(max - min, current - min)));
+        sb.setSplitTrack(false);
+        sb.setPadding(dp(11), dp(4), dp(11), dp(4));
+
+        // Rounded 6dp capsule track and 22dp circular thumb
+        GradientDrawable trackBg = new GradientDrawable();
+        trackBg.setShape(GradientDrawable.RECTANGLE);
+        trackBg.setCornerRadius(dp(6));
+        trackBg.setColor(uiDark ? 0x2EFFFFFF : 0x1F000000);
+        trackBg.setSize(-1, dp(6));
+
+        GradientDrawable trackFill = new GradientDrawable();
+        trackFill.setShape(GradientDrawable.RECTANGLE);
+        trackFill.setCornerRadius(dp(6));
+        trackFill.setColor(accentColor);
+        trackFill.setSize(-1, dp(6));
+
+        ClipDrawable progressClip = new ClipDrawable(trackFill, Gravity.START, ClipDrawable.HORIZONTAL);
+        LayerDrawable layers = new LayerDrawable(new android.graphics.drawable.Drawable[]{trackBg, progressClip});
+        layers.setId(0, android.R.id.background);
+        layers.setId(1, android.R.id.progress);
+        layers.setLayerGravity(0, Gravity.CENTER_VERTICAL | Gravity.FILL_HORIZONTAL);
+        layers.setLayerGravity(1, Gravity.CENTER_VERTICAL | Gravity.FILL_HORIZONTAL);
+        layers.setLayerHeight(0, dp(6));
+        layers.setLayerHeight(1, dp(6));
+        sb.setProgressDrawable(layers);
+
+        GradientDrawable thumb = new GradientDrawable();
+        thumb.setShape(GradientDrawable.OVAL);
+        thumb.setColor(0xFFFFFFFF);
+        thumb.setStroke(dp(1.5f), uiDark ? 0x26000000 : 0x1A000000);
+        thumb.setSize(dp(22), dp(22));
+        sb.setThumb(thumb);
+        sb.setThumbOffset(dp(11));
+        sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                int val = min + progress;
+                valueLabel.setText(val + unit);
+                if (fromUser) {
+                    onChange.onValue(val);
+                }
+            }
+
+            @Override
+            public void onStartTrackingTouch(SeekBar seekBar) {
+            }
+
+            @Override
+            public void onStopTrackingTouch(SeekBar seekBar) {
+            }
+        });
+        LinearLayout.LayoutParams sbLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        sbLp.topMargin = dp(8);
+        wrap.addView(sb, sbLp);
+
+        card.addView(wrap);
+    }
+
+    private void addSwatchRow(LinearLayout card, int selectedColor) {
+        LinearLayout wrap = new LinearLayout(this);
+        wrap.setOrientation(LinearLayout.VERTICAL);
+        wrap.setPadding(dp(20), dp(14), dp(20), dp(16));
+
+        TextView label = new TextView(this);
+        label.setText("Custom color swatches");
+        label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+        label.setTypeface(fontRegular);
+        label.setTextColor(uiDark ? 0xA8FFFFFF : 0xA8000000);
+        wrap.addView(label);
+
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rowLp.topMargin = dp(12);
+
+        for (int color : CUSTOM_SWATCHES) {
+            View dot = new View(this);
+            GradientDrawable gd = new GradientDrawable();
+            gd.setShape(GradientDrawable.OVAL);
+            gd.setColor(color);
+            if ((color & 0xFFFFFF) == (selectedColor & 0xFFFFFF)) {
+                gd.setStroke(dp(2.5f), uiDark ? 0xFFFFFFFF : 0xFF111111);
+            }
+            dot.setBackground(gd);
+            dot.setOnClickListener(v -> {
+                SharedPreferences sp = ZBoardPrefs.prefs(this);
+                if (sp != null) {
+                    sp.edit()
+                            .putInt(ZBoardPrefs.KEY_ENTER_CUSTOM_COLOR, color)
+                            .putInt(ZBoardPrefs.KEY_ENTER_ACCENT_MODE, ZBoardPrefs.ACCENT_CUSTOM)
+                            .apply();
+                    ZBoardPrefs.notifyChanged();
+                    rebuildUi();
+                }
+            });
+            LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dp(34), dp(34));
+            dlp.setMarginEnd(dp(12));
+            row.addView(dot, dlp);
+        }
+
+        wrap.addView(row, rowLp);
+        card.addView(wrap);
+    }
+
+    private void saveBool(String key, boolean value, boolean rebuild) {
+        SharedPreferences sp = ZBoardPrefs.prefs(this);
+        if (sp == null) return;
+        sp.edit().putBoolean(key, value).apply();
+        ZBoardPrefs.notifyChanged();
+        if (rebuild) {
+            rebuildUi();
+        }
+    }
+
+    private void saveInt(String key, int value, boolean rebuild) {
+        SharedPreferences sp = ZBoardPrefs.prefs(this);
+        if (sp == null) return;
+        sp.edit().putInt(key, value).apply();
+        ZBoardPrefs.notifyChanged();
+        if (rebuild) {
+            rebuildUi();
+        }
+    }
+
+    private GradientDrawable makeSquircle(int fillColor, float radiusPx) {
+        GradientDrawable gd = new GradientDrawable();
+        gd.setShape(GradientDrawable.RECTANGLE);
+        gd.setColor(fillColor);
+        gd.setCornerRadius(radiusPx);
+        return gd;
+    }
+
+    private int dp(float v) {
+        return Math.round(v * density);
+    }
+
+    private int getStatusBarHeight() {
+        int resId = getResources().getIdentifier("status_bar_height", "dimen", "android");
+        return resId > 0 ? getResources().getDimensionPixelSize(resId) : dp(34);
+    }
+
+    private void configureSystemBars(int bgColor, boolean lightIcons) {
+        try {
+            Window window = getWindow();
+            if (window == null) return;
+            window.setStatusBarColor(bgColor);
+            window.setNavigationBarColor(bgColor);
+            View decor = window.peekDecorView();
+            if (decor == null) return;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                WindowInsetsController ctrl = decor.getWindowInsetsController();
+                if (ctrl != null) {
+                    int flags = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                            | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                    ctrl.setSystemBarsAppearance(lightIcons ? flags : 0, flags);
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /**
+     * Pill switch control (48x28dp capsule track with animated 22dp circular thumb).
+     */
+    private static final class CouiSwitchView extends View {
+        private final Paint trackPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint thumbPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF trackRect = new RectF();
+        private final int onTrackColor;
+        private final int offTrackColor;
+
+        private boolean checked;
+        private float progress;
+
+        CouiSwitchView(Activity ctx, boolean initialChecked, int accentColor, boolean dark) {
+            super(ctx);
+            this.checked = initialChecked;
+            this.progress = initialChecked ? 1f : 0f;
+            this.onTrackColor = accentColor;
+            this.offTrackColor = dark ? 0x3DFFFFFF : 0x26000000;
+            thumbPaint.setColor(0xFFFFFFFF);
+            thumbPaint.setShadowLayer(4f, 0f, 1.5f, 0x28000000);
+            setLayerType(LAYER_TYPE_SOFTWARE, null);
+        }
+
+        boolean isChecked() {
+            return checked;
+        }
+
+        void setChecked(boolean value, boolean animate) {
+            this.checked = value;
+            float target = value ? 1f : 0f;
+            if (!animate) {
+                this.progress = target;
+                invalidate();
+                return;
+            }
+            android.animation.ValueAnimator anim = android.animation.ValueAnimator.ofFloat(progress, target);
+            anim.setDuration(180L);
+            anim.setInterpolator(new android.view.animation.DecelerateInterpolator(2f));
+            anim.addUpdateListener(a -> {
+                progress = (Float) a.getAnimatedValue();
+                invalidate();
+            });
+            anim.start();
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            int w = getWidth();
+            int h = getHeight();
+            if (w <= 0 || h <= 0) return;
+
+            float r = h * 0.5f;
+            trackRect.set(0f, 0f, w, h);
+            trackPaint.setColor(blendArgb(offTrackColor, onTrackColor, progress));
+            canvas.drawRoundRect(trackRect, r, r, trackPaint);
+
+            float pad = h * 0.12f;
+            float thumbR = (h - pad * 2f) * 0.5f;
+            float minCx = pad + thumbR;
+            float maxCx = w - pad - thumbR;
+            float cx = minCx + (maxCx - minCx) * progress;
+            canvas.drawCircle(cx, h * 0.5f, thumbR, thumbPaint);
+        }
+
+        private static int blendArgb(int c0, int c1, float t) {
+            int a = Math.round(Color.alpha(c0) + (Color.alpha(c1) - Color.alpha(c0)) * t);
+            int r = Math.round(Color.red(c0) + (Color.red(c1) - Color.red(c0)) * t);
+            int g = Math.round(Color.green(c0) + (Color.green(c1) - Color.green(c0)) * t);
+            int b = Math.round(Color.blue(c0) + (Color.blue(c1) - Color.blue(c0)) * t);
+            return Color.argb(a, r, g, b);
+        }
+    }
+
+    private void addInfoActionRow(LinearLayout card, String title, String subtitle,
+                                  String actionLabel, Runnable onClick) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(20), dp(12), dp(20), dp(12));
+
+        LinearLayout texts = new LinearLayout(this);
+        texts.setOrientation(LinearLayout.VERTICAL);
+
+        TextView t = new TextView(this);
+        t.setText(title);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+        t.setTypeface(fontRegular);
+        t.setTextColor(uiDark ? 0xE6FFFFFF : 0xE6000000);
+        texts.addView(t);
+
+        if (subtitle != null && !subtitle.isEmpty()) {
+            TextView s = new TextView(this);
+            s.setText(subtitle);
+            s.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+            s.setTypeface(fontRegular);
+            s.setTextColor(uiDark ? 0x80FFFFFF : 0x80000000);
+            s.setPadding(0, dp(2), 0, 0);
+            texts.addView(s);
+        }
+
+        row.addView(texts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView btn = new TextView(this);
+        btn.setText(actionLabel);
+        btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        btn.setTypeface(fontMedium);
+        btn.setTextColor(accentColor);
+        btn.setPadding(dp(10), dp(6), dp(10), dp(6));
+        if (onClick != null) {
+            row.setOnClickListener(v -> onClick.run());
+            btn.setOnClickListener(v -> onClick.run());
+        }
+        row.addView(btn);
+        card.addView(row);
+    }
+
+    private void showImportOrUrlChooser(boolean isEmojiPack, TextView preview) {
+        new AlertDialog.Builder(this)
+                .setTitle(isEmojiPack ? "Load Emoji Pack" : "Load Font")
+                .setItems(new String[]{"Import .ttf / .otf / .zip file", "Download from HTTPS URL"}, (d, which) -> {
+                    if (which == 0) launchPackPicker(isEmojiPack);
+                    else showUrlDownloadDialog(isEmojiPack, preview);
+                })
+                .show();
+    }
+
+    private void launchPackPicker(boolean isEmojiPack) {
+        try {
+            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            intent.addCategory(Intent.CATEGORY_OPENABLE);
+            intent.setType("*/*");
+            startActivityForResult(intent, isEmojiPack ? REQ_IMPORT_EMOJI : REQ_IMPORT_FONT);
+        } catch (Throwable t) {
+            Toast.makeText(this, "Cannot open file picker", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void showUrlDownloadDialog(boolean isEmojiPack, TextView preview) {
+        EditText input = new EditText(this);
+        input.setHint("https://example.com/pack.ttf or .zip");
+        input.setSingleLine(true);
+        new AlertDialog.Builder(this)
+                .setTitle(isEmojiPack ? "Download Emoji Pack (HTTPS)" : "Download Font (HTTPS)")
+                .setView(input)
+                .setPositiveButton("Download", (d, w) -> {
+                    String url = input.getText() == null ? "" : input.getText().toString().trim();
+                    String id = "custom_" + System.currentTimeMillis();
+                    Toast.makeText(this, "Downloading...", Toast.LENGTH_SHORT).show();
+                    ZBoardPackDownloader.downloadPack(this, url, id, isEmojiPack, new ZBoardPackDownloader.Callback() {
+                        @Override public void onProgress(int percent) {}
+                        @Override public void onSuccess(java.io.File savedFile) {
+                            applySavedPackFile(savedFile, isEmojiPack, preview);
+                        }
+                        @Override public void onError(String message) {
+                            Toast.makeText(ZBoardSettingsActivity.this, message, Toast.LENGTH_LONG).show();
+                        }
+                    });
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (resultCode != RESULT_OK || data == null || data.getData() == null) return;
+        boolean isEmoji;
+        TextView preview;
+        if (requestCode == REQ_IMPORT_FONT) {
+            isEmoji = false;
+            preview = activeFontPreview;
+        } else if (requestCode == REQ_IMPORT_EMOJI) {
+            isEmoji = true;
+            preview = activeEmojiPreview;
+        } else {
+            return;
+        }
+        importFromUri(data.getData(), isEmoji, preview);
+    }
+
+    private void importFromUri(android.net.Uri uri, boolean isEmoji, TextView preview) {
+        java.io.File dir = new java.io.File(getFilesDir(), isEmoji ? "zboard_emoji_packs" : "zboard_fonts");
+        if (!dir.exists()) dir.mkdirs();
+        java.io.File tmp = new java.io.File(getCacheDir(), "import_" + System.currentTimeMillis());
+        try (java.io.InputStream in = getContentResolver().openInputStream(uri);
+             java.io.FileOutputStream out = new java.io.FileOutputStream(tmp)) {
+            if (in == null) {
+                Toast.makeText(this, "Cannot read selected file", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) != -1) out.write(buf, 0, n);
+        } catch (Throwable t) {
+            tmp.delete();
+            Toast.makeText(this, "Import read failed", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        try {
+            byte[] hdr = new byte[4];
+            try (java.io.FileInputStream fis = new java.io.FileInputStream(tmp)) {
+                fis.read(hdr);
+            }
+            java.io.File fontFile = tmp;
+            if (ZBoardFontInspector.isZipHeader(hdr)) {
+                java.io.File extDir = new java.io.File(getCacheDir(), "zboard_zip_" + System.currentTimeMillis());
+                fontFile = ZBoardFontInspector.extractFontFromZip(tmp, extDir, isEmoji);
+                tmp.delete();
+                if (fontFile == null) {
+                    Toast.makeText(this, "No .ttf/.otf found inside zip", Toast.LENGTH_LONG).show();
+                    return;
+                }
+            }
+            ZBoardFontInspector.FormatStatus status = ZBoardFontInspector.inspectMagicAndTables(fontFile);
+            if (status == ZBoardFontInspector.FormatStatus.TTC_UNSUPPORTED) {
+                fontFile.delete();
+                Toast.makeText(this, "Font collection (.ttc) not supported — import a .ttf or Magisk .zip", Toast.LENGTH_LONG).show();
+                return;
+            }
+            if (status == ZBoardFontInspector.FormatStatus.INVALID) {
+                fontFile.delete();
+                Toast.makeText(this, "Invalid font file", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            Typeface tf = Typeface.createFromFile(fontFile);
+            if (tf == null) {
+                fontFile.delete();
+                Toast.makeText(this, "Android failed to load font", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            java.io.File dest = new java.io.File(dir, "imported_" + System.currentTimeMillis() + ".ttf");
+            try (java.io.FileInputStream fis = new java.io.FileInputStream(fontFile);
+                 java.io.FileOutputStream fos = new java.io.FileOutputStream(dest)) {
+                byte[] b = new byte[8192];
+                int r;
+                while ((r = fis.read(b)) != -1) fos.write(b, 0, r);
+            }
+            fontFile.delete();
+            applySavedPackFile(dest, isEmoji, preview);
+            if (isEmoji && status == ZBoardFontInspector.FormatStatus.SBIX_WARNING) {
+                Toast.makeText(this, "Imported (sbix warning: may render blank on Android)", Toast.LENGTH_LONG).show();
+            }
+        } catch (Throwable t) {
+            tmp.delete();
+            Toast.makeText(this, "Import error: " + t.getMessage(), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void applySavedPackFile(java.io.File file, boolean isEmoji, TextView preview) {
+        if (file == null || !file.exists()) return;
+        String key = isEmoji ? "active_emoji_pack_path" : "active_keycap_font_path";
+        getSharedPreferences(ZBoardPrefs.PREFS_NAME, MODE_PRIVATE)
+                .edit().putString(key, file.getAbsolutePath()).apply();
+        // Bump config version so live keyboard immediately reloads the new font/emoji typeface
+        ZBoardPrefs.notifyChanged();
+        try {
+            Typeface tf = Typeface.createFromFile(file);
+            if (tf != null && preview != null) preview.setTypeface(tf);
+            Toast.makeText(this, "Applied " + file.getName(), Toast.LENGTH_SHORT).show();
+        } catch (Throwable t) {
+            Toast.makeText(this, "Saved, but preview failed", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void addDownloadRow(LinearLayout card, String label, String packId,
+                                String url, boolean isEmojiPack, TextView preview) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(20), dp(12), dp(20), dp(12));
+
+        TextView name = new TextView(this);
+        name.setText(label);
+        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+        name.setTypeface(fontRegular);
+        name.setTextColor(uiDark ? 0xE6FFFFFF : 0xE6000000);
+        row.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView btn = new TextView(this);
+        java.io.File target = new java.io.File(
+                new java.io.File(getFilesDir(), isEmojiPack ? "zboard_emoji_packs" : "zboard_fonts"),
+                packId + ".ttf");
+        btn.setText(target.exists() ? "Apply" : "Download");
+        btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
+        btn.setTypeface(fontMedium);
+        btn.setTextColor(accentColor);
+        btn.setPadding(dp(12), dp(6), dp(12), dp(6));
+        btn.setOnClickListener(v -> {
+            if (target.exists()) {
+                try {
+                    Typeface tf = Typeface.createFromFile(target);
+                    applySavedPackFile(target, isEmojiPack, preview);
+                } catch (Throwable t) {
+                    Toast.makeText(this, "Failed to load " + packId, Toast.LENGTH_SHORT).show();
+                }
+                return;
+            }
+            btn.setText("0%");
+            ZBoardPackDownloader.downloadPack(this, url, packId, isEmojiPack,
+                    new ZBoardPackDownloader.Callback() {
+                        @Override
+                        public void onProgress(int percent) {
+                            btn.setText(percent + "%");
+                        }
+
+                        @Override
+                        public void onSuccess(java.io.File savedFile) {
+                            btn.setText("Apply");
+                            try {
+                                Typeface tf = Typeface.createFromFile(savedFile);
+                                if (tf != null) preview.setTypeface(tf);
+                            } catch (Throwable ignored) {}
+                            Toast.makeText(ZBoardSettingsActivity.this,
+                                    "Downloaded " + packId, Toast.LENGTH_SHORT).show();
+                        }
+
+                        @Override
+                        public void onError(String message) {
+                            btn.setText("Retry");
+                            Toast.makeText(ZBoardSettingsActivity.this, message, Toast.LENGTH_LONG).show();
+                        }
+                    });
+        });
+        row.addView(btn);
+        card.addView(row);
+    }
+
+    private interface BoolCallback {
+        void onValue(boolean value);
+    }
+
+    private interface IntCallback {
+        void onValue(int value);
+    }
+}

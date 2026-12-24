@@ -76,6 +76,7 @@ public final class GboardUi {
     public static final int ICON_DOWN = 4;
     public static final int ICON_LIST = 5;
     public static final int ICON_SEARCH = 6;
+    public static final int ICON_DIGITS = 7;
 
     public static final int KIND_SINGLE = 0;
     public static final int KIND_TOP = 1;
@@ -824,6 +825,15 @@ public final class GboardUi {
                 case ICON_SEARCH:
                     canvas.drawCircle(10, 10, 6, paint);
                     canvas.drawLine(14.5f, 14.5f, 20, 20, paint);
+                    break;
+                case ICON_DIGITS:
+                    paint.setStyle(Paint.Style.FILL);
+                    paint.setTextSize(10f);
+                    paint.setTextAlign(Paint.Align.CENTER);
+                    paint.setFakeBoldText(true);
+                    canvas.drawText("123", 12, 15.5f, paint);
+                    paint.setFakeBoldText(false);
+                    paint.setStyle(Paint.Style.STROKE);
                     break;
                 default:
                     break;

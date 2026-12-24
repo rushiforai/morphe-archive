@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-17T10:46:12",
-  "description": "## [1.7.0](https://github.com/logm1lo/logm1lo-patches/compare/v1.6.1...v1.7.0) (2026-12-17)\n\n### New Features\n\n* **mtools:** add Pro unlock patch for tk.toolkeys.mtools ([c957b40](https://github.com/logm1lo/logm1lo-patches/commit/c957b40cab1bbaea1ec7dc9da011d548876680db))",
-  "download_url": "https://github.com/logm1lo/logm1lo-patches/releases/download/v1.7.0/patches-1.7.0.mpp",
+  "created_at": "2026-12-23T19:34:12",
+  "description": "## [1.8.0](https://github.com/logm1lo/logm1lo-patches/compare/v1.7.0...v1.8.0) (2026-12-23)\n\n### New Features\n\n* **calistree:** add 6.2.4 Pro unlock support ([647da38](https://github.com/logm1lo/logm1lo-patches/commit/647da38b31eb2b1eaf033334b817d777250492de))",
+  "download_url": "https://github.com/logm1lo/logm1lo-patches/releases/download/v1.8.0/patches-1.8.0.mpp",
   "signature_download_url": "",
-  "version": "1.7.0"
+  "version": "1.8.0"
 }

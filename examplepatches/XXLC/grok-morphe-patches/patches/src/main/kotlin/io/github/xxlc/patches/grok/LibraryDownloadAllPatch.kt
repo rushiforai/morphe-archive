@@ -61,7 +61,7 @@ val libraryDownloadAllPatch = bytecodePatch(
         }
 
         LibraryButtonsFingerprint.method.apply {
-            requireRegisterCount(41) // .locals 37 and p0..p3.
+            requireRegisterCount(40) // .locals 36 and p0..p3.
             val instructions = implementation!!.instructions
             val saveIndex = LibraryButtonsFingerprint.instructionMatches.first().index
             requireRegisters(saveIndex, 0)
@@ -124,62 +124,59 @@ val libraryDownloadAllPatch = bytecodePatch(
             val resetIndex = indexOfReference(Opcode.IGET_OBJECT, GrokNames.LIBRARY_DOWNLOAD_PROCESSOR)
             requireRegisters(postIndex, 6, 6)
             requireRegisters(singleIndex, 6)
-            requireRegisters(singleIndex + 1, 6, 5, 14)
-            check(instructions[singleIndex + 2].opcode == Opcode.MOVE_OBJECT) {
-                "Instruction copying download request into v14 does not match original smali."
-            }
-            requireRegisters(singleIndex + 2, 14, 6)
-            requireRegisters(resetIndex, 11, 1)
-            // v13 is overwritten immediately after processor; used temporarily to pass Context.
+            requireRegisters(singleIndex + 1, 6, 5, 9)
+            requireRegisters(resetIndex, 5, 1)
+            // v8 is overwritten immediately after processor; used temporarily to pass Context.
             check(instructions[resetIndex + 1].opcode == Opcode.IGET_OBJECT) {
-                "Instruction overwriting v13 after processor does not match original smali."
+                "Instruction overwriting v8 after processor does not match original smali."
             }
-            requireRegisters(resetIndex + 1, 13, 1)
+            requireRegisters(resetIndex + 1, 8, 1)
 
-            // Obtain :cond_2f target from if-eqz v14 after constructor Ld8/b1 and move-object v14, v6.
-            val nextPostBranch = instructions[singleIndex + 3] as? BuilderOffsetInstruction
+            // Obtain :cond_477 target from if-eqz v6 after constructor Ld8/b1.
+            val nextPostBranch = instructions[singleIndex + 2] as? BuilderOffsetInstruction
             check(nextPostBranch != null && nextPostBranch.opcode == Opcode.IF_EQZ) {
                 "Branch advancing to next post does not match original smali."
             }
-            requireRegisters(singleIndex + 3, 14)
-            check(instructions[singleIndex + 4].opcode == Opcode.INVOKE_VIRTUAL &&
-                (instructions[singleIndex + 4] as? ReferenceInstruction)?.reference?.toString() ==
+            requireRegisters(singleIndex + 2, 6)
+            check(instructions[singleIndex + 3].opcode == Opcode.INVOKE_VIRTUAL &&
+                (instructions[singleIndex + 3] as? ReferenceInstruction)?.reference?.toString() ==
                 "Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z") {
                 "Request list add call does not match original smali."
             }
-            requireRegisters(singleIndex + 4, 4, 14)
+            requireRegisters(singleIndex + 3, 3, 6)
             val nextPostIndex = nextPostBranch.target.location.index
 
             // Insert backwards from end to start so unused indices are not shifted.
-            // :goto_e is a jump target, so keep label on flag-clearing and notification code.
+            // :goto_532 is a jump target, so keep label on flag-clearing and notification code.
             addInstructionsAtControlFlowLabel(
                 resetIndex,
                 """
-                    const/4 v11, 0x0
-                    sput-boolean v11, $STATE_CLASS->all:Z
+                    const/4 v5, 0x0
+                    sput-boolean v5, $STATE_CLASS->all:Z
                 """,
             )
-            // Insert before newly added flag-clearing block: v4 is collected request list,
-            // v11/v13 are overwritten immediately after; v1 holds handler with public Context.
+            // Insert before newly added flag-clearing block: v3 is collected request list,
+            // v5/v8 are overwritten immediately after; v1 holds handler with public Context.
             // Avoid touching coroutine loop or increasing register count.
             addInstructionsAtControlFlowLabel(
                 resetIndex,
                 """
-                    sget-object v11, ${GrokNames.LIBRARY_DOWNLOAD_SINGLETON}
-                    if-ne v0, v11, :d2_library_notify_done
-                    sget-boolean v11, $STATE_CLASS->all:Z
-                    if-eqz v11, :d2_library_notify_done
-                    invoke-virtual {v4}, Ljava/util/ArrayList;->size()I
-                    move-result v11
-                    if-lez v11, :d2_library_notify_done
-                    iget-object v13, v1, ${GrokNames.LIBRARY_CONTEXT}
-                    invoke-static {v13, v11}, Lio/github/xxlc/extension/grok/Notify;->queued(Landroid/content/Context;I)V
+                    sget-object v5, ${GrokNames.LIBRARY_DOWNLOAD_SINGLETON}
+                    if-ne v0, v5, :d2_library_notify_done
+                    sget-boolean v5, $STATE_CLASS->all:Z
+                    if-eqz v5, :d2_library_notify_done
+                    invoke-virtual {v3}, Ljava/util/ArrayList;->size()I
+                    move-result v5
+                    if-lez v5, :d2_library_notify_done
+                    iget-object v8, v1, ${GrokNames.LIBRARY_CONTEXT}
+                    invoke-static {v8, v5}, Lio/github/xxlc/extension/grok/Notify;->queued(Landroid/content/Context;I)V
                     :d2_library_notify_done
                     nop
                 """,
             )
-            // :cond_35 is also a jump target; loop must run before single-media branch.
-            // v7, v8, v9 are dead at :cond_35; v10 (state flow), v12 (null), and v14 (media) remain live.
+            // :cond_4c5 is also a jump target; loop must run before single-media branch.
+            // v7, v8 are dead at :cond_4c5 (and v9 is dead once entering :all_loop -> :next_post);
+            // v4 (0), v10 (state flow), v11 (null), and v9 (single-branch media) remain intact for :single_b1.
             addInstructionsAtControlFlowLabel(
                 singleIndex,
                 """
@@ -202,7 +199,7 @@ val libraryDownloadAllPatch = bytecodePatch(
                     check-cast v8, ${GrokNames.MEDIA}
                     new-instance v9, ${GrokNames.LIBRARY_DOWNLOAD_REQUEST}
                     invoke-direct {v9, v5, v8}, ${GrokNames.NEW_LIBRARY_DOWNLOAD_REQUEST}
-                    invoke-virtual {v4, v9}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
+                    invoke-virtual {v3, v9}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
                     goto :all_loop
                     :single_b1
                     nop

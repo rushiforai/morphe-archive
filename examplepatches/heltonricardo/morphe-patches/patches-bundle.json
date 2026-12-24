@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-02T23:16:30",
-  "description": "## [1.1.0](https://github.com/heltonricardo/morphe-patches/compare/v1.0.3...v1.1.0) (2026-12-02)\n\n### ✨ New Features\n\n* **waze:** play speed camera sound at any speed ([4e26073](https://github.com/heltonricardo/morphe-patches/commit/4e26073cee5dd6dcfd38e3347fcd8da013857dfc))\n* **waze:** play speed camera sound at any speed ([a0f8a1d](https://github.com/heltonricardo/morphe-patches/commit/a0f8a1dbb52b7a84a1f2bda447688a06704e6b77))",
-  "download_url": "https://github.com/heltonricardo/morphe-patches/releases/download/v1.1.0/patches-1.1.0.mpp",
+  "created_at": "2026-12-23T16:50:15",
+  "description": "## [1.1.1](https://github.com/heltonricardo/morphe-patches/compare/v1.1.0...v1.1.1) (2026-12-23)\n\n### 🐛 Bug Fixes\n\n* **waze:** support obfuscated config setter and sync callback ([49d65d5](https://github.com/heltonricardo/morphe-patches/commit/49d65d546054a16954b1005a32fa82d3ed075f0a))",
+  "download_url": "https://github.com/heltonricardo/morphe-patches/releases/download/v1.1.1/patches-1.1.1.mpp",
   "signature_download_url": "",
-  "version": "1.1.0"
+  "version": "1.1.1"
 }

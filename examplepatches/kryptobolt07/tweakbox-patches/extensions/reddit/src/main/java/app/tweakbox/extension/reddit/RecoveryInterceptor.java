@@ -99,13 +99,13 @@ final class RecoveryInterceptor implements Interceptor {
     }
 
     private Response route(Chain chain, Request request, String op) throws IOException {
-        if ("SearchComments".equals(op) && ArchivePages.enabled()) {
+        if ("SearchComments".equals(op)) {
             Object[] read = readVariables(request, op);
             request = (Request) read[0];
             JSONObject vars = (JSONObject) read[1];
             String scope = ArchivedCommentSearch.scope(vars);
             Archive owner = Archive.session();
-            ArchiveComments.Held held = scope == null ? null : ArchiveComments.cached(scope);
+            ArchiveComments.Held held = scope == null || !ArchivePages.enabled() ? null : ArchiveComments.cached(scope);
             if (held != null && owner.active()) {
                 try {
                     final Request searchRequest = request;
@@ -126,6 +126,7 @@ final class RecoveryInterceptor implements Interceptor {
                     Log.w(LOG_TAG, "Archived comment search unavailable");
                 }
             }
+            if (ArchivedCommentSearch.continues(vars)) throw new IOException("Archived comments unavailable");
         }
         if ("DynamicSearch".equals(op)) {
             return SearchFilters.search(chain, request, RecoverySearch::search);
@@ -165,6 +166,7 @@ final class RecoveryInterceptor implements Interceptor {
         JSONObject variables = null;
         JSONObject payload = null;
         String pacing = null;
+        boolean rowsShown = false;
         if (!recover && !ActivityRecovery.feed(op) && !detailedComments) return chain.proceed(request);
         Archive archive = Archive.session();
         if (activity) {
@@ -185,6 +187,8 @@ final class RecoveryInterceptor implements Interceptor {
                 request = jsonRequest(request, payload.toString());
             }
             pacing = FeedPacing.key(op, variables);
+            // Reddit asks for a later page only below rows it already shows.
+            rowsShown = variables != null && !variables.optString("after", "").isEmpty() && !variables.isNull("after");
             String resume = FeedPacing.resume(pacing);
             // One of our own cursors ends with the session that made it.
             if (resume != null && (!resume.startsWith(ProfileRecovery.CURSOR) || archive.activity.remembers(resume))) {
@@ -198,7 +202,7 @@ final class RecoveryInterceptor implements Interceptor {
             }
             if (ActivityRecovery.feed(op) && variables != null && variables.optString("after", "").startsWith(ProfileRecovery.CURSOR)) {
                 // Never send a local cursor to Reddit, even after disabling the archive or changing accounts.
-                return continuation(chain, request, archive, op, variables, recover, pacing);
+                return continuation(chain, request, archive, op, variables, recover, pacing, rowsShown);
             }
         }
         boolean useAnonymous = false;
@@ -213,19 +217,21 @@ final class RecoveryInterceptor implements Interceptor {
         } else {
             original = chain.proceed(request);
         }
+        JSONObject answer = readJson(original);
         for (int retry = 0; (ProfileRecovery.COMMENTS.equals(op) || ActivityRecovery.POSTS.equals(op))
-                && retry < FEED_RETRIES && archive == Archive.session() && missingList(op, readJson(original))
+                && retry < FEED_RETRIES && archive == Archive.session() && missingList(op, answer)
                 && archive.activity.archivedAccount(ActivityRecovery.name(op, variables)) == null; retry++) {
             original.close();
             original = useAnonymous ? SignedOutInterceptor.anonymous(chain, request) : null;
             if (original == null) original = chain.proceed(request);
+            answer = readJson(original);
         }
         if (!recover) {
             if (detailedComments) enrichDetailedComments(chain, request, variables, original, archive);
             return original;
         }
         try {
-            JSONObject reply = readJson(original);
+            JSONObject reply = answer;
             if (reply == null) return original;
             if (recover && ActivityRecovery.USER.equals(op) && !reply.has("errors")
                     && ActivityHeaders.viewerBlocked(reply.optJSONObject("data"))) {
@@ -271,13 +277,13 @@ final class RecoveryInterceptor implements Interceptor {
                 AuthorIcons icons = AuthorIcons.forRequest(chain, request);
                 Future<Boolean> work = WORK.submit(() -> icons.run(() -> archive == Archive.session()
                         && ActivityRecovery.enabled(op) && archive.activity.apply(archive, op, vars, data)));
-                boolean changed = work.get(PROFILE_WAIT_MS, TimeUnit.MILLISECONDS);
+                boolean changed = finish(work);
                 if (archive == Archive.session() && ActivityRecovery.enabled(op) && payload != null
                         && FeedPacing.emptyWithMore(op, data)) {
                     final JSONObject sent = payload;
                     final boolean anonymous = useAnonymous;
                     final Request base = request;
-                    FeedPacing.fill(op, pacing, data,
+                    FeedPacing.fill(op, pacing, data, rowsShown,
                             cursor -> nextFeedPage(chain, base, archive, op, sent, cursor, icons, anonymous));
                     changed = true;
                 }
@@ -297,8 +303,26 @@ final class RecoveryInterceptor implements Interceptor {
         } catch (Exception failed) {
             if (failed instanceof InterruptedException) Thread.currentThread().interrupt();
             Log.w(LOG_TAG, "Recovery skipped for " + op + " (" + failed.getClass().getSimpleName() + ")");
+            return ActivityRecovery.feed(op) ? filtered(op, variables, original, archive, failed) : original;
+        }
+    }
+
+    /** Reddit's own page under the chosen filters, when the recovered one did not finish. Never the unfiltered page. */
+    private static Response filtered(String op, JSONObject variables, Response original, Archive archive,
+                                     Exception cause) throws IOException {
+        JSONObject reply = readJson(original);
+        JSONObject data = reply == null ? null : reply.optJSONObject("data");
+        try {
+            if (data == null || archive != Archive.session()
+                    || !archive.activity.filterOnly(op, variables, data)) return original;
+        } catch (org.json.JSONException unreadable) {
             return original;
         }
+        if (FeedPacing.emptyWithMore(op, data)) {
+            original.close();
+            throw new FeedPacing.Paused(cause);
+        }
+        return withBody(original, reply.toString());
     }
 
     private static void enrichDetailedComments(Chain chain, Request request, JSONObject vars,
@@ -363,7 +387,7 @@ final class RecoveryInterceptor implements Interceptor {
         if (data == null || !(archiveOn(ExtraFeatures.RECOVER_THREADS) || archiveOn(ExtraFeatures.DISCOVER))) return false;
         ThreadRecovery.Plan plan = ThreadRecovery.plan(data);
         if (plan.postId == null) return false;
-        boolean find = archiveOn(ExtraFeatures.DISCOVER)
+        boolean find = archiveOn(ExtraFeatures.DISCOVER) && plan.template != null
                 && plan.commentCount >= 0 && plan.commentCount <= Archive.DISCOVER_MAX_COMMENTS;
         boolean fill = archiveOn(ExtraFeatures.RECOVER_THREADS) && !plan.gaps.isEmpty();
         if (!fill && !find) return false;
@@ -394,7 +418,10 @@ final class RecoveryInterceptor implements Interceptor {
         }
         java.util.Set<String> authors = new java.util.LinkedHashSet<>();
         if (known != null) for (JSONObject record : known.values()) addLookupAuthor(authors, record);
-        if (find && discovered != null) for (JSONObject record : discovered) addLookupAuthor(authors, record);
+        // Reddit sends the avatars of its own comments. Only added ones need a lookup.
+        if (find && discovered != null) for (JSONObject record : discovered) {
+            if (!plan.present.contains(Archive.bare(record.optString("id", null), "t1_"))) addLookupAuthor(authors, record);
+        }
         if (!authors.isEmpty()) icons.prefetch(authors);
         if (fill) changed += ThreadRecovery.apply(plan, known, nearby != null ? nearby : discovered, label, icons);
         if (find) changed += ThreadRecovery.discover(plan, discovered, label, wholePost, icons);
@@ -404,6 +431,15 @@ final class RecoveryInterceptor implements Interceptor {
     private static void addLookupAuthor(java.util.Set<String> authors, JSONObject record) {
         String author = record == null ? "" : record.optString("author", "");
         if (!ArchiveModel.deletedName(author)) authors.add(author);
+    }
+
+    /** The answer within {@link #PROFILE_WAIT_MS}. Work nobody waits for any more must not keep its place in the queue. */
+    private static <T> T finish(Future<T> work) throws Exception {
+        try {
+            return work.get(PROFILE_WAIT_MS, TimeUnit.MILLISECONDS);
+        } finally {
+            work.cancel(false);
+        }
     }
 
     private static <T> Future<T> submit(java.util.concurrent.Callable<T> work) {
@@ -420,6 +456,8 @@ final class RecoveryInterceptor implements Interceptor {
         try {
             return work.get(Math.max(0, deadline - System.nanoTime()), TimeUnit.NANOSECONDS);
         } catch (java.util.concurrent.TimeoutException | java.util.concurrent.ExecutionException late) {
+            // Drops it when it is still waiting for a thread. Running work goes on and caches.
+            work.cancel(false);
             return null;
         }
     }
@@ -439,7 +477,7 @@ final class RecoveryInterceptor implements Interceptor {
             AuthorIcons icons = AuthorIcons.forRequest(chain, request);
             Future<Boolean> work = WORK.submit(() -> icons.run(() -> ArchivePages.apply(archive, op, variables,
                     data, icons)));
-            if (!work.get(PROFILE_WAIT_MS, TimeUnit.MILLISECONDS) || !archive.active()) {
+            if (!finish(work) || !archive.active()) {
                 // A live post: Reddit's own thread, with its deleted and removed comments filled.
                 if (!ThreadRecovery.OPERATIONS.contains(op) || !threads(archive, icons, data, op)) return original;
                 return withBody(original, reply.toString());
@@ -465,7 +503,7 @@ final class RecoveryInterceptor implements Interceptor {
             AuthorIcons icons = AuthorIcons.forRequest(chain, request);
             Future<JSONObject> work = WORK.submit(() -> icons.run(() -> ArchivePages.answer(archive, op, variables,
                     icons)));
-            data = work.get(PROFILE_WAIT_MS, TimeUnit.MILLISECONDS);
+            data = finish(work);
         } catch (Exception failed) {
             if (failed instanceof InterruptedException) Thread.currentThread().interrupt();
             Log.w(LOG_TAG, "Comment page unavailable for " + op + " (" + failed.getClass().getSimpleName() + ")");
@@ -473,8 +511,10 @@ final class RecoveryInterceptor implements Interceptor {
         try {
             if (data == null) {
                 JSONObject post = new JSONObject().put("id", variables.optString("id", "t3_0").replaceFirst("^t3_", ""));
+                String after = variables.optString("after");
                 data = new JSONObject().put("postInfoById", ArchiveModel.commentsPage(post, null,
-                        ArchiveModel.forestOf(new org.json.JSONArray(), 0, false)));
+                        after.startsWith(ArchiveComments.CURSOR) ? ArchiveComments.retry(after)
+                                : ArchiveModel.forestOf(new org.json.JSONArray(), 0, false)));
                 if (ArchivePages.THREAD.equals(op)) data = new JSONObject().put("commentById", JSONObject.NULL);
             }
             JSONObject reply = new JSONObject().put("data", data);
@@ -536,7 +576,8 @@ final class RecoveryInterceptor implements Interceptor {
     }
 
     private static Response continuation(Chain chain, Request request, Archive archive, String op,
-                                         JSONObject variables, boolean recover, String pacing) throws IOException {
+                                         JSONObject variables, boolean recover, String pacing, boolean rowsShown)
+            throws IOException {
         try {
             JSONObject data = null;
             if (recover) {
@@ -544,13 +585,14 @@ final class RecoveryInterceptor implements Interceptor {
                     AuthorIcons icons = AuthorIcons.forRequest(chain, request);
                     Future<JSONObject> work = WORK.submit(() -> icons.run(() -> archive.activity.continuation(
                             archive, op, variables, archive == Archive.session() && ActivityRecovery.enabled(op))));
-                    data = work.get(PROFILE_WAIT_MS, TimeUnit.MILLISECONDS);
+                    data = finish(work);
                 } catch (Exception failed) {
                     if (failed instanceof InterruptedException) Thread.currentThread().interrupt();
                     Log.w(LOG_TAG, "Activity page unavailable (" + failed.getClass().getSimpleName() + ")");
                     // A slow or rate-limited page keeps its cursor so Reddit can retry it; an empty page here
                     // would end the profile feed for good.
-                    if (archive == Archive.session() && ActivityRecovery.enabled(op)) {
+                    if (archive == Archive.session() && ActivityRecovery.enabled(op)
+                            && !(rowsShown && ActivityRecovery.Unavailable.complete(failed))) {
                         throw new IOException("Activity page unavailable", failed);
                     }
                 }
@@ -562,10 +604,9 @@ final class RecoveryInterceptor implements Interceptor {
             if (recover && archive == Archive.session() && ActivityRecovery.enabled(op)
                     && FeedPacing.emptyWithMore(op, data)) {
                 AuthorIcons icons = AuthorIcons.forRequest(chain, request);
-                FeedPacing.fill(op, pacing, data, cursor -> !cursor.startsWith(ProfileRecovery.CURSOR) ? null
-                        : WORK.submit(() -> icons.run(() -> archive.activity.continuation(archive, op,
-                                new JSONObject(variables.toString()).put("after", cursor), true)))
-                        .get(PROFILE_WAIT_MS, TimeUnit.MILLISECONDS));
+                FeedPacing.fill(op, pacing, data, rowsShown, cursor -> !cursor.startsWith(ProfileRecovery.CURSOR) ? null
+                        : finish(WORK.submit(() -> icons.run(() -> archive.activity.continuation(archive, op,
+                                new JSONObject(variables.toString()).put("after", cursor), true)))));
             }
             JSONObject reply = new JSONObject().put("data", data);
             return new Response.Builder().request(request).protocol(okhttp3.Protocol.HTTP_1_1).code(200).message("OK")
@@ -593,8 +634,7 @@ final class RecoveryInterceptor implements Interceptor {
         JSONObject copy = new JSONObject(payload.toString());
         JSONObject vars = copy.getJSONObject("variables").put("after", cursor);
         if (cursor.startsWith(ProfileRecovery.CURSOR)) {
-            return WORK.submit(() -> icons.run(() -> archive.activity.continuation(archive, op, vars, true)))
-                    .get(PROFILE_WAIT_MS, TimeUnit.MILLISECONDS);
+            return finish(WORK.submit(() -> icons.run(() -> archive.activity.continuation(archive, op, vars, true))));
         }
         Request next = jsonRequest(request, copy.toString());
         Response response = anonymous ? SignedOutInterceptor.anonymous(chain, next) : null;
@@ -603,8 +643,7 @@ final class RecoveryInterceptor implements Interceptor {
             JSONObject reply = readJson(page);
             JSONObject data = reply == null || reply.has("errors") ? null : reply.optJSONObject("data");
             if (data == null) return null;
-            WORK.submit(() -> icons.run(() -> archive.activity.apply(archive, op, vars, data)))
-                    .get(PROFILE_WAIT_MS, TimeUnit.MILLISECONDS);
+            finish(WORK.submit(() -> icons.run(() -> archive.activity.apply(archive, op, vars, data))));
             return data;
         }
     }

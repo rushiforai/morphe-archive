@@ -3,6 +3,7 @@
  * https://github.com/MorpheApp/morphe-patches
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.extension.music.patches.lyrics.requests;
@@ -79,10 +80,10 @@ public class PetitLyricsProviderStaticTest {
     }
 
     @Test
-    public void isValidUtf8InvalidBytesReplaced() {
-        // StandardCharsets.UTF_8.decode() uses REPLACE action by default,
-        // so invalid bytes are replaced rather than throwing
-        assertTrue(PetitLyricsProvider.isValidUtf8(new byte[]{(byte) 0xFF, (byte) 0xFE, (byte) 0xFD}));
+    public void binaryTimingsWithoutNulAreNotRenderedAsLyrics() {
+        byte[] timings = {1, 2, (byte) 0xff, 4};
+        assertFalse(PetitLyricsProvider.isValidUtf8(timings));
+        assertEquals(PetitLyricsProvider.TIER_LINE_SYNC, PetitLyricsProvider.classifyPayload(timings));
     }
 
     // ── indexOf (byte[]) ──

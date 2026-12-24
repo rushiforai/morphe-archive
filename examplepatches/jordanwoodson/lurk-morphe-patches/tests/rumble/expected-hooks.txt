@@ -76,3 +76,7 @@ video_stats  RumbleStats.onFrame
 tabletop_mode  RumbleFold.attach
 tabletop_mode  RumbleFold.orientation
 tabletop_mode  RumbleFold.layout
+
+app_font|emoji_font  AppFont.setTypeface
+app_font|emoji_font  AppFont.typeface
+app_font|emoji_font  AppFont.created

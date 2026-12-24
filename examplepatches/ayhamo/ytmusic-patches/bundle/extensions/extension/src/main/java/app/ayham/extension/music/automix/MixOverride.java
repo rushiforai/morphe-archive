@@ -484,7 +484,7 @@ public final class MixOverride {
             // Auto picked on an imported mix is kept: it gets Automix's limits back, where it would
             // otherwise beat-match as Sync (mix-file.md rule 6); an editor mix's Auto is no edit
             else if ("auto".equals(o.beatMatch) && o.gridBpm >= 20 && o.gridBpm <= 400) n.beatMatch = "auto";
-            // B's cue jumps (mix-file.md rule 2). (The PC's normalizeOverride of dd10463 chains them
+            // B's cue jumps (mix-file.md rule 2). (The PC's normalizeOverride of 262468f chains them
             // to the line above with an else, dropping an imported mix's Auto when it has cues: kept here.)
             n.cuesIn = normalizeCues(o.cuesIn, 0.05, false);
             n.cuesOut = normalizeCues(o.cuesOut, 0, true);

@@ -16,7 +16,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - name: Open pull request
         env:
@@ -41,7 +43,7 @@ jobs:
           gh pr create \
             --base "$TARGET_BRANCH" \
             --head "$SOURCE_BRANCH" \
-            --title 'chore: Merge branch `dev` to `main`' \
+            --title "chore: Merge branch \`dev\` to \`main\`" \
             --body "When dev (pre-release) is ready, then merge this pull request to create a new stable release." \
             || {
               echo "::error::Pull request creation failed. Ensure 'Allow GitHub Actions to create and approve pull requests' is enabled in the repo Settings > Actions > General > Workflow permissions"

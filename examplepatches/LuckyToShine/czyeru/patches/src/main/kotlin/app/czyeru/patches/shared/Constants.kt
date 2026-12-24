@@ -158,4 +158,18 @@ object Constants {
             )
         )
     )
+
+    val COMPATIBILITY_TASKS = Compatibility(
+        name = "Tasks.org",
+        packageName = "org.tasks",
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0x2196F3,
+        targets = listOf(
+            // The generic (F-Droid) build. R8 keeps class names, but lambdas are merged, so the
+            // fingerprints only match this build.
+            AppTarget(
+                version = "15.14.1"
+            )
+        )
+    )
 }

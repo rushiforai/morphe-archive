@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 2,
+  "packageName": "com.skhy.store",
+  "signerPolicyId": "store-stock",
+  "mode": "PORTABLE",
+  "knownVersions": ["1.26.0"],
+  "dex": [],
+  "native": [
+    {
+      "entry": "lib/arm64-v8a/libsecurity-checker-lib.so",
+      "sites": [
+        {
+          "id": "arm64-y-cs",
+          "symbol": "Java_com_skhy_common_util_Y_cs",
+          "originalHex": "ff4305d1",
+          "replacementHex": "c0035fd6",
+          "form": "returnImmediate"
+        }
+      ]
+    },
+    {
+      "entry": "lib/armeabi-v7a/libsecurity-checker-lib.so",
+      "sites": [
+        {
+          "id": "armeabi-v7a-y-cs",
+          "symbol": "Java_com_skhy_common_util_Y_cs",
+          "originalHex": "f0b5",
+          "replacementHex": "7047",
+          "form": "returnImmediate"
+        }
+      ]
+    },
+    {
+      "entry": "lib/x86/libsecurity-checker-lib.so",
+      "sites": [
+        {
+          "id": "x86-y-cs",
+          "symbol": "Java_com_skhy_common_util_Y_cs",
+          "originalHex": "55",
+          "replacementHex": "c3",
+          "form": "returnImmediate"
+        }
+      ]
+    },
+    {
+      "entry": "lib/x86_64/libsecurity-checker-lib.so",
+      "sites": [
+        {
+          "id": "x86_64-y-cs",
+          "symbol": "Java_com_skhy_common_util_Y_cs",
+          "originalHex": "55",
+          "replacementHex": "c3",
+          "form": "returnImmediate"
+        }
+      ]
+    }
+  ]
+}

@@ -1415,6 +1415,8 @@ public final class GboardLiquidGlassRuntime {
                         GboardLiquidGlassSettings.readTranslateGlow(prefs),
                         GboardLiquidGlassSettings.readFrost(prefs),
                         GboardLiquidGlassSettings.readBackdropOpacity(prefs),
+                        GboardLiquidGlassSettings.readPopupOpacityEnabled(prefs),
+                        GboardLiquidGlassSettings.readPopupOpacity(prefs),
                         GboardLiquidGlassSettings.readThickness(prefs),
                         GboardLiquidGlassSettings.readDepth(prefs),
                         GboardLiquidGlassSettings.readRefraction(prefs),
@@ -1503,7 +1505,7 @@ public final class GboardLiquidGlassRuntime {
         public void onViewDetachedFromWindow(View v) {
             GboardLiquidGlassGoo.cancel(v);
             detachObservers();
-            GboardLiquidGlassShader.setTiltLightActive(v.getContext(), false);
+            GboardLiquidGlassShader.setTiltLightActive(v, v.getContext(), false);
             GboardLiquidGlassAiGlow.update(v, false);
         }
 
@@ -1563,10 +1565,16 @@ public final class GboardLiquidGlassRuntime {
             }
         }
 
+        private final List<View> scratchKeys = new ArrayList<>();
+
         private void onBeforeDraw() {
             try {
                 View root = rootRef.get();
-                if (root == null || !root.isShown()) return;
+                if (root == null) return;
+                if (!root.isShown()) {
+                    GboardLiquidGlassShader.setTiltLightActive(root, root.getContext(), false);
+                    return;
+                }
                 Context context = root.getContext();
                 if (context == null) return;
                 ConfigSnapshot cfg = getConfig(context);
@@ -1575,7 +1583,7 @@ public final class GboardLiquidGlassRuntime {
                         wasEnabled = false;
                         GboardLiquidGlassGoo.cancel(root);
                         restoreAllInRoot(root);
-                        GboardLiquidGlassShader.setTiltLightActive(context, false);
+                        GboardLiquidGlassShader.setTiltLightActive(root, context, false);
                     }
                     updateTranslateGlow(root, cfg.translateGlow);
                     return;
@@ -1583,21 +1591,21 @@ public final class GboardLiquidGlassRuntime {
                 wasEnabled = true;
                 updateTiltSensor(root, cfg);
                 boolean dark = isDarkTheme(context);
-                List<View> keys = new ArrayList<>();
+                scratchKeys.clear();
                 for (View key : TRACKED_SOFT_KEYS.keySet()) {
                     if (key != null
                             && key.getRootView() == root
                             && key.isShown()
                             && key.getWidth() > 0
                             && key.getHeight() > 0) {
-                        keys.add(key);
+                        scratchKeys.add(key);
                     }
                 }
-                GboardLiquidGlassGoo.setKeys(keys);
-                hintsOn = detectHints(keys);
-                stdKeyW = measureStdKeyWidth(keys);
-                for (int i = 0; i < keys.size(); i++) {
-                    reconcileSoftKey(keys.get(i), context, cfg, dark, hintsOn, stdKeyW);
+                GboardLiquidGlassGoo.setKeys(scratchKeys);
+                hintsOn = detectHints(scratchKeys);
+                stdKeyW = measureStdKeyWidth(scratchKeys);
+                for (int i = 0; i < scratchKeys.size(); i++) {
+                    reconcileSoftKey(scratchKeys.get(i), context, cfg, dark, hintsOn, stdKeyW);
                 }
                 reconcileExtraGlassViews(root, cfg, dark);
                 updateTranslateGlow(root, cfg.translateGlow);
@@ -1622,8 +1630,11 @@ public final class GboardLiquidGlassRuntime {
             if (root == null) return;
             Context ctx = root.getContext();
             if (ctx == null) return;
-            boolean active = root.isAttachedToWindow() && cfg.enabled && cfg.tiltLightEnabled;
-            GboardLiquidGlassShader.setTiltLightActive(ctx, active);
+            boolean active = root.isAttachedToWindow()
+                    && root.isShown()
+                    && cfg.enabled
+                    && cfg.tiltLightEnabled;
+            GboardLiquidGlassShader.setTiltLightActive(root, ctx, active);
         }
     }
 
@@ -2103,6 +2114,8 @@ public final class GboardLiquidGlassRuntime {
                 GboardLiquidGlassSettings.DEFAULT_TRANSLATE_GLOW,
                 GboardLiquidGlassSettings.DEFAULT_FROST,
                 GboardLiquidGlassSettings.DEFAULT_BACKDROP_OPACITY,
+                GboardLiquidGlassSettings.DEFAULT_POPUP_OPACITY_ENABLED,
+                GboardLiquidGlassSettings.DEFAULT_POPUP_OPACITY,
                 GboardLiquidGlassSettings.DEFAULT_THICKNESS,
                 GboardLiquidGlassSettings.DEFAULT_DEPTH,
                 GboardLiquidGlassSettings.DEFAULT_REFRACTION,
@@ -2121,6 +2134,8 @@ public final class GboardLiquidGlassRuntime {
         final boolean translateGlow;
         final int frostPct;
         final int backdropOpacityPct;
+        final boolean popupOpacityEnabled;
+        final int popupOpacityPct;
         final int thicknessPct;
         final int depthPct;
         final int refractionPct;
@@ -2140,6 +2155,8 @@ public final class GboardLiquidGlassRuntime {
                 boolean translateGlow,
                 int frostPct,
                 int backdropOpacityPct,
+                boolean popupOpacityEnabled,
+                int popupOpacityPct,
                 int thicknessPct,
                 int depthPct,
                 int refractionPct,
@@ -2157,6 +2174,8 @@ public final class GboardLiquidGlassRuntime {
             this.translateGlow = translateGlow;
             this.frostPct = frostPct;
             this.backdropOpacityPct = backdropOpacityPct;
+            this.popupOpacityEnabled = popupOpacityEnabled;
+            this.popupOpacityPct = popupOpacityPct;
             this.thicknessPct = thicknessPct;
             this.depthPct = depthPct;
             this.refractionPct = refractionPct;

@@ -836,6 +836,9 @@ public final class GlassTopBar {
                 if (over) uncover();
                 else if (replaces) uncoverInside();
                 base = boxBase(over ? header.getBackground() : original, cleared.values(), dark, night);
+                if (tintSlider == Settings.GLASS_CHAT_BOX_OPACITY && Settings.GLASS_CHAT_WALLPAPER.get()) {
+                    base = app.hushgram.extension.instagram.direct.ChatBackground.tintFor(header, base);
+                }
                 return;
             }
             View host = host();
@@ -847,6 +850,9 @@ public final class GlassTopBar {
             }
             if (header instanceof ViewGroup) clearIn((ViewGroup) header, wide, 1);
             base = base(original, cleared.values(), night);
+            if (tintSlider == Settings.GLASS_CHAT_TOP_BAR_OPACITY && Settings.GLASS_CHAT_WALLPAPER.get()) {
+                base = app.hushgram.extension.instagram.direct.ChatBackground.tintFor(header, base);
+            }
             int wasAbove = above;
             int wasBelow = below;
             boolean wasHollow = hollow;

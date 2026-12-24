@@ -12,14 +12,14 @@ import android.view.View;
 import android.view.ViewGroup;
 
 /**
- * BitChord's "Fullscreen cover art" on the BitChord screen, laid out as Metrolist's fullscreen
+ * Upstream's "Fullscreen cover art" on the Apple Music style screen, laid out as Metrolist's fullscreen
  * style. YT's own art (its pager container, with the animated cover inside it) is pinned to the
  * very top and sized as Morphe's Apple Music player sizes it (2.7.0): down to the title, its fade's end just under it, at most 1.3
  * times the width, sides cropped, only its lowest quarter fading into the backdrop drawn below it. An
  * animated cover instead fills the zone down to Metrolist's seam (by the artist line) and fades
  * out from above the title to it. While nothing plays for a second (and no
- * animated cover shows) it morphs back into the card, as BitChord's banner does. The card is
- * BitChord's too: screen width less a 30dp gutter each side, at most 560dp, and 0.86 of that while
+ * animated cover shows) it morphs back into the card, as upstream's banner does. The card is
+ * Upstream's too: screen width less a 30dp gutter each side, at most 560dp, and 0.86 of that while
  * paused (springing at once, no hold). Portrait and song mode only. Everything set on YT's view is given back: collapse, a sheet, switch off.
  */
 final class FullArt {
@@ -207,15 +207,15 @@ final class FullArt {
         return v;
     }
 
-    /** BitChord's card: a 30dp gutter each side, at most 560dp wide; 0.86 of it while paused. */
+    /** Upstream's card: a 30dp gutter each side, at most 560dp wide; 0.86 of it while paused. */
     private static final float GUTTER_DP = 30, MAX_DP = 560, IDLE = 0.86f;
-    /** BitChord's paused shrink: spring(DampingRatioLowBouncy, StiffnessLow). */
+    /** Upstream's paused shrink: spring(DampingRatioLowBouncy, StiffnessLow). */
     private static final float STIFF = 200f, DAMP = 2 * 0.75f * (float) Math.sqrt(200f);
     private static float k = 1f, kv;
     private static boolean kFresh = true;
     /** Where the art is drawn this frame (the mesh seam): the banner or the shrunk card. */
     private static int drawn;
-    /** BitChord's heroT easing. */
+    /** Upstream's heroT easing. */
     private static final android.view.animation.PathInterpolator FAST_OUT_SLOW_IN =
             new android.view.animation.PathInterpolator(0.4f, 0f, 0.2f, 1f);
 
@@ -312,7 +312,7 @@ final class FullArt {
     }
 
     /**
-     * Lays YT's art out for this frame as BitChord's card (or its banner) and returns where the
+     * Lays YT's art out for this frame as upstream's card (or its banner) and returns where the
      * card's box ends: the column below starts there and stays put while the banner comes and goes
      * and the card shrinks on pause. maxBottom is as far down as the box may reach; pageTop is where
      * the player page starts on the screen (0, or lower while it is dragged): the banner's top.
@@ -473,7 +473,7 @@ final class FullArt {
             offX += v.getLeft() + v.getTranslationX() - parent.getScrollX();
             offY += v.getTop() + v.getTranslationY() - parent.getScrollY();
         }
-        // BitChord's box: centred where YT centres its card, from YT's card top, sized by the gutter
+        // Upstream's box: centred where YT centres its card, from YT's card top, sized by the gutter
         // and the max width (and by the room the column below needs)
         float dens = decor.getResources().getDisplayMetrics().density;
         float ytW = yt[2] * card.getWidth(), ytLeft = natX + yt[2] * offX, ytTop = natY + yt[3] * offY;

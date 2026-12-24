@@ -72,6 +72,7 @@ public final class CompactInboxLayout {
 
     /** Hooked via verifier-safe trampoline after {@code NormalMsgModuleView} binds a conversation row. */
     public static void afterBindRow(View rowView, Object rowModel) {
+        app.zaxor.extension.zalo.settings.ConversationTools.bind(rowView, rowModel);
         if (rowView == null) return;
         try {
             Context context = rowView.getContext();

@@ -2,11 +2,9 @@ package semicoloncolonel.mobilestream.patches.justwatch.misc
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
-import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import semicoloncolonel.mobilestream.patches.justwatch.shared.Constants
-import semicoloncolonel.mobilestream.patches.shared.misc.OKHTTP_JSON_FILTER_API
-import semicoloncolonel.mobilestream.patches.shared.misc.missingMethods
+import semicoloncolonel.mobilestream.patches.shared.misc.bridgeRenamedOkHttp
 import semicoloncolonel.mobilestream.patches.shared.privacy.OkHttpClientInitFingerprint
 
 // JustWatch 26.44.2 (phone) and 26.43.8 (Android TV). The Watchlist loads
@@ -35,21 +33,9 @@ import semicoloncolonel.mobilestream.patches.shared.privacy.OkHttpClientInitFing
 
 private const val FILTER = "Lsemicoloncolonel/mobilestream/extension/justwatch/WatchlistFilter;"
 
-// The calls WatchlistFilter makes to build a new request body.
-private val REQUEST_REWRITE_API = listOf(
-    "Lokhttp3/Request;->method()Ljava/lang/String;",
-    "Lokhttp3/Request;->newBuilder()Lokhttp3/Request\$Builder;",
-    "Lokhttp3/Request\$Builder;->post(Lokhttp3/RequestBody;)Lokhttp3/Request\$Builder;",
-    "Lokhttp3/Request\$Builder;->build()Lokhttp3/Request;",
-    "Lokhttp3/RequestBody;->contentType()Lokhttp3/MediaType;",
-    "Lokhttp3/RequestBody;->create(Ljava/lang/String;Lokhttp3/MediaType;)Lokhttp3/RequestBody;",
-)
-
 private fun BytecodePatchContext.installWatchlistFilter(install: String) {
-    // The filter calls OkHttp and okio by name; fail here, not in the app.
-    missingMethods(OKHTTP_JSON_FILTER_API + REQUEST_REWRITE_API).takeIf { it.isNotEmpty() }?.let {
-        throw PatchException("OkHttp methods missing: ${it.joinToString()}")
-    }
+    // The filter calls OkHttp and okio by name, which 26.51.2 renames.
+    bridgeRenamedOkHttp()
     OkHttpClientInitFingerprint.method.addInstructions(
         0,
         "invoke-static/range { p1 .. p1 }, $FILTER->$install(Lokhttp3/OkHttpClient\$Builder;)V",

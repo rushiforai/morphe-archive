@@ -2,7 +2,7 @@
 
 package app.edbfi.patches.syncforreddit.layout.gfycat
 
-import app.edbfi.extension.syncforreddit.gfycat.bindings.Gfycat
+import app.edbfi.extension.syncforreddit.bindings.Gfycat
 import app.edbfi.patches.syncforreddit.SyncPatchStrings
 import app.edbfi.patches.syncforreddit.syncForReddit
 import app.reseam.patch.FieldTarget
@@ -14,9 +14,9 @@ import app.reseam.patch.dex.fieldRef
 import app.reseam.patch.dex.invokeRegisters
 import app.reseam.patch.dex.methodRef
 import app.reseam.patch.dex.opcode
+import app.reseam.patch.dex.ref
 import app.reseam.patch.dex.regA
 import app.reseam.patch.dex.regB
-import app.reseam.patch.dex.ref
 import app.reseam.patch.dex.stringValue
 import app.reseam.patch.fieldTarget
 import app.reseam.patch.method
@@ -154,10 +154,6 @@ val hideGfycatLinkPreviews = patch(SyncPatchStrings.hideGfycatLinkPreviews) {
             }
             .captureAs("showPreview", Type.Boolean)
 
-        // Resolve all targets before editing.
-        commentPreviewBranch.index
-        postMedia.method
-
         // `cursor.getInt(cursor.getColumnIndex("sync_type"))`: the extension reads the row's type instead.
         val rowType = postListType.points("Vertical post adapter cursor type read") {
             invokeInterface { owner(CURSOR); name("getColumnIndex"); params(Type.String); returns(Type.Int) }
@@ -168,13 +164,10 @@ val hideGfycatLinkPreviews = patch(SyncPatchStrings.hideGfycatLinkPreviews) {
                 argument(1) { resultOf(Type.Int) }
             }
         }.single()
-        rowType.index
 
         check(setOf(rawUrl.ref, syncType.ref, previewUrl.ref).size == 3) {
             "Post model labels must refer to distinct fields"
         }
-        postType.method
-        postPreview.method
 
         Gfycat.isGfycat.implement { returnValue(call(isGfycatLink, param(0))) }
 

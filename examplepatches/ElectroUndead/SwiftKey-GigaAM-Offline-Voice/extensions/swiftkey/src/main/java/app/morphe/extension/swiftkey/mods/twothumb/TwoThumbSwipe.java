@@ -47,6 +47,11 @@ import nintype.engine.trie.LearnedStore;
 public final class TwoThumbSwipe {
     private static final String TAG = "SwiftKeyMods";
 
+    /** Patched to return true by TwoThumbSwipePatch when the Morphe patch is enabled. */
+    public static boolean isPatchEnabled() {
+        return false;
+    }
+
     /** Added to the base keyboard view by the patch: SwiftKey's own key-press feedback
      * (vibration and sound, fb0.e.a) for a sound type (0 key, 32 space, -5 delete). */
     public interface KeyFeedback {

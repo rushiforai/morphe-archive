@@ -1,80 +1,136 @@
 package arpit.morphe.patches.bestronger.premium
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.methodCall
+import app.morphe.patcher.newInstance
 import app.morphe.patcher.string
 import com.android.tools.smali.dexlib2.AccessFlags
 
 /**
- * Matches the `CustomerInfo -> java.util.Map` converter behind the React Native
- * bridge.
+ * Matches `HybridRnIap.getAvailablePurchases(NitroAvailablePurchasesOptions)`, the
+ * react-native-iap (NitroIap) entry point that hands Play Billing purchases to
+ * JavaScript.
  *
- * **This anchor is version-pinned to BeStronger 7.6.9 and must be re-derived on
- * every app update.** RevenueCat's core is R8-renamed in this build, so the
- * class and method names are meaningless (`LC6/e;` is a companion object of the
- * obfuscated mapper bundle, `K` is the converter and `Ldc/v;` is the renamed
- * `CustomerInfo`). They are accepted here only because the fingerprint is
- * declared for exactly one version and is validated by the filters below.
- *
- * The method is the single `CustomerInfo -> Map` converter invoked through
- * `Pc/c` -> `C6/e.L(dc/v, nf/c)`; the result is handed to
- * `Tf/j.t(Map)` -> `WritableNativeMap` and resolved on the RN bridge. Injecting
- * into the returned `java.util.Map` therefore reuses RevenueCat's own,
- * correctly-threaded bridge conversion instead of building native maps on the
- * native modules thread (which never returned on device).
- *
- * Verified against `smali/classes/C6/e.smali:439`:
+ * This is the patch's class anchor: the injected helper is added to this class and
+ * called from the coroutine below. It is NOT itself patched. Verified against
+ * `smali/classes2/com/margelo/nitro/iap/HybridRnIap.smali:1787`:
  *
  * ```
- * .method public static final K(Ldc/v;)Ljava/util/Map;
- *     .registers 64
- *     …
- *     invoke-static {v0}, Laf/B;->a0([LZe/j;)Ljava/util/Map;
- *     move-result-object v0
- *     return-object v0
+ * .method public getAvailablePurchases(Lcom/margelo/nitro/iap/NitroAvailablePurchasesOptions;)Lcom/margelo/nitro/core/Promise;
+ *     .registers 5
+ *     sget-object v0, Lcom/margelo/nitro/core/Promise;->Companion:Lcom/margelo/nitro/core/Promise$Companion;
+ *     new-instance v1, Lcom/margelo/nitro/iap/HybridRnIap$getAvailablePurchases$1;
+ *     ...
+ *     invoke-static {v0, v2, v1, p1, v2}, Lcom/margelo/nitro/core/Promise$Companion;->async$default(...)Lcom/margelo/nitro/core/Promise;
+ *     move-result-object p1
+ *     return-object p1
  * .end method
  * ```
  *
- * Exactly one method in the 7.6.9 smali tree matches the defining class, name,
- * parameters, return type and exact access flags. The ordered string filters
- * (`entitlements` at line 615, `originalAppUserId` at line 743) pin the body to
- * the `CustomerInfo` map builder.
+ * The method carries exactly `PUBLIC` (the class is `public final`, the method is
+ * not). Both filters are un-obfuscated SDK names and occur once in the app:
+ * `new-instance HybridRnIap$getAvailablePurchases$1` at line 1803 and
+ * `invoke-static Promise$Companion.async$default` at line 1811.
  */
-object CustomerInfoMapFingerprint : Fingerprint(
-    definingClass = "LC6/e;",
-    name = "K",
-    returnType = "Ljava/util/Map;",
-    parameters = listOf("Ldc/v;"),
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),
+object GetAvailablePurchasesFingerprint : Fingerprint(
+    definingClass = "Lcom/margelo/nitro/iap/HybridRnIap;",
+    name = "getAvailablePurchases",
+    returnType = "Lcom/margelo/nitro/core/Promise;",
+    parameters = listOf("Lcom/margelo/nitro/iap/NitroAvailablePurchasesOptions;"),
+    accessFlags = listOf(AccessFlags.PUBLIC),
     filters = listOf(
-        string("entitlements"),
-        string("originalAppUserId"),
+        newInstance("Lcom/margelo/nitro/iap/HybridRnIap\$getAvailablePurchases\$1;"),
+        methodCall(
+            definingClass = "Lcom/margelo/nitro/core/Promise\$Companion;",
+            name = "async\$default",
+        ),
     ),
 )
 
 /**
- * Matches the RN bridge method behind `Purchases.syncPurchases()`.
+ * Matches `HybridRnIap$getAvailablePurchases$1.invokeSuspend(Object)`, the coroutine
+ * that awaits the Play Billing query and maps every `Purchase` through the SDK's own
+ * `convertToNitroPurchase`. This is the primary patch seam: the `check-cast`
+ * receiving the query result is where the synthetic purchase is injected.
  *
- * The JavaScript `fetchPremiumProductId` calls this once per install between two
- * `getCustomerInfo()` reads (gated on the `rc_legacy_purchases_synced` MMKV
- * flag). On a re-signed build Play Billing may be unavailable, and a rejection
- * here rejects the whole premium check before the second `getCustomerInfo()`.
  * Verified against
- * `smali/classes/com/revenuecat/purchases/react/RNPurchasesModule.smali:18994`:
+ * `smali/classes2/com/margelo/nitro/iap/HybridRnIap$getAvailablePurchases$1.smali:137`:
  *
  * ```
- * .method public syncPurchases()V
- *     .registers 3
- *     .annotation runtime Lcom/facebook/react/bridge/ReactMethod;
- *     …
+ * .method public final invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;
+ *     .registers 13
+ *     ...
+ *     const-string v2, "inapp"                                      # 144
+ *     ...
+ *     invoke-static {p1}, ...HybridRnIap;->access$getBillingClient$p(...)LL3/e;  # 226
+ *     ...
+ *     const-string p1, "subs"                                       # 252
+ *     ...
+ *     invoke-static {v0, v2}, ...HybridRnIap;->access$convertToNitroPurchase(...)  # 395
  * ```
  *
- * The method is public with no parameters, so its access flags are exactly
- * `PUBLIC` — `FINAL` is not present in the smali and must not be listed.
+ * Exactly `PUBLIC` and `FINAL`. The filters are in smali instruction order and are
+ * unique: `access$convertToNitroPurchase` is invoked from this method only, and no
+ * other method contains the ordered sequence `"inapp"` -> billing client ->
+ * `"subs"`. The generated `$1` class name is deliberately not part of the
+ * fingerprint.
  */
-object RNPurchasesSyncPurchasesFingerprint : Fingerprint(
-    definingClass = "Lcom/revenuecat/purchases/react/RNPurchasesModule;",
-    name = "syncPurchases",
+object GetAvailablePurchasesCoroutineFingerprint : Fingerprint(
+    returnType = "Ljava/lang/Object;",
+    parameters = listOf("Ljava/lang/Object;"),
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    filters = listOf(
+        string("inapp"),
+        methodCall(
+            definingClass = "Lcom/margelo/nitro/iap/HybridRnIap;",
+            name = "access\$getBillingClient\$p",
+        ),
+        string("subs"),
+        methodCall(
+            definingClass = "Lcom/margelo/nitro/iap/HybridRnIap;",
+            name = "access\$convertToNitroPurchase",
+        ),
+    ),
+)
+
+/**
+ * Matches the Play Billing callback
+ * `HybridRnIap$getAvailablePurchases$1$result$1$1.onQueryPurchasesResponse(BillingResult, List)`.
+ *
+ * It resumes the coroutine with the purchases on a successful billing result, or with
+ * an `Exception` otherwise. The patch short-circuits the error path so a billing
+ * failure on a re-signed build does not abort the flow.
+ *
+ * Verified against
+ * `smali/classes2/com/margelo/nitro/iap/HybridRnIap$getAvailablePurchases$1$result$1$1.smali:55`:
+ *
+ * ```
+ * .method public final onQueryPurchasesResponse(LL3/j;Ljava/util/List;)V
+ *     .registers 5
+ *     const-string v0, "billingResult"                              # 67
+ *     const-string v0, "purchases"                                  # 71
+ *     iget v0, p1, LL3/j;->a:I
+ *     if-nez v0, :cond_14
+ *     iget-object p1, p0, ...->$continuation:Lgd/l;
+ *     invoke-interface {p1, p2}, LMc/c;->resumeWith(Ljava/lang/Object;)V  # 81
+ *     ...
+ *     invoke-static {v1, p1}, ...HybridRnIap;->access$getBillingErrorMessage(...)  # 95
+ * ```
+ *
+ * Exactly `PUBLIC` and `FINAL`. The obfuscated billing types are not used as
+ * parameters in the fingerprint; `"purchases"` occurs exactly once in the app and the
+ * ordered filters pin the method.
+ */
+object GetAvailablePurchasesCallbackFingerprint : Fingerprint(
     returnType = "V",
-    parameters = emptyList(),
-    accessFlags = listOf(AccessFlags.PUBLIC),
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    filters = listOf(
+        string("billingResult"),
+        string("purchases"),
+        methodCall(name = "resumeWith"),
+        methodCall(
+            definingClass = "Lcom/margelo/nitro/iap/HybridRnIap;",
+            name = "access\$getBillingErrorMessage",
+        ),
+    ),
 )

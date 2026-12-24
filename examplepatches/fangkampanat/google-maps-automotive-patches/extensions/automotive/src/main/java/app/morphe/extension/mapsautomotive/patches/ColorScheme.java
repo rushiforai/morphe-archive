@@ -19,7 +19,10 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.lang.ref.WeakReference;
+import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.Iterator;
+import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 
@@ -38,7 +41,8 @@ import app.morphe.extension.shared.Utils;
  * {@link #HOLD_MS} before a change) and day colors while it is off. When the light cannot be read (no
  * BYD SDK, DiLink 5, the service refusing), Auto keeps Maps' own value. A change applies at once: the
  * patch makes the controller a {@link Controller}, which runs its update again on the main thread and,
- * when the value changed, refreshes Maps' screens (its cards take their colors when they are bound). Until
+ * when the value changed, refreshes Maps' screens (its cards take their colors when they are bound). Each Maps
+ * activity has its own controller (the main screen, the floating window's card), and a change goes to all of them. Until
  * the first reading after Auto starts, Auto keeps the colors Maps has (no flash of night colors when
  * switching from Day).
  * <p>
@@ -104,7 +108,8 @@ public final class ColorScheme {
     /** The side lights, for the report only, every this many low beam reads. */
     private static final int SIDE_LIGHTS_EVERY = 10;
 
-    private static volatile WeakReference<Controller> controller;
+    /** Each Maps activity's controller: the main screen's, the floating window's card's (main thread). */
+    private static final List<WeakReference<Controller>> controllers = new ArrayList<>();
     /** Maps' own night value at its last update, null before. */
     private static volatile Boolean mapsNight;
     /** The value given to Maps last and where it came from, null before Maps asked. */
@@ -172,10 +177,7 @@ public final class ColorScheme {
      */
     public static boolean night(Controller maps, boolean mapsValue) {
         try {
-            if (maps != null) {
-                WeakReference<Controller> current = controller;
-                if (current == null || current.get() != maps) controller = new WeakReference<>(maps);
-            }
+            if (maps != null && !controllers().contains(maps)) controllers.add(new WeakReference<>(maps));
             mapsNight = mapsValue;
             watchSystemNight();
             boolean on = on();
@@ -192,7 +194,8 @@ public final class ColorScheme {
             Boolean held = !waiting ? null : givenNight != null ? givenNight : lastLights();
             boolean value = decide(on, chosen, mapsValue, lights, held, timed && clockNight());
             String source = source(on, chosen, lights, waiting);
-            boolean changed = !Objects.equals(givenNight, value) || !source.equals(givenSource);
+            Boolean before = givenNight;
+            boolean changed = !Objects.equals(before, value) || !source.equals(givenSource);
             givenNight = value;
             givenSource = source;
             String line = (value ? "night" : "day") + " (" + source + ", choice " + chosen + ", Maps " + (mapsValue ? "night" : "day") + ")";
@@ -200,12 +203,26 @@ public final class ColorScheme {
                 loggedLine = line;
                 ReportLog.i(TAG, "Colors " + line);
             }
+            // Maps can ask for one screen alone (a configuration change): the others get the new value too. From here on
+            // the clock check sees no difference any more, so it would leave them in the old colors.
+            if (before != null && before != value) refresh("another screen's change", maps);
             if (changed) saveSnapshot();
             return value;
         } catch (Throwable error) {
             ReportLog.w(TAG, "Color scheme failed, Maps' value", error);
             return mapsValue;
         }
+    }
+
+    /** The controllers still in use; the others are forgotten (main thread). */
+    private static List<Controller> controllers() {
+        List<Controller> alive = new ArrayList<>();
+        for (Iterator<WeakReference<Controller>> all = controllers.iterator(); all.hasNext(); ) {
+            Controller maps = all.next().get();
+            if (maps != null) alive.add(maps);
+            else all.remove();
+        }
+        return alive;
     }
 
     /** The stored last low beam state when it is recent enough ({@link #fresh}); read once per process. */
@@ -509,24 +526,33 @@ public final class ColorScheme {
     }
 
     /**
-     * Runs Maps' night mode update again on the main thread, so a new value applies at once; when the value
-     * changed, Maps' screens are refreshed with it. [reason] is for the log.
+     * Runs Maps' night mode update again on the main thread in each Maps activity, so a new value applies at once; where
+     * the value changed, Maps' screens are refreshed with it. [reason] is for the log.
      */
     private static void refresh(String reason) {
+        refresh(reason, null);
+    }
+
+    /** As {@link #refresh(String)}, without [except]'s activity, which has the value already. */
+    private static void refresh(String reason, Controller except) {
         mainHandler().post(() -> {
-            try {
-                WeakReference<Controller> current = controller;
-                Controller maps = current != null ? current.get() : null;
-                if (maps == null || !Utils.isContextSet()) return;
-                if (maps.morpheRefreshNight(liveConfiguration())) {
-                    ReportLog.i(TAG, "Maps' screens refreshed for " + (Boolean.TRUE.equals(givenNight) ? "night" : "day")
-                            + " colors (" + reason + ")");
-                    // The refresh binds a Settings row again with the subtitle it was built with.
-                    subtitleAfterRefresh();
+            if (!Utils.isContextSet()) return;
+            List<Controller> all = controllers();
+            int changed = 0;
+            for (Controller maps : all) {
+                if (maps == except) continue;
+                // One activity that fails does not keep the others in the old colors.
+                try {
+                    if (maps.morpheRefreshNight(liveConfiguration())) changed++;
+                } catch (Throwable error) {
+                    ReportLog.w(TAG, "Color refresh failed", error);
                 }
-            } catch (Throwable error) {
-                ReportLog.w(TAG, "Color refresh failed", error);
             }
+            if (changed == 0) return;
+            ReportLog.i(TAG, "Maps' screens refreshed for " + (Boolean.TRUE.equals(givenNight) ? "night" : "day")
+                    + " colors (" + reason + "), activities " + changed + " of " + all.size());
+            // The refresh binds a Settings row again with the subtitle it was built with.
+            subtitleAfterRefresh();
         });
     }
 

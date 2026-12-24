@@ -40,6 +40,28 @@ final class Archive {
     private static volatile OkHttpClient http;
     private static long coolUntil;
     private static long nextRequestAt;
+    /** An archive that is down answers nobody. Asking it for every page would only hold each of them up. */
+    private static final int DOWN_AFTER = 2;
+    private static final long DOWN_MS = 30_000L;
+    private static int failures;
+    private static long downUntil;
+
+    /** Counts an unanswered request or a server error, and pauses requests after {@link #DOWN_AFTER} in a row. */
+    static void answered(boolean ok, long now) {
+        synchronized (LOCK) {
+            if (ok) {
+                failures = 0;
+                downUntil = 0;
+            } else if (++failures >= DOWN_AFTER) {
+                downUntil = now + DOWN_MS;
+            }
+        }
+    }
+
+    static boolean down(long now) {
+        synchronized (LOCK) { return now < downUntil; }
+    }
+
     private static volatile Archive current = new Archive();
     /** Records by fullname ({@code t1_…}, {@code t3_…}). A {@code null} value means the archive does not have it. */
     private final Map<String, JSONObject> cache = new LinkedHashMap<String, JSONObject>(256, 0.75f, true) {
@@ -81,6 +103,7 @@ final class Archive {
         ArchiveComments.clear();
         NsfwPolicy.reset();
         AuthorIcons.clear();
+        CommentCommunities.clear();
         ActivityBadges.clear();
         ActivityFilters.clear();
     }
@@ -248,7 +271,7 @@ final class Archive {
         if (subreddit != null) url.addQueryParameter("subreddit", subreddit);
         if (boundary > 0) url.addQueryParameter(ascending ? "after" : "before", String.valueOf(boundary));
         JSONArray data = get(url.build(), limit > 10 ? 0 : 1);
-        if (data == null && limit > 10 && active() && !coolingDown()) {
+        if (data == null && limit > 10 && active() && !coolingDown() && !down(System.currentTimeMillis())) {
             try { Thread.sleep(600); } catch (InterruptedException interrupted) {
                 Thread.currentThread().interrupt();
                 return null;
@@ -381,7 +404,8 @@ final class Archive {
         List<JSONObject> known = discovered.get(postId);
         if (known != null) return known;
         List<JSONObject> records = thread(postId, DISCOVER_MAX_COMMENTS / 100);
-        if (records != null) discovered.put(postId, records);
+        // A part of a thread serves this view. The next one reads on.
+        if (records instanceof ThreadRecords && ((ThreadRecords) records).complete) discovered.put(postId, records);
         return records;
     }
 
@@ -534,7 +558,7 @@ final class Archive {
         long waitMs;
         synchronized (LOCK) {
             long now = System.currentTimeMillis();
-            if (now < coolUntil) return null;
+            if (now < coolUntil || now < downUntil) return null;
             waitMs = nextRequestAt - now;
             nextRequestAt = Math.max(now, nextRequestAt) + MIN_SPACING_MS;
         }
@@ -551,6 +575,7 @@ final class Archive {
                 .build();
         try (Response response = client().newCall(request).execute()) {
             status[0] = response.code();
+            answered(response.code() < 500, System.currentTimeMillis());
             String reset = response.header("Retry-After");
             if (reset == null || reset.trim().isEmpty()) reset = response.header("X-RateLimit-Reset");
             long until = cooldown(System.currentTimeMillis(), response.code(),
@@ -572,6 +597,9 @@ final class Archive {
             JSONArray data = json.optJSONArray("data");
             return active() ? data : null;
         } catch (Exception failed) {
+            if (failed instanceof java.io.IOException && !Thread.currentThread().isInterrupted()) {
+                answered(false, System.currentTimeMillis());
+            }
             Log.w(LOG_TAG, "Archive request failed (" + failed.getClass().getSimpleName() + ")");
             return null;
         }

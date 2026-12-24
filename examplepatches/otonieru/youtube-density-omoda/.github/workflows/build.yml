@@ -69,6 +69,16 @@ jobs:
           ./gradlew --no-daemon --console=plain buildAndroid
           find patches/build -name "*.mpp"
 
+      - name: Changelog for this version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          REPO: ${{ github.repository }}
+        run: |
+          # The newest release before this one, for the compare link
+          PREV=$(gh release view --repo "$REPO" --json tagName -q .tagName 2>/dev/null || true)
+          python3 .github/scripts/release_notes.py "$VERSION" "$PREV" "$REPO"
+
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -78,7 +88,7 @@ jobs:
           [ -n "$FILE" ] || { echo "No .mpp produced"; exit 1; }
           cp "$FILE" "patches-$VERSION.mpp"
           gh release create "v$VERSION" "patches-$VERSION.mpp" \
-            --title "v$VERSION" --notes "UI density from MyLauncher for YouTube and YouTube Music."
+            --title "v$VERSION" --notes-file release-notes.md
 
       - name: Commit version and bundle info
         env:
@@ -86,5 +96,5 @@ jobs:
         run: |
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          git add gradle.properties patches-bundle.json
+          git add gradle.properties patches-bundle.json CHANGELOG.md
           git commit -m "Build v$VERSION" && git push || echo "Nothing to commit"

@@ -11,10 +11,12 @@ message Icon {
 
 enum YTIconType {
     UNKNOWN = 0;
+    WATCH_HISTORY = 2;
     WATCH_LATER = 3;
     ADD_TO_WATCH_LATER = 59;
     SEARCH = 60;
     FAB_CAMERA = 141;
+    ACCOUNT_CIRCLE = 239;
     VIDEO_CAMERA = 295;
     TAB_ACTIVITY = 355;
     CREATION_ENTRY = 405;

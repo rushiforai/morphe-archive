@@ -186,7 +186,7 @@ public class MixTest {
         assertEquals(m.t0 + m.D, m.pulseEnd(), 1e-9);
     }
 
-    /** The baseline's gains (the extension's d26dc16): no trim, linear, A out by the release. */
+    /** The baseline's gains (the extension's 320b20f): no trim, linear, A out by the release. */
     @Test
     public void theLoopMixPlaysTheBaselinesGains() {
         Planner.LoopPlan lp = PlannerTest.loopPlan();

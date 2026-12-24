@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.patches.syncforreddit.api.otherdiscussions
 
-import app.edbfi.extension.syncforreddit.otherdiscussions.bindings.OtherDiscussions
+import app.edbfi.extension.syncforreddit.bindings.OtherDiscussions
 import app.edbfi.patches.syncforreddit.SyncPatchStrings
 import app.edbfi.patches.syncforreddit.syncForReddit
 import app.reseam.patch.Type
@@ -37,7 +37,6 @@ val fixOtherDiscussions = patch(SyncPatchStrings.fixOtherDiscussions) {
     compatibleWith(syncForReddit)
 
     execute {
-        postsUrl.method
         // Reddit refuses submit.json?url=. As a search key, Sync's own search code builds the request: on
         // oauth.reddit.com with the token, its sort, paging and NSFW setting. The listing keeps its key and title.
         postsUrl.before {

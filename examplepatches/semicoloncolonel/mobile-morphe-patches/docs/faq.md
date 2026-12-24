@@ -7,7 +7,7 @@ Most problems with versions and build numbers come from the APK file, not from t
 These steps solve many problems, and the Bug report form asks you to confirm each one. A report that skips them, or that does not show what is wrong, may be closed without a fix. To report a security problem, skip these steps and follow the [security policy](../SECURITY.md).
 
 1. **Update the patches.** In Morphe Manager, update this source under Sources, then patch the app again. Only the latest release receives fixes.
-2. **Check the app version and version code.** Compare both with [Supported apps](apps.md), and get the APK from a source this page recommends. [Where should I get the APK?](#where-should-i-get-the-apk) explains which.
+2. **Check the app version and version code.** Compare the version with [Supported apps](apps.md), and the version code with the build that Morphe Manager shows next to that version. Get the APK from a source this page recommends. [Where should I get the APK?](#where-should-i-get-the-apk) explains which.
 3. **Start from a fresh copy.** Uninstall the patched app, install the app again from Google Play or Aurora Store, and patch the new copy.
 4. **Turn off ad blockers, DNS filters, and VPNs.** AdGuard, Control D, NextDNS, Pi-hole, Private DNS, and VPNs can stop video, sign-in, or loading on their own. Try again with them off.
 5. **Try only the default patches.** Patch again with only the patches Morphe Manager selects by default. If the problem goes away, add the other patches back one at a time to find the one that causes it, and name it in your report.
@@ -17,11 +17,11 @@ If the problem continues, [report it](https://github.com/semicoloncolonel/mobile
 
 ## Morphe Manager says my version or build is not supported
 
-1. When you select the APK, Morphe Manager shows its version and its version code (the build number). Compare both with the app's row in [Supported apps](apps.md).
-2. If the version matches but the version code does not, the file is a build for another kind of device, such as an Android TV, a Fire TV, or a Fire tablet. The next question explains this.
+1. When you select the APK, Morphe Manager shows its version and its version code (the build number). Find the version in the app's row in [Supported apps](apps.md). Then compare the version code with the build that Morphe Manager shows next to that version. For a version with no build shown, Morphe Manager does not check the version code.
+2. If the version matches but the version code does not, the file is a different build, usually one for another kind of device, such as an Android TV, a Fire TV, or a Fire tablet. The next question explains this.
 3. Get the app from Google Play or Aurora Store, then patch the installed copy. [Where to get the APK](#where-should-i-get-the-apk) explains how.
 
-If the version and version code both match and Morphe Manager still does not accept the file, please [report it](https://github.com/semicoloncolonel/mobile-enhancement-patches/issues/new/choose) and say where the APK came from.
+If the version is listed, the version code matches any build shown for it, and Morphe Manager still does not accept the file, please [report it](https://github.com/semicoloncolonel/mobile-enhancement-patches/issues/new/choose) and say where the APK came from.
 
 ## Why does my version code have an extra digit?
 
@@ -32,7 +32,7 @@ Some apps publish several builds of the same version, one for each kind of devic
 | Phone | `179366219` | Google Play or Aurora Store |
 | Android TV and Fire TV | `1793662190` | APKMirror |
 
-The patches accept only the builds listed in [Supported apps](apps.md). The Disney+ Android TV build, for example, crashes on a phone.
+Where Morphe Manager shows a build next to a version, the patches accept only that build. The Disney+ Android TV build, for example, crashes on a phone.
 
 ## Where should I get the APK?
 

@@ -679,7 +679,7 @@ Hide the playlist bar	Playlist-Leiste ausblenden
 Hide the playlist bar along the bottom of videos that belong to a series.	Die Playlist-Leiste am unteren Rand von Videos ausblenden, die zu einer Serie gehören.
 Hide the plus button under the creator's picture in the right column. Ticking Avatar and follow button above hides the picture with it.	Blendet das Plus unter dem Bild des Creators in der rechten Spalte aus. Mit dem Häkchen bei Avatar und Folgen-Button oben verschwindet auch das Bild.
 Hide the purple rewards button beside Add friends on your profile.	Die violette Belohnungs-Schaltfläche neben „Freunde hinzufügen“ in deinem Profil ausblenden.
-Hide the question cards TikTok slides over a video near its end, and the buttons that ask if you're interested in it.	Die Fragekarten ausblenden, die TikTok gegen Ende eines Videos einblendet, und die Buttons, die fragen, ob dich das Video interessiert.
+Hide the question cards TikTok slides over a video near its end, and the Not interested, Interested and Follow buttons it puts under some videos.	Die Fragekarten ausblenden, die TikTok gegen Ende eines Videos einblendet, und die Buttons „Kein Interesse“, „Interessiert“ und „Folgen“ unter manchen Videos.
 Hide the rewards shortcut	Belohnungs-Schaltfläche ausblenden
 Hide the right column	Rechte Spalte ausblenden
 The row of story avatars across the top of the Inbox goes. Stories still play from the feed and from profiles.	Die Reihe der Story-Avatare oben im Posteingang verschwindet. Stories laufen weiterhin im Feed und auf Profilen.
@@ -1015,7 +1015,15 @@ Lab settings put back	Lab-Einstellungen wieder da
 Restoring your settings	Einstellungen werden wiederhergestellt
 Resume videos after scrolling	Videos nach dem Scrollen fortsetzen
 Keep the For You list after a restart	Liste von „Für dich“ nach einem Neustart behalten
-For You opens at the video you left, even after TikTok was closed. The videos around it come back too, and new ones follow below. Kept for two days.	„Für dich“ öffnet sich bei dem Video, bei dem du aufgehört hast, auch nachdem TikTok geschlossen war. Die Videos davor und danach kommen mit zurück, neue folgen darunter. Die Liste bleibt zwei Tage erhalten.
+For You opens at the video you left, even after TikTok was closed. The videos around it come back too, and new ones follow below.	„Für dich“ öffnet sich bei dem Video, bei dem du aufgehört hast, auch nachdem TikTok geschlossen war. Die Videos davor und danach kommen mit zurück, neue folgen darunter.
+12 hours	12 Stunden
+2 days	2 Tage
+24 hours	24 Stunden
+3 days	3 Tage
+6 hours	6 Stunden
+Counted from the last video you watched. After that, For You starts over.	Gezählt ab dem letzten Video, das du gesehen hast. Danach fängt „Für dich“ neu an.
+How long the For You list is kept	Wie lange die Liste von „Für dich“ bleibt
+Refresh For You	„Für dich“ neu laden
 Retry	Erneut versuchen
 Return a copy with the fields below changed	Eine Kopie mit den unten geänderten Feldern zurückgeben
 Return after using a TikTok feature to see every gate read during the recording.	Komm nach dem Verwenden einer TikTok-Funktion zurück, um jeden Gate-Zugriff während der Aufzeichnung zu sehen.
@@ -1945,6 +1953,11 @@ A LIVE you swipe to comes back with its chat, gifts and buttons showing. This ke
 Hide LIVE chat	LIVE-Chat ausblenden
 # context: summary of Hide LIVE chat; the comment box is where you type a comment, the room's buttons are gifts, share and the rest (#525)
 Hides the chat messages that scroll over a LIVE's video. The comment box and the room's buttons stay.	Blendet die Chatnachrichten aus, die über das Video einer LIVE laufen. Das Kommentarfeld und die Schaltflächen des Raums bleiben.
+# context: Settings > Playback, a switch under Hide LIVE chat, and its text. Moderators are the people who look after a LIVE's chat. Deleted is the word the next row puts in front of such a comment (#798)
+Keep comments moderators delete in LIVE	Von Moderatoren gelöschte LIVE-Kommentare behalten
+When a moderator deletes a comment from a LIVE's chat, it stays in place, dimmed, with Deleted in front. Comments deleted before you joined can't come back.	Wenn ein Moderator einen Kommentar aus dem Chat einer LIVE löscht, bleibt er abgedunkelt an seinem Platz, mit Gelöscht davor. Kommentare, die vor deinem Beitritt gelöscht wurden, kommen nicht zurück.
+# context: The word in front of a LIVE comment a moderator deleted: Deleted · Anna: hello (#798)
+Deleted	Gelöscht
 # context: LIVE settings row under Keep clear screen in the next LIVE; adds TikTok's full screen button (turns the phone sideways for a wide stream) to LIVE rooms that lack it (#57)
 Offer full screen in more LIVEs	Vollbild in mehr LIVEs anbieten
 # context: summary of Offer full screen in more LIVEs; streamed from a computer means TikTok LIVE Studio, a wide video is a landscape stream (#57)
@@ -2069,6 +2082,9 @@ Hide the LIVE bubble	LIVE-Blase ausblenden
 Stop the bubble TikTok floats at the top of the feed to point you to a LIVE.	Stoppt die Blase, die TikTok oben im Feed einblendet, um dich zu einem LIVE zu führen.
 Auto-advance in search results	Automatisch weiter in Suchergebnissen
 Also turns on TikTok's own Auto scroll for videos opened from search. Restart TikTok to apply this.	Schaltet auch TikToks eigenes automatisches Scrollen für Videos ein, die du aus der Suche öffnest. Starte TikTok neu, damit es wirkt.
+# context: Settings > Playback, a slider with Off, 1.25x and on to 3x, and its text. It's how long the feed takes to settle on the next video after a swipe up or down (#799)
+Slower swipes in the feed	Langsameres Wischen im Feed
+After you swipe, the next video takes this much longer to slide in, with a softer stop. It still follows your finger, and you can swipe again while it moves. Off is TikTok's own speed.	Nach dem Wischen braucht das nächste Video so viel länger, bis es da ist, und stoppt sanfter. Es folgt weiter deinem Finger, und du kannst erneut wischen, während es sich bewegt. Aus ist das Tempo von TikTok.
 Use system emoji	System-Emojis verwenden
 Shows every emoji in your phone's own emoji font. The newest emoji your phone doesn't have yet may show as a box or in pieces.	Zeigt alle Emojis in der Emoji-Schrift deines Telefons. Die neuesten Emojis, die dein Telefon noch nicht hat, erscheinen eventuell als Kästchen oder in Teilen.
 Open shared videos alone	Geteilte Videos einzeln öffnen
@@ -4370,8 +4386,8 @@ Sticker blocked	Sticker blockiert
 Sticker unblocked	Sticker wieder zugelassen
 Replies per tap	Antworten pro Tippen
 TikTok may show fewer replies.	TikTok zeigt eventuell weniger Antworten an.
-Newest stories first in Following	Neueste Storys zuerst in „Folge ich“
-Sort the circles by each account's latest story. Your circle and LIVEs stay in place.	Sortiere die Kreise nach der neuesten Story jedes Kontos. Dein Kreis und die LIVEs bleiben an ihrem Platz.
+Newest stories first	Neueste Storys zuerst
+Sort the circles in the Inbox and the Following feed by each account's latest story. Your circle and LIVEs stay in place.	Sortiere die Kreise im Posteingang und im Folge ich-Feed nach der neuesten Story jedes Kontos. Dein Kreis und die LIVEs bleiben an ihrem Platz.
 Classic comment emoji	Klassische Emojis in Kommentaren
 Hold the emoji button while writing a comment to pick a face. Codes like [proud] show as emoji on your phone. Other people may see the code.	Halte beim Schreiben eines Kommentars die Emoji-Taste gedrückt, um ein Gesicht auszuwählen. Codes wie [proud] erscheinen auf deinem Handy als Emojis. Andere sehen vielleicht den Code.
 That emoji won't fit in this comment	Dieses Emoji passt nicht mehr in den Kommentar
@@ -4421,7 +4437,7 @@ How many collections to show before More.	Wie viele Sammlungen vor Mehr stehen.
 Collection order	Reihenfolge der Sammlungen
 Separate names with | to show them first in both lists. Other collections keep their order.	Trenne Namen mit |, damit sie in beiden Listen zuerst erscheinen. Die übrigen Sammlungen behalten ihre Reihenfolge.
 Hide Create new collection	Neue Sammlung erstellen ausblenden
-Remove the create button from the full list.	Entfernt die Schaltfläche zum Erstellen aus der vollständigen Liste.
+Remove the create button from the full list and from Collections on your profile.	Entfernt die Schaltfläche zum Erstellen aus der vollständigen Liste und aus Sammlungen in deinem Profil.
 Glass feed tabs	Feed-Tabs in Glasoptik
 Show glass behind Following, For You and the other tabs at the top of the feed.	Zeige Glas hinter Gefolgt, Für dich und den weiteren Tabs oben im Feed.
 Choose streak friends	Freunde für deine Serie auswählen
@@ -4638,10 +4654,12 @@ For OLED screens. Each landscape or square video sits a little higher or lower t
 # context: Playback page: a switch that fills the black space around a landscape or square video with a blurred still of it (#756)
 Blurred backdrop for wide videos	Unscharfer Hintergrund für breite Videos
 Fill the black space above and below a landscape or square video with a blurred, darkened picture of it. It's one tiny still per video, taken as the video starts, so it doesn't move and costs next to no battery.	Füllt den schwarzen Bereich über und unter einem Querformat- oder quadratischen Video mit einem unscharfen, abgedunkelten Bild davon. Es ist ein winziges Standbild pro Video, aufgenommen beim Start. Es bewegt sich also nicht und braucht kaum Akku.
+Center tall videos	Hohe Videos mittig zeigen
+TikTok moves most tall videos up to the top of their space, or down to the bottom on some phones, and leaves one black strip. Turn this on to put them in the middle, with the black split evenly above and below.	TikTok schiebt die meisten hohen Videos an den oberen Rand ihres Platzes, auf manchen Handys an den unteren, und lässt einen schwarzen Streifen. Damit sitzen sie in der Mitte, mit gleich viel Schwarz darüber und darunter.
 # context: #754 Show when messages were seen, an Inbox switch; Seen is TikTok's own line under a chat whose last message was read, which counts from when the message was sent
 Show when messages were seen	Anzeigen, wann Nachrichten gesehen wurden
 # context: Summary of the row above; Seen and Seen by read the same as the two lines below
-Seen in the Inbox shows the time your message was read, instead of counting from when you sent it. Seen by 3:40 PM means it was read some time before then, while TikTok was closed or in the background. Messages read before you turn this on only say Seen. The times stay on this phone.	„Gesehen“ im Posteingang zeigt, wann deine Nachricht gelesen wurde, statt ab dem Senden zu zählen. „Gesehen vor 15:40“ heißt, dass sie irgendwann davor gelesen wurde, während TikTok geschlossen oder im Hintergrund war. Bei Nachrichten, die vor dem Einschalten gelesen wurden, steht nur „Gesehen“. Die Zeiten bleiben auf diesem Handy.
+Seen shows the time your message was read, in the Inbox and inside a one-on-one chat, instead of counting from when you sent it. Seen by 3:40 PM means it was read some time before then, while TikTok was closed or in the background. Messages read before you turn this on only say Seen. The times stay on this phone.	„Gesehen“ im Posteingang und in Einzelchats zeigt, wann deine Nachricht gelesen wurde, statt ab dem Senden zu zählen. „Gesehen vor 15:40“ heißt, dass sie irgendwann davor gelesen wurde, während TikTok geschlossen oder im Hintergrund war. Bei Nachrichten, die vor dem Einschalten gelesen wurden, steht nur „Gesehen“. Die Zeiten bleiben auf diesem Handy.
 # context: The Inbox line under a chat; %s is a time like 3:40 PM, or a date and time
 Seen %s	Gesehen %s
 # context: The Inbox line under a chat when it was read some time before %s, a time like 3:40 PM, or a date and time
@@ -4671,11 +4689,11 @@ Blocks	Blockierungen
 # context: Inbox settings, a switch. A short message pops up when another account blocks or unblocks yours
 Say when someone blocks you	Melden, wenn dich jemand blockiert
 # context: Inbox settings, under Say when someone blocks you. Account facts is Hushfeed's own sheet on a profile's share menu
-When someone you follow or chat with blocks or unblocks you, a short note says so. It uses what TikTok already loads for your chats and profiles, so the note can come later than the block. Account facts shows it too.	Wenn dich jemand blockiert oder die Blockierung aufhebt, dem du folgst oder mit dem du chattest, erscheint ein kurzer Hinweis. Er nutzt, was TikTok für deine Chats und Profile ohnehin lädt, und kann deshalb später kommen als die Blockierung. Auch die Kontofakten zeigen es an.
+When someone blocks or unblocks you, a short note says so. It covers people you follow or chat with, and anyone else TikTok has shown you before, like commenters, followers and profiles you opened. It only uses what TikTok loads anyway, so a note can come late, and some blocks never show. Account facts shows it too.	Wenn dich jemand blockiert oder die Blockierung aufhebt, erscheint ein kurzer Hinweis. Das gilt für Personen, denen du folgst oder mit denen du chattest, und für alle anderen, die TikTok dir schon gezeigt hat, etwa Kommentierende, Follower und geöffnete Profile. Er nutzt nur, was TikTok ohnehin lädt, kann deshalb spät kommen, und manche Blockierungen zeigen sich nie. Auch die Kontofakten zeigen es an.
 # context: Inbox settings, a row that opens a list of the people who blocked your account
 Show who blocked you	Zeigen, wer dich blockiert hat
 # context: Inbox settings, under Show who blocked you
-Lists people you follow or chat with who blocked or unblocked you, newest first.	Listet Personen auf, denen du folgst oder mit denen du chattest und die dich blockiert oder die Blockierung aufgehoben haben, neueste zuerst.
+Lists people who blocked or unblocked you, newest first.	Listet Personen auf, die dich blockiert oder die Blockierung aufgehoben haben, neueste zuerst.
 # context: A short message when the list of people who blocked you is empty
 No blocks noticed yet	Noch keine Blockierungen bemerkt
 # context: The title of the list of people who blocked your account
@@ -4715,10 +4733,10 @@ Hide the loading line	Ladelinie ausblenden
 Hide the thin moving line along the bottom of a video while it loads. The progress bar stays.	Blendet die dünne, bewegte Linie am unteren Rand eines Videos aus, während es lädt. Die Fortschrittsleiste bleibt.
 # context: Settings > Feed screen, a switch. The "Search ..." bar TikTok puts under a video, above the bottom tabs
 See-through search bar	Durchsichtige Suchleiste
-Take the dark band off the search bar below videos, so the video shows behind its words. You can still tap it to search.	Entfernt den dunklen Streifen hinter der Suchleiste unter Videos, damit das Video hinter dem Text zu sehen ist. Du kannst sie weiterhin zum Suchen antippen.
+Take the dark band off the search bar and the other links below videos, so the video shows behind the words. You can still tap them.	Entfernt den dunklen Streifen hinter der Suchleiste und den anderen Links unter Videos, damit das Video hinter dem Text zu sehen ist. Du kannst sie weiterhin antippen.
 # context: Feed screen page, a switch after the floating bar's rows (#766). Profile is TikTok's last bottom tab
 Collapse the bottom bar	Untere Leiste einklappen
-Tap a small arrow beside Profile to slide the bottom bar away on the main feed. The caption and buttons move down into its place, and the arrow brings the bar back.	Tippe auf den kleinen Pfeil neben Profil, um die untere Leiste im Haupt-Feed wegzuschieben. Beschreibung und Schaltflächen rücken an ihren Platz, und der Pfeil holt die Leiste zurück.
+Tap a small arrow beside Profile to slide the bottom bar away, on the feed and on every other tab. What's on the page moves down into the bar's place. The arrow brings the bar back.	Tippe auf den kleinen Pfeil neben Profil, um die untere Leiste wegzuschieben, im Feed und in jedem anderen Tab. Der Inhalt der Seite rückt an den Platz der Leiste. Der Pfeil holt die Leiste zurück.
 # context: spoken label of the small arrow beside Profile (#766); a tap slides the bottom tab bar away or back
 Hide the bottom bar	Untere Leiste ausblenden
 Show the bottom bar	Untere Leiste einblenden
@@ -4730,3 +4748,36 @@ Hide film, show and game tags	Film-, Serien- und Spiele-Tags ausblenden
 Hide the tags above a video's description that name the film, series, anime, book, podcast or game it's about. Location labels and effect tags have their own switches.	Blendet die Tags über der Beschreibung eines Videos aus, die den Film, die Serie, den Anime, das Buch, den Podcast oder das Spiel nennen, um das es geht. Ortsangaben und Effekt-Tags haben eigene Schalter.
 # context: search words for the bottom bar's see-through switches, never shown
 transparent navigation bar transparent bottom bar translucent bar	transparente Navigationsleiste transparente untere Leiste durchscheinende Leiste
+# context: Settings > App, a switch and its description. It holds the picture size, frame rate and bitrate of a LIVE you broadcast yourself
+Keep your LIVE's quality up	Qualität deines LIVEs hoch halten
+TikTok lowers your LIVE's picture size, frame rate and bitrate when your upload slows down or your phone works too hard. With this on, it stays at the quality it started with. Turn it on before you go LIVE. It needs a fast, steady upload. On a slow one your LIVE may stutter for viewers, and your phone may get warmer.	TikTok senkt Bildgröße, Bildrate und Bitrate deines LIVEs, wenn dein Upload langsamer wird oder dein Telefon zu stark ausgelastet ist. Ist das hier an, bleibt es bei der Qualität, mit der es begonnen hat. Schalte es ein, bevor du LIVE gehst. Es braucht einen schnellen, stabilen Upload. Bei einem langsamen kann dein LIVE für Zuschauer ruckeln, und dein Telefon kann wärmer werden.
+# context: Settings > Feed screen, a switch. A caption is the text under a video. TikTok links some of its words to a search
+Hide search words in captions	Suchwörter in Beschreibungen ausblenden
+TikTok puts a dotted line under some words in a caption, and tapping one opens a search. With this on they're plain text, and a tap on them does what it does on the rest of the caption.	TikTok setzt unter manche Wörter einer Beschreibung eine gepunktete Linie, und Antippen öffnet eine Suche. Hiermit sind sie normaler Text, und Antippen bewirkt dasselbe wie im Rest der Beschreibung.
+# context: Settings > Feed screen, a switch. A caption is the text under a video or photo post
+Hide hashtags in captions	Hashtags in Beschreibungen ausblenden
+Leave the hashtags out of captions, on videos and photo posts. The rest of the text stays, and a caption with nothing but hashtags takes no room.	Lässt die Hashtags in Beschreibungen weg, bei Videos und Fotobeiträgen. Der übrige Text bleibt, und eine Beschreibung nur aus Hashtags braucht keinen Platz.
+# context: Settings > Feed screen, a switch. The bottom bar holds TikTok's tabs, Home to Profile
+Hide the line above the bottom bar	Linie über der unteren Leiste ausblenden
+Hide the thin light line along the top edge of the bottom bar, on the feed and on every other tab.	Blendet die dünne helle Linie am oberen Rand der unteren Leiste aus, im Feed und in jedem anderen Tab.
+# context: Settings > Comments, a switch. First comment is the small label TikTok puts under a comment
+Hide the First comment label	Hinweis „Erster Kommentar“ ausblenden
+Hide the label TikTok puts under the first comment on a video. The comment stays.	Blendet den Hinweis aus, den TikTok unter den ersten Kommentar zu einem Video setzt. Der Kommentar bleibt.
+# context: Settings > Feed screen, a switch. See translation, Translating and See original are TikTok's own link texts under a caption
+Hide See translation under captions	„Übersetzung anzeigen“ unter Beschreibungen ausblenden
+Hide the See translation link under captions, on videos and photo posts, and the Translating and See original texts that take its place. A caption TikTok translates by itself still shows translated.	Blendet den Link „Übersetzung anzeigen“ unter Beschreibungen aus, bei Videos und Fotobeiträgen, und auch die Texte „Wird übersetzt“ und „Original anzeigen“, die an seine Stelle treten. Eine Beschreibung, die TikTok von selbst übersetzt, bleibt übersetzt.
+# context: Settings > Comments, a slider from 0 to 100% under Comment sheet opacity, and its text
+Comment sheet blur	Unschärfe hinter den Kommentaren
+Blurs the video behind the comments, more as you raise it. It shows best with a lower Comment sheet opacity. If that's at 100, the sheet turns a little see-through while this is above 0. Needs Android 12 and up.	Macht das Video hinter den Kommentaren unscharf, stärker mit höherem Wert. Am besten sieht man es mit einer niedrigeren „Deckkraft der Kommentare“. Steht die auf 100, wird der Kommentarbereich etwas durchsichtig, solange dieser Wert über 0 liegt. Braucht Android 12 oder neuer.
+# context: Settings > Feed screen, a switch. TikTok's small line under a caption, Contains AI-generated media
+Hide the AI label	KI-Hinweis ausblenden
+# context: Help under that switch. Hide AI-generated videos is the title of another switch, keep it the same as that one's row
+Hide the line on a video that says it contains AI-generated media. The video stays. To skip those videos, use Hide AI-generated videos.	Blendet die Zeile aus, die sagt, dass ein Video KI-generierte Medien enthält. Das Video bleibt. Um solche Videos zu überspringen, nutze „KI-generierte Videos ausblenden“.
+# context: A row in the menu on the held Home tab, and its box in the settings. Same words as in Hide Search this image prompts
+Search this image	Dieses Bild suchen
+# context: A short message at the bottom of the screen after tapping Search this image
+Image search is off for this post	Bildsuche ist für diesen Beitrag aus
+# context: Settings, a switch. The + is the round blue button at the corner of your own profile picture. Keep the + sign
+Hide the + on my profile photo	Das + auf meinem Profilbild ausblenden
+# context: Help under that switch
+Take the small blue plus button off your picture on your own profile.	Entfernt den kleinen blauen Plus-Button von deinem Bild auf deinem eigenen Profil.

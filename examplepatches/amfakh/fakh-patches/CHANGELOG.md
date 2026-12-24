@@ -1,3 +1,21 @@
+## [2.35.0](https://github.com/amfakh/fakh-patches/compare/v2.34.0...v2.35.0) (2026-12-24)
+
+### New Features
+
+* **GitHub:** add Pinch to zoom images for image files ([7e15ec1](https://github.com/amfakh/fakh-patches/commit/7e15ec1ef26c21830fc9edf6160b5bb897d69e9e)), closes [#57](https://github.com/amfakh/fakh-patches/issues/57)
+* **GitHub:** add Open images full screen for images in issues, comments and READMEs ([7e15ec1](https://github.com/amfakh/fakh-patches/commit/7e15ec1ef26c21830fc9edf6160b5bb897d69e9e))
+* **APKPure:** add GmsCore support for "Continue with Google" ([a82cddb](https://github.com/amfakh/fakh-patches/commit/a82cddb9b81ec16b175370a4aaa6c840085e476a))
+
+### Bug Fixes
+
+* **CNN Indonesia:** hide the empty in-article ad slot ([322afae](https://github.com/amfakh/fakh-patches/commit/322afae71fde2de61fc05beb36f51b545fc62283)), closes [#58](https://github.com/amfakh/fakh-patches/issues/58)
+
+### Updated App Support
+
+* **APKPure:** add support for `3.20.8605` and `3.20.8606`, dropping `3.20.8604` ([a82cddb](https://github.com/amfakh/fakh-patches/commit/a82cddb9b81ec16b175370a4aaa6c840085e476a), [937c919](https://github.com/amfakh/fakh-patches/commit/937c91910c6898eadc726dbb476b0f7f4dfba0de))
+* **LinkedIn:** add support for `4.1.1288`, next to `4.1.1287` ([382238a](https://github.com/amfakh/fakh-patches/commit/382238afd6d89c823a25c5205e7e775bf42dfc80)), closes [#56](https://github.com/amfakh/fakh-patches/issues/56)
+* **stats.fm:** add support for `2.19.0`, dropping `2.18.0` ([382238a](https://github.com/amfakh/fakh-patches/commit/382238afd6d89c823a25c5205e7e775bf42dfc80))
+
 ## [2.34.0](https://github.com/amfakh/fakh-patches/compare/v2.33.1...v2.34.0) (2026-12-23)
 
 ### New Apps

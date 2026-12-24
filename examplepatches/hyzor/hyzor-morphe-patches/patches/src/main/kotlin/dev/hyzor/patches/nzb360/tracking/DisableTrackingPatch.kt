@@ -30,7 +30,7 @@ import org.w3c.dom.Element
  * Firebase and Google Analytics initialisation flags. Keys ending in `_deactivated` use
  * inverted semantics (true = off); the rest are direct (false = off).
  *
- * 25.5 only ships `firebase_crashlytics_collection_enabled` (already `false`), so the patch
+ * 25.5.1 only ships `firebase_crashlytics_collection_enabled` (already `false`), so the patch
  * inserts the rest. Without them Firebase Analytics still reports `first_open`,
  * `session_start`, `user_engagement` and screen views by itself, whatever the app logs.
  *
@@ -269,7 +269,7 @@ private fun MutableMethod.forceAnalyticsToggleOff() {
  *
  * ### What the app actually reports
  *
- * 25.5 has no ad SDK, no Amplitude, Sentry, Segment, AppsFlyer, Facebook or OneSignal SDK. The
+ * 25.5.1 has no ad SDK, no Amplitude, Sentry, Segment, AppsFlyer, Facebook or OneSignal SDK. The
  * telemetry is Google's:
  *
  * - **Firebase Analytics** — the app logs events through `AnalyticsManager.logEvent` (38 invoke

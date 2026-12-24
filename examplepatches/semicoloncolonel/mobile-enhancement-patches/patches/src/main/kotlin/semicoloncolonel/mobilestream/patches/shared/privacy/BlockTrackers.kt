@@ -37,6 +37,8 @@ import semicoloncolonel.mobilestream.patches.shared.misc.returnEarly
 //      URL.openConnection() call site, and at every OkHttp client in apps
 //      that keep OkHttp's public API (Tubi). Trackers that send through a
 //      renamed OkHttp (Datadog in Disney+ and Pluto) are not covered.
+//   3. The attribution SDKs (AppsFlyer, Adjust, and Kochava) never start, so
+//      they do not collect on the device either (see AttributionSdks.kt).
 //
 // App patches add their own layers (for example, Adjust on Tubi) and then
 // call blockTrackers(). A blocked request fails like an offline network,
@@ -170,6 +172,7 @@ internal fun BytecodePatchContext.enableIncognitoReading() {
 }
 
 internal fun BytecodePatchContext.blockTrackers() {
+    blockAttributionSdks()
     disableStatsigFallbackLookup()
 
     // Every OkHttp client gets the blocking interceptor, where the app keeps

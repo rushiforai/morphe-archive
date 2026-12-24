@@ -83,7 +83,14 @@ object BuildCustomerInfoFingerprint : Fingerprint(
  * all of `subscriber` / `non_subscriptions` / `subscriptions` / `entitlements`.
  *
  * Re-verified against Workouts 1.5.0 `smali-1.5.0/classes/sf9.smali`:
- * `public static b(Lorg/json/JSONObject;Ljava/util/Date;Le87;Lj51;Z)La51;`, `.registers 22`.
+ * `public static b(Lorg/json/JSONObject;Ljava/util/Date;Le87;Lj51;Z)La51;`, `.registers 22`
+ * (1.5.x no longer targeted).
+ *
+ * Re-verified against Workouts 1.6.0 `smali-1.6.0/classes/ig9.smali`:
+ * `public static b(Lorg/json/JSONObject;Ljava/util/Date;Lu87;Ln51;Z)Le51;`, `.registers 22`
+ * (the 1.6.0 rename of `sf9.b`).
+ *
+ * Re-verified on diet 5.8.16: `hob.c` (`smali-5.8.16/classes/hob.smali`), `.registers 22`.
  */
 object BuildCustomerInfoShapeFingerprint : Fingerprint(
     custom = { method, _ ->
@@ -149,7 +156,14 @@ object GetSignatureHashFingerprint : Fingerprint(
  * `.locals 4`, the only static `[B` method with that parameter list that references `"SHA1"`.
  *
  * Re-verified against Workouts 1.5.0 `smali-1.5.0/classes/iy8.smali`:
- * `public static c(Landroid/content/Context;Ljava/lang/String;)[B`, `.registers 6`.
+ * `public static c(Landroid/content/Context;Ljava/lang/String;)[B`, `.registers 6`
+ * (1.5.x no longer targeted).
+ *
+ * Re-verified against Workouts 1.6.0 `smali-1.6.0/classes/xy8.smali`:
+ * `public static a(Landroid/content/Context;Ljava/lang/String;)[B`, `.registers 6`
+ * (the 1.6.0 rename of `iy8.c`).
+ *
+ * Re-verified on diet 5.8.16: `o6b.a` (`smali-5.8.16/classes/o6b.smali`), `.registers 6`.
  */
 object GetSignatureHashShapeFingerprint : Fingerprint(
     custom = { method, _ ->

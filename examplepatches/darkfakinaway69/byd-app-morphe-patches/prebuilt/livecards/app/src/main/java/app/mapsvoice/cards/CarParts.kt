@@ -226,10 +226,10 @@ internal fun Tyres(car: Bundle, own: Bundle?, dark: Boolean, modifier: Modifier 
     // °C, only there when the car reports it (BYD Destroyer Services API 6). Below zero is a real value, so not list().
     val temps = car.getIntArray("tyre_temps")
     fun temp(i: Int) = temps?.getOrNull(i)?.takeIf { it != Int.MIN_VALUE }?.let { "$it°C" }
-    Tile(modifier) {
+    Tile(modifier, ground = if (own == null) null else destroyer05Ground(dark)) {
         // Always as tall as the signs, so that the car doesn't move when one comes on (owner, 2026-12-20).
         Row(Modifier.height(24.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Title(if (temps == null) "Tyre pressure" else "Tyre pressure and temperature", Modifier.weight(1f))
+            Title("Vehicle status", Modifier.weight(1f))
             val lights = car.list("lights")
             if (own != null && lights.rearFog()) FogSign(dark, Modifier.size(24.dp))
             // With the high beam on the low one usually is too: one sign, the one that matters.
@@ -263,7 +263,7 @@ internal fun TyresSmall(car: Bundle, own: Bundle, dark: Boolean, modifier: Modif
     val temps = car.getIntArray("tyre_temps")
     fun temp(i: Int) = temps?.getOrNull(i)?.takeIf { it != Int.MIN_VALUE }?.let { "$it°C" }
     // No title row, to fit at two thirds on the car's screen: the light signs sit above the car instead.
-    Tile(modifier) {
+    Tile(modifier, ground = destroyer05GroundHorizontal(dark)) {
         val lights = car.list("lights")
         // Front to the right, so the car's left side (the driver's, left-hand drive) is on top.
         val corner = @Composable { name: String, i: Int, side: Alignment.Horizontal ->

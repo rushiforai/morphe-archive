@@ -30,6 +30,8 @@ import app.template.extension.zalo.appearance.AccentColorPage;
 import app.template.extension.zalo.appearance.AppIconPage;
 import app.template.extension.zalo.appearance.CustomFont;
 import app.template.extension.zalo.buglog.BugLogExport;
+import app.template.extension.zalo.autoreply.AutoReply;
+import app.template.extension.zalo.autoreply.AutoReplyPage;
 import app.template.extension.zalo.buglog.NezumiLog;
 import app.template.extension.zalo.buglog.Patch;
 import app.template.extension.zalo.call.CallRecorder;
@@ -132,6 +134,7 @@ public final class NezumiSettingsPage {
     static final long FEATURE_GROUP_NOTIFICATIONS = 1L << 36;
     static final long FEATURE_COLLAPSE_CHAT_HEADER = 1L << 37;
     static final long FEATURE_ME_TAB = 1L << 38;
+    static final long FEATURE_AUTO_REPLIES = 1L << 39;
     /** Modern UI (the last bit of an int; the feature mask is a long). */
     static final long FEATURE_MODERN_UI = 1L << 31;
     /** Everything shown on the "Customize appearance" sub-page. */
@@ -370,7 +373,7 @@ public final class NezumiSettingsPage {
         }
         if ((features & (FEATURE_MEDIA_BOX | FEATURE_BUSINESS_BOX | FEATURE_OA_MESSAGES | FEATURE_MESSAGE_ADS
                 | FEATURE_MUTE_MENTION_ALL | FEATURE_NOTIFICATION_KEYWORD_FILTER | FEATURE_CONVERSATION_LABELS
-                | FEATURE_GROUP_NOTIFICATIONS)) != 0) {
+                | FEATURE_GROUP_NOTIFICATIONS | FEATURE_AUTO_REPLIES)) != 0) {
             ZaloUi.addGroup(list, context, vietnamese ? "Hội thoại" : "Conversation", darkMode);
         }
         if ((features & FEATURE_CONVERSATION_LABELS) != 0) {
@@ -441,6 +444,13 @@ public final class NezumiSettingsPage {
                     : "Shows each conversation as its own notification instead of one \"Zalo\" bundle", darkMode);
             } catch (RuntimeException | LinkageError failure) {
                 NezumiLog.e(Patch.GROUP_NOTIFICATIONS_BY_CONVERSATION, "NezumiSettingsPage", "group notifications row failed", failure);
+            }
+        }
+        if ((features & FEATURE_AUTO_REPLIES) != 0) {
+            try {
+                addAutoReplyIntervalRow(list, context, darkMode, vietnamese);
+            } catch (RuntimeException | LinkageError failure) {
+                NezumiLog.e(Patch.CUSTOM_AUTO_REPLIES, "NezumiSettingsPage", "auto-reply row failed", failure);
             }
         }
         if ((features & FEATURE_NOTIFICATION_KEYWORD_FILTER) != 0) {
@@ -1032,6 +1042,22 @@ public final class NezumiSettingsPage {
                     updateNote.run();
                 });
         });
+        list.addView(item);
+        updateNote.run();
+    }
+
+    /** How long Custom auto replies leaves a person alone after this account last wrote to them. */
+    private static void addAutoReplyIntervalRow(LinearLayout list, Context context, boolean darkMode, boolean vietnamese) {
+        SearchIndex.Entry entry = SearchIndex.of("auto_reply_interval");
+        String title = entry.title(vietnamese);
+        View item = SearchIndex.row(context, entry, ZaloUi.icon(context, "clock", darkMode), true, darkMode, null);
+        TextView label = ZaloUi.rowTitle(item);
+        Runnable updateNote = () -> ZaloUi.setRowNote(label, title,
+            AutoReply.intervalLabel(AutoReply.intervalMinutes(context), vietnamese) + (vietnamese
+                ? " · Soạn mẫu trong Cài đặt → Tin nhắn → Trả lời tự động"
+                : " · Edit the replies in Settings → Messages → Auto replies"),
+            ZaloUi.secondaryText(darkMode));
+        item.setOnClickListener(view -> AutoReplyPage.chooseInterval(context, darkMode, vietnamese, updateNote));
         list.addView(item);
         updateNote.run();
     }

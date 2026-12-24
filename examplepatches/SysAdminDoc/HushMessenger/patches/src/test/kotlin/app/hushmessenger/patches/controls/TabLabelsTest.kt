@@ -1,10 +1,9 @@
 package app.hushmessenger.patches.controls
 
+import app.hushmessenger.patches.stockApksByProfile
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
-import com.android.tools.smali.dexlib2.DexFileFactory
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -15,15 +14,14 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableExceptionHandler
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableTryBlock
-import java.nio.file.Files
-import java.nio.file.Path
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
+import app.hushmessenger.patches.StockFixtureCache
 
 internal const val SYNTHETIC_TAB_LABELS = "LX/1sm;-><init>(LX/1si;Ljava/lang/String;Ljava/lang/String;Z)V"
 private const val HOLDER = "LX/1sm;"
@@ -170,16 +168,12 @@ class TabLabelsTest {
         }
     }
 
-    @Test fun everySupportedBuildBlanksItsTabTitles() {
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        assertEquals(controlProfiles.size, apks.size)
+    @Tag("native") @Test fun everySupportedBuildBlanksItsTabTitles() {
+        val apks = stockApksByProfile()
         for (apk in apks) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
             activeProfile = controlProfileFor(code)
-            val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val classes = dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes }
+            val classes = StockFixtureCache.classes(apk)
             val holders = findTabLabels(classes)
             assertEquals(activeProfile.hooks.getValue(TAB_LABELS), holders.map { it.hookId() }.toSet(), code)
             validateControls(mapOf(TAB_LABELS to holders), setOf(TAB_LABELS))

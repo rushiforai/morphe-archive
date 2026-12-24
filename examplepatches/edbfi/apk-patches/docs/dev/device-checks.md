@@ -1,8 +1,8 @@
 # Device checks
 
 Run matching checks in **both editions** on the guest. Follow the [device and signing rules](../../AGENTS.md#test-device).
-**Owner** steps need a logged-in app: the shared device's, or a guest logged in with the stored test account.
-Agents run them under those rules, which forbid changing anything on the account.
+**Logged in** steps are required too. Run them on a guest logged in with the app's stored test account, or on the
+shared device. Those rules forbid changing anything on either account.
 For updates, install over the stated baseline with `adb install -r`.
 Where marked **proxy**, inspect traffic and inject or delay responses as directed. Watch videos where
 `just device-video-check` passes. Elsewhere keep autoplay off and use downloads and logs.
@@ -28,7 +28,7 @@ Where marked **proxy**, inspect traffic and inject or delay responses as directe
 
 - Instrument inflation of all four layouts in rif's process. Margin replaces padding. Move the caret after typing
   many lines. The last line stays fully visible.
-- **Owner** — Type until the text exceeds the space above the keyboard, then cancel. Try reply, comment edit,
+- **Logged in** — Type until the text exceeds the space above the keyboard, then cancel. Try reply, comment edit,
   self-post edit, new message (markdown bar shown and hidden) and, where moderating, new modmail
   and modmail reply. The typed line stays fully visible. No crash.
 
@@ -102,26 +102,31 @@ Test a fresh install. Also update from a build without the patch after saving a 
 
 ## Runtime checks
 
-Changes under `runtime/` run the checks of what uses them, in both editions.
+Changes under `runtime/` or `facades/` run the checks of what uses them, in both editions. By package:
 
-- `net/http` (`Http`, `Redirects`): `GalleryRepair`, `MoreComments`, `ShareLinks`, rif's `MediaLinks`, and
-  the Redgifs, Imgur and Tenor checks.
 - `reddit/api` (`RedditApi`, `CommentPages`): `PostPage` and `MoreComments`.
-- `reddit/media` (`ImageProbe`): `GalleryRepair`. **Proxy** — answer one gallery's `i.redd.it` HEADs with 429.
-  Its failed images stay missing, and appear when it is opened again without the 429 (in rif, from another post:
+- `reddit/media` (`ImageProbe`): `GalleryRepair`. **Proxy** — answer one gallery's `i.redd.it` HEADs with 403.
+  Its failed images stay missing, and appear when it is opened again without the 403 (in rif, from another post:
   the open post page keeps its gallery).
 - `redgifs/api` (`RedgifsClient`): the Redgifs check.
-- `rifisfun/api` (`AppTokenNote`): `AppTokenClient` in rif.
+- `previews` (`RecentFailures`): `ImgurAlbums` in both apps, and **Website previews** and the Tenor check in Sync.
+- `rifisfun/api`: `OAuthRedirect` for `AppTokenNote`, `MoreComments` for `CommentRequest` in rif.
 - `rifisfun/imgur` (`ImgurLoader`): `ImgurAlbums` in rif.
 - `rifisfun/links` (`ShareLinkOpener`): `ShareLinks` in rif.
-- `rifisfun/media` (`RedditVideoCache`): `MediaLinks` in rif. **Proxy** — hold each `DASHPlaylist.mpd` 3 s and open
+- `rifisfun/media`: `PostPage` and `GalleryRepair` for `PostListings`, `MediaLinks` for `RedditVideoCache` in rif.
+  **Proxy** — hold each `DASHPlaylist.mpd` 3 s and open
   twelve distinct videos in quick succession. Two playlists load at a time. Videos still waiting after 6 s set up
   without theirs, and open next time from the cache without another request. Held 10 s, the eleventh and twelfth
   set up at once, and the log says “Too many Reddit videos at once”.
+- `rifisfun/redgifs` (`RedgifsLookup`): the Redgifs check in rif.
+- `rifisfun/settingssearch` (`HiddenRows`): the Settings Search step of **Enable golden platinum**.
 - `syncforreddit/links` (`ShareLinkOpener`): `ShareLinks` in Sync.
 - `syncforreddit/network` (`GalleryResponse`, `MoreCommentsAnswer`, `RedgifsAnswer`, `ImgurAnswer`, `ImgurCovers`,
-  `SyncHttp`): Sync's `PostPage`, `GalleryRepair`, `MoreComments`, Redgifs and `ImgurAlbums` checks. Repeat View more
-  and an Imgur album with DNS over HTTPS on.
+  `SyncHttp`): Sync's `PostPage`, `GalleryRepair`, `MoreComments`, Redgifs, `ImgurAlbums`, Tenor and `ShareLinks`
+  checks. **Proxy** — repeat View more, an Imgur album, a Redgifs link, the gallery with failed images, a Tenor share
+  link and a `/s/` link with DNS over HTTPS off and on, restarting Sync after each change. For what it looks up, set no
+  proxy in Android and watch the network instead: when on, `dns.google` is asked for their hosts and the system's DNS
+  for none, except where Sync's own player loads a video. Signed in, Sync keeps the setting per account.
 - `syncforreddit/gfycat` (`GfycatPreviews`): **Hide Gfycat link previews**.
 - `syncforreddit/mlkit` (`MlKitSheets`): Sync's Translate and Extract text checks.
 - `syncforreddit/settingssearch` (`RetiredRows`): the Settings Search step of **Enable Sync Ultra**.
@@ -131,25 +136,30 @@ Changes under `runtime/` run the checks of what uses them, in both editions.
 
 ## Shared behaviour checks
 
+### `Http` or `Redirects` · both apps
+
+Run the `PostPage`, `GalleryRepair`, `MoreComments`, `ShareLinks`, Redgifs, Imgur and Tenor checks, and rif's `MediaLinks`.
+
 ### `AppToken` · rif
 
 Load the front page logged out on a fresh install.
 
-### `OAuthRedirect` or `AppTokenClient` · both apps · proxy
+### `OAuthRedirect` or `AppTokenNote` · both apps · proxy
 
 - Fresh install. Front page loads with one POST to `www.reddit.com/api/v1/access_token`.
   Basic uses the configured client ID. User-Agent matches the option. Updating rif with another ID fetches a new token.
 - Open Login without typing. Verify the authorize host, `client_id` and `redirect_uri`. Navigate the WebView
   to the redirect URI. Forged state with `error=` and malformed replies each leave Login open silently.
   Forged state with `code=` shows the app's login error.
-- **Owner** — Log in if signed out, force a token refresh and verify its Basic header and host through the proxy.
+- **Logged in** — If signed out, run `just device-login rif` or `sync` on the guest. Force a token refresh and verify its
+  Basic header and host through the proxy.
 
 ### `PostPage` · both apps · proxy
 
 - Open a multi-image gallery. Verify rif's inline video plays, or that its stream loads in the logs.
 - In rif, open a link to a post, not a comment, from outside the app. It requests `/comments/<post>.json?limit=1`,
   never `/api/info.json`. Hold the comments' request (`/comments/<post>/.json`): the title, score and author show
-  before it answers. **Owner** repeats logged in with a fresh token. No 403 and no token request follows.
+  before it answers. **Logged in** — repeat with a fresh token. No 403 and no token request follows.
 
 ### `GalleryRepair` · both apps
 
@@ -162,12 +172,18 @@ In Sync, swipe to a later image, leave and reopen the gallery. It opens there, w
 Open a titled album, a single-image gallery link, `m.imgur.com`, `/t/<tag>/<id>` and a link ending in junk like `#0`.
 Check rif's album thumbnail in a listing and Sync's titled album preview in a comment. In Sync, swipe in an album and
 reopen it: it keeps its place without a request. A link post to an album without a Reddit thumbnail shows the cover, also
-one saved by an earlier Reseam bundle. **Owner** — attach an image to a draft, check its link, and discard the draft.
+one saved by an earlier Reseam bundle. **Proxy** — in rif, answer an album's API requests with 404. Its thumbnail scrolling
+back into view within 5 minutes sends no request. With the connection cut instead, it is asked for again.
+
+**Logged in**, **proxy** — in Sync, attach a generated image to a draft and check its link. Discard the draft, then
+delete the image from Imgur with the `deletehash` the proxy saw in the upload response.
 
 ### `RedgifsTokens`, `RedgifsApi`, `RedgifsGifs`, `RedgifsRequests` or `RedgifsAutoplay` · both apps · proxy
 
 Open a mixed-case Redgifs watch link. Logs and proxy show the API resolving an MP4 with a temporary token.
 Save in rif, peek and download in Sync. Verify Enhanced autoplay plays the video, or resolves it in the logs.
+Hold `/v2/auth/temporary` unanswered from a cold start and open the link a few times in a row. The log shows one failed
+token request after one timeout, not one after another. Let it through and open the link again: it loads.
 
 ### `TenorLinks` or `TenorThumbnails` · Sync · proxy
 
@@ -187,10 +203,12 @@ Save in rif, peek and download in Sync. Verify Enhanced autoplay plays the video
 
 ### `MoreComments` · both apps · proxy
 
-Expand nested, sibling and top-level “more” rows in a large thread. **Owner** repeats logged in.
+Expand nested, sibling and top-level “more” rows in a large thread. **Logged in** — repeat.
 Only `/comments/<post>/_/<id>.json` pages load, never `morechildren`. Failed rows remain tappable.
 Hold every page but the first, tap a large top-level row (Sync loads the last one on scrolling to it) and leave the
 post. No further pages are requested.
+Answer every page after the first with `X-Ratelimit-Remaining: 0`. The next row sends nothing and stays (in rif, only its
+first comment loads). After switching to another account or logging out, rows load in full.
 
 ### `MarkdownLinks` · rif · proxy
 

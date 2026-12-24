@@ -1,8 +1,8 @@
 {
- "source": "MorpheApp/morphe-patches@68b06d0 2026-12-18",
+ "source": "MorpheApp/morphe-patches@49148694a 2026-12-22",
  "youtubeVersions": [
   {
-   "version": "21.50.523",
+   "version": "21.50.524",
    "experimental": true
   },
   {
@@ -32,11 +32,11 @@
  ],
  "generatedBy": "editor/tools/extract_catalogue.py",
  "counts": {
-  "preferences": 1004,
-  "removed": 22,
-  "settingsDeclared": 1037,
-  "internalOnly": 150,
-  "unresolvedScreen": 10
+  "preferences": 1016,
+  "removed": 27,
+  "settingsDeclared": 1058,
+  "internalOnly": 164,
+  "unresolvedScreen": 11
  },
  "screens": {
   "ADS": "Ads",
@@ -573,6 +573,54 @@
    "locationConfidence": "exact"
   },
   {
+   "key": "morphe_dearrow_icon",
+   "title": "Icon to show original title & thumbnail",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "ListPreference",
+   "type": "enum",
+   "default": "TITLES_AND_THUMBNAILS",
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [
+    "DeArrowTitleIconAvailability"
+   ],
+   "screen": "DEARROW",
+   "screenTitle": "DeArrow",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": "morphe_dearrow_titles_category",
+   "categoryTitle": "DeArrow titles",
+   "patch": "DeArrow",
+   "patchDescription": "Adds options to replace video thumbnails and titles using the DeArrow API, or replace video thumbnails with image captures from the video.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/dearrow/DeArrowPatch.kt",
+   "locationConfidence": "exact",
+   "entries": [
+    {
+     "label": "Never",
+     "value": "NONE"
+    },
+    {
+     "label": "Crowdsourced titles",
+     "value": "TITLES"
+    },
+    {
+     "label": "Replaced thumbnails",
+     "value": "THUMBNAILS"
+    },
+    {
+     "label": "Crowdsourced titles & replaced thumbnails",
+     "value": "TITLES_AND_THUMBNAILS"
+    }
+   ],
+   "availability": "((S(\"morphe_dearrow_titles_home\") || S(\"morphe_dearrow_titles_subscription\") || S(\"morphe_dearrow_titles_library\") || S(\"morphe_dearrow_titles_player\") || S(\"morphe_dearrow_titles_search\")) || ((S(\"morphe_dearrow_thumbnail_home\") != \"ORIGINAL\" || S(\"morphe_dearrow_thumbnail_subscription\") != \"ORIGINAL\" || S(\"morphe_dearrow_thumbnail_library\") != \"ORIGINAL\" || S(\"morphe_dearrow_thumbnail_player\") != \"ORIGINAL\" || S(\"morphe_dearrow_thumbnail_search\") != \"ORIGINAL\") && S(\"morphe_restore_original_titles\")))",
+   "availabilityParents": [
+    "morphe_restore_original_titles"
+   ]
+  },
+  {
    "key": "morphe_dearrow_thumbnail_home",
    "title": "Home tab",
    "summary": null,
@@ -905,7 +953,8 @@
    "availability": "((S(\"morphe_dearrow_titles_home\") || S(\"morphe_dearrow_titles_subscription\") || S(\"morphe_dearrow_titles_library\") || S(\"morphe_dearrow_titles_player\") || S(\"morphe_dearrow_titles_search\")) || ((S(\"morphe_dearrow_thumbnail_home\") != \"ORIGINAL\" || S(\"morphe_dearrow_thumbnail_subscription\") != \"ORIGINAL\" || S(\"morphe_dearrow_thumbnail_library\") != \"ORIGINAL\" || S(\"morphe_dearrow_thumbnail_player\") != \"ORIGINAL\" || S(\"morphe_dearrow_thumbnail_search\") != \"ORIGINAL\") && S(\"morphe_restore_original_titles\")))",
    "availabilityParents": [
     "morphe_restore_original_titles"
-   ]
+   ],
+   "removedIn": "49148694a 2026-12-22"
   },
   {
    "key": "morphe_dearrow_titles_library",
@@ -1206,6 +1255,10 @@
     {
      "label": "Video title",
      "value": "TITLE"
+    },
+    {
+     "label": "Custom",
+     "value": "CUSTOM"
     }
    ]
   },
@@ -1241,6 +1294,37 @@
    "patchDescription": "Adds an option to show the playing song or video on your Discord profile.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/interaction/discordrpc/DiscordRpcPatch.kt",
    "locationConfidence": "factory"
+  },
+  {
+   "key": "morphe_discord_rpc_custom_activity_name",
+   "title": "Custom activity name",
+   "summary": "Placeholders: {video.name}, {channel.name}",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "TextPreference",
+   "type": "string",
+   "default": "YouTube",
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [
+    "CustomActivityNameAvailability"
+   ],
+   "screen": "DISCORD_RPC",
+   "screenTitle": "Discord Rich Presence",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": "morphe_discord_rpc_templates_category",
+   "categoryTitle": "Text",
+   "patch": "Discord Rich Presence",
+   "patchDescription": "Adds an option to show the playing song or video on your Discord profile.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/interaction/discordrpc/DiscordRpcPatch.kt",
+   "locationConfidence": "factory",
+   "availability": "(S(\"morphe_discord_rpc_enabled\") && S(\"morphe_discord_rpc_activity_name\") === \"CUSTOM\")",
+   "availabilityParents": [
+    "morphe_discord_rpc_activity_name",
+    "morphe_discord_rpc_enabled"
+   ]
   },
   {
    "key": "morphe_discord_rpc_details_template",
@@ -1910,7 +1994,7 @@
    "subScreenTitle": null,
    "category": null,
    "patch": "Feed card layout",
-   "patchDescription": "Adds an option to show the feed videos that YouTube sends as cards in an A/B test with the classic layout.",
+   "patchDescription": "Adds an option to show or hide the card layout of feed videos, which YouTube sends as an A/B test.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/feedcards/FeedCardLayoutPatch.kt",
    "locationConfidence": "exact",
    "entries": [
@@ -1924,23 +2008,19 @@
     },
     {
      "label": "Cards",
-     "value": "CARDS",
-     "removedIn": "68b06d0 2026-12-18"
+     "value": "CARDS"
     },
     {
      "label": "Cards with like, comment and save buttons",
-     "value": "CARDS_WITH_ACTION_BUTTONS",
-     "removedIn": "68b06d0 2026-12-18"
+     "value": "CARDS_WITH_ACTION_BUTTONS"
     },
     {
      "label": "Cards with avatar glow",
-     "value": "CARDS_WITH_AVATAR_GLOW",
-     "removedIn": "68b06d0 2026-12-18"
+     "value": "CARDS_WITH_AVATAR_GLOW"
     },
     {
      "label": "Cards with like, comment and save buttons and avatar glow",
-     "value": "CARDS_WITH_ACTION_BUTTONS_AND_AVATAR_GLOW",
-     "removedIn": "68b06d0 2026-12-18"
+     "value": "CARDS_WITH_ACTION_BUTTONS_AND_AVATAR_GLOW"
     }
    ]
   },
@@ -2499,6 +2579,34 @@
     "screen": "FEED",
     "subScreen": null,
     "category": "morphe_feed_channels_category"
+   }
+  },
+  {
+   "key": "morphe_hide_course_cards",
+   "title": "Hide course cards",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "FEED",
+   "screenTitle": "Feed",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Hide layout components",
+   "patchDescription": "Adds options to hide general layout components.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/general/HideLayoutComponentsPatch.kt",
+   "locationConfidence": "exact",
+   "morpheScreen": {
+    "screen": "FEED",
+    "subScreen": null,
+    "category": "morphe_feed_shelves_category"
    }
   },
   {
@@ -3084,6 +3192,62 @@
    "widget": "SwitchPreference",
    "type": "boolean",
    "default": true,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "FEED",
+   "screenTitle": "Feed",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Hide layout components",
+   "patchDescription": "Adds options to hide general layout components.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/general/HideLayoutComponentsPatch.kt",
+   "locationConfidence": "exact",
+   "morpheScreen": {
+    "screen": "FEED",
+    "subScreen": null,
+    "category": "morphe_feed_shelves_category"
+   }
+  },
+  {
+   "key": "morphe_hide_playlist_cards",
+   "title": "Hide playlist cards",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "FEED",
+   "screenTitle": "Feed",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Hide layout components",
+   "patchDescription": "Adds options to hide general layout components.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/general/HideLayoutComponentsPatch.kt",
+   "locationConfidence": "exact",
+   "morpheScreen": {
+    "screen": "FEED",
+    "subScreen": null,
+    "category": "morphe_feed_shelves_category"
+   }
+  },
+  {
+   "key": "morphe_hide_podcast_cards",
+   "title": "Hide podcast cards",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
    "rebootApp": false,
    "dialog": null,
    "parents": [],
@@ -7311,10 +7475,6 @@
      "value": "HISTORY"
     },
     {
-     "label": "Library",
-     "value": "LIBRARY"
-    },
-    {
      "label": "Liked videos",
      "value": "LIKED_VIDEO"
     },
@@ -7379,6 +7539,10 @@
      "value": "WATCH_LATER"
     },
     {
+     "label": "You",
+     "value": "LIBRARY"
+    },
+    {
      "label": "Your clips",
      "value": "YOUR_CLIPS"
     },
@@ -7415,6 +7579,34 @@
    "patchDescription": "Adds an option to search inside the channel that is currently open instead of searching all of YouTube.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/channelsearch/ChannelSearchPatch.kt",
    "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_clear_search_on_open",
+   "title": "Clear search when opened",
+   "summary": "Clears the previous search query when the search page is opened",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "GENERAL",
+   "screenTitle": "General",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Navigation bar",
+   "patchDescription": "Adds options to hide and change the bottom navigation bar (such as the Shorts button) and the upper navigation toolbar.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/navigation/NavigationBarPatch.kt",
+   "locationConfidence": "exact",
+   "morpheScreen": {
+    "screen": "NAVIGATION",
+    "subScreen": null,
+    "category": null
+   }
   },
   {
    "key": "morphe_comment_search",
@@ -8032,7 +8224,7 @@
    "subScreenTitle": null,
    "category": null,
    "patch": "Force animations",
-   "patchDescription": "Adds an option to always turn on or off the app animations that YouTube can turn off, such as the player transitions, to animate the floating menus, and to move the seekbar progress continuously while the video plays.",
+   "patchDescription": "Adds an option to always turn on or off the app animations that YouTube can turn off, such as the player transitions, to animate the floating menus and the cursor of the search bar, and to move the seekbar progress continuously while the video plays.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/animations/ForceAnimationsPatch.kt",
    "locationConfidence": "exact",
    "entries": [
@@ -9653,7 +9845,8 @@
     "screen": "APPEARANCE",
     "subScreen": null,
     "category": null
-   }
+   },
+   "removedIn": "49148694a 2026-12-22"
   },
   {
    "key": "morphe_theme_color_dark",
@@ -9747,7 +9940,8 @@
     "screen": "APPEARANCE",
     "subScreen": null,
     "category": null
-   }
+   },
+   "removedIn": "49148694a 2026-12-22"
   },
   {
    "key": "morphe_theme_color_dark_custom",
@@ -9878,7 +10072,8 @@
     "screen": "APPEARANCE",
     "subScreen": null,
     "category": null
-   }
+   },
+   "removedIn": "49148694a 2026-12-22"
   },
   {
    "key": "morphe_theme_color_light_custom",
@@ -10036,7 +10231,7 @@
   {
    "key": "morphe_ghost_play_anonymize_requests",
    "title": "Anonymize playback requests",
-   "summary": "Strips account headers from ghost playback and event requests for stronger isolation. Age-restricted, members-only, and Premium features are unavailable while enabled",
+   "summary": "Strips account headers from ghost playback and event requests for stronger isolation. Age-restricted, members-only, private playlists, and Premium features are unavailable while enabled",
    "summaryOn": null,
    "summaryOff": null,
    "widget": "SwitchPreference",
@@ -11685,6 +11880,72 @@
    }
   },
   {
+   "key": "morphe_show_downloads_button",
+   "title": "Show Downloads button",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_hide_navigation_bar",
+     "mode": "not"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "GENERAL",
+   "screenTitle": "General",
+   "subScreen": "morphe_navigation_bar_screen",
+   "subScreenTitle": "Navigation bar",
+   "category": null,
+   "patch": "Navigation bar",
+   "patchDescription": "Adds options to hide and change the bottom navigation bar (such as the Shorts button) and the upper navigation toolbar.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/navigation/NavigationBarPatch.kt",
+   "locationConfidence": "variable",
+   "morpheScreen": {
+    "screen": "NAVIGATION",
+    "subScreen": "morphe_navigation_bar_screen",
+    "category": null
+   }
+  },
+  {
+   "key": "morphe_show_history_button",
+   "title": "Show History button",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_hide_navigation_bar",
+     "mode": "not"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "GENERAL",
+   "screenTitle": "General",
+   "subScreen": "morphe_navigation_bar_screen",
+   "subScreenTitle": "Navigation bar",
+   "category": null,
+   "patch": "Navigation bar",
+   "patchDescription": "Adds options to hide and change the bottom navigation bar (such as the Shorts button) and the upper navigation toolbar.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/navigation/NavigationBarPatch.kt",
+   "locationConfidence": "variable",
+   "morpheScreen": {
+    "screen": "NAVIGATION",
+    "subScreen": "morphe_navigation_bar_screen",
+    "category": null
+   }
+  },
+  {
    "key": "morphe_show_search_button",
    "title": "Show Search button",
    "summary": null,
@@ -12593,6 +12854,43 @@
    }
   },
   {
+   "key": "morphe_hide_toolbar_settings_button",
+   "title": "Hide Settings button on account page",
+   "summary": "Hides the YouTube Settings button in the toolbar of the account page",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": true,
+   "dialog": "This hides the Settings button of the account page, which is used to access Settings.\n\nTo access Settings, enable the Settings button via:\n• Navigation → Navigation bar → Show Settings button\n• Navigation → Toolbar → Show Settings button",
+   "parents": [
+    {
+     "key": "morphe_show_toolbar_settings_button",
+     "mode": "any"
+    },
+    {
+     "key": "morphe_show_settings_button",
+     "mode": "any"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "GENERAL",
+   "screenTitle": "General",
+   "subScreen": "morphe_toolbar_screen",
+   "subScreenTitle": "Toolbar",
+   "category": null,
+   "patch": "Navigation bar",
+   "patchDescription": "Adds options to hide and change the bottom navigation bar (such as the Shorts button) and the upper navigation toolbar.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/navigation/NavigationBarPatch.kt",
+   "locationConfidence": "variable",
+   "morpheScreen": {
+    "screen": "NAVIGATION",
+    "subScreen": "morphe_toolbar_screen",
+    "category": null
+   }
+  },
+  {
    "key": "morphe_show_toolbar_settings_button",
    "title": "Show Settings button",
    "summary": null,
@@ -13175,6 +13473,30 @@
     "subScreen": null,
     "category": null
    }
+  },
+  {
+   "key": "morphe_force_rendernext",
+   "title": "Force RenderNext",
+   "summary": "Draws layout components with RenderNext, the newer renderer of the app. Components hidden by Morphe are still drawn with Litho",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": true,
+   "dialog": "RenderNext is still experimental in the app, and some components can be drawn incorrectly or not at all",
+   "parents": [],
+   "customAvailability": [],
+   "screen": "MISC",
+   "screenTitle": "Miscellaneous",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": null,
+   "patchDescription": null,
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/misc/litho/rendernext/ForceRenderNextPatch.kt",
+   "locationConfidence": "exact",
+   "when": "(!(!V(21,50)))"
   },
   {
    "key": "morphe_language",
@@ -14376,7 +14698,7 @@
    "patchDescription": null,
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/misc/spoof/SpoofVideoStreamsPatch.kt",
    "locationConfidence": "exact",
-   "availability": "(U(\"isAvailable\") && ((S(\"morphe_spoof_video_streams_client_type\")) === \"ANDROID_VR_DASH\" || (S(\"morphe_spoof_video_streams_client_type\")) === \"ANDROID_VR_SABR\" || (S(\"morphe_spoof_video_streams_client_type\")) === \"ANDROID_VR_EXPERIMENTAL\" || (S(\"morphe_spoof_video_streams_client_type\")) === \"VISIONOS_1_02\" || (S(\"morphe_spoof_video_streams_client_type\")) === \"VISIONOS_1_06\"))",
+   "availability": "(U(\"isAvailable\") && ((S(\"morphe_spoof_video_streams_client_type\")) === \"ANDROID_VR_DASH\" || (S(\"morphe_spoof_video_streams_client_type\")) === \"ANDROID_VR_SABR\" || (S(\"morphe_spoof_video_streams_client_type\")) === \"ANDROID_VR_EXPERIMENTAL\"))",
    "availabilityParents": [
     "morphe_spoof_video_streams_client_type"
    ],
@@ -14441,16 +14763,21 @@
      "value": "TV_SIMPLY"
     },
     {
+     "label": "TV Downgraded",
+     "value": "TV_DASH"
+    },
+    {
      "label": "visionOS",
      "value": "VISIONOS_1_02"
     },
     {
-     "label": "visionOS Experimental",
-     "value": "VISIONOS_1_06"
-    },
-    {
      "label": "Web",
      "value": "WEB"
+    },
+    {
+     "label": "visionOS Experimental",
+     "value": "VISIONOS_1_06",
+     "removedIn": "49148694a 2026-12-22"
     }
    ]
   },
@@ -15180,9 +15507,9 @@
   {
    "key": "morphe_fullscreen_playlist_panel",
    "title": "Show playlist panel in fullscreen",
-   "summary": null,
-   "summaryOn": "Playlist panel opens over the fullscreen player",
-   "summaryOff": "Playlist panel exits fullscreen on tablets",
+   "summary": "Opens the playlist panel over the fullscreen player. When off, opening the panel exits fullscreen on tablets",
+   "summaryOn": null,
+   "summaryOff": null,
    "widget": "SwitchPreference",
    "type": "boolean",
    "default": false,
@@ -16565,7 +16892,7 @@
   {
    "key": "morphe_show_full_video_title",
    "title": "Show full video title",
-   "summary": "Shows long video titles below the player on two lines instead of one",
+   "summary": "Shows long video titles below the player on as many lines as they need",
    "summaryOn": null,
    "summaryOff": null,
    "widget": "SwitchPreference",
@@ -18021,7 +18348,7 @@
   {
    "key": "morphe_auto_captions_style",
    "title": "Automatic captions",
-   "summary": "Choosing a mode applies it to videos and Shorts. Each remembers later CC changes separately",
+   "summary": null,
    "summaryOn": null,
    "summaryOff": null,
    "widget": "ListPreference",
@@ -19492,7 +19819,8 @@
     "screen": "CAPTIONS",
     "subScreen": null,
     "category": null
-   }
+   },
+   "removedIn": "49148694a 2026-12-22"
   },
   {
    "key": "morphe_caption_translation_menu",
@@ -21916,13 +22244,13 @@
   {
    "key": "morphe_hide_comments_preview_comment",
    "title": "Hide preview comment",
-   "summary": "Hides the comment preview under the video before opening the comments section",
+   "summary": "Hides the preview comment, or the box to write a comment, displayed on the comments button",
    "summaryOn": null,
    "summaryOff": null,
    "widget": "SwitchPreference",
    "type": "boolean",
    "default": false,
-   "rebootApp": false,
+   "rebootApp": true,
    "dialog": null,
    "parents": [],
    "customAvailability": [],
@@ -26075,7 +26403,6 @@
    "patchDescription": "Adds options to change the in-app minimized player. Patching 21.28.208 and lower has more miniplayer types to choose from.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/miniplayer/MiniplayerPatch.kt",
    "locationConfidence": "variable",
-   "when": "((!V(21,29)))",
    "availability": "((S(\"morphe_miniplayer_type\")) === \"MODERN_4\" || (S(\"morphe_miniplayer_type\")) === \"MODERN_3\")",
    "availabilityParents": [
     "morphe_miniplayer_disable_drag_and_drop",
@@ -26377,6 +26704,10 @@
       {
        "label": "Minimal 2",
        "value": "MINIMAL_BAR_2"
+      },
+      {
+       "label": "Modern 3",
+       "value": "MODERN_3"
       }
      ]
     },
@@ -28819,7 +29150,11 @@
    "parents": [
     {
      "key": "morphe_replay_video_button",
-     "mode": "all"
+     "mode": "any"
+    },
+    {
+     "key": "morphe_replay_video_swipe",
+     "mode": "any"
     }
    ],
    "customAvailability": [],
@@ -28853,7 +29188,11 @@
    "parents": [
     {
      "key": "morphe_replay_video_button",
-     "mode": "all"
+     "mode": "any"
+    },
+    {
+     "key": "morphe_replay_video_swipe",
+     "mode": "any"
     }
    ],
    "customAvailability": [],
@@ -28875,15 +29214,10 @@
    "summaryOff": null,
    "widget": "SwitchPreference",
    "type": "boolean",
-   "default": true,
+   "default": false,
    "rebootApp": false,
    "dialog": null,
-   "parents": [
-    {
-     "key": "morphe_replay_video_button",
-     "mode": "all"
-    }
-   ],
+   "parents": [],
    "customAvailability": [],
    "screen": "PLAYER",
    "screenTitle": "Player",
@@ -30961,6 +31295,34 @@
    }
   },
   {
+   "key": "morphe_hide_shorts_header",
+   "title": "Hide header",
+   "summary": "Hides the back button, title, search and menu buttons at the top of the Shorts player. Search and the menu are then not available in Shorts, and only the system back gesture or button goes back",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "SHORTS",
+   "screenTitle": "Shorts",
+   "subScreen": "morphe_shorts_player_screen",
+   "subScreenTitle": "Shorts player",
+   "category": null,
+   "patch": "Hide Shorts components",
+   "patchDescription": "Adds options to hide components related to Shorts.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/shorts/HideShortsComponentsPatch.kt",
+   "locationConfidence": "exact",
+   "morpheScreen": {
+    "screen": "SHORTS_PLAYER",
+    "subScreen": null,
+    "category": "morphe_shorts_player_video_details_category"
+   }
+  },
+  {
    "key": "morphe_hide_shorts_info_panel",
    "title": "Hide info panel",
    "summary": null,
@@ -31683,7 +32045,7 @@
    "summaryOff": null,
    "widget": "SwitchPreference",
    "type": "boolean",
-   "default": true,
+   "default": false,
    "rebootApp": false,
    "dialog": null,
    "parents": [],
@@ -36089,6 +36451,29 @@
    ]
   },
   {
+   "key": "morphe_theme_colors",
+   "title": "Theme colors",
+   "summary": "Background, text and accent colors of the app",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "NonInteractivePreference",
+   "type": null,
+   "default": null,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": null,
+   "screenTitle": null,
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Theme",
+   "patchDescription": "Adds options for theming, and settings to change the app foreground and background colors.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/layout/theme/BaseThemePatch.kt",
+   "locationConfidence": "unresolved"
+  },
+  {
    "key": "microg_settings",
    "title": "MicroG",
    "summary": "Open the MicroG settings",
@@ -36189,6 +36574,7 @@
   "morphe_caption_style_profile",
   "morphe_caption_width_mode",
   "morphe_caption_width_native_percent",
+  "morphe_captions_enabled",
   "morphe_check_watch_history_domain_name",
   "morphe_custom_branding_icon_patched",
   "morphe_dearrow_seen_guidelines",
@@ -36236,12 +36622,14 @@
   "morphe_local_queue_items",
   "morphe_local_queue_played_items",
   "morphe_loop_count_playlist_counts",
+  "morphe_music_light_theme",
   "morphe_music_playlist_ids",
   "morphe_navigation_bar_glass_button_spacing",
   "morphe_navigation_bar_glass_width",
   "morphe_navigation_buttons_discovered",
   "morphe_niconico_comments_shown",
   "morphe_oauth2_refresh_token",
+  "morphe_override_publisher_caption_styles",
   "morphe_patches_update_notice_dismissed_version",
   "morphe_playback_in_feeds_imported",
   "morphe_preferred_caption_language",
@@ -36287,20 +36675,30 @@
   "morphe_settings_menu_filter_strings",
   "morphe_settings_search_entries",
   "morphe_shorts_auto_captions_style",
-  "morphe_shorts_caption_visibility",
   "morphe_spoof_video_streams_clent_id",
   "morphe_spoof_video_streams_client_failing_dialog",
   "morphe_spoof_video_streams_client_failing_dialog_last_shown",
+  "morphe_spoof_video_streams_edge_version",
   "morphe_spoof_video_streams_player_js_hash_value",
   "morphe_spoof_video_streams_player_js_saved_milliseconds",
+  "morphe_spoof_video_streams_website_version",
+  "morphe_spoof_video_streams_website_version_saved_milliseconds",
   "morphe_spoof_video_streams_webview_dialog",
+  "morphe_spoof_video_streams_webview_version",
   "morphe_swipe_brightness_value",
+  "morphe_theme_color_change_foreground",
+  "morphe_theme_color_dark",
+  "morphe_theme_color_dark_accent",
   "morphe_theme_color_dark_custom",
+  "morphe_theme_color_dark_foreground",
+  "morphe_theme_color_light",
+  "morphe_theme_color_light_accent",
   "morphe_theme_color_light_custom",
+  "morphe_theme_color_light_foreground",
   "morphe_theme_last_splash_screen_index",
   "morphe_theme_last_used_dark_mode",
   "morphe_toolbar_buttons_discovered",
-  "morphe_video_caption_visibility",
+  "morphe_use_android_caption_style",
   "morphe_vot_original_audio_volume",
   "morphe_vot_session_enabled",
   "morphe_vot_show_http_error_dialog",
@@ -36308,7 +36706,8 @@
   "morphe_vot_tts_voice_type",
   "morphe_vot_use_native_tts",
   "morphe_window_above_navigation_bar",
-  "morphe_window_below_status_bar"
+  "morphe_window_below_status_bar",
+  "sb_fullscreen_padding"
  ],
  "renames": {
   "morphe_alt_thumbnail_dearrow_api_url": "morphe_dearrow_api_url",
@@ -36430,8 +36829,10 @@
    }
   },
   "strings": {
-   "accessibility": "Android caption preferences do not change this profile",
    "add_font": "Add font",
+   "android_settings": "Android caption settings",
+   "android_summary": "Both languages use your device’s caption style",
+   "android_unavailable": "Could not open Android caption settings",
    "auto_save": "Changes save automatically",
    "automatic_position": "Automatic position",
    "automatic_width": "Automatic width",
@@ -36453,20 +36854,16 @@
    "default_opacity": "Use default opacity",
    "edge": "Edge",
    "edge_default_detail": "Default (use the original edge)",
-   "edge_group": "Text edge",
    "editor_summary": "Adjust size, colors, and bilingual styles",
    "editor_title": "Customize captions",
    "font": "Font family",
    "gap": "Space between languages (dp)",
    "green": "Green",
-   "group_title": "Appearance and behavior",
    "hard_shadow": "Hard shadow",
    "independent": "Customize each language",
-   "inherit": "Inherit",
    "layout": "Layout",
    "line_color": "Line background color",
    "line_group": "Line background",
-   "line_opacity": "Line background opacity",
    "match_primary": "Match primary captions",
    "matches_primary": "Matches primary (%s)",
    "matches_primary_style": "Matches primary style",
@@ -36474,6 +36871,8 @@
    "none": "None",
    "opacity": "Opacity",
    "outline": "Outline",
+   "override_publisher_styles": "Override publisher styles",
+   "override_publisher_styles_summary": "Use your size and style choices for single and bilingual captions. Keep the creator’s placement and any styles left at Default",
    "preview_primary_only": "Only the primary fits",
    "primary": "Primary",
    "primary_above": "Primary above",
@@ -36495,18 +36894,15 @@
    "shadow_color": "Edge color",
    "shared_layout": "Shared layout",
    "shared_window": "Window background (shared)",
-   "single": "Single captions",
    "soft_shadow": "Soft shadow",
-   "style": "Style",
-   "style_summary": "Caption profiles are independent of Android caption preferences. Color and opacity can be inherited separately",
    "text_color": "Text color",
    "text_group": "Text",
    "text_opacity": "Text opacity",
    "top": "Top",
+   "use_android_style": "Use Android caption style",
    "white": "White",
    "window_color": "Window background color",
    "window_group": "Window background",
-   "window_opacity": "Window background opacity",
    "yellow": "Yellow"
   },
   "titles": {
@@ -36531,13 +36927,17 @@
    "morphe_caption_translation_menu",
    "morphe_captions_about_$section",
    "morphe_captions_in_miniplayer",
+   "morphe_clear_search_on_open",
    "morphe_dearrow_anonymize",
+   "morphe_dearrow_icon",
    "morphe_dearrow_unblur_thumbnails",
    "morphe_debug_render_next",
    "morphe_disable_tv_autoconnect",
+   "morphe_discord_rpc_custom_activity_name",
    "morphe_feed_glass_badges",
    "morphe_feed_thumbnail_scrub_open_on_release",
    "morphe_feed_thumbnail_scrub_screen",
+   "morphe_force_rendernext",
    "morphe_glass_player_control_buttons",
    "morphe_glass_player_control_buttons_tint",
    "morphe_glass_player_control_buttons_tint_intensity",
@@ -36545,7 +36945,12 @@
    "morphe_gms_core_screen",
    "morphe_hide_account_picture",
    "morphe_hide_account_picture_as_library",
+   "morphe_hide_course_cards",
    "morphe_hide_music_playlists",
+   "morphe_hide_playlist_cards",
+   "morphe_hide_podcast_cards",
+   "morphe_hide_shorts_header",
+   "morphe_hide_toolbar_settings_button",
    "morphe_hold_gesture_launcher_actions",
    "morphe_keyboard_shortcut_fullscreen",
    "morphe_keyboard_shortcut_hold_speed",
@@ -36582,7 +36987,10 @@
    "morphe_settings_search_bar",
    "morphe_shorts_copy_link_flyout_button",
    "morphe_shorts_view_count",
+   "morphe_show_downloads_button",
+   "morphe_show_history_button",
    "morphe_sleep_timer_button",
+   "morphe_theme_colors",
    "morphe_transcript_search",
    "morphe_transcript_search_flyout",
    "morphe_unwatched_videos_about",
@@ -36614,6 +37022,7 @@
     "RIVE_GLOW_MORPHE_2"
    ],
    "morphe_spoof_video_streams_client_type": [
+    "TV_DASH",
     "WEB"
    ]
   },
@@ -36815,13 +37224,17 @@
    "morphe_caption_translation_menu": "2026-12-04",
    "morphe_captions_about_$section": "2026-12-04",
    "morphe_captions_in_miniplayer": "2026-12-18",
+   "morphe_clear_search_on_open": "2026-12-19",
    "morphe_dearrow_anonymize": "2026-12-18",
+   "morphe_dearrow_icon": "2026-12-21",
    "morphe_dearrow_unblur_thumbnails": "2026-12-11",
    "morphe_debug_render_next": "2026-12-18",
    "morphe_disable_tv_autoconnect": "2026-12-18",
+   "morphe_discord_rpc_custom_activity_name": "2026-12-19",
    "morphe_feed_glass_badges": "2026-12-11",
    "morphe_feed_thumbnail_scrub_open_on_release": "2026-12-18",
    "morphe_feed_thumbnail_scrub_screen": "2026-12-18",
+   "morphe_force_rendernext": "2026-12-19",
    "morphe_glass_player_control_buttons": "2026-12-18",
    "morphe_glass_player_control_buttons_tint": "2026-12-18",
    "morphe_glass_player_control_buttons_tint_intensity": "2026-12-18",
@@ -36829,7 +37242,12 @@
    "morphe_gms_core_screen": "2026-12-18",
    "morphe_hide_account_picture": "2026-12-18",
    "morphe_hide_account_picture_as_library": "2026-12-18",
+   "morphe_hide_course_cards": "2026-12-18",
    "morphe_hide_music_playlists": "2026-12-18",
+   "morphe_hide_playlist_cards": "2026-12-18",
+   "morphe_hide_podcast_cards": "2026-12-18",
+   "morphe_hide_shorts_header": "2026-12-19",
+   "morphe_hide_toolbar_settings_button": "2026-12-19",
    "morphe_hold_gesture_launcher_actions": "2026-12-18",
    "morphe_keyboard_shortcut_fullscreen": "2026-12-18",
    "morphe_keyboard_shortcut_hold_speed": "2026-12-18",
@@ -36866,7 +37284,10 @@
    "morphe_settings_search_bar": "2026-12-03",
    "morphe_shorts_copy_link_flyout_button": "2026-12-18",
    "morphe_shorts_view_count": "2026-12-18",
+   "morphe_show_downloads_button": "2026-12-21",
+   "morphe_show_history_button": "2026-12-21",
    "morphe_sleep_timer_button": "2026-12-18",
+   "morphe_theme_colors": "2026-12-21",
    "morphe_transcript_search": "2026-12-18",
    "morphe_transcript_search_flyout": "2026-12-18",
    "morphe_unwatched_videos_about": "2026-12-05",
@@ -36898,6 +37319,7 @@
     "RIVE_GLOW_MORPHE_2": "2026-12-10"
    },
    "morphe_spoof_video_streams_client_type": {
+    "TV_DASH": "2026-12-20",
     "WEB": "2026-12-04"
    }
   }

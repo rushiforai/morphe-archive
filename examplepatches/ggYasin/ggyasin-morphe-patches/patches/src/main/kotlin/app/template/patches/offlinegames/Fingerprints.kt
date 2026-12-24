@@ -16,6 +16,7 @@ internal val OFFLINE_GAMES_COMPATIBILITY = Compatibility(
     apkFileType = ApkFileType.XAPK_REQUIRED,
     appIconColor = 0x263238,
     targets = listOf(
+        AppTarget(version = "3.17.1", versionCodes = mapOf(SupportedAbi.ARM64_V8A to 3483)),
         AppTarget(version = "3.15.3", versionCodes = mapOf(SupportedAbi.ARM64_V8A to 3327)),
         AppTarget(version = "3.14.1", versionCodes = mapOf(SupportedAbi.ARMEABI_V7A to 3204)),
     ),
@@ -119,6 +120,25 @@ internal class NativeBuild(
 }
 
 private val nativeBuilds = listOf(
+    // 3.17.1 uses APS2 packed ELF relocations. Metadata tokens 0x0600115b,
+    // 0x06002700, 0x06000abd/ac9/ac4 and 0x06002507/250d were mapped anew.
+    // Route the early decision to showHouseAd (0x1b394a8 -> 0x1c0706c),
+    // after the callback closure is initialized; do not enter the ShowRV path.
+    NativeBuild(
+        "3.17.1", "arm64-v8a", 67_416_280,
+        "73e7217167fc1c192d47c8d358f25bc673dedfc2b8295fa7f1af8c7b17dfe836",
+        listOf(
+            NativeEdit(rewardedAdFallback.name, 0x1B353A8, "00 01 00 36", "40 00 00 14"),
+            NativeEdit(rewardedAdDownload.name, 0x1622610, "fe 57 be a9", "c0 03 5f d6"),
+            NativeEdit(houseAdHideCounter.name, 0x192A90C, "e1 d7 9f 1a", "e1 03 1f 2a"),
+            NativeEdit(houseAdShowClose.name, 0x192A928, "e1 17 9f 1a", "21 00 80 52"),
+            NativeEdit(houseAdCounter.name, 0x192B128, "08 10 40 b9", "e8 03 1f 2a"),
+            NativeEdit(houseAdStoreRedirect.name, 0x192B03C, "fe 0f 1e f8", "c0 03 5f d6"),
+            NativeEdit(startupFirebaseWait.name, 0x1608C9C, "0a 01 00 54", "08 00 00 14"),
+            NativeEdit(startupCountryWait.name, 0x16095D8, "60 26 00 36", "33 01 00 14"),
+            NativeEdit(startupParallelAds.name, 0x1609DB8, "75 09 00 36", "1f 20 03 d5"),
+        ),
+    ),
     NativeBuild(
         "3.14.1", "armeabi-v7a", 73_310_748,
         "dd619f322538d339137e30a8c53e913ddecb59e78296ba86a79f058853ba0512",
@@ -144,7 +164,7 @@ private val nativeBuilds = listOf(
 internal fun ResourcePatchContext.offlineGamesBuild(): NativeBuild {
     val version = packageMetadata.versionName
     return nativeBuilds.singleOrNull { it.version == version && this[it.path].isFile }
-        ?: throw PatchException("Unsupported Offline Games $version native build. Use 3.15.3 ARM64 or 3.14.1 ARMv7, with the complete APKS/XAPK.")
+        ?: throw PatchException("Unsupported Offline Games $version native build. Use 3.17.1 ARM64, 3.15.3 ARM64 or 3.14.1 ARMv7, with the complete APKS/XAPK.")
 }
 
 internal fun ResourcePatchContext.patchOfflineGamesLibrary(selected: List<NativeEdit>) {

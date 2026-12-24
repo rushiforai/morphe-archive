@@ -20,8 +20,8 @@ import app.zaxor.patches.locket.shared.markLocketFeatureApplied
 
 @Suppress("unused")
 val locketZeroTelemetryBlockerPatch = bytecodePatch(
-    name = "Locket Zero-Telemetry & Sentry Blocker",
-    description = "Disables AppsFlyer attribution, Sentry crash uploaders, and background analytics beacons.",
+    name = "Locket Limit Analytics",
+    description = "Block selected analytics services at startup.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
@@ -35,7 +35,8 @@ val locketZeroTelemetryBlockerPatch = bytecodePatch(
 
 @Suppress("unused")
 val locketTlsIntegrityGuardPatch = bytecodePatch(
-    name = "Locket TLS Pinning & Integrity Guard",
+    // Quarantined from Morphe discovery. See engineering/catalog-review.json.
+    name = null,
     description = "Optionally bypasses OkHttp CertificatePinner and Play Integrity checks for local inspection.",
     default = true,
 ) {
@@ -64,8 +65,8 @@ val locketStealthGhostModePatch = bytecodePatch(
 
 @Suppress("unused")
 val locketBiometricPinLockPatch = bytecodePatch(
-    name = "Locket Biometric & PIN Vault Lock",
-    description = "Locks Locket behind a local PIN gate when returning from background with panic blur protection.",
+    name = "Locket Local PIN Prompt",
+    description = "Ask for the configured PIN when returning to Locket.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
@@ -78,8 +79,8 @@ val locketBiometricPinLockPatch = bytecodePatch(
 
 @Suppress("unused")
 val locketRecentsPushPrivacyPatch = bytecodePatch(
-    name = "Locket Recents Veil & Push Privacy",
-    description = "Applies FLAG_SECURE in Recent Apps and masks sender previews on lockscreen push notifications.",
+    name = "Locket Screen and Notification Privacy",
+    description = "Restrict screenshots and mark public notifications as private.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
@@ -93,8 +94,8 @@ val locketRecentsPushPrivacyPatch = bytecodePatch(
 
 @Suppress("unused")
 val locketExifGpsScrubberPatch = bytecodePatch(
-    name = "Locket EXIF & GPS Metadata Scrubber",
-    description = "Losslessly strips GPS coordinates, camera serials, and EXIF metadata before photo upload.",
+    name = "Locket JPEG Metadata Cleanup",
+    description = "Remove EXIF data and comments when encoding JPEG images.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
@@ -107,23 +108,9 @@ val locketExifGpsScrubberPatch = bytecodePatch(
 }
 
 @Suppress("unused")
-val locketScreenshotPiiMaskerPatch = bytecodePatch(
-    name = "Locket Screenshot Unblock & PII Masker",
-    description = "Allows screenshots cleanly and masks personal email and phone rows inside Settings.",
-    default = true,
-) {
-    compatibleWith(COMPATIBILITY_LOCKET)
-    category(CATEGORY_PRIVACY)
-    dependsOn(locketAuroraHubPatch)
-    execute {
-        markLocketFeatureApplied(LocketFeatureId.SCREENSHOT_PII)
-    }
-}
-
-@Suppress("unused")
 val locketFriendMuteQuietDndPatch = bytecodePatch(
-    name = "Locket Friend Mute, Lookup & Quiet DND",
-    description = "Mutes per-friend streak nudges, schedules quiet-hours DND, and enhances @username lookup.",
+    name = "Locket Notification Quiet Hours",
+    description = "Suppress notifications during the hours set in advanced settings.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)

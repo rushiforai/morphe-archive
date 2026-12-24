@@ -204,11 +204,12 @@ public final class ConfirmSendGuard {
     public static boolean interceptSend(Object presenter) {
         if (presenter == null) return false;
         if (Boolean.TRUE.equals(BYPASS_ONCE.get())) return false;
+        if (app.zaxor.extension.zalo.settings.ComposerTools.delay(presenter) || app.zaxor.extension.zalo.settings.ConversationTools.draft(presenter)) return true;
         try {
             Context appContext = ZaloEnv.appContext(Patch.CONFIRM_SEND_GUARD);
             String convId = extractConvId(presenter);
             if (convId == null || convId.isEmpty()) return false;
-            boolean guarded = isChatGuarded(appContext, convId);
+            boolean guarded = app.zaxor.extension.zalo.settings.LocalPolicy.recipient(isChatGuarded(appContext, convId), convId);
             long now = SystemClock.elapsedRealtime();
             Long untilObj = TEMP_UNLOCKED_UNTIL.get(unlockKey(convId));
             long until = untilObj != null ? untilObj : 0L;
@@ -260,14 +261,14 @@ public final class ConfirmSendGuard {
         try {
             Context appContext = ZaloEnv.appContext(Patch.CONFIRM_SEND_GUARD);
             String convId = extractConvId(presenter);
-            if (!shouldGuardMediaNow(appContext, convId)) return false;
+            if (!app.zaxor.extension.zalo.settings.LocalPolicy.guardFile(shouldGuardMediaNow(appContext, convId), convId)) return false;
             Activity activity = ZaloEnv.topActivity(appContext);
             if (activity == null) return false;
             int count = extractCollectionSizeFromObject(filePayload);
             String firstPath = extractFirstStringFromObject(filePayload);
             Hits.confirmSendGuard();
             boolean vi = ZaloEnv.isVietnamese(Patch.CONFIRM_SEND_GUARD, activity);
-            String desc = describeMediaPayload("file", count, firstPath, vi);
+            String desc = app.zaxor.extension.zalo.settings.LocalPolicy.fileInfo(describeMediaPayload("file", count, firstPath, vi), filePayload);
             postConfirmDialog(activity, convId,
                 vi ? "Xác nhận gửi tệp đính kèm?" : "Confirm sending file?",
                 desc,
@@ -396,6 +397,7 @@ public final class ConfirmSendGuard {
     }
 
     private static boolean shouldGuardMediaNow(Context appContext, String convId) {
+        if (app.zaxor.extension.zalo.settings.Studio.guard(appContext, convId)) return true;
         if (appContext == null || convId == null || convId.isEmpty()) return false;
         String key = unlockKey(convId);
         long now = SystemClock.elapsedRealtime();

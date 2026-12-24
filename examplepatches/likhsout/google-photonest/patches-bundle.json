@@ -1,0 +1,7 @@
+{
+  "created_at": "2026-12-22T16:31:09",
+  "description": "## [1.6.4](https://github.com/likhsout/google-photonest/compare/v1.6.3...v1.6.4) (2026-12-22)\n\n### 🐛 Bug Fixes\n\n* **Google Photos:** keep the timeline folder filter on album and collection queries ([8805169](https://github.com/likhsout/google-photonest/commit/8805169be736cdc019c4f4d6f7adc1b0e079586c))\n* **Google Photos:** run album and collection queries as stock SQL ([2b06fb4](https://github.com/likhsout/google-photonest/commit/2b06fb43974bd70a9350b5315192ff3e0e60b476))\n* **Google Photos:** stop the timeline folder filter slowing down Collections ([6792ac4](https://github.com/likhsout/google-photonest/commit/6792ac48a504efcb8e8233dcd989d8c81cc6eb7b))",
+  "download_url": "https://github.com/likhsout/google-photonest/releases/download/v1.6.4/patches-1.6.4.mpp",
+  "signature_download_url": "",
+  "version": "1.6.4"
+}

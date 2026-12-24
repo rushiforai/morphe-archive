@@ -1,3 +1,33 @@
+## [4.27.0](https://github.com/vortexnode/GboardSamsung/compare/v4.26.0...v4.27.0) (2026-12-23)
+
+### ✨ New Features
+
+* **custom-sounds:** perceptual volume curve and in-place pack preview (4.27.0-test20) ([bf59ab6](https://github.com/vortexnode/GboardSamsung/commit/bf59ab632650791b1b8d44bec55454b07ba1cc23))
+* **diagnostics:** add Logcat diagnostics screen in More settings (4.27.0-test4) ([203e03a](https://github.com/vortexnode/GboardSamsung/commit/203e03a8aec6d929bc6b39f7e4c156944b1889f5))
+* **diagnostics:** expand log report and crash buffer capture (4.27.0-test19) ([91759cc](https://github.com/vortexnode/GboardSamsung/commit/91759cc4bdb0d9eb2ebe6984f1f5b908d9edb4e9))
+* **haptics:** simplify Samsung One UI profile, add cursor swipe vibration, log stock sync (4.27.0-test11) ([d52821d](https://github.com/vortexnode/GboardSamsung/commit/d52821d46863064ecf595ed6badecd21fb8710b1))
+* **liquid-glass:** gate custom popup opacity slider behind opt-in toggle (off by default) ([#88](https://github.com/vortexnode/GboardSamsung/issues/88)) (4.27.0-test15) ([a194d4b](https://github.com/vortexnode/GboardSamsung/commit/a194d4b040597da835468740a2625ab0c5a75b42))
+* **release:** v4.27.0 ([e749553](https://github.com/vortexnode/GboardSamsung/commit/e749553f38db4973e472397894435a676eaf677c))
+* **shift-case,number-hints:** add selection-only toggle ([#96](https://github.com/vortexnode/GboardSamsung/issues/96)) and hide Unicode/Arabic digits in top row (4.27.0-test18) ([57851f7](https://github.com/vortexnode/GboardSamsung/commit/57851f7e2d9738241fcb377432da996ded8b1c92))
+
+### 🐛 Bug Fixes
+
+* **custom-sounds:** lazily init previewHandler for JVM unit tests (4.27.0-test20) ([0331161](https://github.com/vortexnode/GboardSamsung/commit/0331161304117abd59fc21cb194fb85a8cc17903))
+* **custom-theme:** reuse targetPreferences helper to preserve settings access baseline (4.27.0-test17) ([e9f2ac8](https://github.com/vortexnode/GboardSamsung/commit/e9f2ac8f2fa257f0cff06065e1c73f69b46f869a))
+* **diagnostics:** catch IOException when saving crash report ([c14fa4b](https://github.com/vortexnode/GboardSamsung/commit/c14fa4b77c040fb57f097acb619fd4d11110b963))
+* **diagnostics:** expose public version getters on GboardWhatsNewSheet ([7e0a14e](https://github.com/vortexnode/GboardSamsung/commit/7e0a14eca3e97695fded7a0988e0966b78e68576))
+* **haptics:** softer Samsung One UI profile (50065/50025 + USAGE_IME) (4.27.0-test13) ([006b935](https://github.com/vortexnode/GboardSamsung/commit/006b935cf0478e8720f7682da27326b7f9c299d8))
+* **haptics:** stop cursor tick at text boundary and map function keys to Samsung 50075 (4.27.0-test12) ([effb40c](https://github.com/vortexnode/GboardSamsung/commit/effb40c035c66cccf957f2647bac816d8813fca5))
+* **haptics:** use exact honeyboard SemHaptic IDs (50025/50065/50075) & USAGE_TOUCH (4.27.0-test10) ([2a108dc](https://github.com/vortexnode/GboardSamsung/commit/2a108dcc608d96da244cda31c0fc858d88dc5f1e))
+* **haptics:** use TYPE_TOUCH, soften Delete hold, redesign haptics UI & move Delete hold vibration toggle (4.27.0-test8) ([cc21b4c](https://github.com/vortexnode/GboardSamsung/commit/cc21b4c9419029f798cfc3a0b7ef0a366f0f3385))
+* **liquidglass:** stop 30Hz tilt sensor thrashing via per-root tracking (4.27.0-test6) ([e9d422b](https://github.com/vortexnode/GboardSamsung/commit/e9d422b32c544e713fa655b679ed06152e21c99e))
+* **search-index:** match Shift Case selection-only entry order to screen section (4.27.0-test18) ([c8d59e0](https://github.com/vortexnode/GboardSamsung/commit/c8d59e0968275d60dd9ddd12d94db843ffd0a9d5))
+* **second-toolbar,custom-theme:** stabilize Liquid Glass scrim and restore stock theme on disable (4.27.0-test17) ([4823e8d](https://github.com/vortexnode/GboardSamsung/commit/4823e8d3c0b94be37142c7307f972f4a7aca7285))
+* **settings,changelog:** fix main Patches teal dot, rename section to Typing & Utilities, trim Log note ([7dbfbc8](https://github.com/vortexnode/GboardSamsung/commit/7dbfbc8ebc8dc1f1385747712a123a4a7289882e))
+* **shift-case,amoled:** default off + ACTION_DOWN intercept ([#89](https://github.com/vortexnode/GboardSamsung/issues/89)), guard AMOLED nav bar & listeners (4.27.0-test16) ([f2f1e64](https://github.com/vortexnode/GboardSamsung/commit/f2f1e64bfa236f6a7bbb95d22164d2e98230b7d9))
+* **sounds,liquid-glass:** preload sound pack ([#95](https://github.com/vortexnode/GboardSamsung/issues/95)), keycode role detection ([#94](https://github.com/vortexnode/GboardSamsung/issues/94)), popup opacity slider ([#88](https://github.com/vortexnode/GboardSamsung/issues/88)) (4.27.0-test14) ([301d944](https://github.com/vortexnode/GboardSamsung/commit/301d9448246f219d3a86e18f37856fd33c056196))
+* **whatsnew,highlights:** in-app 20-locale platinum card, move AMOLED video, add v4.27.0 NEW dots ([d7c152f](https://github.com/vortexnode/GboardSamsung/commit/d7c152f981d2785676d0b0d519a95e50b05dc7d7))
+
 ## [4.26.0](https://github.com/vortexnode/GboardSamsung/compare/v4.25.1...v4.26.0) (2026-12-21)
 
 ### ✨ New Features

@@ -30,6 +30,7 @@ import app.morphe.extension.shared.patches.components.Filter.FilterContentType;
 import app.morphe.extension.shared.patches.components.LazyBufferFilter.Buffer;
 import app.morphe.extension.shared.patches.components.StringFilterGroup;
 import app.morphe.extension.shared.utils.Utils;
+import app.morphe.extension.youtube.patches.utils.ProtoNode;
 import app.morphe.extension.youtube.settings.Settings;
 import app.morphe.extension.youtube.shared.ShortsPlayerState;
 
@@ -96,6 +97,30 @@ public class ShortsButtonFilterTest {
         lensPillGroup = pathGroup("lens_paused_state");
     }
 
+    private static byte[] overlay(byte[] actions, boolean nativeRenderer) throws Exception {
+        byte[] data = actions;
+        for (int field : new int[]{1092, 3, 2041, 1, 413471385, 5, 168777401, 1}) {
+            data = ProtoNode.encodeMessage(field, data);
+        }
+        return ProtoNode.concat(data, ProtoNode.encodeString(8, "reel_player_overlay.eml"),
+                ProtoNode.encode(output -> output.writeBool(15, nativeRenderer)));
+    }
+
+    @Test
+    public void nativeOverlayRemovesOnlySelectedActionsAndPreservesOpaqueSiblings() throws Exception {
+        Settings.HIDE_SHORTS_SHARE_BUTTON.save(true);
+        byte[] other = ProtoNode.encodeMessage(1, ProtoNode.encodeString(999, "keep"));
+        byte[] share = ProtoNode.encodeMessage(1, ProtoNode.encodeMessage(461054335,
+                ProtoNode.encodeString(17, "id.reel_share_button")));
+        byte[] actions = ProtoNode.concat(share, other, share);
+        org.junit.Assert.assertArrayEquals(overlay(other, true),
+                ShortsButtonFilter.hidePlayerOverlayComponents(overlay(actions, true)));
+        byte[] litho = overlay(actions, false);
+        org.junit.Assert.assertSame(litho, ShortsButtonFilter.hidePlayerOverlayComponents(litho));
+        Settings.HIDE_SHORTS_SHARE_BUTTON.save(false);
+        byte[] stock = overlay(actions, true);
+        org.junit.Assert.assertSame(stock, ShortsButtonFilter.hidePlayerOverlayComponents(stock));
+    }
     @Test
     public void productPanelCommandBelongsToBothPlayers() throws Exception {
         var group = pathGroup("suggested_action.e");

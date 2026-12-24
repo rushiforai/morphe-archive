@@ -7,7 +7,7 @@ import semicoloncolonel.mobilestream.patches.shared.privacy.blockTrackersAtDns
 import semicoloncolonel.mobilestream.patches.slickdeals.shared.Constants
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Block analytics & tracking (OPT-IN, default OFF).
+// Block analytics & tracking.
 //
 // Slickdeals 6.36.0 sends to AppsFlyer, Blueshift (marketing), Firebase
 // Analytics and Google Tag Manager, the Meta SDK, Amazon ad metrics, and its
@@ -22,9 +22,8 @@ import semicoloncolonel.mobilestream.patches.slickdeals.shared.Constants
 
 @Suppress("unused")
 val blockAnalyticsPatch = bytecodePatch(
-    name = "Block analytics & tracking",
+    name = "Block Slickdeals analytics & tracking",
     description = "Stops AppsFlyer, Blueshift, Firebase Analytics, the Meta SDK, and Slickdeals' own event collectors.",
-    default = false,
 ) {
     category("Privacy")
     compatibleWith(Constants.COMPATIBILITY)

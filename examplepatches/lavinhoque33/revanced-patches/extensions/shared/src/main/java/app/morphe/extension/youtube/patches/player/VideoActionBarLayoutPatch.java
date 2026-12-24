@@ -57,7 +57,7 @@ import java.util.List;
 public final class VideoActionBarLayoutPatch {
     private static final String VIDEO_ACTION_BAR_TEMPLATE = "compactify_video_action_bar.e";
     private static final String CLASSIC_TEMPLATE_WITH_FIRST_BUTTON_INSET =
-            "compactify_video_action_bar.eml-js-fe|5f9760354894e368";
+            "compactify_video_action_bar.eml-js-fe|";
     private static final int LAYOUT_STYLE_CLASSIC = 4;
     private static final int LAYOUT_STYLE_MINIMAL = 6;
     private static final String SHARE_BUTTON_ID = "id.video.share.button";
@@ -639,7 +639,7 @@ public final class VideoActionBarLayoutPatch {
     static VideoActionBarViewModel buttonsRow(VideoActionBarViewModel actionBar, String uri) {
         VideoActionBarViewModel.Builder buttons = actionBar.toBuilder().clearActions();
         if (actionBar.getLayoutStyle() == LAYOUT_STYLE_CLASSIC && actionBar.getActionsCount() > 1
-                && CLASSIC_TEMPLATE_WITH_FIRST_BUTTON_INSET.equals(uri)) {
+                && uri.startsWith(CLASSIC_TEMPLATE_WITH_FIRST_BUTTON_INSET)) {
             // The renderer adds the extra start margin to index zero, but an empty slot draws no
             // component or margins. Let it consume that index without changing spacing between actions.
             buttons.addActions(VideoActionBarItem.getDefaultInstance());

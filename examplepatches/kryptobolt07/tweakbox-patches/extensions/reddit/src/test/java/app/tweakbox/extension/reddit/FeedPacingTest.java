@@ -20,7 +20,7 @@ public class FeedPacingTest {
 
     private static void stop(String key, JSONObject data, FeedPacing.Pages pages) throws Exception {
         try {
-            FeedPacing.fill(OP, key, data, pages);
+            FeedPacing.fill(OP, key, data, false, pages);
             fail("nothing to show yet is not the end of the feed");
         } catch (FeedPacing.Paused expected) {
             // Reddit offers Try again.
@@ -64,7 +64,7 @@ public class FeedPacingTest {
     @Test public void readsOnUntilSomethingMatches() throws Exception {
         JSONObject data = page(false, "c1");
         AtomicInteger reads = new AtomicInteger();
-        FeedPacing.fill(OP, key("c0"), data, cursor -> page(reads.incrementAndGet() == 3, "c" + (reads.get() + 1)));
+        FeedPacing.fill(OP, key("c0"), data, true, cursor -> page(reads.incrementAndGet() == 3, "c" + (reads.get() + 1)));
         assertEquals(3, reads.get());
         assertFalse(FeedPacing.emptyWithMore(OP, data));
         assertEquals("c4", FeedPacing.endCursor(OP, data));
@@ -76,7 +76,7 @@ public class FeedPacingTest {
         JSONObject data = page(false, "c1");
         AtomicInteger reads = new AtomicInteger();
         try {
-            FeedPacing.fill(OP, key("c0"), data, cursor -> page(false, "c" + (reads.incrementAndGet() + 1)));
+            FeedPacing.fill(OP, key("c0"), data, true, cursor -> page(false, "c" + (reads.incrementAndGet() + 1)));
             fail("an empty scan should hand the next step to Reddit's Try again");
         } catch (IOException expected) {
             // Reddit shows its paging error with Try again.
@@ -88,7 +88,29 @@ public class FeedPacingTest {
 
     @Test public void theEndOfTheFeedNeedsNoScan() throws Exception {
         JSONObject data = page(false, null);
-        FeedPacing.fill(OP, key("c0"), data, cursor -> { throw new AssertionError("no read past the end"); });
+        FeedPacing.fill(OP, key("c0"), data, true, cursor -> { throw new AssertionError("no read past the end"); });
         assertFalse(FeedPacing.emptyWithMore(OP, data));
+    }
+
+    /** Reddit's list ends, the filter shows nothing of its last page and the archive is down. */
+    @Test public void anArchiveThatIsDownEndsAListThatShowsRows() throws Exception {
+        FeedPacing.Pages down = cursor -> {
+            throw new java.util.concurrent.ExecutionException(new ActivityRecovery.Unavailable(true));
+        };
+        JSONObject shown = page(false, "c1");
+        FeedPacing.fill(OP, key("c0"), shown, true, down);
+        assertNull(FeedPacing.endCursor(OP, shown));
+        assertNull(FeedPacing.resume(key("c0")));
+        // With nothing on screen the viewer must hear that not everything was read.
+        stop(key("c0"), page(false, "c1"), down);
+        FeedPacing.resume(key("c0"));
+        try {
+            FeedPacing.fill(OP, key("c0"), page(false, "c1"), true, cursor -> {
+                throw new java.util.concurrent.ExecutionException(new ActivityRecovery.Unavailable(false));
+            });
+            fail("known older rows stay reachable");
+        } catch (FeedPacing.Paused expected) {
+            assertEquals("c1", FeedPacing.resume(key("c0")));
+        }
     }
 }

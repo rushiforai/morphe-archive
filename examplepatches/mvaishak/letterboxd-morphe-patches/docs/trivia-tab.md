@@ -2,6 +2,18 @@
 
 Trivia sits immediately after Releases in the film details tab bar. On narrow screens, swipe the tab bar left to reach it. The IMDb trivia switch in Letterboxd Mods controls whether it appears.
 
+## Soundtrack
+
+Swipe the film details tabs to **Soundtrack** to see IMDb’s song credits.
+Use **Search on** to choose a music service, then tap a song. The choice is
+saved across films. The app searches by song title and credited performer
+when available, using YouTube by default. You can also choose YouTube Music,
+Spotify, or Apple Music. The links open the service’s search results.
+
+Soundtrack loads on demand and has the same source link, in-memory cache,
+and retry flow as the other IMDb tabs. Its visibility is managed under
+**Film page sections** in Letterboxd Mods.
+
 ## How it works
 
 Letterboxd 3.6.7 creates its details tabs in a Material TabLayout. A coroutine removes empty Cast and Crew tabs and checks that their tags are the app's own enum. The patch adds Trivia after that coroutine finishes. The normal selection handler clears the previous tab's decorations, then hands Trivia to an AndroidX child fragment in the same content container as Releases. The other tabs keep their original handling. A restored Trivia child can recover the selection before the native tab loop runs, and its saved state keeps the filter and row limit.
@@ -17,11 +29,11 @@ The film page keeps its vertical scroll. Trivia adds 3 native rows first and app
 
 Category filters appear when the result has multiple categories and use the groups IMDb returned for that film. The app formats category identifiers into labels; exact source capitalization and localization can differ. Spoilers follow non-spoilers and each gets its own reveal button. Hidden spoiler text doesn't enter the view or its accessibility label. When the view is recreated, spoilers start concealed again.
 
-Each IMDb ID has at most one active loader, owned by the film details view lifecycle. Tab changes reuse it. Leaving the film releases the request and destroys its WebView when the last owner leaves.
+Each IMDb page has at most one active loader, owned by the film details view lifecycle. Tapping a tab reuses that page's request. Leaving the film releases its requests and destroys their WebViews when the last owner leaves.
 
-A speculative request reads up to 3 entries from the initial document and pauses. It gives the user 5 seconds to open Trivia and resume pagination in the same WebView. After that, the WebView closes and the entries stay in a 4-title, 60-second memory cache. Opening Trivia from that cache displays those entries immediately and starts a request to complete the result. The app still keeps up to 4 completed or explicitly empty results for 10 minutes. The source link and any entries already displayed stay visible if later pages fail.
+A speculative Trivia request reads up to 3 entries from the initial document and pauses. If another IMDb tab is queued, the loader caches the preview and frees the WebView slot immediately. With no other tab queued, Trivia holds the WebView for up to 5 seconds so a tap can resume pagination. The app then preloads enabled Technical Specs and Parents Guide tabs in that order, with one speculative WebView at a time. An empty background timeout can retry once after the other tabs have had their first turn. A tap displays any cached data and reuses an active request for that tab. Partial previews are kept for up to 60 seconds and completed or explicitly empty results for up to 10 minutes. The source link and any displayed entries stay visible if later pages fail.
 
-This is a personal-use patch for Letterboxd 3.6.7. The [feasibility report](trivia-feasibility.md) records the scope of IMDb permission reported by the user. Trivia results live in memory. Preload runs whenever IMDb trivia is enabled. A markup change on IMDb can break extraction. The loader retains the 24-click and 35-second limits from the popup, plus a separate 3-second extraction deadline.
+This is a personal-use patch. The [feasibility report](trivia-feasibility.md) records the scope of IMDb permission reported by the user. IMDb results live in memory and only enabled tabs participate in preloading. A markup change on IMDb can break extraction. The loader retains the 24-click and 35-second limits from the popup, plus a separate 3-second extraction deadline.
 
 ## How to verify
 

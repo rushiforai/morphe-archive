@@ -16,6 +16,8 @@ import java.util.List;
  *   <li>{@code uploaded}: media known to be in the vault (a cache; rebuildable with HEAD).</li>
  *   <li>{@code remote_miss}: media a HEAD found missing, so restores are not retried on every tap.</li>
  *   <li>{@code restored}: files ZVault wrote back from the vault, for the 200 MB LRU.</li>
+ *   <li>{@code catalog}: the last listing of the bucket ({@link VaultCatalog}).</li>
+ *   <li>{@code deleted}: objects the user deleted from the server, not to be uploaded again.</li>
  * </ul>
  */
 final class VaultStore extends SQLiteOpenHelper {
@@ -56,6 +58,16 @@ final class VaultStore extends SQLiteOpenHelper {
         // Version 1 only.
     }
 
+    /** Tables added later. The version stays 1, so that going back to an older build still opens the database. */
+    @Override
+    public void onOpen(SQLiteDatabase db) {
+        if (db.isReadOnly()) return;
+        db.execSQL("CREATE TABLE IF NOT EXISTS catalog (object_key TEXT PRIMARY KEY, size INTEGER NOT NULL,"
+            + " uploaded_at INTEGER NOT NULL, type INTEGER NOT NULL, owner TEXT, gid TEXT, name TEXT,"
+            + " hidden INTEGER NOT NULL, sent_at INTEGER NOT NULL, path TEXT, searched INTEGER NOT NULL, title TEXT)");
+        db.execSQL("CREATE TABLE IF NOT EXISTS deleted (object_key TEXT PRIMARY KEY, deleted_at INTEGER NOT NULL)");
+    }
+
     static final class Item {
         String owner;
         String gid;
@@ -71,6 +83,7 @@ final class VaultStore extends SQLiteOpenHelper {
         String path;
         long downloadStarted;
         boolean deadlineNotified;
+        long nextTry;
 
         String key() {
             return owner + '|' + gid;
@@ -92,13 +105,7 @@ final class VaultStore extends SQLiteOpenHelper {
         return db.insertWithOnConflict("queue", null, values, SQLiteDatabase.CONFLICT_IGNORE) != -1;
     }
 
-    /** Pending, downloading and ready rows whose retry time has come, oldest message first. */
-    List<Item> due(long now, int limit) {
-        return items("state IN (0, 1, 2) AND next_try <= ?", new String[] { Long.toString(now) },
-            "msg_ts ASC", limit);
-    }
-
-    /** Every unfinished row, for deadline notifications. */
+    /** Every unfinished row, oldest message first. */
     List<Item> unfinished(int limit) {
         return items("state IN (0, 1, 2)", null, "msg_ts ASC", limit);
     }
@@ -127,6 +134,7 @@ final class VaultStore extends SQLiteOpenHelper {
                 item.size = cursor.getLong(cursor.getColumnIndexOrThrow("size"));
                 item.path = cursor.getString(cursor.getColumnIndexOrThrow("path"));
                 item.downloadStarted = cursor.getLong(cursor.getColumnIndexOrThrow("download_started"));
+                item.nextTry = cursor.getLong(cursor.getColumnIndexOrThrow("next_try"));
                 item.deadlineNotified = cursor.getInt(cursor.getColumnIndexOrThrow("deadline_notified")) != 0;
                 out.add(item);
             }
@@ -181,6 +189,22 @@ final class VaultStore extends SQLiteOpenHelper {
     void postpone(Item item, long nextTry) {
         ContentValues values = new ContentValues();
         values.put("next_try", nextTry);
+        update(item, values);
+    }
+
+    /** "Back up now": every unfinished row is due at once, whatever its backoff, with all attempts left. */
+    void retryAllNow() {
+        ContentValues values = new ContentValues();
+        values.put("next_try", 0);
+        values.put("attempts", 0);
+        getWritableDatabase().update("queue", values, "state IN (0, 1, 2)", null);
+    }
+
+    /** Puts a download Zalo no longer runs back in the queue, so that it is asked for again. */
+    void requeue(Item item) {
+        ContentValues values = new ContentValues();
+        values.put("state", PENDING);
+        values.put("next_try", 0);
         update(item, values);
     }
 
@@ -255,17 +279,102 @@ final class VaultStore extends SQLiteOpenHelper {
         return count("SELECT COALESCE(SUM(size), 0) FROM uploaded");
     }
 
-    long pendingCount() {
-        return count("SELECT COUNT(*) FROM queue WHERE state IN (0, 1, 2)");
-    }
-
     long lostCount() {
         return count("SELECT COUNT(*) FROM queue WHERE state = 5");
+    }
+
+    long skippedCount() {
+        return count("SELECT COUNT(*) FROM queue WHERE state = 4");
     }
 
     private long count(String sql) {
         try (Cursor cursor = getReadableDatabase().rawQuery(sql, null)) {
             return cursor.moveToFirst() ? cursor.getLong(0) : 0;
+        }
+    }
+
+    // ==================== bucket listing ====================
+
+    List<VaultEntry> objects() {
+        List<VaultEntry> out = new ArrayList<>();
+        try (Cursor cursor = getReadableDatabase().rawQuery("SELECT object_key, size, uploaded_at, type, owner, gid,"
+                + " name, hidden, sent_at, path, searched, title FROM catalog", null)) {
+            while (cursor.moveToNext()) {
+                VaultEntry entry = new VaultEntry();
+                entry.key = cursor.getString(0);
+                entry.size = cursor.getLong(1);
+                entry.uploadedAt = cursor.getLong(2);
+                entry.type = cursor.getInt(3);
+                entry.owner = cursor.getString(4);
+                entry.gid = cursor.getString(5);
+                entry.name = cursor.getString(6);
+                entry.hidden = cursor.getInt(7) != 0;
+                entry.sentAt = cursor.getLong(8);
+                entry.path = cursor.getString(9);
+                entry.searched = cursor.getInt(10) != 0;
+                entry.title = cursor.getString(11);
+                out.add(entry);
+            }
+        }
+        return out;
+    }
+
+    void replaceObjects(List<VaultEntry> entries) {
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransaction();
+        try {
+            db.delete("catalog", null, null);
+            for (VaultEntry entry : entries) db.insertOrThrow("catalog", null, values(entry));
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+    }
+
+    void updateObject(VaultEntry entry) {
+        getWritableDatabase().update("catalog", values(entry), "object_key = ?", new String[] { entry.key });
+    }
+
+    private static ContentValues values(VaultEntry entry) {
+        ContentValues values = new ContentValues();
+        values.put("object_key", entry.key);
+        values.put("size", entry.size);
+        values.put("uploaded_at", entry.uploadedAt);
+        values.put("type", entry.type);
+        values.put("owner", entry.owner);
+        values.put("gid", entry.gid);
+        values.put("name", entry.name);
+        values.put("hidden", entry.hidden ? 1 : 0);
+        values.put("sent_at", entry.sentAt);
+        values.put("path", entry.path);
+        values.put("searched", entry.searched ? 1 : 0);
+        values.put("title", entry.title);
+        return values;
+    }
+
+    /** The object is gone from the server for good: forgets it, and never uploads it again. */
+    void markDeleted(VaultEntry entry, long now) {
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransaction();
+        try {
+            ContentValues values = new ContentValues();
+            values.put("object_key", entry.key);
+            values.put("deleted_at", now);
+            db.insertWithOnConflict("deleted", null, values, SQLiteDatabase.CONFLICT_REPLACE);
+            db.delete("catalog", "object_key = ?", new String[] { entry.key });
+            if (entry.owner != null) {
+                db.delete("uploaded", "owner = ? AND gid = ?", new String[] { entry.owner, entry.gid });
+            }
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+    }
+
+    boolean isDeleted(String objectKey) {
+        try (Cursor cursor = getReadableDatabase().rawQuery("SELECT 1 FROM deleted WHERE object_key = ?",
+                new String[] { objectKey })) {
+            return cursor.moveToFirst();
         }
     }
 

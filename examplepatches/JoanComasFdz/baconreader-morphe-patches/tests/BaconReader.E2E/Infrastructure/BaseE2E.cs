@@ -47,6 +47,7 @@ namespace BaconReader.E2E.Infrastructure;
 ///   saves the video, also when the scenario fails,
 ///   with its record next to it (title, Gherkin, screen, patches, GIF name, domain folder, when the main screen first
 ///   showed, whether it passed);
+/// - puts the phone's animations back as they were, when the scenario turned them on (<see cref="Animations"/>);
 /// - gives the scenario its <see cref="Phone"/>.
 /// </summary>
 public abstract class BaseE2E : IAsyncLifetime
@@ -206,6 +207,7 @@ public abstract class BaseE2E : IAsyncLifetime
     {
         var closing = driver;
         driver = null;
+        await Animations.PutBackAsync();
         if (recording is not null)
         {
             var stopping = recording;

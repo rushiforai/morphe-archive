@@ -298,8 +298,36 @@ final class Menus {
         return found;
     }
 
+    /** The held message's own interface getter, asked for the row model right before the cast. 586 read a field of the row type. */
+    static MethodReference menuAudioRowModel(List<Instruction> code, Map<String, Map<Integer, String>> tables) {
+        var loads = stringLoads(code, AUDIO_MESSAGE_CAST, tables);
+        if (loads.isEmpty() || loads.get(0)[0] < 2) return null;
+        int at = loads.get(0)[0];
+        var ask = code.get(at - 2);
+        if (code.get(at - 1).getOpcode() != Opcode.MOVE_RESULT_OBJECT ||
+            (ask.getOpcode() != Opcode.INVOKE_INTERFACE && ask.getOpcode() != Opcode.INVOKE_INTERFACE_RANGE)) return null;
+        var call = menuCall(ask);
+        return call != null && refParams(call).isEmpty() && call.getReturnType().startsWith("L") ? call : null;
+    }
+
+    /**
+     * The merged callback body one 591 armeabi-v7a build also names the cast in: a static (itself, which one) that reads a
+     * model it was handed earlier back out of its own Object field. Mirrors SaveVoiceMenu.kt.
+     */
+    static boolean menuMergedAudioTake(Method m, String model, Map<String, Map<Integer, String>> tables) {
+        if (!AccessFlags.STATIC.isSet(m.getAccessFlags()) || !params(m).equals(List.of(m.getDefiningClass(), "I"))) return false;
+        var code = instructions(m);
+        var loads = stringLoads(code, AUDIO_MESSAGE_CAST, tables);
+        if (loads.size() != 1 || loads.get(0)[0] < 2) return false;
+        var read = code.get(loads.get(0)[0] - 2);
+        var cast = code.get(loads.get(0)[0] - 1);
+        var field = menuField(read);
+        return cast.getOpcode() == Opcode.CHECK_CAST && model.equals(ref(cast)) && read.getOpcode() == Opcode.IGET_OBJECT && field != null &&
+            m.getDefiningClass().equals(field.getDefiningClass()) && "Ljava/lang/Object;".equals(field.getType()) && register(read) == register(cast);
+    }
+
     /** The sheet and its tap, taken only when every piece their stubs are written from reads as expected and is public. */
-    static List<Method> saveVoiceSheet(List<ClassDef> classes, Map<String, ClassDef> byType) {
+    static List<Method> saveVoiceSheet(List<ClassDef> classes, Map<String, ClassDef> byType, Map<String, Map<Integer, String>> tables) {
         Method sheet = null;
         String builderType = null;
         for (var c : classes) for (var m : c.getMethods()) {
@@ -353,35 +381,31 @@ final class Menus {
         var heldField = menuTapFieldCastTo(tapCode, tapClass, params(sheet).get(params(sheet).size() - 1));
         if (sheetField == null || heldField == null || !menuOpenField(byType, sheetField, false) || !menuOpenField(byType, heldField, false)) return List.of();
 
-        List<Instruction> caster = null;
-        for (var c : classes) for (var m : c.getMethods()) {
-            if (!"V".equals(m.getReturnType())) continue;
-            var code = instructions(m);
-            boolean names = false;
-            for (var i : code) if (AUDIO_MESSAGE_CAST.equals(menuString(i))) names = true;
-            if (!names) continue;
-            if (caster != null) return List.of();
-            caster = code;
-        }
-        if (caster == null) return List.of();
-        int named = 0;
-        while (!AUDIO_MESSAGE_CAST.equals(menuString(caster.get(named)))) named++;
-        // 587 reads the model through the held message's own interface getter; 586 read a field of the row type.
-        FieldReference modelField = null;
+        // 591 looks the cast's message up in a string table.
+        var casters = new ArrayList<Method>();
+        for (var c : classes) for (var m : c.getMethods())
+            if ("V".equals(m.getReturnType()) && !stringLoads(instructions(m), AUDIO_MESSAGE_CAST, tables).isEmpty()) casters.add(m);
+        // One of them asks the held message for its model. Any other has to be a merged callback body, or none is trusted.
+        Method asks = null;
         MethodReference modelGetter = null;
-        if (named >= 1 && caster.get(named - 1).getOpcode() == Opcode.IGET_OBJECT) modelField = menuField(caster.get(named - 1));
-        else if (named >= 2 && caster.get(named - 1).getOpcode() == Opcode.MOVE_RESULT_OBJECT &&
-            (caster.get(named - 2).getOpcode() == Opcode.INVOKE_INTERFACE || caster.get(named - 2).getOpcode() == Opcode.INVOKE_INTERFACE_RANGE)) {
-            var call = menuCall(caster.get(named - 2));
-            if (call != null && refParams(call).isEmpty() && call.getReturnType().startsWith("L")) modelGetter = call;
+        for (var m : casters) {
+            var getter = menuAudioRowModel(instructions(m), tables);
+            if (getter == null) continue;
+            if (asks != null) return List.of();
+            asks = m;
+            modelGetter = getter;
         }
-        if (modelField == null && modelGetter == null) return List.of();
-        String rowModel = modelField != null ? modelField.toString() : modelGetter.toString();
+        if (asks == null) return List.of();
+        for (var m : casters) if (m != asks && !menuMergedAudioTake(m, modelGetter.getReturnType(), tables)) return List.of();
+        var caster = instructions(asks);
+        var named = stringLoads(caster, AUDIO_MESSAGE_CAST, tables).get(0);
+        String rowModel = modelGetter.toString();
         boolean sheetReads = false;
-        for (var i : sheetCode) if ((i.getOpcode() == Opcode.IGET_OBJECT || i.getOpcode() == Opcode.INVOKE_INTERFACE) && rowModel.equals(ref(i))) sheetReads = true;
+        for (var i : sheetCode)
+            if ((i.getOpcode() == Opcode.INVOKE_INTERFACE || i.getOpcode() == Opcode.INVOKE_INTERFACE_RANGE) && rowModel.equals(ref(i))) sheetReads = true;
         if (!sheetReads) return List.of();
         String audioMessage = null;
-        for (int i = named + 1; i < Math.min(named + 5, caster.size()) && audioMessage == null; i++)
+        for (int i = named[1] + 1; i < Math.min(named[1] + 5, caster.size()) && audioMessage == null; i++)
             if (caster.get(i).getOpcode() == Opcode.CHECK_CAST) audioMessage = ref(caster.get(i));
         if (audioMessage == null || !byType.containsKey(audioMessage)) return List.of();
         int uris = 0;
@@ -390,7 +414,7 @@ final class Menus {
             uris++;
             openUri = AccessFlags.PUBLIC.isSet(f.getAccessFlags());
         }
-        boolean modelOpen = modelField != null ? menuOpenField(byType, modelField, false) : menuOpenMethod(byType, modelGetter, false);
+        boolean modelOpen = menuOpenMethod(byType, modelGetter, false);
         if (uris != 1 || !openUri || !modelOpen || !menuOpenClass(byType, audioMessage)) return List.of();
         return List.of(sheet, tap);
     }
@@ -563,13 +587,15 @@ final class Menus {
             }
         if (classify == null || !classify.getName().equals(asked.getName()) || !menuOpenField(byType, classifierField, false) || !AccessFlags.PUBLIC.isSet(classifier.getAccessFlags()) || !AccessFlags.PUBLIC.isSet(classify.getAccessFlags()) ||
             !menuOpenField(byType, audioKind, false) || !menuOpenClass(byType, MENU_MESSAGE) || !menuOpenClass(byType, kind)) return List.of();
-        var sheet = saveVoiceSheet(classes, byType);
+        var sheet = saveVoiceSheet(classes, byType, tables);
         return sheet.isEmpty() ? List.of() : List.of(rows, tap, sheet.get(0), sheet.get(1));
     }
 
     static final String ACTIONS_COPY = "Lcom/google/common/collect/ImmutableList;->copyOf(Ljava/util/Collection;)Lcom/google/common/collect/ImmutableList;";
     static final String ACTIONS_LIST = "Lcom/google/common/collect/ImmutableList;";
     static final String ACTIONS_LIST_BUILDER = "Lcom/google/common/collect/ImmutableList$Builder;";
+    /** What the sorted list's static build takes, armeabi-v7a's with the last items. Mirrors MessageActions.kt. */
+    static final Set<List<String>> ACTIONS_LIST_BUILDS = Set.of(List.of(ACTIONS_LIST_BUILDER), List.of(ACTIONS_LIST_BUILDER, "Ljava/lang/Iterable;"));
     static final Set<Opcode> ACTIONS_MOVES = EnumSet.of(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16);
     /** Where a straight path ends: nothing falls through past these. */
     static final Set<Opcode> ACTIONS_PATH_ENDS = EnumSet.of(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32, Opcode.RETURN, Opcode.RETURN_VOID,
@@ -661,7 +687,8 @@ final class Menus {
         boolean tagged = false;
         for (var i : code) if (MORE_SHEET_TAG.equals(menuString(i))) tagged = true;
         if (!tagged) return false;
-        // Every read of the handed list goes through one field; 586 kept a copy of it and built with build(builder).
+        // Every read of the handed list goes through one field, and the sorted one comes out of a static build(builder),
+        // or build(builder, rest) on armeabi-v7a.
         int read = -1;
         String field = null;
         for (int k = 0; k < code.size(); k++) {
@@ -682,7 +709,7 @@ final class Menus {
         if (code.get(at - 1).getOpcode() != Opcode.MOVE_RESULT_OBJECT || register(code.get(at - 1)) != list) return false;
         var built = menuCall(code.get(at - 2));
         if (code.get(at - 2).getOpcode() != Opcode.INVOKE_STATIC || built == null || !ACTIONS_LIST.equals(built.getReturnType()) ||
-            !refParams(built).equals(List.of(ACTIONS_LIST_BUILDER, "Ljava/lang/Iterable;"))) return false;
+            !ACTIONS_LIST_BUILDS.contains(refParams(built))) return false;
         if (list > 15 || scratch > 15 || sheet > 15 || list == scratch || list == sheet || scratch == sheet) return false;
         for (int k = read + 1; k < at; k++) if (writes(code.get(k), sheet)) return false;
         int landings = 0;
@@ -852,10 +879,10 @@ final class Menus {
      * the null path's copy, the dispatch, the dispatch's first register, how far before the dispatch the composer is
      * staged, the register the dispatch's first String comes from, and the frame size.
      */
-    static final int[] REPLY_READ_SHAPE = {4, 3, 10, 23, 20, 6, 26, 18, 8, 85, 266, 12, 3, 22, 39};
+    static final int[] REPLY_READ_SHAPE = {4, 3, 10, 25, 20, 6, 26, 18, 8, 109, 237, 12, 5, 22, 41};
 
-    /** Each shape by its body size: 440 instructions on 590. */
-    static final Map<Integer, int[]> REPLY_READ_SHAPES = Map.of(440, REPLY_READ_SHAPE);
+    /** Each shape by its body size: 399 instructions on 591. */
+    static final Map<Integer, int[]> REPLY_READ_SHAPES = Map.of(399, REPLY_READ_SHAPE);
 
     /**
      * reply_read injects at a fixed index, so ReadReceipts.kt's validateReplyRead pins the method's shape. The same
@@ -1145,7 +1172,7 @@ final class Menus {
         return selection.size() == 1 ? selection : List.of();
     }
 
-    static final long PINNED_CHAT_LIMIT_CONFIG = 0x82058200020f2bL;
+    static final long PINNED_CHAT_LIMIT_CONFIG = 0x82057b00020f23L;
 
     /**
      * pinned_chats: every method that reads the pinned chat limit's config id, which 586 reads in place. Each one
@@ -1592,6 +1619,14 @@ final class Menus {
         return -1;
     }
 
+    /** contactWriter followed back through plain register copies to the instruction that made the value, or -1. */
+    static int contactMaker(List<Instruction> code, int at, int register) {
+        int made = contactWriter(code, at, register);
+        while (made >= 0 && Set.of(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16).contains(code.get(made).getOpcode()))
+            made = contactWriter(code, made, ((TwoRegisterInstruction) code.get(made)).getRegisterB());
+        return made;
+    }
+
     static Integer contactLiteral(Instruction i) {
         var op = i.getOpcode();
         return op == Opcode.CONST_4 || op == Opcode.CONST_16 || op == Opcode.CONST ? ((NarrowLiteralInstruction) i).getNarrowLiteral() : null;
@@ -1662,7 +1697,7 @@ final class Menus {
         int helperWrite = -1, settableAt = -1;
         var roles = new HashSet<String>();
         for (int s = 2; s < 6; s++) {
-            int at = contactWriter(code, made, args.get(s));
+            int at = contactMaker(code, made, args.get(s));
             if (at < 0) return null;
             var wrote = code.get(at);
             var f = menuField(wrote);
@@ -1688,29 +1723,17 @@ final class Menus {
             }
         }
         if (keyCall < 0 || keyCall + 1 >= code.size() || code.get(keyCall + 1).getOpcode() != Opcode.MOVE_RESULT_OBJECT) return null;
-        // 589 makes the one-key set with its constructor, 590 through a static call. Mirrors removalStart.
-        int setMade = -1, setFactory = -1;
-        for (int k = 0; k < code.size(); k++) {
-            var c = menuCall(code.get(k));
-            boolean init = code.get(k).getOpcode() == Opcode.INVOKE_DIRECT && (CONTACT_SINGLE_SET + "-><init>(" + CONTACT_OBJECT + ")V").equals(ref(code.get(k)));
-            boolean factory = code.get(k).getOpcode() == Opcode.INVOKE_STATIC && c != null && CONTACT_SINGLE_SET.equals(c.getReturnType()) && refParams(c).equals(List.of(CONTACT_OBJECT));
-            if (!init && !factory) continue;
-            if (setMade >= 0) return null;
-            setMade = k;
-            if (factory) setFactory = k;
+        int setInit = -1;
+        for (int k = 0; k < code.size(); k++) if (code.get(k).getOpcode() == Opcode.INVOKE_DIRECT &&
+            (CONTACT_SINGLE_SET + "-><init>(" + CONTACT_OBJECT + ")V").equals(ref(code.get(k)))) {
+            if (setInit >= 0) return null;
+            setInit = k;
         }
-        if (setMade < 0) return null;
-        var setArgs = callArgs(code.get(setMade));
-        int setWrite;
-        if (setFactory >= 0) {
-            if (setArgs.size() != 1 || contactWriter(code, setMade, setArgs.get(0)) != keyCall + 1 || setMade + 1 >= code.size()
-                || code.get(setMade + 1).getOpcode() != Opcode.MOVE_RESULT_OBJECT) return null;
-            setWrite = setMade + 1;
-        } else {
-            if (setArgs.size() != 2 || contactWriter(code, setMade, setArgs.get(1)) != keyCall + 1) return null;
-            setWrite = contactWriter(code, setMade, setArgs.get(0));
-            if (setWrite < 0 || !CONTACT_SINGLE_SET.equals(contactType(code.get(setWrite)))) return null;
-        }
+        if (setInit < 0) return null;
+        var setArgs = callArgs(code.get(setInit));
+        if (setArgs.size() != 2 || contactWriter(code, setInit, setArgs.get(1)) != keyCall + 1) return null;
+        int setMade = contactWriter(code, setInit, setArgs.get(0));
+        if (setMade < 0 || !CONTACT_SINGLE_SET.equals(contactType(code.get(setMade)))) return null;
 
         int fetchAt = -1;
         for (int k = 0; k < code.size(); k++) {
@@ -1735,7 +1758,7 @@ final class Menus {
         if (code.get(fetcherAt).getOpcode() != Opcode.IGET_OBJECT || fetcherField == null || !helper.equals(fetcherField.getDefiningClass()) ||
             !refParams(fetch).get(1).equals(fetcherField.getType()) || contactWriter(code, fetcherAt, ((TwoRegisterInstruction) code.get(fetcherAt)).getRegisterB()) != helperWrite) return null;
         if (code.get(modeAt).getOpcode() != Opcode.SGET_OBJECT || modeField == null || !refParams(fetch).get(2).equals(modeField.getType())) return null;
-        if (contactWriter(code, fetchAt, fetchArgs.get(3)) != setWrite) return null;
+        if (contactWriter(code, fetchAt, fetchArgs.get(3)) != setMade) return null;
         if (fetchAt + 1 >= code.size() || code.get(fetchAt + 1).getOpcode() != Opcode.MOVE_RESULT_OBJECT) return null;
 
         int transformAt = -1;
@@ -1776,7 +1799,7 @@ final class Menus {
 
         // Everything the stub names, reachable from the extension. Checked after the start is known to be the only one.
         boolean open = menuOpenConstructor(byType, helper, List.of()) && menuOpenConstructor(byType, transform, List.of(CONTACT_FUNCTION, CONTACT_FUTURE)) &&
-            (setFactory >= 0 ? menuOpenMethod(byType, menuCall(code.get(setFactory)), true) : menuOpenConstructor(byType, CONTACT_SINGLE_SET, List.of(CONTACT_OBJECT)));
+            menuOpenConstructor(byType, CONTACT_SINGLE_SET, List.of(CONTACT_OBJECT));
         for (var at : List.of(settableAt, keyCall, fetchAt, registerAt)) open &= menuOpenMethod(byType, menuCall(code.get(at)), true);
         open &= contactOpenStaticField(byType, fetcherField, false) && contactOpenStaticField(byType, executorField, false) &&
             contactOpenStaticField(byType, modeField, true) && contactOpenStaticField(byType, callerField, true) &&
@@ -1930,9 +1953,17 @@ final class Menus {
         return label <= 255 && !mediaTargets(m, true).contains(at);
     }
 
+    /**
+     * Mirrors isUnsendPick in UnsendMore.kt: the confirm dialog's own handler does nothing on 591's arm64 builds, and
+     * asks which of its subclasses it is first on the armeabi-v7a ones.
+     */
     static boolean umPick(Method m) {
+        var body = instructions(m);
         return UM_CONFIRM.equals(m.getDefiningClass()) && !"<init>".equals(m.getName()) && "V".equals(m.getReturnType()) &&
-            m.getParameterTypes().isEmpty() && umInstance(m) && umLocals(m) >= 1;
+            m.getParameterTypes().isEmpty() && umInstance(m) && !body.isEmpty() &&
+            (body.size() == 1 && body.get(0).getOpcode() == Opcode.RETURN_VOID ||
+                body.get(0).getOpcode() == Opcode.INSTANCE_OF && ((TwoRegisterInstruction) body.get(0)).getRegisterB() == parameterRegister(m, 0) &&
+                umLocals(m) >= 1 && body.stream().noneMatch(i -> UM_DIALOG.equals(ref(i))));
     }
 
     static boolean umSuccess(Method m) {

@@ -23,14 +23,25 @@ import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringRefere
 internal val Instruction.string: String?
     get() = if (opcode == Opcode.CONST_STRING || opcode == Opcode.CONST_STRING_JUMBO) getReference<StringReference>()?.string else null
 
+/** A rewrite of [count] string literals. */
+internal class StringRewrite(
+    val count: Int,
+    rewrite: Edit,
+) : Edit by rewrite {
+    /** This rewrite, once it changes [expected] literals, else a [PatchException] naming [what] it changes. */
+    fun expect(
+        expected: Int,
+        what: String,
+    ): StringRewrite = if (count == expected) this else throw PatchException("Expected $expected $what, found $count")
+}
+
 /**
  * Rewrites the method's string literals: [transform] returns the new value, or null to keep a literal. The edit holds
- * the literals' indices, so apply it before edits that insert instructions into the same method. It reads each literal
- * again when applied, so a second rewrite of the same literal sees the first one's result, and must still change it.
+ * the literals' indices, so apply it before edits that insert instructions into the same method.
  */
-internal fun MutableMethod.rewriteStrings(transform: (String) -> String?): Edit {
+internal fun MutableMethod.rewriteStrings(transform: (String) -> String?): StringRewrite {
     val indices = instructions.withIndex().filter { (_, instruction) -> instruction.rewritten(transform) != null }.map { it.index }
-    return Edit(indices.size) {
+    return StringRewrite(indices.size) {
         for (index in indices) {
             val instruction = getInstruction<Instruction>(index)
             // Another edit to this method ran first, against the order above.
@@ -49,14 +60,14 @@ private fun Instruction.rewritten(transform: (String) -> String?): String? {
 /** Makes a void method return at once with Morphe's `returnEarly`. The original body stays behind the early return. */
 internal fun MutableMethod.returnEarlyEdit(): Edit {
     if (returnType != "V") throw PatchException("$name returns $returnType, not void")
-    return Edit(1) { returnEarly() }
+    return Edit { returnEarly() }
 }
 
 /** Makes a `Z` method return [value] with Morphe's `returnEarly`. The original body stays behind the early return. */
 internal fun MutableMethod.returnEarlyEdit(value: Boolean): Edit {
     if (returnType != "Z") throw PatchException("$name returns $returnType, not a boolean")
     if ((implementation?.registerCount ?: 0) < 1) throw PatchException("$name has no register for a boolean")
-    return Edit(1) { returnEarly(value) }
+    return Edit { returnEarly(value) }
 }
 
 /**
@@ -66,7 +77,7 @@ internal fun MutableMethod.returnEarlyEdit(value: Boolean): Edit {
 internal fun MutableMethod.returnEarlyEdit(value: String): Edit {
     if (returnType != "Ljava/lang/String;") throw PatchException("$name returns $returnType, not a String")
     if ((implementation?.registerCount ?: 0) < 1) throw PatchException("$name has no register for a string")
-    return Edit(1) {
+    return Edit {
         addInstructions(0, listOf<BuilderInstruction>(constString(0, value, jumbo = false), BuilderInstruction11x(Opcode.RETURN_OBJECT, 0)))
     }
 }

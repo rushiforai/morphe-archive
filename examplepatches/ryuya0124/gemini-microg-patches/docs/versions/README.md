@@ -4,16 +4,16 @@
 
 | アプリ | 実行用定義 | 閲覧用記録 |
 | --- | --- | --- |
-| Google 17.78.14.ve.arm64 / 301841514 | [Google_17_78_14.kt](../../src/main/kotlin/app/morphe/patches/google/common/versions/Google_17_78_14.kt) | [JSON](com.google.android.googlequicksearchbox/17.78.14.ve.arm64.json) |
-| Google 17.78.15.sa.arm64 / 301841543 | [Google_17_78_15_sa.kt](../../src/main/kotlin/app/morphe/patches/google/common/versions/Google_17_78_15_sa.kt) | [JSON](com.google.android.googlequicksearchbox/17.78.15.sa.arm64.json) |
-| Google 17.80.18.ve.arm64 / 301844614 | [Google_17_80_18_ve.kt](../../src/main/kotlin/app/morphe/patches/google/common/versions/Google_17_80_18_ve.kt) | [JSON](com.google.android.googlequicksearchbox/17.80.18.ve.arm64.json) |
-| Google 17.80.18.sa.arm64 / 301844619 | [Google_17_80_18_sa.kt](../../src/main/kotlin/app/morphe/patches/google/common/versions/Google_17_80_18_sa.kt) | [JSON](com.google.android.googlequicksearchbox/17.80.18.sa.arm64.json) |
-| Google 17.80.19.ve.arm64 / 301844642 | [Google_17_80_19_ve.kt](../../src/main/kotlin/app/morphe/patches/google/common/versions/Google_17_80_19_ve.kt) | [JSON](com.google.android.googlequicksearchbox/17.80.19.ve.arm64.json) |
 | Google 17.82.15.ve.arm64 / 301847836 | [Google_17_82_15_ve.kt](../../src/main/kotlin/app/morphe/patches/google/common/versions/Google_17_82_15_ve.kt) | [JSON](com.google.android.googlequicksearchbox/17.82.15.ve.arm64.json) |
 | Google 17.82.15.sa.arm64 / 301847841 | [Google_17_82_15_sa.kt](../../src/main/kotlin/app/morphe/patches/google/common/versions/Google_17_82_15_sa.kt) | [JSON](com.google.android.googlequicksearchbox/17.82.15.sa.arm64.json) |
 | Google 17.82.19.ve.arm64 / 301847980 | [Google_17_82_19_ve.kt](../../src/main/kotlin/app/morphe/patches/google/common/versions/Google_17_82_19_ve.kt) | [JSON](com.google.android.googlequicksearchbox/17.82.19.ve.arm64.json) |
 | Google 17.84.16.ve.arm64 / 301851796 | [Google_17_84_16_ve.kt](../../src/main/kotlin/app/morphe/patches/google/common/versions/Google_17_84_16_ve.kt) | [JSON](com.google.android.googlequicksearchbox/17.84.16.ve.arm64.json) |
+| Google 17.84.16.sa.arm64 / 301851801 | [Google_17_84_16_sa.kt](../../src/main/kotlin/app/morphe/patches/google/common/versions/Google_17_84_16_sa.kt) | [JSON](com.google.android.googlequicksearchbox/17.84.16.sa.arm64.json) |
 | Google 17.85.19.ve.arm64 / 301853740 | [Google_17_85_19_ve.kt](../../src/main/kotlin/app/morphe/patches/google/common/versions/Google_17_85_19_ve.kt) | [JSON](com.google.android.googlequicksearchbox/17.85.19.ve.arm64.json) |
+| Google 17.85.20.ve.arm64 / 301853776 | [Google_17_85_20_ve.kt](../../src/main/kotlin/app/morphe/patches/google/common/versions/Google_17_85_20_ve.kt) | [JSON](com.google.android.googlequicksearchbox/17.85.20.ve.arm64.json) |
+| Google 17.85.20.sa.arm64 / 301853781 | [Google_17_85_20_sa.kt](../../src/main/kotlin/app/morphe/patches/google/common/versions/Google_17_85_20_sa.kt) | [JSON](com.google.android.googlequicksearchbox/17.85.20.sa.arm64.json) |
+| Google 17.86.10.ve.arm64 / 301855468 | [Google_17_86_10_ve.kt](../../src/main/kotlin/app/morphe/patches/google/common/versions/Google_17_86_10_ve.kt) | [JSON](com.google.android.googlequicksearchbox/17.86.10.ve.arm64.json) |
+| Google 17.86.10.sa.arm64 / 301855473 | [Google_17_86_10_sa.kt](../../src/main/kotlin/app/morphe/patches/google/common/versions/Google_17_86_10_sa.kt) | [JSON](com.google.android.googlequicksearchbox/17.86.10.sa.arm64.json) |
 | Gemini 1.0.995038376 / 345 | [Gemini_1_0_995038376.kt](../../src/main/kotlin/app/morphe/patches/google/common/versions/Gemini_1_0_995038376.kt) | [JSON](com.google.android.apps.bard/1.0.995038376.json) |
 | Gemini 1.0.1009090390 / 353 | [Gemini_1_0_1009090390.kt](../../src/main/kotlin/app/morphe/patches/google/common/versions/Gemini_1_0_1009090390.kt) | [JSON](com.google.android.apps.bard/1.0.1009090390.json) |
 | Gemini 1.0.1029085851 / 361 | [Gemini_1_0_1029085851.kt](../../src/main/kotlin/app/morphe/patches/google/common/versions/Gemini_1_0_1029085851.kt) | [JSON](com.google.android.apps.bard/1.0.1029085851.json) |
@@ -68,6 +68,10 @@ CIは未登録版・異なるversionCodeの拒否、入力ハッシュと定義�
 2026-11-10: Google `17.72.17.ve.arm64` を追加。候補探索は `analysis/dexkit/README.md`、新版の条件分岐変更は `docs/hook-analysis.md` を参照。
 
 ## サポートを終了した版
+
+Google 17.80.18.sa と 17.80.19.ve の最終対応版は [v0.3.31](https://github.com/ryuya0124/gemini-microg-patches/releases/tag/v0.3.31) です。
+
+Google 17.78.14.ve、17.78.15.sa、17.80.18.ve の最終対応版は [v0.3.30](https://github.com/ryuya0124/gemini-microg-patches/releases/tag/v0.3.30) です。
 
 Gemini 332 は 444 の追加に伴い対象外としました。332 の最終対応版は [v0.3.26](https://github.com/ryuya0124/gemini-microg-patches/releases/tag/v0.3.26) です。
 

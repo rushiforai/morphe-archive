@@ -13,6 +13,7 @@
  * Modified by lavinhoque33, 2026-11-30.
  * Modified by lavinhoque33, 2026-12-01.
  * Modified by lavinhoque33, 2026-12-05.
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.extension.shared.patches.glassmenus;
@@ -65,7 +66,8 @@ public final class GlassMenusPatch {
 
     @ChecksSdkIntAtLeast(api = Build.VERSION_CODES.S)
     static boolean isEnabled() {
-        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && SharedYouTubeSettings.GLASS_MENUS.get();
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && Utils.isContextSet()
+                && SharedYouTubeSettings.GLASS_MENUS.get();
     }
 
     /** True when this build has glass menus and the user turned them on, so menus show glass, not a solid fill. */

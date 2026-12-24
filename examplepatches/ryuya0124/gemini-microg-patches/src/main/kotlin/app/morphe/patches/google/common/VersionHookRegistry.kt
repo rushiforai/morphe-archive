@@ -4,16 +4,16 @@ import app.morphe.patches.google.common.versions.gemini444
 import app.morphe.patches.google.common.versions.gemini10995038376
 import app.morphe.patches.google.common.versions.gemini101009090390
 import app.morphe.patches.google.common.versions.gemini101029085851
-import app.morphe.patches.google.common.versions.google177814
-import app.morphe.patches.google.common.versions.google177815Sa
-import app.morphe.patches.google.common.versions.google178018Ve
-import app.morphe.patches.google.common.versions.google178018Sa
-import app.morphe.patches.google.common.versions.google178019Ve
 import app.morphe.patches.google.common.versions.google178215Sa
 import app.morphe.patches.google.common.versions.google178215Ve
 import app.morphe.patches.google.common.versions.google178219Ve
 import app.morphe.patches.google.common.versions.google178416Ve
+import app.morphe.patches.google.common.versions.google178416Sa
 import app.morphe.patches.google.common.versions.google178519Ve
+import app.morphe.patches.google.common.versions.google178520Ve
+import app.morphe.patches.google.common.versions.google178520Sa
+import app.morphe.patches.google.common.versions.google178610Sa
+import app.morphe.patches.google.common.versions.google178610Ve
 import app.morphe.patcher.PackageMetadata
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
@@ -94,8 +94,9 @@ data class AppVersionProfile(
 object VersionHookRegistry {
     // Add a new version file and register it here. Never widen a verified version to .*.
     val profiles: List<AppVersionProfile> = listOf(
-        google177814, google177815Sa, google178018Ve, google178018Sa,
-        google178019Ve, google178215Ve, google178215Sa, google178219Ve, google178416Ve, google178519Ve,
+        google178215Ve, google178215Sa, google178219Ve,
+        google178416Ve, google178416Sa, google178519Ve, google178520Sa, google178520Ve,
+        google178610Sa, google178610Ve,
         gemini10995038376, gemini101009090390, gemini101029085851, gemini444
     )
 

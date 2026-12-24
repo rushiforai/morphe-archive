@@ -426,6 +426,171 @@ public class PageUnderBarTest {
         }
     }
 
+    /**
+     * Favorites on the user's own profile keeps 58 dp free at its bottom, where the bar is 49 dp
+     * tall. Ending 9 dp over the bar, it was taken for a page that has nothing to do with it, and
+     * its grid stopped at a band behind the tabs while the profile's other grids ran on (#788).
+     * The profile's header scrolls away before the grid does. With it back, the page hangs below
+     * the screen, and the grid keeps the room it had instead of that much more.
+     */
+    @Test
+    public void favoritesOnTheProfileRunsOnUnderTheBarWithTheHeaderAwayOrBack() {
+        Settings.PAGES_UNDER_BOTTOM_BAR.save(true);
+        try (var controller = Robolectric.buildActivity(Activity.class).setup().visible()) {
+            Activity activity = controller.get();
+            Utils.setContext(activity);
+            // The frame ends with the bar, as on the phone: the page's bottom is 9 dp above the bar's top.
+            int kept = BAR + Math.round(9 * activity.getResources().getDisplayMetrics().density);
+            Window window = new Window(activity, 0);
+            FrameLayout profile = window.page(activity, 0);
+            FrameLayout tab = new FrameLayout(activity);
+            profile.addView(tab, new FrameLayout.LayoutParams(MATCH, MATCH));
+            LinearLayout favorites = new LinearLayout(activity);
+            favorites.setOrientation(LinearLayout.VERTICAL);
+            FrameLayout.LayoutParams place = new FrameLayout.LayoutParams(MATCH, MATCH);
+            place.bottomMargin = kept;
+            tab.addView(favorites, place);
+            favorites.addView(new View(activity), new LinearLayout.LayoutParams(MATCH, 113));
+            View[] last = new View[1];
+            ScrollView grid = list(activity, last);
+            favorites.addView(grid, new LinearLayout.LayoutParams(MATCH, 0, 1f));
+            window.show(activity);
+
+            window.settle(activity);
+            assertEquals("Favorites still stops over the bar", tab.getHeight(), favorites.getBottom());
+            int pillTop = window.bar.getTop() - window.rise();
+            int room = window.frame.getHeight() - pillTop;
+            assertEquals(room, grid.getPaddingBottom());
+            assertFalse(grid.getClipToPadding());
+            assertEquals("the last row can't scroll up clear of the pill", pillTop,
+                    lastRowBottomScrolledDown(grid, last[0]));
+            assertEquals("the strip still covers the grid", 0, window.strip());
+
+            profile.scrollTo(0, -800);
+            window.settle(activity);
+            assertEquals("the header coming back gave the grid more room", room, grid.getPaddingBottom());
+            assertEquals(tab.getHeight(), favorites.getBottom());
+            profile.scrollTo(0, 0);
+            window.settle(activity);
+            assertEquals(room, grid.getPaddingBottom());
+
+            Settings.PAGES_UNDER_BOTTOM_BAR.save(false);
+            window.settle(activity);
+            assertEquals("TikTok's own room didn't come back", tab.getHeight() - kept, favorites.getBottom());
+            assertEquals(0, grid.getPaddingBottom());
+            assertTrue(grid.getClipToPadding());
+        }
+    }
+
+    /**
+     * The profile's pages hang in a column of TikTok's own that scrolls the header away, and it says
+     * it can scroll while the header is gone or the grid has more. It was taken for the page's list,
+     * so Favorites' grid was never found and still stopped at a white band (#788, S22 2026-12-23).
+     */
+    @Test
+    public void favoritesInTheProfilesScrollingColumnRunsOnUnderTheBar() {
+        Settings.PAGES_UNDER_BOTTOM_BAR.save(true);
+        try (var controller = Robolectric.buildActivity(Activity.class).setup().visible()) {
+            Activity activity = controller.get();
+            Utils.setContext(activity);
+            int kept = BAR + Math.round(9 * activity.getResources().getDisplayMetrics().density);
+            Window window = new Window(activity, 0);
+            FrameLayout profile = window.page(activity, 0);
+            View[] last = new View[1];
+            ScrollView grid = list(activity, last);
+            HeaderColumn column = new HeaderColumn(activity, grid);
+            profile.addView(column, new FrameLayout.LayoutParams(MATCH, MATCH));
+            FrameLayout tab = new FrameLayout(activity);
+            column.addView(tab, new LinearLayout.LayoutParams(MATCH, 2181));
+            LinearLayout favorites = new LinearLayout(activity);
+            favorites.setOrientation(LinearLayout.VERTICAL);
+            FrameLayout.LayoutParams place = new FrameLayout.LayoutParams(MATCH, MATCH);
+            place.bottomMargin = kept;
+            tab.addView(favorites, place);
+            favorites.addView(new View(activity), new LinearLayout.LayoutParams(MATCH, 113));
+            favorites.addView(grid, new LinearLayout.LayoutParams(MATCH, 0, 1f));
+            window.show(activity);
+            window.settle(activity);
+            assertEquals("a page that hangs below the screen moved", tab.getHeight() - kept, favorites.getBottom());
+
+            column.scrollTo(0, HeaderColumn.HEADER);
+            assertTrue(column.canScrollVertically(-1));
+            window.settle(activity);
+            assertEquals("Favorites still stops over the bar", tab.getHeight(), favorites.getBottom());
+            int pillTop = window.bar.getTop() - window.rise();
+            assertEquals(window.frame.getHeight() - pillTop, grid.getPaddingBottom());
+            assertEquals("the last row can't scroll up clear of the pill", pillTop + HeaderColumn.HEADER,
+                    lastRowBottomScrolledDown(grid, last[0]));
+            assertEquals("the column was taken for the list", 0, column.getPaddingBottom());
+
+            Settings.PAGES_UNDER_BOTTOM_BAR.save(false);
+            window.settle(activity);
+            assertEquals("TikTok's own room didn't come back", tab.getHeight() - kept, favorites.getBottom());
+            assertEquals(0, grid.getPaddingBottom());
+        }
+    }
+
+    /**
+     * The profile's column is as high as its header and its pages together, laid out on below the
+     * screen, and scrolls by itself. Its bottom was 800 px under the screen on the S22 (2026-12-23),
+     * so with the header away Favorites' grid counted as a row of it and stopped at the white band
+     * (#788). A long bio makes the column higher still, the page no smaller.
+     */
+    @Test
+    public void favoritesRunsOnWithTheColumnLaidOutBelowTheScreen() {
+        Settings.PAGES_UNDER_BOTTOM_BAR.save(true);
+        for (int header : new int[] {818, 1700}) {
+            try (var controller = Robolectric.buildActivity(Activity.class).setup().visible()) {
+                Activity activity = controller.get();
+                Utils.setContext(activity);
+                int kept = BAR + Math.round(9 * activity.getResources().getDisplayMetrics().density);
+                Window window = new Window(activity, 0);
+                FrameLayout profile = window.page(activity, 0);
+                View[] last = new View[1];
+                ScrollView grid = list(activity, last);
+                // 18 px of the header stay, as on the phone.
+                int pages = 2181 - 124 - 18;
+                HeaderColumn column = new HeaderColumn(activity, grid, header, header - 18);
+                FrameLayout.LayoutParams below = new FrameLayout.LayoutParams(MATCH, header + pages);
+                below.topMargin = 124;
+                profile.addView(column, below);
+                FrameLayout tab = new FrameLayout(activity);
+                column.addView(tab, new LinearLayout.LayoutParams(MATCH, pages));
+                LinearLayout favorites = new LinearLayout(activity);
+                favorites.setOrientation(LinearLayout.VERTICAL);
+                FrameLayout.LayoutParams place = new FrameLayout.LayoutParams(MATCH, MATCH);
+                place.bottomMargin = kept;
+                tab.addView(favorites, place);
+                favorites.addView(new View(activity), new LinearLayout.LayoutParams(MATCH, 113));
+                favorites.addView(grid, new LinearLayout.LayoutParams(MATCH, 0, 1f));
+                window.show(activity);
+                window.settle(activity);
+                assertEquals(header + pages, column.getHeight());
+                assertEquals("a page that hangs below the screen moved", pages - kept, favorites.getBottom());
+
+                column.scrollTo(0, header - 18);
+                window.settle(activity);
+                String over = "over a header of " + header;
+                assertEquals("Favorites still stops over the bar, " + over, pages, favorites.getBottom());
+                int pillTop = window.bar.getTop() - window.rise();
+                int room = window.frame.getHeight() - pillTop;
+                assertEquals(over, room, grid.getPaddingBottom());
+                assertEquals("the last row can't scroll up clear of the pill, " + over, pillTop + header - 18,
+                        lastRowBottomScrolledDown(grid, last[0]));
+                assertEquals("the column was taken for the list", 0, column.getPaddingBottom());
+                assertEquals("the strip still covers the grid", 0, window.strip());
+
+                column.scrollTo(0, 0);
+                window.settle(activity);
+                assertEquals(over, room, grid.getPaddingBottom());
+                column.scrollTo(0, header - 18);
+                window.settle(activity);
+                assertEquals(over, pages, favorites.getBottom());
+                assertEquals(over, room, grid.getPaddingBottom());
+            }
+        }
+    }
+
     /** A list that ends well above the bar has nothing under it, and stays as it is. */
     @Test
     public void aListThatStopsAboveTheBarIsLeftAlone() {
@@ -916,6 +1081,34 @@ public class PageUnderBarTest {
             getChildAt(0).layout(0, 0, r - l, HEADER);
             getChildAt(1).layout(0, HEADER, r - l, HEADER + b - t);
             scrollTo(0, HEADER);
+        }
+    }
+
+    /**
+     * The column the profile's header and pages hang in (LX/0B8S on 48.3.3): it scrolls the header
+     * away before its page's list moves, and answers for that list on the way down.
+     */
+    private static final class HeaderColumn extends LinearLayout {
+        static final int HEADER = 900;
+        private final View list;
+        private final int scrolls;
+
+        HeaderColumn(Context context, View list) {
+            this(context, list, HEADER, HEADER);
+        }
+
+        /** Its header is {@code header} high, and {@code scrolls} of it scroll away. */
+        HeaderColumn(Context context, View list, int header, int scrolls) {
+            super(context);
+            this.list = list;
+            this.scrolls = scrolls;
+            setOrientation(VERTICAL);
+            addView(new View(context), new LayoutParams(MATCH, header));
+        }
+
+        @Override
+        public boolean canScrollVertically(int direction) {
+            return direction < 0 ? getScrollY() > 0 : list.canScrollVertically(direction) || getScrollY() < scrolls;
         }
     }
 

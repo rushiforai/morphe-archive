@@ -49,9 +49,10 @@ The patched APK set is signed with Morphe's configured key. It cannot update an
 official ZenSMS installation signed by the publisher unless that installation
 is removed first. Removing an installed app deletes its local application data.
 
-## Patch Offline Games 3.15.3 or 3.14.1
+## Patch Offline Games 3.17.1, 3.15.3 or 3.14.1
 
-1. Select `Offline Games_3.15.3.apks` (ARM64, version code `3327`). The older
+1. Select `OfflineGames_3.17.1.apks` (ARM64, version code `3483`), or the older
+   `Offline Games_3.15.3.apks` (ARM64, version code `3327`). The older
    `offline_games.xapk` / `Offline_Games_3.14.1.apks` (ARMv7, `3204`) remains
    supported. Use the complete bundle, including the native split.
 2. In Expert mode, explicitly select the Offline Games patches you want:
@@ -75,7 +76,7 @@ is removed first. Removing an installed app deletes its local application data.
    straight away. With **In-house ad not clickable** enabled, tapping the ad
    itself should do nothing.
 
-All four patches require the verified ARM64 `3.15.3` (`3327`) or ARMv7 `3.14.1`
+All four patches require the verified ARM64 `3.17.1` (`3483`), ARM64 `3.15.3` (`3327`) or ARMv7 `3.14.1`
 (`3204`) library. Known earlier edits are accepted and obsolete ones repaired;
 unknown changes or unsupported version/architecture combinations are rejected.
 A startup toast and `PatchLabOfflineGames` logcat message verify actual mappings
@@ -90,9 +91,9 @@ mapping using the commands in [the native-loading guide](docs/offlinegames-nativ
 For startup testing, compare warm launches offline, online, and online with the
 app blocked by the firewall, as described in [the startup guide](docs/offlinegames-startup.md).
 
-## Patch 9GAG 8.26.1 or 8.23.0
+## Patch 9GAG 8.30.07, 8.26.1 or 8.23.0
 
-1. Select the original `9GAG_8.26.1.apk` (recommended) or `9GAG_8.23.0.apk`.
+1. Select the original `9GAG_8.30.07.apk` (recommended), `9GAG_8.26.1.apk` or `9GAG_8.23.0.apk`.
 2. In Expert mode, enable the 9GAG patches you want:
    - **Remove 9GAG ads, promoted posts and trackers** is on by default.
    - **Deactivate Firebase Analytics (9GAG)** is optional and off by
@@ -102,7 +103,7 @@ app blocked by the firewall, as described in [the startup guide](docs/offlinegam
 4. Patch and save the output, then install on an emulator or a disposable test
    device.
 
-The patch is pinned to 9GAG `8.26.1` and `8.23.0`, and to the official signing certificate, so
+The patch is pinned to 9GAG `8.30.07`, `8.26.1` and `8.23.0`, and to the official signing certificate, so
 a re-signed app is rejected rather than patched.
 
 These patches were statically verified against a patched APK, not observed

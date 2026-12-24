@@ -1,0 +1,453 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
+  "version": "1.8.0",
+  "patches": [
+    {
+      "name": "Faster action feedback",
+      "description": "Shortens the action button's local progress feedback from 0.3 to 0.125 seconds.",
+      "default": false,
+      "dependencies": [
+        "RawResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.tinyco.potter",
+          "name": "Harry Potter: Hogwarts Mystery",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#709CA0",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "7.4.2",
+              "versionCodes": {
+                "ARM64_V8A": 7040200,
+                "X86_64": 7040200
+              },
+              "isExperimental": true,
+              "minSdk": null,
+              "description": "Requires the original 7.4.2 APKM and an ARM64 or x86_64 device."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Faster dialogue text",
+      "description": "Reveals dialogue text at 100 characters per second. Dialogue choices and manual advancement remain available.",
+      "default": false,
+      "dependencies": [
+        "RawResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.tinyco.potter",
+          "name": "Harry Potter: Hogwarts Mystery",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#709CA0",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "7.4.2",
+              "versionCodes": {
+                "ARM64_V8A": 7040200,
+                "X86_64": 7040200
+              },
+              "isExperimental": true,
+              "minSdk": null,
+              "description": "Requires the original 7.4.2 APKM and an ARM64 or x86_64 device."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Faster interaction fades",
+      "description": "Speeds up the brief pause and fade in the action-button completion animation.",
+      "default": false,
+      "dependencies": [
+        "RawResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.tinyco.potter",
+          "name": "Harry Potter: Hogwarts Mystery",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#709CA0",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "7.4.2",
+              "versionCodes": {
+                "ARM64_V8A": 7040200,
+                "X86_64": 7040200
+              },
+              "isExperimental": true,
+              "minSdk": null,
+              "description": "Requires the original 7.4.2 APKM and an ARM64 or x86_64 device."
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "speed",
+          "title": "Interaction fade speed",
+          "description": "Each stage takes 0.5 seconds on Normal, 0.25 on Fast, or 0.125 on Very Fast.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "fast",
+          "values": {
+            "Normal": "normal",
+            "Fast": "fast",
+            "Very Fast": "very-fast"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Faster lesson feedback",
+      "description": "Shortens the pauses after focus minigames and lesson banners while keeping earned grades and lesson progress.",
+      "default": false,
+      "dependencies": [
+        "RawResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.tinyco.potter",
+          "name": "Harry Potter: Hogwarts Mystery",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#709CA0",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "7.4.2",
+              "versionCodes": {
+                "ARM64_V8A": 7040200,
+                "X86_64": 7040200
+              },
+              "isExperimental": true,
+              "minSdk": null,
+              "description": "Requires the original 7.4.2 APKM and an ARM64 or x86_64 device."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Full health in duels",
+      "description": "Keeps your health at its maximum during duels and other turn-based fights. Your opponent still loses health normally.",
+      "default": false,
+      "dependencies": [
+        "RawResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.tinyco.potter",
+          "name": "Harry Potter: Hogwarts Mystery",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#709CA0",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "7.4.2",
+              "versionCodes": {
+                "ARM64_V8A": 7040200,
+                "X86_64": 7040200
+              },
+              "isExperimental": true,
+              "minSdk": null,
+              "description": "Requires the original 7.4.2 APKM and an ARM64 or x86_64 device."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide automatic paid greeting",
+      "description": "Hides the paid greeting and two verified automatic starter offers. The shop and manually opened offers remain available.",
+      "default": false,
+      "dependencies": [
+        "RawResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.tinyco.potter",
+          "name": "Harry Potter: Hogwarts Mystery",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#709CA0",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "7.4.2",
+              "versionCodes": {
+                "ARM64_V8A": 7040200,
+                "X86_64": 7040200
+              },
+              "isExperimental": true,
+              "minSdk": null,
+              "description": "Requires the original 7.4.2 APKM and an ARM64 or x86_64 device."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "No energy consumption",
+      "description": "Keeps action costs without debiting energy. By default, each tap advances one point, even at an empty balance.",
+      "default": false,
+      "dependencies": [
+        "RawResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.tinyco.potter",
+          "name": "Harry Potter: Hogwarts Mystery",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#709CA0",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "7.4.2",
+              "versionCodes": {
+                "ARM64_V8A": 7040200,
+                "X86_64": 7040200
+              },
+              "isExperimental": true,
+              "minSdk": null,
+              "description": "Requires the original 7.4.2 APKM and an ARM64 or x86_64 device."
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "tapMode",
+          "title": "Interaction taps",
+          "description": "Advance one point per tap and show progress out of the original cost, or follow the game's tap setting.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "manual",
+          "values": {
+            "One point per tap": "manual",
+            "Game default": "game"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Quicker outfit previews",
+      "description": "Shortens avatar preview camera transitions when changing clothing categories or slots.",
+      "default": false,
+      "dependencies": [
+        "RawResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.tinyco.potter",
+          "name": "Harry Potter: Hogwarts Mystery",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#709CA0",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "7.4.2",
+              "versionCodes": {
+                "ARM64_V8A": 7040200,
+                "X86_64": 7040200
+              },
+              "isExperimental": true,
+              "minSdk": null,
+              "description": "Requires the original 7.4.2 APKM and an ARM64 or x86_64 device."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Quicker reward reveals",
+      "description": "Shortens three pauses in the reward reveal screen while keeping the original reward and collection flow.",
+      "default": false,
+      "dependencies": [
+        "RawResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.tinyco.potter",
+          "name": "Harry Potter: Hogwarts Mystery",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#709CA0",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "7.4.2",
+              "versionCodes": {
+                "ARM64_V8A": 7040200,
+                "X86_64": 7040200
+              },
+              "isExperimental": true,
+              "minSdk": null,
+              "description": "Requires the original 7.4.2 APKM and an ARM64 or x86_64 device."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Save export and import",
+      "description": "Lets the companion app HM Sauvegarde export the game's account to a file and import it back, without root.",
+      "default": false,
+      "dependencies": [
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.tinyco.potter",
+          "name": "Harry Potter: Hogwarts Mystery",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#709CA0",
+          "signatures": null,
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Skip local quest waits",
+      "description": "Experimental. Finishes the local countdown for an already eligible quest through its normal expiry path. Objective cooldowns and event schedules still apply.",
+      "default": false,
+      "dependencies": [
+        "RawResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.tinyco.potter",
+          "name": "Harry Potter: Hogwarts Mystery",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#709CA0",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "7.4.2",
+              "versionCodes": {
+                "ARM64_V8A": 7040200,
+                "X86_64": 7040200
+              },
+              "isExperimental": true,
+              "minSdk": null,
+              "description": "Requires the original 7.4.2 APKM and an ARM64 or x86_64 device."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Star rewards multiplier",
+      "description": "Experimental. Multiplies the reward you choose after each star of an activity by a whole number from 1 to 1000, on the choice screen and when it is granted.",
+      "default": false,
+      "dependencies": [
+        "RawResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.tinyco.potter",
+          "name": "Harry Potter: Hogwarts Mystery",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#709CA0",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "7.4.2",
+              "versionCodes": {
+                "ARM64_V8A": 7040200,
+                "X86_64": 7040200
+              },
+              "isExperimental": true,
+              "minSdk": null,
+              "description": "Requires the original 7.4.2 APKM and an ARM64 or x86_64 device."
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "multiplier",
+          "title": "Multiplier",
+          "description": "Whole number from 1 to 1000. With 10, 1 courage point becomes 10. 1 keeps the original rewards.",
+          "required": true,
+          "type": "kotlin.Int",
+          "default": 10,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Unlimited timer toffees",
+      "description": "Experimental. Regular, premium and add-time toffees are not used up. Opening a toffee screen tops up each kind to a minimum you choose, from 0 to 100.",
+      "default": false,
+      "dependencies": [
+        "RawResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.tinyco.potter",
+          "name": "Harry Potter: Hogwarts Mystery",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#709CA0",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "7.4.2",
+              "versionCodes": {
+                "ARM64_V8A": 7040200,
+                "X86_64": 7040200
+              },
+              "isExperimental": true,
+              "minSdk": null,
+              "description": "Requires the original 7.4.2 APKM and an ARM64 or x86_64 device."
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "minimum",
+          "title": "Minimum stock",
+          "description": "Whole number from 0 to 100. Opening a toffee screen tops up each kind of toffee to this number. 0 gives none.",
+          "required": true,
+          "type": "kotlin.Int",
+          "default": 1,
+          "values": null
+        }
+      ]
+    }
+  ]
+}

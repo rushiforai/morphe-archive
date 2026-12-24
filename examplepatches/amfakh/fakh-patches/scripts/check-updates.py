@@ -21,15 +21,15 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-# Tried in order until one has a newer build. APKMirror comes after these, one app at a time.
+# Tried in order until one has a newer build. APKMirror comes after these, with one request for all apps left.
 FAST_SOURCES = ("apkpure", "aptoide", "uptodown")
-# APKMirror answers HTTP 429 after about a dozen apps checked back to back.
+# APKMirror answers HTTP 429 after about a dozen lookups back to back.
 APKMIRROR_PAUSE_SECONDS = 30
 # Apps that are not published on any of the sources, or only as an old build.
 UNLISTED = {"com.dopaminetv", "com.ion.tv", "com.rblive.app"}
 # Versions a source lists that are not an update of the app we patch.
 IGNORED = {("com.linkedin.android", "6.1.1")}
-# Apps whose latest APKMirror build the CLI gets wrong, with versions that count up in the third number.
+# Apps whose latest build APKMirror's API gets wrong, with versions that count up in the third number.
 # The CLI does find a build by its version, so the next few versions after our target are looked up instead.
 COUNTED = {"com.linkedin.android"}
 # Result of a build that could not be downloaded. The next run tries it again.
@@ -57,13 +57,10 @@ def log(message: str) -> None:
     sys.stderr.write(f"{message}\n")
 
 
-def ask_cli(source: str, package: str, *flags: str, timeout: int) -> dict | None:
-    """Return the CLI's answer about a package's latest build on one source, or None when it has no usable one."""
+def run_cli(*arguments: str, timeout: int) -> dict:
+    """Return the JSON object the CLI prints for the arguments."""
     process = subprocess.Popen(
-        [sys.argv[1], package, "-s", source, "--json", *flags],
-        stdout=subprocess.PIPE,
-        stderr=subprocess.DEVNULL,
-        text=True,
+        [sys.argv[1], *arguments, "--json"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True
     )
     timer = threading.Timer(timeout, process.kill)
     timer.start()
@@ -72,10 +69,11 @@ def ask_cli(source: str, package: str, *flags: str, timeout: int) -> dict | None
     timer.cancel()
     process.kill()
     process.wait()
-    found = json.loads(line or '{"ok": false, "errors": ["the CLI gave no answer"]}')
-    if not found["ok"]:
-        log(f"{package}: {'; '.join(found['errors'])}")
-        return None
+    return json.loads(line or '{"ok": false, "errors": ["the CLI gave no answer"]}')
+
+
+def read_build(package: str, found: dict) -> dict | None:
+    """Return the build in a CLI answer, or None when it is not one of the app we patch."""
     build = {
         "source": found["source"],
         "version": found.get("versionName") or "?",
@@ -86,6 +84,25 @@ def ask_cli(source: str, package: str, *flags: str, timeout: int) -> dict | None
     ignored = (package, build["version"]) in IGNORED or build["version"].endswith(".watch")
     log(f"{package}: {build['source']} has {build_label(build)}{', ignored' if ignored else ''}")
     return None if ignored else build
+
+
+def ask_cli(source: str, package: str, *flags: str, timeout: int) -> dict | None:
+    """Return the CLI's answer about a package's latest build on one source, or None when it has no usable one."""
+    found = run_cli(package, "-s", source, *flags, timeout=timeout)
+    if not found["ok"]:
+        log(f"{package}: {'; '.join(found['errors'])}")
+        return None
+    return read_build(package, found)
+
+
+def ask_apkmirror(packages: list[str]) -> dict[str, dict]:
+    """Return APKMirror's latest build of each package it lists, from one request that opens no download page."""
+    found = run_cli(",".join(packages), "-s", "apkmirror", "--version-only", timeout=90)
+    if not found["ok"]:
+        log("; ".join(found["errors"]))
+        return {}
+    builds = {release["packageName"]: read_build(release["packageName"], release) for release in found["releases"]}
+    return {package: build for package, build in builds.items() if build}
 
 
 def build_label(build: dict) -> str:
@@ -102,7 +119,7 @@ def try_patches(package: str, patches: set[str], update: dict) -> str:
         pin = ["-v", update["version"]] if update["version"][0].isdigit() else []
         pin += ["-c", str(update["code"])] if update["code"] else []
         apk = ask_cli(update["source"].lower(), package, *pin, "-o", folder, timeout=900)
-        if not apk or build_label(apk) != build_label(update):
+        if not apk or apk["version"] != update["version"] or update["code"] not in (None, apk["code"]):
             return NOT_TESTED
         report = Path(folder, "result.json")
         log(f"::group::Patcher output for {package}")
@@ -137,10 +154,10 @@ def compare(found: dict, target: dict) -> int:
     return (theirs > ours) - (theirs < ours)
 
 
-def check(package: str, target: dict, sources: tuple[str, ...]) -> tuple[int | None, dict | None]:
+def check(package: str, target: dict) -> tuple[int | None, dict | None]:
     """Return how the newest answer compares with the target (None without one), and the first newer build."""
     best = None
-    for source in sources:
+    for source in FAST_SOURCES:
         if found := ask_cli(source, package, "--url-only", timeout=90):
             order = compare(found, target)
             if order > 0:
@@ -166,16 +183,19 @@ def main() -> None:
     targets = load_targets()
     log(f"Checking {len(targets)} apps on {', '.join(FAST_SOURCES)}")
     with ThreadPoolExecutor(4) as pool:
-        results = dict(zip(targets, pool.map(lambda item: check(*item, FAST_SOURCES), targets.items())))
+        results = dict(zip(targets, pool.map(lambda item: check(*item), targets.items())))
     # A source that has our newest target keeps up, and APKMirror's latest is often older than that.
     remaining = [package for package, (best, _) in results.items() if best is None or best < 0]
     log(f"\nChecking {len(remaining)} apps the others lack or are behind on, on apkmirror")
+    latest = ask_apkmirror(remaining) if remaining else {}
     for package in remaining:
-        best, update = check(package, targets[package], ("apkmirror",))
+        best, update = results[package][0], None
+        if found := latest.get(package):
+            best = compare(found, targets[package])
+            update = found if best > 0 else None
         if package in COUNTED and not update:
             update = probe_next(package, targets[package])
-        results[package] = (results[package][0] if best is None else best, update)
-        time.sleep(APKMIRROR_PAUSE_SECONDS)
+        results[package] = (best, update)
 
     previous = Path(sys.argv[4]).read_text().splitlines()
     print("| App | Our newest target | Found | Source | Patches |\n|---|---|---|---|---|")

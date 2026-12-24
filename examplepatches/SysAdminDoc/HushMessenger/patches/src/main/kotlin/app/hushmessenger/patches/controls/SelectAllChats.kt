@@ -58,8 +58,7 @@ private const val SELECT_ALL_EXTRA = "multi_select_bulk_actions_config"
 /** Messenger's own Archive button in the same bar, whose recipe the Select all button copies. */
 private const val SELECT_ALL_ARCHIVE = "BulkArchiveThreadsButton"
 private const val SELECT_ALL_SET = "Lcom/google/common/collect/ImmutableSet;"
-/** The picked chats as 590's state field holds them, before the copy. */
-private const val SELECT_ALL_PICKED = "Ljava/util/Collection;"
+private const val SELECT_ALL_COPIED = "Ljava/util/Collection;"
 private const val SELECT_ALL_COLLECTION = "Ljava/util/AbstractCollection;"
 private const val SELECT_ALL_CONTEXT = "Landroid/content/Context;"
 private const val SELECT_ALL_STRING = "Ljava/lang/String;"
@@ -134,7 +133,7 @@ private fun Method.selectAllInTry(index: Int): Boolean {
 }
 
 /**
- * The inbox's selection broadcast as 589 wrote it, an instance void method handed the chat list:
+ * The inbox's selection broadcast as 591 writes it, an instance void method handed the chat list:
  *
  *     iget-object vS, p0, Broadcast->state:State
  *     iget-boolean v0, vS, State->picking:Z
@@ -144,15 +143,6 @@ private fun Method.selectAllInTry(index: Int): Boolean {
  *     const/4 vA, 0x1                        (the site)
  *     invoke-virtual {vP}, ...->isEmpty()Z
  *     move-result v0
- *
- * 590 reads the state's picked field itself, copies it with a static ImmutableSet call and null-checks the copy before
- * the site:
- *
- *     iget-object vX, vS, State->picked:Collection
- *     invoke-static {vX}, ImmutableSet->copyOf(Collection)ImmutableSet
- *     move-result-object vP
- *     invoke-static {vP}, ...->checkNotNull(Object)V
- *     const/4 vA, 0x1                        (the site)
  *
  * It loads the broadcast's action and its extra's name, and takes each chat's thread key through one static call.
  */
@@ -179,21 +169,12 @@ internal fun Method.selectAllStateSite(): SelectAllStateSite? {
     val mode = code[read + 1].selectAllField()!!
     val picked = code.indices.filter { i ->
         val call = code[i].selectAllCall() ?: return@filter false
-        (code[i].opcode == Opcode.INVOKE_VIRTUAL && call.definingClass == state.type && call.parameterTypes.isEmpty() &&
-            call.returnType == SELECT_ALL_SET) ||
-            (code[i].opcode == Opcode.INVOKE_STATIC && call.definingClass == SELECT_ALL_SET && call.returnType == SELECT_ALL_SET &&
-                call.selectAllParams() == listOf(SELECT_ALL_PICKED) && code.getOrNull(i - 1)?.let { read ->
-                    read.opcode == Opcode.IGET_OBJECT && read.selectAllField()?.definingClass == state.type
-                } == true)
+        code[i].opcode == Opcode.INVOKE_VIRTUAL && call.definingClass == state.type && call.parameterTypes.isEmpty() &&
+            call.returnType == SELECT_ALL_SET
     }.singleOrNull() ?: return null
     if (picked + 4 > code.lastIndex || code[picked + 1].opcode != Opcode.MOVE_RESULT_OBJECT) return null
     val set = (code[picked + 1] as OneRegisterInstruction).registerA
-    // 590's null check of its copy comes before the site.
-    val checked = code[picked + 2].let { check ->
-        check.opcode == Opcode.INVOKE_STATIC && check.selectAllArgs() == listOf(set) && check.selectAllCall()?.returnType == "V"
-    }
-    val at = picked + if (checked) 3 else 2
-    if (at + 2 > code.lastIndex) return null
+    val at = picked + 2
     if (code[at].opcode != Opcode.CONST_4) return null
     val scratch = (code[at] as OneRegisterInstruction).registerA
     if (scratch == 0 || scratch > 15 || scratch == owner || scratch == threads || scratch == set) return null
@@ -299,36 +280,47 @@ internal fun Method.selectAllClickSite(): Int? {
 }
 
 /**
- * The selection state's add, an instance void (ThreadKey):
+ * What the selection state holds the picked chats in, and how it redraws, both read off its own methods. Its one
+ * no-argument ImmutableSet method, the one the broadcast asks, copies the picked field:
  *
  *     iget-object vC, p0, State->picked:Picked
- *     invoke-virtual {vC, p1}, Picked->add(Object)Z
- *     invoke-static {p0}, State->redraw(State)V
+ *     invoke-static {vC}, ImmutableSet->copyOf(Collection)ImmutableSet
  *
- * The names of the picked field and of the redraw call, or null unless exactly one method of the state does that.
+ * and the method that turns picking on empties that field and redraws:
+ *
+ *     iget-object vC, vS, State->picked:Picked
+ *     invoke-virtual {vC}, Picked->clear()V
+ *     invoke-static {vS}, State->redraw(State)V
+ *
+ * 591 inlined the state's add into the rows that call it, and each still adds to that field and redraws the same way.
+ * The names of the picked field and of the redraw call, or null unless the state clears it with exactly one redraw call.
  */
-private fun ClassDef.selectAllPick(): Pair<String, String>? = methods.filter { method ->
-    method.selectAllInstance() && method.returnType == "V" && method.parameterTypes.map { it.toString() } == listOf(THREAD_KEY_TYPE) &&
-        method.implementation != null
-}.mapNotNull { method ->
-    val code = method.selectAllCode()
-    val self = method.parameterRegister(0)
-    val key = method.parameterRegister(1)
-    code.indices.firstNotNullOfOrNull { i ->
-        val read = code[i].selectAllField()
-        val add = code.getOrNull(i + 1)?.selectAllCall()
-        val redraw = code.getOrNull(i + 2)?.selectAllCall()
-        val held = (code[i] as? TwoRegisterInstruction)?.registerA
-        when {
-            code[i].opcode != Opcode.IGET_OBJECT || read == null || read.definingClass != type || (code[i] as TwoRegisterInstruction).registerB != self -> null
-            code[i + 1].opcode != Opcode.INVOKE_VIRTUAL || add == null || add.name != "add" || add.definingClass != read.type ||
-                add.selectAllParams() != listOf(SELECT_ALL_OBJECT) || add.returnType != "Z" || code[i + 1].selectAllArgs() != listOf(held, key) -> null
-            code.getOrNull(i + 2)?.opcode != Opcode.INVOKE_STATIC || redraw == null || redraw.definingClass != type ||
-                redraw.selectAllParams() != listOf(type) || redraw.returnType != "V" || code[i + 2].selectAllArgs() != listOf(self) -> null
-            else -> read.name to redraw.name
+private fun ClassDef.selectAllPick(): Pair<String, String>? {
+    val copy = methods.filter { it.selectAllInstance() && it.returnType == SELECT_ALL_SET && it.parameterTypes.isEmpty() }.singleOrNull() ?: return null
+    val copyCode = copy.selectAllCode()
+    if (copyCode.size < 2) return null
+    val picked = copyCode[0].selectAllField() ?: return null
+    val copied = copyCode[1].selectAllCall() ?: return null
+    if (copyCode[0].opcode != Opcode.IGET_OBJECT || picked.definingClass != type ||
+        (copyCode[0] as TwoRegisterInstruction).registerB != copy.parameterRegister(0) || copyCode[1].opcode != Opcode.INVOKE_STATIC ||
+        copied.definingClass != SELECT_ALL_SET || copied.returnType != SELECT_ALL_SET || copied.selectAllParams() != listOf(SELECT_ALL_COPIED) ||
+        copyCode[1].selectAllArgs() != listOf((copyCode[0] as TwoRegisterInstruction).registerA)) return null
+    val redraw = methods.filter { it.selectAllInstance() }.flatMap { method ->
+        method.selectAllCode().windowed(3).mapNotNull { (read, second, third) ->
+            val clear = second.selectAllCall()
+            val call = third.selectAllCall()
+            when {
+                read.opcode != Opcode.IGET_OBJECT || read.selectAllField()?.selectAllId() != picked.selectAllId() -> null
+                second.opcode != Opcode.INVOKE_VIRTUAL || clear?.selectAllId() != "${picked.type}->clear()V" ||
+                    second.selectAllArgs() != listOf((read as TwoRegisterInstruction).registerA) -> null
+                third.opcode != Opcode.INVOKE_STATIC || call == null || call.definingClass != type || call.selectAllParams() != listOf(type) ||
+                    call.returnType != "V" || third.selectAllArgs() != listOf((read as TwoRegisterInstruction).registerB) -> null
+                else -> call.name
+            }
         }
-    }
-}.distinct().singleOrNull()
+    }.distinct().singleOrNull() ?: return null
+    return picked.name to redraw
+}
 
 /** The ThreadSummary field the key call reads: its first instruction, an `iget-object` of a ThreadKey off its parameter. */
 private fun selectAllKeyField(byType: Map<String, ClassDef>, call: String): String? {

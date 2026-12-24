@@ -1,6 +1,6 @@
 package dev.hyzor.patches.chesscom.misc.rating
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
@@ -29,7 +29,7 @@ val noRatingPromptsPatch = patch(
         manager.methods.single {
             it.returnType == "V" && it.parameterTypes.map { type -> type.toString() } == listOf("Z")
         }.apply {
-            addInstructionsWithLabels(
+            addInstructions(
                 0,
                 """
                     invoke-static { }, $RATING_PROMPTS->allowed()Z

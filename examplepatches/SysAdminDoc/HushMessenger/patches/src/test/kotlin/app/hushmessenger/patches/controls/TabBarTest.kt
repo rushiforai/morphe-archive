@@ -1,25 +1,23 @@
 package app.hushmessenger.patches.controls
 
+import app.hushmessenger.patches.stockApksByProfile
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.DexFileFactory
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
-import java.nio.file.Files
-import java.nio.file.Path
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
+import app.hushmessenger.patches.StockFixtureCache
 
 private const val BUILDER = "LX/Tb1;"
 private const val CHATS_PAGE = "LX/Tb2;"
@@ -57,7 +55,7 @@ move-result v0
 if-nez v0, :built
 invoke-static {}, LX/2wm;->A05()LX/4vN;
 move-result-object v8
-const-wide v0, 0x0101055400014977L
+const-wide v0, 0x0101055000014a46L
 move-object v9, v8
 check-cast v9, $CONFIG
 invoke-interface {v9, v0, v1}, $CONFIG->B1S(J)Z
@@ -95,7 +93,7 @@ throw v0
 :ready
 invoke-static {}, LX/2wm;->A05()LX/4vN;
 move-result-object v2
-const-wide v0, 0x0101038a0003344cL
+const-wide v0, 0x0101038800033443L
 invoke-static {v2, v0, v1}, LX/17k;->A1X(Ljava/lang/Object;J)Z
 move-result v0
 return v0"""
@@ -115,7 +113,7 @@ const/4 v4, 0x0
 const/4 v10, 0x0
 invoke-static {}, LX/2wm;->A05()LX/4vN;
 move-result-object v8
-const-wide v2, 0x0101055400014977L
+const-wide v2, 0x0101055000014a46L
 move-object v9, v8
 check-cast v9, $CONFIG
 invoke-interface {v9, v2, v3}, $CONFIG->B3T(J)Z
@@ -144,10 +142,73 @@ return-object v1
 sget-object v4, LX/0R1;->A00:Ljava/lang/Integer;
 goto :frame"""
 
+private const val SYNTHETIC_PILL_BUILDER = "$FRAGMENT->A0A${BUILDER_PARAMETERS}LX/4fy;"
+
+/**
+ * 591's static pill builder in the same fragment, cut down. v15 is the boolean. No pill goes back right after each no,
+ * so the flag's answer jumps past that return on a yes.
+ */
+private const val PILL_591_BODY = """const/4 v4, 0x0
+if-nez v15, :asked
+return-object v4
+:asked
+invoke-static {}, LX/2wm;->A05()LX/4vN;
+move-result-object v2
+const-wide v0, 0x0101055000014a46L
+move-object v5, v2
+check-cast v5, $CONFIG
+invoke-interface {v5, v0, v1}, $CONFIG->BJN(J)Z
+move-result v0
+if-nez v0, :built
+return-object v4
+:built
+new-instance v1, LX/4fy;
+invoke-direct {v1}, Ljava/lang/Object;-><init>()V
+return-object v1"""
+
+/**
+ * 591's onCreateView, cut down. v12 is this. It asks the pill's builder, may put a card over a bar without one, then
+ * goes to the overlay with a pill, to the column with a card, and otherwise by the lazy answer.
+ */
+private const val FRAGMENT_591_BODY = """iget-object v6, v12, $FRAGMENT->A00:Lkotlin/Lazy;
+const/4 v4, 0x0
+const/4 v10, 0x0
+const/4 v0, 0x1
+invoke-static {v7, v9, v0}, $SYNTHETIC_PILL_BUILDER
+move-result-object v3
+if-nez v3, :ready
+goto :card
+:ready
+if-nez v3, :overlay
+goto :choose
+:card
+new-instance v10, LX/4wm;
+invoke-direct {v10}, Ljava/lang/Object;-><init>()V
+goto :ready
+:choose
+if-nez v10, :column
+invoke-interface {v6}, Lkotlin/Lazy;->getValue()Ljava/lang/Object;
+move-result-object v8
+check-cast v8, Ljava/lang/Boolean;
+invoke-virtual {v8}, Ljava/lang/Boolean;->booleanValue()Z
+move-result v8
+if-eqz v8, :column
+:overlay
+sget-object v4, LX/0R1;->A01:Ljava/lang/Integer;
+:frame
+new-instance v1, $FRAME
+invoke-direct {v1}, Ljava/lang/Object;-><init>()V
+iput-object v4, v1, $FRAME->A00:Ljava/lang/Integer;
+iput-object v3, v1, $FRAME->A01:LX/4fy;
+return-object v1
+:column
+sget-object v4, LX/0R1;->A00:Ljava/lang/Integer;
+goto :frame"""
+
 /** The Chats page as 587 writes it: the flag read through a cast to the config interface. */
 private const val CHATS_587_BODY = """invoke-static {}, LX/2wm;->A05()LX/4vN;
 move-result-object v2
-const-wide v0, 0x0101038a0003344cL
+const-wide v0, 0x0101038800033443L
 check-cast v2, $CONFIG
 invoke-interface {v2, v0, v1}, $CONFIG->B3T(J)Z
 move-result v0
@@ -167,7 +228,7 @@ iget-boolean v0, v3, $CHATS_PAGE->A01:Z
 if-nez v0, :done
 invoke-static {}, LX/2wm;->A05()LX/4vN;
 move-result-object v2
-const-wide v0, 0x0101038a0000344bL
+const-wide v0, 0x0101038800003442L
 check-cast v2, $CONFIG
 invoke-interface {v2, v0, v1}, $CONFIG->B3T(J)Z
 move-result v2
@@ -234,6 +295,9 @@ private fun chatsPage(body: String = CHATS_BODY, id: String = SYNTHETIC_CHATS_SC
 
 private fun fragment(body: String = FRAGMENT_BODY) = fixtureMethod(SYNTHETIC_TAB_BAR_FRAGMENT, body, 16)
 
+private fun pill591(body: String = PILL_591_BODY, id: String = SYNTHETIC_PILL_BUILDER) =
+    fixtureMethod(id, body, 16, AccessFlags.PUBLIC.value or AccessFlags.STATIC.value or AccessFlags.FINAL.value)
+
 private fun chatsSlide(body: String = SLIDE_BODY, id: String = SYNTHETIC_CHATS_SLIDE) = fixtureMethod(id, body, 4, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value)
 
 private fun slideStart(body: String = SLIDE_START_BODY) = fixtureMethod(SYNTHETIC_SLIDE_START, body, 10, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value)
@@ -258,6 +322,10 @@ internal fun tabBarFixture(
 
 /** 587's tab fragment and Chats page. */
 private fun tabBar587Fixture(builder: MutableMethod = fragment(), page: MutableMethod = chatsPage(CHATS_587_BODY)) = tabBarFixture(builder, page)
+
+/** 591's tab fragment with its two methods, and the Chats page. */
+private fun tabBar591Fixture(pill: MutableMethod? = pill591(), frame: MutableMethod = fragment(FRAGMENT_591_BODY)) =
+    tabBarFixture(page = chatsPage(CHATS_587_BODY)).drop(1) + fixtureClass(FRAGMENT, listOfNotNull(pill, frame))
 
 private fun Method.code() = implementation!!.instructions.toList()
 
@@ -377,11 +445,11 @@ class TabBarTest {
 
     @Test fun eachFamilyMapsItsOwnBuilderAndChatsPage() {
         fun ids(profile: ControlProfile) = listOf(FLOATING_TAB_BAR, TAB_BAR_OVERLAY, TAB_BAR_SCROLL_AWAY).map { profile.hooks.getValue(it) }
-        val view = "->onCreateView(Landroid/view/LayoutInflater;Landroid/view/ViewGroup;Landroid/os/Bundle;)Landroid/view/View;"
-        val a = "LX/1nx;$view"
+        val pill = "LX/1rh;->A0A${BUILDER_PARAMETERS}LX/4bL;"
+        val frame = "LX/1rh;->onCreateView(Landroid/view/LayoutInflater;Landroid/view/ViewGroup;Landroid/os/Bundle;)Landroid/view/View;"
         val scroll = "(Landroid/view/View;Landroid/view/View;II)Z"
-        assertEquals(listOf(setOf(a), setOf(a), setOf("LX/1zX;->Fcu$scroll", "LX/26s;->EWs()Z", "LX/26s;->GVl()Z",
-            "LX/4XN;->A03(Landroid/view/View;LX/4XN;I)Z")), ids(PROFILE_348023504))
+        assertEquals(listOf(setOf(pill), setOf(frame), setOf("LX/1zS;->Fg3$scroll", "LX/24H;->EZC()Z", "LX/24H;->GZP()Z",
+            "LX/4We;->A03(Landroid/view/View;LX/4We;I)Z")), ids(PROFILE_348119500))
     }
 
     // A check before the pill's flag in the overlay's own shape, even on a register of its own, isn't the overlay.
@@ -400,6 +468,55 @@ class TabBarTest {
         assertEquals(SYNTHETIC_SCROLL_AWAY_HOOKS, found(classes, TAB_BAR_SCROLL_AWAY))
         activeProfile = syntheticProfileWith(FLOATING_TAB_BAR to setOf(SYNTHETIC_TAB_BAR_FRAGMENT), TAB_BAR_OVERLAY to setOf(SYNTHETIC_TAB_BAR_FRAGMENT))
         validateControls(mirroredControls(classes), setOf(FLOATING_TAB_BAR, TAB_BAR_OVERLAY, TAB_BAR_SCROLL_AWAY))
+    }
+
+    // 591 split the two: the pill in a static builder that returns none right after a no, the overlay in the fragment.
+    @Test fun the591PillBuilderAndOverlayAreFoundApart() {
+        val classes = tabBar591Fixture()
+        assertEquals(setOf(SYNTHETIC_PILL_BUILDER), found(classes, FLOATING_TAB_BAR))
+        assertEquals(setOf(SYNTHETIC_TAB_BAR_FRAGMENT), found(classes, TAB_BAR_OVERLAY))
+        assertEquals(SYNTHETIC_SCROLL_AWAY_HOOKS, found(classes, TAB_BAR_SCROLL_AWAY))
+        activeProfile = syntheticProfileWith(FLOATING_TAB_BAR to setOf(SYNTHETIC_PILL_BUILDER), TAB_BAR_OVERLAY to setOf(SYNTHETIC_TAB_BAR_FRAGMENT))
+        validateControls(mirroredControls(classes), setOf(FLOATING_TAB_BAR, TAB_BAR_OVERLAY, TAB_BAR_SCROLL_AWAY))
+    }
+
+    @Test fun the591GatesReadTheirAnswersThroughTheSwitches() {
+        val builder = pill591()
+        val pillBefore = builder.code()
+        val pill = pillBefore.indices.single { pillBefore[it].opcode == Opcode.IF_NEZ && (pillBefore[it] as OneRegisterInstruction).registerA == 0 }
+        injectControl(FLOATING_TAB_BAR, mapOf(FLOATING_TAB_BAR to listOf(builder)))
+        val asked = builder.code()
+        assertEquals(FLOATING, asked[pill].ref())
+        assertEquals(0, (asked[pill] as FiveRegisterInstruction).registerC)
+        assertEquals(0, (asked[pill + 1] as OneRegisterInstruction).registerA)
+        // The same if-nez still decides, with no pill going back right after a no.
+        assertEquals(pillBefore.drop(pill).map { it.opcode }, asked.drop(pill + 2).map { it.opcode })
+        assertEquals(1, asked.count { it.ref() == FLOATING })
+
+        val frame = fragment(FRAGMENT_591_BODY)
+        val before = frame.code()
+        val gate = before.indices.single { before[it].opcode == Opcode.IF_EQZ }
+        injectControl(TAB_BAR_OVERLAY, mapOf(TAB_BAR_OVERLAY to listOf(frame)))
+        val code = frame.code()
+        assertEquals(OVERLAY, code[gate].ref())
+        assertEquals(8, (code[gate] as FiveRegisterInstruction).registerC)
+        assertEquals(8, (code[gate + 1] as OneRegisterInstruction).registerA)
+        assertEquals(before.drop(gate).map { it.opcode }, code.drop(gate + 2).map { it.opcode })
+    }
+
+    @Test fun anyOther591ShapeLeavesItsControlUnapplied() {
+        val floating = mapOf(
+            "a no that doesn't go straight back" to tabBar591Fixture(pill591(edited(PILL_591_BODY, "if-nez v0, :built\nreturn-object v4" to "if-nez v0, :built\nmove-object v1, v4\nreturn-object v4"))),
+            "another flag" to tabBar591Fixture(pill591(edited(PILL_591_BODY, "0x0101055000014a46L" to "0x0101055000084a4aL"))),
+            "a builder without the boolean" to tabBar591Fixture(pill591(id = "$FRAGMENT->A0A(Landroid/content/Context;Lcom/facebook/auth/usersession/FbUserSession;)LX/4fy;")),
+        )
+        for ((case, classes) in floating) assertTrue(found(classes, FLOATING_TAB_BAR).isEmpty(), case)
+        val overlay = mapOf(
+            "another class's pill builder" to tabBar591Fixture(frame = fragment(edited(FRAGMENT_591_BODY, SYNTHETIC_PILL_BUILDER to "LX/Tc2;->A0A${BUILDER_PARAMETERS}LX/4fy;"))),
+            "the pill going to the column" to tabBar591Fixture(frame = fragment(edited(FRAGMENT_591_BODY, "if-nez v3, :overlay" to "if-nez v3, :column"))),
+            "the card going back to its own start" to tabBar591Fixture(frame = fragment(edited(FRAGMENT_591_BODY, "if-nez v10, :column" to "if-nez v10, :card"))),
+        )
+        for ((case, classes) in overlay) assertTrue(found(classes, TAB_BAR_OVERLAY).isEmpty(), case)
     }
 
     @Test fun the587OverlayChoiceReadsItsLazyAnswerThroughTheSwitch() {
@@ -478,12 +595,12 @@ class TabBarTest {
         fun body(vararg swaps: Pair<String, String>) = tabBarFixture(builder(edited(BUILDER_BODY, *swaps)))
         val floatingOnly = mapOf(
             "the pill's gate flipped" to body("if-eqz v0, :built" to "if-nez v0, :built"),
-            "something else between the flag and its read" to body("const-wide v0, 0x0101055400014977L\n" to "const-wide v0, 0x0101055400014977L\nconst/4 v2, 0x0\n"),
+            "something else between the flag and its read" to body("const-wide v0, 0x0101055000014a46L\n" to "const-wide v0, 0x0101055000014a46L\nconst/4 v2, 0x0\n"),
             "a move over the flag before its read" to body("move-object v9, v8\n" to "move-object v1, v8\n"),
             "the flag read through another interface" to body("invoke-interface {v9, v0, v1}, $CONFIG->B1S(J)Z" to "invoke-interface {v9, v0, v1}, LX/4vN;->B1S(J)Z"),
             "the flag read as something other than a yes or no" to body("$CONFIG->B1S(J)Z\nmove-result v0\nif-eqz v0, :built" to
                 "$CONFIG->BMX(J)J\nmove-result-wide v0\nif-eqz v0, :built"),
-            "the pill's flag loaded twice" to body("if-eqz v0, :built\n" to "if-eqz v0, :built\nconst-wide v0, 0x0101055400014977L\n"),
+            "the pill's flag loaded twice" to body("if-eqz v0, :built\n" to "if-eqz v0, :built\nconst-wide v0, 0x0101055000014a46L\n"),
             "a branch onto the pill's gate" to body("const/4 v10, 0x0\n" to "const/4 v10, 0x0\nif-nez v7, :gate\n",
                 "move-result v0\nif-eqz v0, :built" to "move-result v0\n:gate\nif-eqz v0, :built"),
         )
@@ -498,8 +615,7 @@ class TabBarTest {
                 "move-object v10, v4\ngoto :built" to "move-object v10, v4\ngoto :gate"),
         )
         val both = mapOf(
-            "another flag" to body("0x0101055400014977L" to "0x0101055600084563L"),
-            "a static builder" to tabBarFixture(builder(flags = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value)),
+            "another flag" to body("0x0101055000014a46L" to "0x0101055600084563L"),
             "a builder without the boolean" to tabBarFixture(builder(id = "$BUILDER->A01(Landroid/content/Context;Lcom/facebook/auth/usersession/FbUserSession;)$FRAME")),
             "a builder that hands back no frame" to tabBarFixture(builder(edited(BUILDER_BODY, "return-object v1" to "return-void"), id = "$BUILDER->A01${BUILDER_PARAMETERS}V")),
             "two builders" to tabBarFixture() + fixtureClass("LX/Tb7;", listOf(builder(id = "LX/Tb7;->A01$BUILDER_PARAMETERS$FRAME"))),
@@ -527,7 +643,7 @@ class TabBarTest {
         fun body(vararg swaps: Pair<String, String>) = tabBarFixture(page = chatsPage(edited(CHATS_BODY, *swaps)))
         val read = "invoke-static {v2, v0, v1}, LX/17k;->A1X(Ljava/lang/Object;J)Z"
         val cases = mapOf(
-            "another page's flag" to body("0x0101038a0003344cL" to "0x0101039000033353L"),
+            "another page's flag" to body("0x0101038800033443L" to "0x0101039000033353L"),
             "the flag read through an interface" to body(read to "invoke-interface {v2, v0, v1}, $CONFIG->B1S(J)Z"),
             "the flag read with something else" to body(read to "invoke-static {v2, v0, v1}, LX/17k;->A1X(Ljava/lang/String;J)Z"),
             "something between the answer and the return" to body("move-result v0\nreturn v0" to "move-result v0\nconst/4 v0, 0x1\nreturn v0"),
@@ -615,7 +731,7 @@ class TabBarTest {
             Triple("the Chats page as the overlay", TAB_BAR_OVERLAY, chatsPage()),
             Triple("a builder with its overlay check chained", TAB_BAR_OVERLAY, builder(edited(BUILDER_BODY, "if-nez v10, :overlay" to "if-nez v0, :overlay"))),
             Triple("the builder as the Chats page", TAB_BAR_SCROLL_AWAY, builder()),
-            Triple("a page reading another flag", TAB_BAR_SCROLL_AWAY, chatsPage(edited(CHATS_BODY, "0x0101038a0003344cL" to "0x0101039000033353L"))),
+            Triple("a page reading another flag", TAB_BAR_SCROLL_AWAY, chatsPage(edited(CHATS_BODY, "0x0101038800033443L" to "0x0101039000033353L"))),
             Triple("a slide answer with an early yes", TAB_BAR_SCROLL_AWAY, chatsSlide(edited(SLIDE_BODY, "const/4 v2, 0x0" to "const/4 v2, 0x1"))),
             Triple("a frame check with its if-eqz flipped", TAB_BAR_SCROLL_AWAY,
                 slideStart(edited(SLIDE_START_BODY, "move-result v0\nif-eqz v0, :done" to "move-result v0\nif-nez v0, :done"))),
@@ -627,16 +743,12 @@ class TabBarTest {
         }
     }
 
-    @Test fun everySupportedBuildGatesTheSameBuilderAndChatsPage() {
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        assertEquals(controlProfiles.size, apks.size)
+    @Tag("native") @Test fun everySupportedBuildGatesTheSameBuilderAndChatsPage() {
+        val apks = stockApksByProfile()
         for (apk in apks) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
             activeProfile = controlProfileFor(code)
-            val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val classes = dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes }
+            val classes = StockFixtureCache.classes(apk)
             val floating = findFloatingTabBar(classes)
             val overlay = findTabBarOverlay(classes)
             val pages = findTabBarScrollAway(classes)
@@ -646,24 +758,21 @@ class TabBarTest {
             validateControls(mapOf(FLOATING_TAB_BAR to floating, TAB_BAR_OVERLAY to overlay, TAB_BAR_SCROLL_AWAY to pages),
                 setOf(FLOATING_TAB_BAR, TAB_BAR_OVERLAY, TAB_BAR_SCROLL_AWAY))
 
-            // Both builder controls on the one method, as the patch applies them, each on the register its own gate tests.
-            val builder = MutableMethod(floating.single())
-            val before = builder.code()
-            val pill = builder.validateFloatingTabBar()
-            val choice = builder.validateTabBarOverlay()
-            assertTrue(pill.index < choice.index, code)
-            builder.injectFloatingTabBar()
-            builder.injectTabBarOverlay()
-            val after = builder.code()
-            assertEquals(FLOATING, after[pill.index].ref(), code)
-            assertEquals(pill.answer, (after[pill.index] as FiveRegisterInstruction).registerC, code)
-            assertEquals(pill.answer, (after[pill.index + 1] as OneRegisterInstruction).registerA, code)
-            assertEquals(OVERLAY, after[choice.index + 2].ref(), code)
-            assertEquals(choice.answer, (after[choice.index + 2] as FiveRegisterInstruction).registerC, code)
-            assertEquals(choice.answer, (after[choice.index + 3] as OneRegisterInstruction).registerA, code)
-            val added = setOf(pill.index, pill.index + 1, choice.index + 2, choice.index + 3)
-            assertEquals(before.map { it.opcode }.filter { it != Opcode.NOP },
-                after.filterIndexed { i, _ -> i !in added }.map { it.opcode }.filter { it != Opcode.NOP }, code)
+            // 591 keeps the pill in a static builder of its own and the overlay choice in the fragment, each control on
+            // the register its own gate tests.
+            for ((switch, hooked) in listOf(FLOATING to floating.single(), OVERLAY to overlay.single())) {
+                val id = "$code ${hooked.hookId()}"
+                val builder = MutableMethod(hooked)
+                val before = builder.code()
+                val gate = if (switch == FLOATING) builder.validateFloatingTabBar() else builder.validateTabBarOverlay()
+                if (switch == FLOATING) builder.injectFloatingTabBar() else builder.injectTabBarOverlay()
+                val after = builder.code()
+                assertEquals(switch, after[gate.index].ref(), id)
+                assertEquals(gate.answer, (after[gate.index] as FiveRegisterInstruction).registerC, id)
+                assertEquals(gate.answer, (after[gate.index + 1] as OneRegisterInstruction).registerA, id)
+                assertEquals(before.map { it.opcode }.filter { it != Opcode.NOP },
+                    (after.take(gate.index) + after.drop(gate.index + 2)).map { it.opcode }.filter { it != Opcode.NOP }, id)
+            }
 
             // The page's two answers and the frame's checks, each handing the yes or no it tests through the switch.
             assertEquals(2, pages.count { it.parameterTypes.isEmpty() }, code)

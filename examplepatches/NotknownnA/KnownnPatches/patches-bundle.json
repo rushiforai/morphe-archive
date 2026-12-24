@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-22T20:16:31",
-  "description": "## [1.12.0](https://github.com/NotknownnA/KnownnPatches/compare/v1.11.0...v1.12.0) (2026-12-22)\n\n### ✨ New Features\n\n* **fing:** support 12.13.7 ([608b3c2](https://github.com/NotknownnA/KnownnPatches/commit/608b3c29b5c403c0a42a90a6d4140c6758d9bee4))\n* release Fing 12.13.7 support ([7a937a7](https://github.com/NotknownnA/KnownnPatches/commit/7a937a7c1c38c05b5520dcd78e366e1c2b39ae24))",
-  "download_url": "https://github.com/NotknownnA/KnownnPatches/releases/download/v1.12.0/patches-1.12.0.mpp",
+  "created_at": "2026-12-23T09:35:33",
+  "description": "## [1.13.0](https://github.com/NotknownnA/KnownnPatches/compare/v1.12.0...v1.13.0) (2026-12-23)\n\n### ✨ New Features\n\n* **afv:** add patches for Android File Viewer 5.2 ([8dca38d](https://github.com/NotknownnA/KnownnPatches/commit/8dca38d5f33c90fbfcd28db494fa8dbb8c163bea))\n* release Android File Viewer 5.2 support ([db2ba37](https://github.com/NotknownnA/KnownnPatches/commit/db2ba37da5cb9163fe31171095bb542887817972))\n\n### 🐛 Bug Fixes\n\n* **afv:** drop duplicate semicolon in Pro patch smali ([cc2622c](https://github.com/NotknownnA/KnownnPatches/commit/cc2622cfc2d8fb6c40162859629fa8f2d1488d24))\n* **afv:** import AFV_VERSION_HINT in PairipNativePatch ([a6956a5](https://github.com/NotknownnA/KnownnPatches/commit/a6956a585ff3cd7041e47527557f3d4145911f44))\n* **afv:** move AFV_VERSION_HINT into Constants object ([8473e05](https://github.com/NotknownnA/KnownnPatches/commit/8473e058ce38864b13833f129900e062af29f2e4))",
+  "download_url": "https://github.com/NotknownnA/KnownnPatches/releases/download/v1.13.0/patches-1.13.0.mpp",
   "signature_download_url": "",
-  "version": "1.12.0"
+  "version": "1.13.0"
 }

@@ -54,6 +54,11 @@ public final class KeyPressRipple {
 
     private static final String TAG = "KeyPressRipple";
 
+    /** Patched to return true by KeyPressRipplePatch when the Morphe patch is enabled. */
+    public static boolean isPatchEnabled() {
+        return false;
+    }
+
     // The main keyboard view is a direct child of this. The long-press popup is not, so it gets no ripples.
     private static final String KEYBOARD_FRAME_CLASS = "com.touchtype.keyboard.view.frames.KeyboardFrame";
 
@@ -133,20 +138,43 @@ public final class KeyPressRipple {
      * @param key  The resolved key, or null when the pointer is not on a key.
      */
     public static void onKeyResolved(View view, Object key) {
-        if (!ModSettings.keyRipple()) return;
+        boolean ripple = ModSettings.keyRipple();
+        boolean glass = GlassPress.wanted();
+        if (!ripple && !glass) return;
         if (!pendingDown) return;
         pendingDown = false;
         if (key == null) return;
         if (pendingTime == lastRippleTime && pendingPointerId == lastRipplePointerId) return;
 
         try {
-            if (startRipple(view, key)) {
+            if (glass) startGlassPress(view, key);
+            if (!ripple || startRipple(view, key)) {
                 lastRippleTime = pendingTime;
                 lastRipplePointerId = pendingPointerId;
             }
         } catch (Throwable t) {
             Log.e(TAG, "Could not start the key press ripple", t);
         }
+    }
+
+    private static void startGlassPress(View view, Object key) {
+        ViewParent parent = view.getParent();
+        if (parent == null || !KEYBOARD_FRAME_CLASS.equals(parent.getClass().getName())) return;
+        if (!(view instanceof KeyboardView)) return;
+        int width = view.getWidth();
+        int height = view.getHeight();
+        if (width <= 0 || height <= 0) return;
+        float originX = view.getX();
+        float originY = view.getY();
+        if (view instanceof ViewGroup && ((ViewGroup) view).getChildCount() > 0) {
+            originX += view.getPaddingLeft();
+            originY += view.getPaddingTop();
+        }
+        RectF rect = new RectF();
+        float[] radii = new float[8];
+        int source = measureKey((KeyboardView) view, key, width, height, originX, originY, rect, radii);
+        if (source == MEASURE_NONE || source == MEASURE_HIDDEN) return;
+        GlassPress.start((ViewGroup) parent, rect, radii);
     }
 
     /**
@@ -432,7 +460,8 @@ public final class KeyPressRipple {
             canvas.drawPath(ring, paint);
             canvas.restoreToCount(save);
 
-            if (ripple.otherKeys != null) {
+            // With liquid glass the ring stays under the keys: glass and labels cover it.
+            if (ripple.otherKeys != null && !KeyDrawHook.liquidGlassActive()) {
                 save = canvas.save();
                 canvas.clipPath(ripple.otherKeys);
                 paint.setAlpha(alpha * ModSettings.rippleOverKeysAlpha() / 255);

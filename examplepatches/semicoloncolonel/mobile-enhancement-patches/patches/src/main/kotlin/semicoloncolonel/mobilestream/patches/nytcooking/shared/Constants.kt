@@ -1,8 +1,8 @@
 package semicoloncolonel.mobilestream.patches.nytcooking.shared
 
 import app.morphe.patcher.patch.ApkFileType
+import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
-import semicoloncolonel.mobilestream.patches.shared.misc.devTarget
 
 object Constants {
     val COMPATIBILITY = Compatibility(
@@ -11,6 +11,6 @@ object Constants {
         description = "The New York Times Cooking app.",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0xC80A0A,
-        targets = listOf(devTarget("2.144.0", versionCode = 2413182)),
+        targets = listOf(AppTarget("2.144.0", versionCode = 2413182)),
     )
 }

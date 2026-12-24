@@ -7,7 +7,7 @@ and `.releaserc` intentionally diverge. This page is the merge map for syncing u
 without losing those local fixes.
 
 Fetched upstream state: `release.yml` is 95 lines and `open_pull_request.yml` is unchanged
-from ours. Our `release.yml` is 304 lines. Most of that difference predates the scope check:
+from ours. Our `release.yml` is larger; most of that difference predates the scope check:
 it is the repair lane and patches-bundle hardening described below.
 
 ## Local deltas and why
@@ -18,8 +18,8 @@ it is the repair lane and patches-bundle hardening described below.
 | Bundle metadata | `.releaserc` success command commits and pushes `patches-bundle.json` directly | `publish_bundle_json.sh` + `git_push_retry.sh`, plus the workflow's `Verify patches-bundle.json` step | Retries the push, treats a landed ref as success, and keeps a metadata push failure from aborting semantic-release before attestation. The workflow step makes a genuinely missing bundle file red afterwards. |
 | Bundle signing | Passes `MORPHE_SIGNING_KEY` to semantic-release; `.releaserc` has `publicKeyPath: morphe-signing.pub` | No signing key env; no `publicKeyPath`; empty `signatureUrlTemplate` | This repo has no Morphe signing secret configured; the bundle is unsigned. Do not copy upstream's signing lines unless a key is set up. |
 | Attestation name | `Morphe Patches …` | `Hyzor Patches …` | Repository-specific artifact name. |
-| Scope check + Gradle cache | Every push runs semantic-release and (unless it publishes) `Verify project compiles`; no Gradle cache | A `scope` job classifies the push: docs-only pushes (`*.md`, `docs/**`) skip the build jobs; `main`/`dev` pushes touching patch-relevant paths (`patches/**`, `extensions/**`, `gradle/**`, `buildSrc/**`, root `build.gradle.kts`/`settings.gradle.kts`/`gradle.properties`) run the write-enabled `release` job; all other pushes run only the read-only `verify` compile job. Push runs serialize per ref via `concurrency`; manual dispatches use their own group. `setup-java` caches Gradle. | Upstream's `semantic-release` runs `gradle-semantic-release-plugin`'s `verifyConditions` before analysing commits, so docs, `tools/` and feature-branch pushes were resolving Maven dependencies (and hit Maven Central 429s) for no release. The scope gate keeps the optimization with a small preflight job and a read-only compile job. |
-| Backmerge | Fast-forward or merge `main` into `dev` on every main push | Same job, with `!inputs.attest_tag` in the guard and a dependency on `scope`/`release` so it still runs when `release` is skipped | Repair dispatches must not backmerge; docs-only/verify main pushes skip `release` but still sync dev. The backmerge job itself came from upstream commit `9518741`. |
+| Scope check + Gradle cache | Every push runs semantic-release and (unless it publishes) `Verify project compiles`; no Gradle cache | The workflow triggers only on `dev`/`main` pushes and manual dispatch. A `scope` job runs the write-enabled `release` job only when patch-relevant paths changed since the last release tag reachable from the pushed commit (on `main`, the last stable tag) (`patches/**`, `extensions/**`, `gradle/**`, `buildSrc/**`, root `build.gradle.kts`/`settings.gradle.kts`/`gradle.properties`); docs-only and tooling/CI pushes skip it unless earlier patch changes are still unreleased. The `release` job fails when it published nothing because the branch moved during the run; the next push retries it. The bundle built by the quality gates is removed before semantic-release so only the new version is published and attested. The read-only `verify` compile job remains only for manual dispatches on other refs. Push runs serialize per ref via `concurrency`; manual dispatches use their own group. `setup-java` caches Gradle. | Upstream's `semantic-release` runs `gradle-semantic-release-plugin`'s `verifyConditions` before analysing commits, so docs, `tools/` and feature-branch pushes were resolving Maven dependencies (and hit Maven Central 429s) for no release. CI now runs on PRs to `dev`; feature-branch pushes do not trigger Release, and the `dev` → `main` PR is an aggregate of already-checked commits, so its checks are not repeated. |
+| Backmerge | Fast-forward or merge `main` into `dev` on every main push | Same job, with `!inputs.attest_tag` in the guard and a dependency on `scope`/`release` so it still runs when `release` is skipped | Repair dispatches must not backmerge; skipped `release` runs on main pushes still sync dev. The backmerge job itself came from upstream commit `9518741`. |
 
 `open_pull_request.yml` matches upstream and needs no local mapping.
 
@@ -48,5 +48,5 @@ it is the repair lane and patches-bundle hardening described below.
 5. Update this page if a delta is added, dropped, or adopted from upstream.
 
 The release workflow is hand-maintained; the other shared files (`AGENTS.md` fragments,
-`.coderabbit.yaml`, `.editorconfig`, `.gitattributes`) are rendered from DevNotes with
-`python3 "$DEVNOTES_HOME/_shared/sync.py"` and checked with `--check`.
+`.editorconfig` and `.gitattributes`) are rendered from DevNotes with
+`python3 "$DEVNOTES_HOME/_shared/sync.py"` and checked with `--check`. This repo's `cubic.yaml` is local, not synced.

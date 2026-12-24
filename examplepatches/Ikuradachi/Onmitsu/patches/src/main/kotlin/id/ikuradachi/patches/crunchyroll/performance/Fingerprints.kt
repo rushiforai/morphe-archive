@@ -22,7 +22,6 @@ object GoogleEngageBroadcastReceiverFingerprint : Fingerprint(
     parameters = listOf("Landroid/content/Context;", "Landroid/content/Intent;"),
     returnType = "V",
     filters = listOf(
-        string("feature"),
         string("com.google.android.engage.action.PUBLISH_CONTINUATION"),
         string("publisher"),
         string("onReceive: Received unrecognized intent: "),
@@ -30,12 +29,12 @@ object GoogleEngageBroadcastReceiverFingerprint : Fingerprint(
 )
 
 /**
- * Matches GoogleEngagePublisher.publishContinuation(Context) (obfuscated as os/d.a).
+ * Matches GoogleEngagePublisher.publishContinuation(Context, Duration).
  * Central Google Engage WorkManager task scheduler invoked on app backgrounding and broadcast.
  */
 object GoogleEngagePublisherFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
-    parameters = listOf("Landroid/content/Context;"),
+    parameters = listOf("Landroid/content/Context;", "J"),
     returnType = "V",
     filters = listOf(
         string("PUBLISH_TYPE"),
@@ -264,6 +263,19 @@ object OneTrustConsentLoggingWorkerFingerprint : Fingerprint(
         string("OT_CMP_SDK_LAST_WORKER_ID"),
         string("CPWorker"),
         string("Required data is null: loggingEndPoint="),
+    ),
+)
+
+/**
+ * Matches WorkManager ListenableWorker.Result.Success (R8-obfuscated as androidx.work.c$a$c).
+ */
+object WorkManagerResultSuccessFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    name = "toString",
+    parameters = emptyList(),
+    returnType = "Ljava/lang/String;",
+    filters = listOf(
+        string("Success {mOutputData="),
     ),
 )
 

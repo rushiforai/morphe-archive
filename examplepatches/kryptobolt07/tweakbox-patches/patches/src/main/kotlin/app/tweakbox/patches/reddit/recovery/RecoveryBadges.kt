@@ -4,8 +4,9 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
-import app.morphe.patcher.patch.packageMetadata
 import app.tweakbox.patches.reddit.signedout.replaceSignedOutBridge
+import app.tweakbox.patches.shared.isLegacyRedditBuild
+import app.tweakbox.patches.shared.body
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -53,7 +54,7 @@ internal fun installRecoveryBadges() {
         insn.opcode == Opcode.SGET_OBJECT && (insn as OneRegisterInstruction).registerA == modReg
     }.let { (it as ReferenceInstruction).reference as FieldReference }
 
-    val barMatch = if (packageMetadata.versionName == "2026.49.0") {
+    val barMatch = if (isLegacyRedditBuild) {
         CreditBarComposableLegacyFingerprint.match()
     } else CreditBarComposableFingerprint.match()
     val tintMethod = CreditBarModerationTintFingerprint.match().originalMethod
@@ -187,7 +188,7 @@ private fun hookCommentRowBadges(
         it.name == "<init>" && it.parameterTypes.size == 3 &&
             it.parameterTypes[1] == "Ljava/lang/String;" && it.parameterTypes[2] == "Ljava/lang/String;"
     }
-    val commentIdField = ctor.implementation!!.instructions
+    val commentIdField = ctor.body.instructions
         .filter { it.opcode == Opcode.IPUT_OBJECT }
         .last()
         .let { (it as ReferenceInstruction).reference as FieldReference }
@@ -212,7 +213,7 @@ private fun hookPostCreditBarBadges(barMatch: app.morphe.patcher.Match) {
     // First constructor parameter is the MetadataCell domain model exposing getLinkId().
     val wrapperCtor = wrapperClass.methods.first { it.name == "<init>" && it.parameterTypes.size >= 4 }
     val modelType = wrapperCtor.parameterTypes[0].toString()
-    val modelField = wrapperCtor.implementation!!.instructions
+    val modelField = wrapperCtor.body.instructions
         .first { it.opcode == Opcode.IPUT_OBJECT && ((it as ReferenceInstruction).reference as FieldReference).type == modelType }
         .let { (it as ReferenceInstruction).reference as FieldReference }
     val getLinkId = Fingerprint(

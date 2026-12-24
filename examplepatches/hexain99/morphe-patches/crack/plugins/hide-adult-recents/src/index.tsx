@@ -6,12 +6,14 @@
 // The switch is a toggle row "성인 스토리 최근 앱 화면 가리기" at the end of 전체 설정, the section of
 // the app's 채팅방 설정 that applies to every chat. It is off until the user turns it on.
 //
-// In Crack 2.2.12:
-//   - ChatDefaultSettingScreen (module 7799) is 채팅방 설정, a plain function. 전체 설정 is its last
-//     group of ChatRoomSettingItemMenu rows (module 7797); a row with type "toggle" shows a switch
-//     for `value` and calls `onPress` when it is flipped.
-//   - EpisodeChat (module 8029) is a story chat's screen, rendered inside EpisodeChatDataProvider,
-//     which has already loaded useRootRoute (module 3596) and useGetEpisodeChat (module 7102).
+// In Crack:
+//   - ChatDefaultSettingScreen (module 7851) is 채팅방 설정, a plain function. 전체 설정 is its last
+//     group of ChatRoomSettingItemMenu rows (module 7849); a row with type "toggle" shows a switch
+//     for `value` and calls `onPress` when it is flipped. The group's last child is a row or
+//     `false`, and a row's `rightElement` is a prop, not a child.
+//   - EpisodeChat (module 8092) is a story chat's screen, rendered once per chat screen inside
+//     EpisodeChatDataProvider (module 7101), which has already loaded useRootRoute (module 3596)
+//     and useGetEpisodeChat (module 7103).
 //   - useRootRoute().params.chatId is the open chat, and useGetEpisodeChat(chatId).chat.story.isAdult
 //     says whether its story is for adults.
 //   - A chat's screen stays mounted while other screens cover it; React Navigation's useIsFocused
@@ -157,15 +159,9 @@ palace.plugin({
       return h(props.Row, { title: TITLE, type: 'toggle', value, onPress: toggle });
     }
 
-    /**
-     * Counts the chat `chatId` names, or else the one the screen's route names, while its story is
-     * for adults and no other screen covers the one this is in. Renders nothing.
-     */
-    function AdultChatWatch(props: { hooks: ChatHooks; chatId?: string }) {
-      const routeChatId = props.hooks.useRootRoute()?.params?.chatId;
-      const chatId = props.chatId ?? routeChatId;
-      const isAdult = props.hooks.useGetEpisodeChat(chatId)?.chat?.story?.isAdult === true;
-      const shouldHide = props.hooks.useIsFocused() && isAdult;
+    /** Counts the screen this is in while it is for adults and no other screen covers it. Renders nothing. */
+    function AdultWatch(props: { useIsFocused: ChatHooks['useIsFocused']; isAdult: boolean }) {
+      const shouldHide = props.useIsFocused() && props.isAdult;
       useEffect(() => {
         if (!shouldHide) {
           return;
@@ -180,10 +176,24 @@ palace.plugin({
       return null;
     }
 
+    /** The watch for the chat `chatId` names, or else the one the screen's route names. */
+    function AdultChatWatch(props: { hooks: ChatHooks; chatId?: string }) {
+      const routeChatId = props.hooks.useRootRoute()?.params?.chatId;
+      const chatId = props.chatId ?? routeChatId;
+      const isAdult = props.hooks.useGetEpisodeChat(chatId)?.chat?.story?.isAdult === true;
+      return <AdultWatch useIsFocused={props.hooks.useIsFocused} isAdult={isAdult} />;
+    }
+
     expose({
       AdultChatWatch(props: { chatId: string }) {
         const hooks = chatHooks();
         return hooks ? <AdultChatWatch hooks={hooks} chatId={props.chatId} /> : null;
+      },
+      AdultStoryWatch(props: { isAdult: boolean }) {
+        const useIsFocused = loaded<ChatHooks['useIsFocused']>('useIsFocused');
+        return useIsFocused ? (
+          <AdultWatch useIsFocused={useIsFocused} isAdult={props.isAdult} />
+        ) : null;
       },
     } satisfies HideAdultRecents);
 

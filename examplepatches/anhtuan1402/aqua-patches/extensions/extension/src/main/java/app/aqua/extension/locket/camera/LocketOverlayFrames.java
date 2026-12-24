@@ -80,7 +80,8 @@ public final class LocketOverlayFrames {
     public static final String CAT_TREND = "trend";
 
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
-    private static final ExecutorService IO_EXEC = Executors.newSingleThreadExecutor();
+    private static final ExecutorService IO_EXEC = Executors.newFixedThreadPool(4);
+    private static final String CACHE_DIR_NAME = "aqua_frames_cache";
     private static final Random RNG = new Random();
     private static volatile int dynamicSeed = 1;
 
@@ -211,6 +212,9 @@ public final class LocketOverlayFrames {
     public static String labelFor(String id) {
         if (!isActive(id)) return "Tắt";
         if (CUSTOM_ID.equals(id)) return "Idol riêng";
+        if (LocketElingoFrames.isElingoId(id)) {
+            return LocketElingoFrames.labelFor(LocketSettings.getAppContext(), id);
+        }
         FrameItem item = findById(id);
         return item != null ? item.label : "Tắt";
     }
@@ -295,9 +299,13 @@ public final class LocketOverlayFrames {
             }
         }
 
+        if (LocketElingoFrames.isElingoId(frameId)) {
+            return LocketElingoFrames.loadFullBitmap(ctx, frameId);
+        }
+        boolean allowNetwork = Looper.myLooper() != Looper.getMainLooper();
         Bitmap decoded = isDynamicFeature(frameId)
             ? renderDynamicFeatureBitmap(frameId, 1080)
-            : decodeFrame(ctx, frameId, 1);
+            : decodeFrame(ctx, frameId, 1, allowNetwork);
         if (decoded != null) {
             synchronized (FULL_CACHE_LOCK) {
                 cachedFullId = cacheKey;
@@ -305,6 +313,25 @@ public final class LocketOverlayFrames {
             }
         }
         return decoded;
+    }
+
+    /**
+     * Downloads and caches any remote WebP frame (curated or Elingo) off the UI thread,
+     * then notifies onReady on the main thread so the viewfinder updates immediately.
+     */
+    public static void loadFullBitmapAsync(Context ctx, String frameId, Runnable onReady) {
+        if (ctx == null || !isActive(frameId)) return;
+        if (LocketElingoFrames.isElingoId(frameId)) {
+            LocketElingoFrames.loadFullBitmapAsync(ctx, frameId, onReady);
+            return;
+        }
+        Context appCtx = ctx.getApplicationContext();
+        IO_EXEC.execute(() -> {
+            Bitmap bmp = loadFullBitmap(appCtx, frameId);
+            if (bmp != null && onReady != null) {
+                MAIN.post(onReady);
+            }
+        });
     }
 
     /**
@@ -322,7 +349,7 @@ public final class LocketOverlayFrames {
         IO_EXEC.execute(() -> {
             Bitmap bmp = isDynamicFeature(frameId)
                 ? renderFeatureIconBitmap(frameId, 240)
-                : decodeFrame(appCtx, frameId, 4);
+                : decodeFrame(appCtx, frameId, 4, true);
             if (bmp != null) {
                 THUMB_CACHE.put(frameId, bmp);
                 MAIN.post(() -> {
@@ -334,7 +361,7 @@ public final class LocketOverlayFrames {
         });
     }
 
-    private static Bitmap decodeFrame(Context ctx, String frameId, int sampleSize) {
+    private static Bitmap decodeFrame(Context ctx, String frameId, int sampleSize, boolean allowNetwork) {
         BitmapFactory.Options opts = new BitmapFactory.Options();
         opts.inSampleSize = Math.max(1, sampleSize);
         opts.inPreferredConfig = Bitmap.Config.ARGB_8888;
@@ -348,9 +375,26 @@ public final class LocketOverlayFrames {
             }
             FrameItem item = findById(frameId);
             if (item == null || item.assetName == null) return null;
-            try (InputStream is = ctx.getAssets().open(ASSET_DIR + "/" + item.assetName)) {
-                return BitmapFactory.decodeStream(is, null, opts);
+
+            // 1. Check permanent on-device disk cache
+            File cacheFile = new File(new File(ctx.getFilesDir(), CACHE_DIR_NAME), item.assetName);
+            if (cacheFile.isFile() && cacheFile.length() > 64) {
+                Bitmap cached = BitmapFactory.decodeFile(cacheFile.getAbsolutePath(), opts);
+                if (cached != null) return cached;
             }
+
+            // 2. Fallback to bundled assets if present
+            try (InputStream is = ctx.getAssets().open(ASSET_DIR + "/" + item.assetName)) {
+                Bitmap bundled = BitmapFactory.decodeStream(is, null, opts);
+                if (bundled != null) return bundled;
+            } catch (Throwable ignored) {
+            }
+
+            // 3. On-demand download from locket-frames branch & permanent cache (background threads only)
+            if (allowNetwork && LocketElingoFrames.downloadToCache(cacheFile, "frames/" + item.assetName)) {
+                return BitmapFactory.decodeFile(cacheFile.getAbsolutePath(), opts);
+            }
+            return null;
         } catch (Throwable ignored) {
             return null;
         }

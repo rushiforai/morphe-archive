@@ -5,7 +5,7 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/** BitChord's audit patterns of 2026-11-24, checked on the phone. */
+/** Upstream's audit patterns of 2026-11-24, checked on the phone. */
 public class AuditPatternsTest {
 
     @Test

@@ -148,13 +148,13 @@ public class ChangedSettingsReportTest {
                 "download_video_quality", "feed_navigation_tabs", "story_circle_size", "story_ring_color", "story_tray_shows", "feed_button_color", "feed_text_backdrop", "feed_text_color",
                 "foldable_split_view_panel_side", "follow_list_export_format",
                 "glass_bar_height", "glass_blur_strength",
-                "glass_corners", "glass_haptic_style", "glass_opacity", "hold_save_with", "hold_speed", "hold_speed_hud_style", "hushfeed_language",
+                "glass_corners", "glass_haptic_style", "glass_opacity", "hold_save_with", "hold_speed", "hold_speed_hud_style", "hushfeed_language", "keep_for_you_list_hours",
                 "hold_speed_slide_axis",
                 "live_auto_tap_rate", "live_button_size", "live_card_background", "live_card_text", "live_chat_translation", "live_min_max_followers",
                 "live_min_max_minutes", "live_min_max_viewers", "live_record_quality", "live_record_source", "live_start_quality", "live_window_share_opens", "like_follow_wait", "like_pick", "save_pick", "liked_grid_sort", "favorites_grid_sort", "collection_grid_sort", "long_press_action", "lynx_text_pick", "min_max_comments", "min_max_favourites",
                 "min_max_likes", "min_max_shares", "min_max_views", "network_proxy_type",
                 "playback_bitrate_limit", "playback_quality", "playback_quality_metered", "profile_grid_sort", "publish_date_grid_spot", "region_code_letters", "seekbar_time_placement", "settings_theme", "sound_grid_sort", "start_page",
-                "bottom_tab_icon_style", "store_identity_installer", "subtitle_language", "swipe_left_action", "swipe_left_profile", "swipe_left_when", "swipe_levels_left", "swipe_levels_right",
+                "bottom_tab_icon_style", "store_identity_installer", "slower_feed_swipes", "subtitle_language", "swipe_left_action", "swipe_left_profile", "swipe_left_when", "swipe_levels_left", "swipe_levels_right",
                 "touch_target_scale", "video_button_size", "whole_profile_quality", "ytdlnis_download_type")), shown);
     }
 

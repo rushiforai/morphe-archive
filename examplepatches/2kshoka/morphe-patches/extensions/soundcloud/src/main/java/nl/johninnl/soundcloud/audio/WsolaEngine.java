@@ -1,4 +1,4 @@
-package nl.johninnl.soundcloud.audio; // или твой пакет для новых патчей
+package nl.johninnl.soundcloud.audio;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -6,7 +6,6 @@ import java.util.Arrays;
 
 public final class WsolaEngine {
 
-    private static final int ENCODING_PCM_16BIT = 2;
     private static final int ENCODING_PCM_FLOAT = 4;
     private static final ByteBuffer EMPTY_BUFFER =
             ByteBuffer.allocateDirect(0).order(ByteOrder.nativeOrder());
@@ -16,30 +15,30 @@ public final class WsolaEngine {
     private boolean isFloat;
     private int bytesPerFrame;
 
-    private float speed = 1.0f;
-    private float pitch = 1.0f;
+    private volatile float speed = 1.0f;
+    private volatile float pitch = 1.0f;
+    private float curSpeed = 1.0f;
+    private float curPitch = 1.0f;
+    private volatile boolean activeInSession;
 
-    // Параметры WSOLA для музыки
     private int overlapFrames;
     private int seqFrames;
     private int stepOut;
     private int seekRange;
     private int halfSeek;
+    private int coarseStep = 4;
     private float[] hann;
     private float[] prevTail;
     private boolean tailPrimed;
     private double skipAcc;
 
-    // Входной буфер (interleaved float frames)
     private float[] inBuf = new float[0];
     private int inFrames;
 
-    // Буфер после WSOLA -> для ресемплера (если pitch != 1)
     private float[] resInBuf = new float[0];
     private int resInFrames;
     private double resPos;
 
-    // Выходной буфер (interleaved float frames -> конвертируется в ByteBuffer в getOutput)
     private float[] outBuf = new float[0];
     private int outFrames;
     private ByteBuffer directOut = EMPTY_BUFFER;
@@ -55,11 +54,12 @@ public final class WsolaEngine {
         this.isFloat = (encoding == ENCODING_PCM_FLOAT);
         this.bytesPerFrame = this.channels * (this.isFloat ? 4 : 2);
 
-        this.overlapFrames = Math.max(64, (this.sampleRate * 10) / 1000);   // 10 ms
-        this.seqFrames = Math.max(overlapFrames * 3, (this.sampleRate * 44) / 1000); // 44 ms
-        this.stepOut = seqFrames - overlapFrames;                            // 34 ms
-        this.seekRange = Math.max(32, (this.sampleRate * 14) / 1000);        // 14 ms (±7 ms)
+        this.overlapFrames = Math.max(64, (this.sampleRate * 10) / 1000);
+        this.seqFrames = Math.max(overlapFrames * 3, (this.sampleRate * 44) / 1000);
+        this.stepOut = seqFrames - overlapFrames;
+        this.seekRange = Math.max(32, (this.sampleRate * 14) / 1000);
         this.halfSeek = seekRange / 2;
+        this.coarseStep = Math.max(4, this.sampleRate / 12000);
 
         this.hann = new float[overlapFrames];
         for (int i = 0; i < overlapFrames; i++) {
@@ -82,12 +82,19 @@ public final class WsolaEngine {
         this.pitch = Math.max(0.25f, Math.min(4.0f, pitch));
     }
 
-    public boolean shouldHandle() {
-        // Если скорость == 1 и питч == 1 — пусть работает passthrough
+    private boolean hasNonUnityParams() {
         return Math.abs(speed - 1.0f) >= 0.001f || Math.abs(pitch - 1.0f) >= 0.001f;
     }
 
+    public boolean shouldHandle() {
+        return activeInSession || hasNonUnityParams();
+    }
+
     public void flush() {
+        // Snap immediately so playback never drifts from 1.0x on start/seek.
+        curSpeed = speed;
+        curPitch = pitch;
+        activeInSession = hasNonUnityParams();
         inFrames = 0;
         resInFrames = 0;
         outFrames = 0;
@@ -98,13 +105,64 @@ public final class WsolaEngine {
         eosFlushed = false;
         inputBytes = 0L;
         outputBytes = 0L;
-        Arrays.fill(prevTail, 0f);
+        if (prevTail != null) {
+            Arrays.fill(prevTail, 0f);
+        }
     }
 
     public void reset() {
         speed = 1.0f;
         pitch = 1.0f;
+        curSpeed = 1.0f;
+        curPitch = 1.0f;
+        activeInSession = false;
         flush();
+    }
+
+    /** Standalone offline float processing for AudioExportEngine. Returns output frames written to {@code dst}. */
+    int processOfflineDouble(double[] srcInterleaved, int srcFrames, double[] dstOut) {
+        if (srcFrames <= 0) return 0;
+        ensureInCapacity(srcFrames);
+        int start = inFrames * channels;
+        int totalSamples = srcFrames * channels;
+        for (int i = 0; i < totalSamples; i++) {
+            inBuf[start + i] = (float) srcInterleaved[i];
+        }
+        inFrames += srcFrames;
+        curSpeed = speed;
+        curPitch = pitch;
+        processPipeline();
+        int n = outFrames;
+        int nSamples = n * channels;
+        if (n > 0 && dstOut.length >= nSamples) {
+            for (int i = 0; i < nSamples; i++) {
+                dstOut[i] = outBuf[i];
+            }
+            outFrames = 0;
+        }
+        return n;
+    }
+
+    int drainOfflineDouble(double[] dstOut) {
+        queueEndOfStream();
+        int n = Math.min(outFrames, dstOut.length / channels);
+        int nSamples = n * channels;
+        for (int i = 0; i < nSamples; i++) {
+            dstOut[i] = outBuf[i];
+        }
+        if (n < outFrames) {
+            int rem = (outFrames - n) * channels;
+            System.arraycopy(outBuf, nSamples, outBuf, 0, rem);
+            outFrames -= n;
+        } else {
+            outFrames = 0;
+        }
+        return n;
+    }
+
+    int estimateMaxOfflineOutFrames(int srcFrames) {
+        double tempo = Math.max(0.25, (double) speed);
+        return outFrames + (int) Math.ceil((inFrames + srcFrames) / tempo) + seqFrames * 2 + 128;
     }
 
     public void queueInput(ByteBuffer input) {
@@ -114,6 +172,7 @@ public final class WsolaEngine {
         int frames = bytes / bytesPerFrame;
         if (frames <= 0) return;
 
+        activeInSession = true;
         inputBytes += (long) frames * bytesPerFrame;
         ensureInCapacity(frames);
         int start = inFrames * channels;
@@ -129,18 +188,19 @@ public final class WsolaEngine {
             }
         }
         inFrames += frames;
+        curSpeed = speed;
+        curPitch = pitch;
         processPipeline();
     }
 
     public void queueEndOfStream() {
-        // Защита от бага Media3 #3623 при повторном вызове queueEndOfStream()
         if (inputEnded) return;
         inputEnded = true;
         if (!eosFlushed) {
             eosFlushed = true;
-            // Выдаём остаток хвоста и входного буфера
+            float p = curPitch;
             if (tailPrimed) {
-                if (Math.abs(pitch - 1.0f) < 0.005f) {
+                if (Math.abs(p - 1.0f) < 0.005f) {
                     appendOut(prevTail, 0, overlapFrames);
                 } else {
                     appendResIn(prevTail, 0, overlapFrames);
@@ -148,15 +208,15 @@ public final class WsolaEngine {
                 tailPrimed = false;
             }
             if (inFrames > 0) {
-                if (Math.abs(pitch - 1.0f) < 0.005f) {
+                if (Math.abs(p - 1.0f) < 0.005f) {
                     appendOut(inBuf, 0, inFrames);
                 } else {
                     appendResIn(inBuf, 0, inFrames);
                 }
                 inFrames = 0;
             }
-            if (Math.abs(pitch - 1.0f) >= 0.005f && resInFrames > 0) {
-                resampleCubic(pitch);
+            if (Math.abs(p - 1.0f) >= 0.005f && resInFrames > 0) {
+                resampleCubic(p);
             }
         }
     }
@@ -205,23 +265,26 @@ public final class WsolaEngine {
         return Math.round((double) speed * playoutDuration);
     }
 
-    // ------------------------------------------------------------------ WSOLA
-
     private void processPipeline() {
-        // Если pitch == speed (режим винила/TikTok sped-up без сохранения голоса) — WSOLA не нужен
-        if (Math.abs(speed - pitch) < 0.005f) {
+        final float s = curSpeed;
+        final float p = curPitch;
+        if (Math.abs(s - p) < 0.005f) {
+            if (tailPrimed) {
+                appendResIn(prevTail, 0, overlapFrames);
+                tailPrimed = false;
+            }
             if (inFrames > 0) {
                 appendResIn(inBuf, 0, inFrames);
                 inFrames = 0;
-                resampleCubic(pitch);
+                resampleCubic(p);
             }
             return;
         }
 
-        double tempo = (double) speed / (double) pitch;
-        boolean directToOut = Math.abs(pitch - 1.0f) < 0.005f;
-        double nominalSkip = (double) stepOut * tempo;
-        int minReq = Math.max(seekRange + seqFrames, (int) Math.ceil(nominalSkip) + 2);
+        final double tempo = (double) s / (double) p;
+        final boolean directToOut = Math.abs(p - 1.0f) < 0.005f;
+        final double nominalSkip = (double) stepOut * tempo;
+        final int minReq = Math.max(seekRange + seqFrames, (int) Math.ceil(nominalSkip) + 2);
 
         while (inFrames >= minReq) {
             if (!tailPrimed) {
@@ -255,18 +318,18 @@ public final class WsolaEngine {
         }
 
         if (!directToOut && resInFrames >= 4) {
-            resampleCubic(pitch);
+            resampleCubic(p);
         }
     }
 
     private int findBestOverlapOffset() {
         int ch = channels;
         int ov = overlapFrames;
+        int step = coarseStep;
 
-        // 1. Грубый проход (шаг offset = 4, шаг по сэмплам = 2)
         int bestOff = halfSeek;
         double bestScore = -Double.MAX_VALUE;
-        for (int off = 0; off <= seekRange; off += 4) {
+        for (int off = 0; off <= seekRange; off += step) {
             double cross = 0.0;
             double energy = 1e-9;
             for (int f = 0; f < ov; f += 2) {
@@ -286,9 +349,8 @@ public final class WsolaEngine {
             }
         }
 
-        // 2. Точный проход вокруг найденного пика [-4 .. +4]
-        int start = Math.max(0, bestOff - 4);
-        int end = Math.min(seekRange, bestOff + 4);
+        int start = Math.max(0, bestOff - step);
+        int end = Math.min(seekRange, bestOff + step);
         bestScore = -Double.MAX_VALUE;
         for (int off = start; off <= end; off++) {
             double cross = 0.0;
@@ -344,7 +406,6 @@ public final class WsolaEngine {
         resInFrames += overlapFrames;
     }
 
-    // 4-точечная кубическая интерполяция Catmull-Rom для pitch != 1 (лучше линейного Sonic)
     private void resampleCubic(double rate) {
         if (resInFrames < 4) return;
         int ch = channels;

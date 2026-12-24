@@ -1,0 +1,224 @@
+package com.zboard.extension.theme;
+
+import android.content.Context;
+import android.content.res.Configuration;
+import android.graphics.Color;
+
+/**
+ * Resolved Z-Board keyboard color and contour tokens for the active Dark/Light theme
+ * and user configuration.
+ */
+public final class ZBoardPalette {
+    public final boolean dark;
+    public final int tier;
+    public final int panelFill;
+    public final int letterKeyFill;
+    public final int modifierKeyFill;
+    public final int modifierActivatedFill;
+    public final int spaceKeyFill;
+    public final int circlePillFill;
+    public final int chipFill;
+    public final int popupFill;
+    public final int enterAccent;
+    public final int enterForeground;
+    public final int primaryText;
+    public final int secondaryText;
+    public final float panelContourLineAlpha;
+    public final float panelInnerGlowAlpha;
+    public final float keyContourLineAlpha;
+    public final float keyInnerGlowAlpha;
+    public final float circleContourLineAlpha;
+    public final float circleInnerGlowAlpha;
+    public final float actionContourLineAlpha;
+    public final int keyShadowColor;
+    public final int configVersion;
+
+    private ZBoardPalette(
+            boolean dark,
+            int tier,
+            int panelFill,
+            int letterKeyFill,
+            int modifierKeyFill,
+            int modifierActivatedFill,
+            int spaceKeyFill,
+            int circlePillFill,
+            int chipFill,
+            int popupFill,
+            int enterAccent,
+            int enterForeground,
+            int primaryText,
+            int secondaryText,
+            float panelContourLineAlpha,
+            float panelInnerGlowAlpha,
+            float keyContourLineAlpha,
+            float keyInnerGlowAlpha,
+            float circleContourLineAlpha,
+            float circleInnerGlowAlpha,
+            float actionContourLineAlpha,
+            int keyShadowColor,
+            int configVersion) {
+        this.dark = dark;
+        this.tier = tier;
+        this.panelFill = panelFill;
+        this.letterKeyFill = letterKeyFill;
+        this.modifierKeyFill = modifierKeyFill;
+        this.modifierActivatedFill = modifierActivatedFill;
+        this.spaceKeyFill = spaceKeyFill;
+        this.circlePillFill = circlePillFill;
+        this.chipFill = chipFill;
+        this.popupFill = popupFill;
+        this.enterAccent = enterAccent;
+        this.enterForeground = enterForeground;
+        this.primaryText = primaryText;
+        this.secondaryText = secondaryText;
+        this.panelContourLineAlpha = panelContourLineAlpha;
+        this.panelInnerGlowAlpha = panelInnerGlowAlpha;
+        this.keyContourLineAlpha = keyContourLineAlpha;
+        this.keyInnerGlowAlpha = keyInnerGlowAlpha;
+        this.circleContourLineAlpha = circleContourLineAlpha;
+        this.circleInnerGlowAlpha = circleInnerGlowAlpha;
+        this.actionContourLineAlpha = actionContourLineAlpha;
+        this.keyShadowColor = keyShadowColor;
+        this.configVersion = configVersion;
+    }
+
+    public static boolean resolveDarkMode(Context context, ZBoardPrefs.Config cfg) {
+        if (cfg.themeMode == ZBoardPrefs.THEME_DARK) return true;
+        if (cfg.themeMode == ZBoardPrefs.THEME_LIGHT) return false;
+        if (context == null) return true;
+        try {
+            int uiMode = context.getResources().getConfiguration().uiMode
+                    & Configuration.UI_MODE_NIGHT_MASK;
+            return uiMode == Configuration.UI_MODE_NIGHT_YES;
+        } catch (Throwable ignored) {
+            return true;
+        }
+    }
+
+    public static int resolveEnterAccent(Context context, ZBoardPrefs.Config cfg, boolean dark) {
+        switch (cfg.enterAccentMode) {
+            case ZBoardPrefs.ACCENT_COUI_BLUE:
+                return dark ? HctColorUtil.COUI_BLUE_DARK : HctColorUtil.COUI_BLUE_LIGHT;
+            case ZBoardPrefs.ACCENT_ROSE_PINK:
+                return HctColorUtil.ROSE_PINK;
+            case ZBoardPrefs.ACCENT_EMERALD:
+                return HctColorUtil.EMERALD;
+            case ZBoardPrefs.ACCENT_AMBER:
+                return HctColorUtil.AMBER;
+            case ZBoardPrefs.ACCENT_CUSTOM:
+                return cfg.enterCustomColor | 0xFF000000;
+            case ZBoardPrefs.ACCENT_MONET:
+            default: {
+                int raw = HctColorUtil.readSystemMonetAccent(context, dark);
+                return cfg.enterMonetBoost ? HctColorUtil.enhanceColorOsAccent(raw, dark) : raw;
+            }
+        }
+    }
+
+    public static ZBoardPalette resolve(Context context, ZBoardPrefs.Config cfg) {
+        boolean dark = resolveDarkMode(context, cfg);
+        int tier = cfg.effectiveTier(context);
+        boolean solid = tier == ZBoardPrefs.TIER_SOLID;
+        float contourScale = cfg.contourScale();
+
+        int enterAccent = resolveEnterAccent(context, cfg, dark);
+        boolean enterMatchesKeys = cfg.enterAccentMode == ZBoardPrefs.ACCENT_MATCH_KEYS;
+        int enterFg = enterMatchesKeys
+                ? (dark ? 0xF2FFFFFF : 0xE6000000)
+                : HctColorUtil.contrastForeground(enterAccent);
+
+        if (dark) {
+            // Smoked dark obsidian panel and translucent keys so the top/bottom contour bevel reads cleanly.
+            int panelAlpha = solid ? 255
+                    : (cfg.panelOpacity >= 0 ? percentToAlpha(cfg.panelOpacity) : 168);
+            int letterAlpha = solid ? 255
+                    : (cfg.keyOpacity >= 0 ? percentToAlpha(cfg.keyOpacity) : 36);
+            int modAlpha = solid ? 255 : Math.max(20, Math.round(letterAlpha * 0.84f));
+            int spaceAlpha = solid ? 255 : Math.max(26, Math.round(letterAlpha * 0.96f));
+            int pillAlpha = solid ? 255 : Math.max(22, Math.round(letterAlpha * 0.88f));
+
+            int panelFill = Color.argb(panelAlpha, 0x0F, 0x0F, 0x12);
+            int letterFill = solid ? 0xFF28282C : Color.argb(letterAlpha, 0xF5, 0xF6, 0xFA);
+            int modFill = solid ? 0xFF222226 : Color.argb(modAlpha, 0xF0, 0xF2, 0xF8);
+            int modActiveFill = solid ? 0xFF34343A : Color.argb(Math.min(68, letterAlpha + 14), 0xF5, 0xF6, 0xFA);
+            int spaceFill = solid ? 0xFF27272B : Color.argb(spaceAlpha, 0xF5, 0xF6, 0xFA);
+            int pillFill = solid ? 0xFF232327 : Color.argb(pillAlpha, 0xF5, 0xF6, 0xFA);
+            int chipFill = solid ? 0xFF232327 : Color.argb(Math.max(22, Math.round(letterAlpha * 0.82f)), 0xF5, 0xF6, 0xFA);
+            int popupFill = solid ? 0xFF2E2E34 : 0xEB222228;
+
+            return new ZBoardPalette(
+                    true,
+                    tier,
+                    panelFill,
+                    letterFill,
+                    modFill,
+                    modActiveFill,
+                    spaceFill,
+                    pillFill,
+                    chipFill,
+                    popupFill,
+                    enterAccent,
+                    enterFg,
+                    0xF2FFFFFF,
+                    0x9EFFFFFF,
+                    (solid ? 0.12f : 0.22f) * contourScale,
+                    (solid ? 0.02f : 0.032f) * contourScale,
+                    (solid ? 0.075f : 0.115f) * contourScale,
+                    (solid ? 0.025f : 0.055f) * contourScale,
+                    (solid ? 0.085f : 0.115f) * contourScale,
+                    (solid ? 0.03f : 0.055f) * contourScale,
+                    (solid ? 0.08f : 0.145f) * contourScale,
+                    0x2A000000,
+                    cfg.version
+            );
+        } else {
+            // Light frosted glass tokens.
+            int panelAlpha = solid ? 255
+                    : (cfg.panelOpacity >= 0 ? percentToAlpha(cfg.panelOpacity) : 198);
+            int letterAlpha = solid ? 255
+                    : (cfg.keyOpacity >= 0 ? percentToAlpha(cfg.keyOpacity) : 228);
+            int modAlpha = solid ? 255 : Math.max(120, Math.round(letterAlpha * 0.82f));
+            int spaceAlpha = solid ? 255 : Math.min(244, letterAlpha + 6);
+            int pillAlpha = solid ? 255 : Math.max(180, Math.round(letterAlpha * 0.94f));
+
+            int panelFill = Color.argb(panelAlpha, 0xEC, 0xEE, 0xF2);
+            int letterFill = Color.argb(letterAlpha, 0xFF, 0xFF, 0xFF);
+            int modFill = solid ? 0xFFDFE2E8 : Color.argb(modAlpha, 0xDF, 0xE3, 0xEA);
+            int modActiveFill = solid ? 0xFFFFFFFF : Color.argb(245, 0xFF, 0xFF, 0xFF);
+            int spaceFill = Color.argb(spaceAlpha, 0xFF, 0xFF, 0xFF);
+            int pillFill = Color.argb(pillAlpha, 0xFF, 0xFF, 0xFF);
+            int chipFill = Color.argb(Math.max(150, Math.round(letterAlpha * 0.88f)), 0xFF, 0xFF, 0xFF);
+            int popupFill = solid ? 0xFFFFFFFF : 0xF5FFFFFF;
+
+            return new ZBoardPalette(
+                    false,
+                    tier,
+                    panelFill,
+                    letterFill,
+                    modFill,
+                    modActiveFill,
+                    spaceFill,
+                    pillFill,
+                    chipFill,
+                    popupFill,
+                    enterAccent,
+                    enterFg,
+                    0xE6000000,
+                    0x8A000000,
+                    (solid ? 0.25f : 0.62f) * contourScale,
+                    (solid ? 0.04f : 0.14f) * contourScale,
+                    (solid ? 0.30f : 0.65f) * contourScale,
+                    (solid ? 0.04f : 0.12f) * contourScale,
+                    (solid ? 0.34f : 0.70f) * contourScale,
+                    (solid ? 0.04f : 0.13f) * contourScale,
+                    (solid ? 0.16f : 0.28f) * contourScale,
+                    0x14000000,
+                    cfg.version
+            );
+        }
+    }
+
+    private static int percentToAlpha(int percent) {
+        return Math.max(0, Math.min(255, Math.round(percent * 255f / 100f)));
+    }
+}

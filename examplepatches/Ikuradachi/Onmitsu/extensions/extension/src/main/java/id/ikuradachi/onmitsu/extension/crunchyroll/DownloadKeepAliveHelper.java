@@ -60,14 +60,18 @@ public final class DownloadKeepAliveHelper {
 
     public static void releaseWakeLock() {
         synchronized (LOCK) {
-            cancelPendingStopLocked();
-            if (wakeLock != null) {
-                try {
-                    if (wakeLock.isHeld()) {
-                        wakeLock.release();
-                    }
-                } catch (Throwable ignored) {
+            releaseWakeLockLocked();
+        }
+    }
+
+    private static void releaseWakeLockLocked() {
+        cancelPendingStopLocked();
+        if (wakeLock != null) {
+            try {
+                if (wakeLock.isHeld()) {
+                    wakeLock.release();
                 }
+            } catch (Throwable ignored) {
             }
         }
     }
@@ -137,8 +141,8 @@ public final class DownloadKeepAliveHelper {
                                 return;
                             }
                             pendingStop = null;
+                            releaseWakeLockLocked();
                         }
-                        releaseWakeLock();
                         appCtx.stopService(intent);
                         return;
                     }
@@ -151,14 +155,20 @@ public final class DownloadKeepAliveHelper {
                             pendingStop = null;
                         }
                         if (!((Map<?, ?>) mapObj).isEmpty()
-                                || !runningField.getBoolean(wrapper)
                                 || pendingField.getInt(wrapper) != 0) {
                             return;
                         }
-                        appCtx.stopService(intent);
-                        runningField.setBoolean(wrapper, false);
+                        if (!runningField.getBoolean(wrapper)) {
+                            releaseWakeLock();
+                            return;
+                        }
+                        try {
+                            appCtx.stopService(intent);
+                        } finally {
+                            runningField.setBoolean(wrapper, false);
+                            releaseWakeLock();
+                        }
                     }
-                    releaseWakeLock();
                 } catch (Throwable ignored) {
                 }
             }

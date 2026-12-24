@@ -136,7 +136,7 @@ public final class HostScreens {
     }
 
     /**
-     * The Messenger build the patch started from, "590.0.0.61.199|348023504|base": version name, version code and the
+     * The Messenger build the patch started from, "591.1.0.72.94|348119500|base": version name, version code and the
      * mapping its hooks came from. The patch rewrites this, so it holds on Root Mount installs and under Spoof package
      * version, where Android's version code says something else. The extension alone has none.
      */

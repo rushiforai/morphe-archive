@@ -2,14 +2,16 @@
 // the story's replies. Crack sends an edit with patchChatMessage({ chatId, messageId, message }), a
 // PATCH of /v3/chats/<chatId>/messages/<messageId>, and a deletion with deleteChatMessage({ chatId,
 // messageId }), a DELETE of the same path. Each resolves once the server stored the change and
-// rejects when it refused it (Crack 2.2.12, modules 8015, 8026, 8027, 8063, and 8064). This
-// plugin's own edits go to Crack's API client directly and are not seen here.
+// rejects when it refused it. A deletion can take other messages with it, such as those of a story
+// event, and then resolves to their IDs as `cascadeDeletedMessageIds` (modules 8076,
+// 8089, 8090, 8156, and 8157). This plugin's own edits go to Crack's API client directly and are
+// not seen here.
 import { errorMessage, isRecord } from '../../../lib/util.ts';
 
 export interface EditWatcher {
   /** Crack stored the text the player edited a message to. */
   onEdited(chatId: string, messageId: string, content: string): void;
-  /** Crack deleted a message the player chose to delete. */
+  /** Crack deleted a message: the one the player chose to delete, or one its deletion took with it. */
   onDeleted(chatId: string, messageId: string): void;
   warn(message: string): void;
 }
@@ -20,11 +22,11 @@ type Requests = Record<string, (params: object) => PromiseLike<unknown>>;
 const isThenable = (value: unknown): value is PromiseLike<unknown> =>
   isRecord(value) && typeof value.then === 'function';
 
-/** Calls `stored` with the parameters of a call of `name` once the promise it returned resolves. Returns the undo. */
+/** Calls `stored` with the parameters of a call of `name`, and what the promise it returned resolved to, once it resolves. Returns the undo. */
 function watchCall(
   name: string,
   watcher: EditWatcher,
-  stored: (params: Record<string, unknown>) => void,
+  stored: (params: Record<string, unknown>, answer: unknown) => void,
 ): () => void {
   let unhook: (() => void) | null = null;
   const stopWaiting = palace.modules.getModules(
@@ -39,9 +41,9 @@ function watchCall(
           return undefined;
         }
         result.then(
-          () => {
+          (answer) => {
             try {
-              stored(params);
+              stored(params, answer);
             } catch (error) {
               watcher.warn(`Watching ${name} failed: ${errorMessage(error)}`);
             }
@@ -72,9 +74,18 @@ export function watchEdits(watcher: EditWatcher): () => void {
         watcher.onEdited(chatId, messageId, message);
       }
     }),
-    watchCall('deleteChatMessage', watcher, ({ chatId, messageId }) => {
-      if (typeof chatId === 'string' && typeof messageId === 'string') {
-        watcher.onDeleted(chatId, messageId);
+    watchCall('deleteChatMessage', watcher, ({ chatId, messageId }, answer) => {
+      if (typeof chatId !== 'string' || typeof messageId !== 'string') {
+        return;
+      }
+      const cascaded: Array<unknown> =
+        isRecord(answer) && Array.isArray(answer.cascadeDeletedMessageIds)
+          ? answer.cascadeDeletedMessageIds
+          : [];
+      for (const id of new Set([messageId, ...cascaded])) {
+        if (typeof id === 'string') {
+          watcher.onDeleted(chatId, id);
+        }
       }
     }),
   ];

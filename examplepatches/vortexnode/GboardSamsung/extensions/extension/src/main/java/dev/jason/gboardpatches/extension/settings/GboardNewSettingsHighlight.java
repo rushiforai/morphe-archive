@@ -69,6 +69,22 @@ public final class GboardNewSettingsHighlight {
     public static final String ITEM_FROSTED_GLASS_V426 = "frosted_glass_chip_fix_v426";
     public static final String ITEM_TOP_ROW_NUMBER_HINTS_V426 = "top_row_centering_fix_v426";
 
+    // v4.27.0 new, updated, fixed & moved settings (all highlighted with teal dot)
+    public static final String ITEM_DIAGNOSTICS_LOG_V427 = "diagnostics_log_v427";
+    public static final String ITEM_AMOLED_BLACK_V427 = "amoled_black_keys_cafe_v427";
+    public static final String ITEM_LIQUID_GLASS_V427 = "liquid_glass_v427";
+    public static final String ITEM_FROSTED_GLASS_V427 = "frosted_glass_v427";
+    public static final String ITEM_KEYPRESS_HAPTICS_V427 = "keypress_haptics_v427";
+    public static final String ITEM_CUSTOM_SOUNDS_V427 = "custom_sounds_v427";
+    public static final String ITEM_SHIFT_CASE_V427 = "shift_case_v427";
+    public static final String ITEM_SECOND_TOOLBAR_V427 = "second_toolbar_v427";
+    public static final String ITEM_CUSTOM_THEME_V427 = "custom_theme_v427";
+    public static final String ITEM_TOP_ROW_NUMBER_HINTS_V427 = "top_row_number_hints_v427";
+    public static final String ITEM_TOOLBAR_ROUND_CHIPS_V427 = "toolbar_round_chips_v427";
+    public static final String ITEM_ABOUT_V427 = "about_v427";
+    public static final String ITEM_WHATS_NEW_V427 = "whats_new_v427";
+    public static final String ITEM_HISTORY_V427 = "history_v427";
+
     public static final class Item {
         public final String id;
         public final String featureClassName;
@@ -309,6 +325,77 @@ public final class GboardNewSettingsHighlight {
                     ITEM_TOP_ROW_NUMBER_HINTS_V426,
                     "dev.jason.gboardpatches.extension.toprownumberhints.GboardTopRowNumberHintsSettingsFeature",
                     "4.26.0",
+                    0),
+            // v4.27.0 entries
+            new Item(
+                    ITEM_DIAGNOSTICS_LOG_V427,
+                    "dev.jason.gboardpatches.extension.diagnostics.GboardDiagnosticsLogSettingsFeature",
+                    "4.27.0",
+                    0),
+            new Item(
+                    ITEM_AMOLED_BLACK_V427,
+                    "dev.jason.gboardpatches.extension.frostedglass.GboardAmoledBlackSettingsFeature",
+                    "4.27.0",
+                    0),
+            new Item(
+                    ITEM_LIQUID_GLASS_V427,
+                    "dev.jason.gboardpatches.extension.liquidglass.GboardLiquidGlassSettingsFeature",
+                    "4.27.0",
+                    0),
+            new Item(
+                    ITEM_FROSTED_GLASS_V427,
+                    "dev.jason.gboardpatches.extension.frostedglass.GboardFrostedGlassSettingsFeature",
+                    "4.27.0",
+                    0),
+            new Item(
+                    ITEM_KEYPRESS_HAPTICS_V427,
+                    "dev.jason.gboardpatches.extension.keypresshaptics.GboardKeypressHapticsSettingsFeature",
+                    "4.27.0",
+                    0),
+            new Item(
+                    ITEM_CUSTOM_SOUNDS_V427,
+                    "dev.jason.gboardpatches.extension.keyeffects.GboardCustomSoundsSettingsFeature",
+                    "4.27.0",
+                    0),
+            new Item(
+                    ITEM_SHIFT_CASE_V427,
+                    "dev.jason.gboardpatches.extension.shiftcase.GboardShiftCaseSettingsFeature",
+                    "4.27.0",
+                    0),
+            new Item(
+                    ITEM_SECOND_TOOLBAR_V427,
+                    "dev.jason.gboardpatches.extension.secondtoolbar.GboardSecondToolbarSettingsFeature",
+                    "4.27.0",
+                    0),
+            new Item(
+                    ITEM_CUSTOM_THEME_V427,
+                    "dev.jason.gboardpatches.extension.customtheme.GboardCustomThemeSettingsFeature",
+                    "4.27.0",
+                    0),
+            new Item(
+                    ITEM_TOP_ROW_NUMBER_HINTS_V427,
+                    "dev.jason.gboardpatches.extension.toprownumberhints.GboardTopRowNumberHintsSettingsFeature",
+                    "4.27.0",
+                    0),
+            new Item(
+                    ITEM_TOOLBAR_ROUND_CHIPS_V427,
+                    "dev.jason.gboardpatches.extension.toolbarroundchips.GboardToolbarRoundChipsSettingsFeature",
+                    "4.27.0",
+                    0),
+            new Item(
+                    ITEM_ABOUT_V427,
+                    "",
+                    "4.27.0",
+                    0),
+            new Item(
+                    ITEM_WHATS_NEW_V427,
+                    "",
+                    "4.27.0",
+                    0),
+            new Item(
+                    ITEM_HISTORY_V427,
+                    "",
+                    "4.27.0",
                     0)
     ));
 

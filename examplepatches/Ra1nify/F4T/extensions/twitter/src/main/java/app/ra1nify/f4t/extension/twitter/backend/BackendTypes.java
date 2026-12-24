@@ -281,4 +281,31 @@ public final class BackendTypes {
         public java.util.List<String> blockTypes = new java.util.ArrayList<String>();
         public java.util.List<String> blockTexts = new java.util.ArrayList<String>();
     }
+
+    /** Group read receipt entry returned by GetMessageReadTimestampsQuery. */
+    public static final class DmReadReceipt {
+        public String userId = "";
+        public long seenAtMs;
+
+        public DmReadReceipt() {
+        }
+
+        public DmReadReceipt(String userId, long seenAtMs) {
+            this.userId = userId != null ? userId : "";
+            this.seenAtMs = seenAtMs;
+        }
+    }
+
+    /** Server chat theme entry returned by GetChatThemesQuery. */
+    public static final class ChatThemeItem {
+        public String id = "";
+        public String name = "";
+        public boolean selectable = true;
+        public String sentBubbleColor = "";
+        public String receivedBubbleColor = "";
+        public String tintColor = "";
+
+        public ChatThemeItem() {
+        }
+    }
 }

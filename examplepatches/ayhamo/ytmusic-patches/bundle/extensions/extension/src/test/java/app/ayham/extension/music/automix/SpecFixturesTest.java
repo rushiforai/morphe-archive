@@ -54,7 +54,7 @@ public class SpecFixturesTest {
     }
 
     /**
-     * The hard rules (the extension's PLAN.md, automix_fixtures.mjs MUST): Vaina Loca into SI NO ES
+     * The hard rules (MUST in the extension's automix_fixtures.mjs): Vaina Loca into SI NO ES
      * CONTIGO keeps the loop under Automix v2; Stereo Love into Midnight Sun (11% apart) is never a loop.
      */
     @Test
@@ -75,7 +75,7 @@ public class SpecFixturesTest {
     }
 
     /**
-     * The baseline (research/automix-baseline-2026-11-08.md, the extension's d26dc16): from the pair's
+     * The baseline (research/automix-baseline-2026-11-08.md, the extension's 320b20f): from the pair's
      * captured grids alone, Vaina Loca into SI NO ES CONTIGO plans a 4-bar loop at about 2:33 into
      * B's 4-bar loop at 9.60 s, 94 to 100 BPM, 12 bars, and YouTube's player takes over 34.4 s after
      * A's loop starts, at B's 0:24.0 (the recording's player clock).

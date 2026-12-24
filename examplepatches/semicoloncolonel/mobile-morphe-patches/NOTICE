@@ -20,25 +20,33 @@ Credits:
   slate rewrite, the HBO Max ad-origin filter, the
   Disable auto-updates version bump, the Peacock Sky SDK
   SSAI switches, the Prime Video Minerva metrics hook, the ESPN
-  isAdDisabled hook, the Fox One IMA/DAI
-  and Yospace hooks (from ajstrick81's unreleased, in-development Fox One
-  patch), the YouTube TV analysis that found the player core's DAI switch,
-  and the build setup are ajstrick81's work. This
+  isAdDisabled hook, the Fox One IMA/DAI and Yospace hooks (from
+  ajstrick81's Fox One patch), the MLB At Bat ad-path analysis, live
+  manifest rewrite, and ad-break cover (from ajstrick81's MLB At Bat
+  patch), the Adjust start-method block (from ajstrick81's Tubi patch), the
+  YouTube TV analysis that found the player core's DAI switch, and the
+  build setup are ajstrick81's work. This
   project re-targets them at the phone apps.
   Source: https://github.com/ajstrick81/morphe-androidtv-patches
 
-- RookieEnough
+- g9q and oSumAtrIX (ReVanced, Disney+ "Skip ads"), GPL-3.0
   Disney+ ad-insertion fingerprint logic, which ajstrick81's Disney+ patch
   was forked from and which this project's Disney+ patch carries forward.
+  ajstrick81's NOTICE credits RookieEnough for this code. ReVanced's history
+  shows g9q wrote it, with oSumAtrIX as co-author (ReVanced #6343).
   Source:
-  https://gitlab.com/ReVanced/revanced-patches/-/blob/main/patches/src/main/kotlin/app/revanced/patches/disneyplus/ads/Fingerprints.kt
+  https://gitlab.com/ReVanced/revanced-patches/-/blob/main/patches/src/main/kotlin/app/revanced/patches/disneyplus/Fingerprints.kt
 
-- ReVanced Project
-  https://github.com/ReVanced
+- ReVanced Project (ReVanced/revanced-patches), GPL-3.0
+  The project Morphe's patcher and many of its patches were forked from,
+  including the GmsCore support code and the Disney+ fingerprints credited
+  here. GitHub blocks the revanced-patches repository, so its code is linked
+  on GitLab.
+  Source: https://gitlab.com/ReVanced/revanced-patches
 
-- Morphe (MorpheApp/morphe-patches)
+- Morphe (MorpheApp/morphe-patcher), GPL-3.0
   The patcher and the patch framework these patches are built on.
-  Source: https://github.com/MorpheApp/morphe-patches
+  Source: https://github.com/MorpheApp/morphe-patcher
 
 - Morphe, "Video ads", GPL-3.0
   The fingerprints that this project's YouTube TV "Skip ads" patch uses to
@@ -47,16 +55,24 @@ Credits:
   Source: https://github.com/MorpheApp/morphe-patches/blob/main/patches/src/main/kotlin/app/morphe/patches/youtube/ad/Fingerprints.kt
 
 - Morphe and ReVanced, "GmsCore support", GPL-3.0
-  This project's YouTube TV "GmsCore support" patch and its GmsCoreSupport
-  extension class are ports of Morphe's GmsCore support patch, its
-  extension, and the package rename from its "Clone app" patch. Morphe
-  hard forked that code from ReVanced. The design, the Google Play services
-  fingerprints, and the lists of GmsCore permissions, intent actions, and
-  provider authorities are Morphe's and ReVanced's work.
+  This project's GmsCore support patches (YouTube TV, Moviebase, and the
+  shared builder that the other apps' GmsCore support patches use) and its
+  GmsCoreSupport extension class are ports of Morphe's GmsCore support
+  patch, its extension, the package rename from its "Clone app" patch, and
+  the manifest queries from morphe-patches-library's
+  gmsCorePackageQueriesPatch. Morphe hard forked that code from ReVanced.
+  The design, the Google Play services fingerprints, and the lists of
+  GmsCore permissions, intent actions, and provider authorities are
+  Morphe's and ReVanced's work.
   Source: https://github.com/MorpheApp/morphe-patches/tree/main/patches/src/main/kotlin/app/morphe/patches/shared/misc/gms
+  Library: https://github.com/MorpheApp/morphe-patches-library
   Original: https://github.com/ReVanced/revanced-patches/commit/724e6d61b2ecd868c1a9a37d465a688e83a74799
+  (GitHub blocks that link. The same commit is at
+  https://gitlab.com/ReVanced/revanced-patches/-/commit/724e6d61b2ecd868c1a9a37d465a688e83a74799)
 
-  Morphe's NOTICE, which applies to those ports:
+  Morphe's NOTICE, which applies to every part of this project that comes
+  from Morphe (the GmsCore support ports above, the Video ads fingerprints,
+  and the Spoof signature patch below):
 
     GPLv3 Section 7b: Preservation of User Notices
 
@@ -81,30 +97,34 @@ Credits:
     service marks, or logos.
 
 - hoo-dles (hoo-dles/morphe-patches), GPL-3.0
-  The approach of this project's "Disable Pairip license check" patch for
-  Fox One comes from hoo-dles' universal patch of the same name.
-  Source: https://github.com/hoo-dles/morphe-patches
+  The approach of this project's "Disable Pairip license check" patches
+  comes from hoo-dles' universal patch of the same name, together with
+  kondratjev's (below).
+  Source: https://github.com/hoo-dles
+  (GitHub disabled the hoo-dles/morphe-patches repository on 2026-11-18.)
 
 - Morphe and ApkSignatureKillerEx, "Spoof signature", GPL-3.0
   This project's universal "Spoof signature" patch and its SpoofSignature
   extension class adapt Morphe's Reddit "Spoof signature" patch. The runtime
   technique (replacing PackageInfo.CREATOR so every unmarshalled PackageInfo
   for the app's own package carries the original signing certificate) is from
-  ApkSignatureKillerEx by L-JINBIN (Apache-2.0), which in turn takes it from
-  MT Manager's bin.mt.signature.KillerApplication. Unlike Morphe's patch, this
-  one captures the original package name and certificate from the input APK at
-  build time instead of hard-coding them, so it applies to any app.
+  ApkSignatureKillerEx by L-JINBIN (no license stated), which in turn takes
+  it from MT Manager's bin.mt.signature.KillerApplication. Unlike Morphe's
+  Reddit patch, this one captures the original package name and certificate
+  from the input APK at build time instead of hard-coding them, so it
+  applies to any app.
   Source: https://github.com/MorpheApp/morphe-patches
   Original: https://github.com/L-JINBIN/ApkSignatureKillerEx
 
-- kondratjev
+- kondratjev (kondratjev/morphe-patches), GPL-3.0
   The Pairip license-check approach, together with hoo-dles, that this
   project's "Disable Pairip license check" patches use.
-  Source: https://github.com/kondratjev
+  Source: https://github.com/kondratjev/morphe-patches
 
 - And64InlineHook (Rprop/And64InlineHook), MIT
-  The inline hooking library inside libnfkill.so, the native library of the
-  Netflix "Bypass tamper protection" patch.
+  The inline hooking library inside libplatform_util_jni.so, the native library
+  of the Netflix "Bypass tamper protection" patch. The source of
+  libplatform_util_jni.so is in extensions-native/platform_util_jni.
   Source: https://github.com/Rprop/And64InlineHook
 
     MIT License
@@ -130,13 +150,83 @@ Credits:
     TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
     SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
+- Native libraries in releases v1.1.0 through v1.1.2
+  Those releases also shipped libhuluhook.so and libhulutrack.so for Hulu on
+  Android TV, and libpvhook.so for Prime Video on Android TV. Their sources
+  are in extensions-native/hulu and extensions-native/pvhook. libpvhook.so is
+  ajstrick81's primevideo-libignite-native (GPL-3.0) with one change. The
+  Hulu libraries link ShadowHook (bytedance/android-inline-hook, MIT) and
+  compile in TinyXML-2 (leethomason/tinyxml2, zlib).
+
 - Morphe patches template (MorpheApp/morphe-patches-template), GPL-3.0
   The generator that writes patches-list.json.
   Source: https://github.com/MorpheApp/morphe-patches-template
 
-- MicroG and ReVanced GmsCore
-  The GmsCore support patches depend on MicroG RE, the ReVanced fork of
-  MicroG, for Google sign-in in a re-signed app.
+  The template's NOTICE, which applies to this project:
+
+    Morphe NOTICE
+    =============
+
+    7c. Project Name Restriction
+    ----------------------------
+
+    This license does not grant permission to use the name "Morphe", or any
+    name, logo, or branding that is confusingly similar, as the name or
+    primary identifying mark of any modified version, fork, or derivative work.
+
+    Any redistribution or derivative work must adopt a distinct name and
+    branding that clearly differentiates it from the Morphe project and does
+    not cause confusion as to source or origin.
+
+    References to Morphe are permitted solely for descriptive compatibility
+    purposes (e.g., "compatible with Morphe" or "XYZ patches for use with Morphe"),
+    provided that such references:
+
+    - Are accurate, factual, and non-misleading;
+    - Do not suggest authorship by the Morphe project; and
+    - Appear only in a secondary or descriptive context, not as part of the product or project name.
+
+- ReVanced GmsCore and MicroG RE, Apache-2.0
+  The GmsCore support patches need a microG build for Google sign-in in a
+  re-signed app. The patches' download prompt links ReVanced GmsCore, and
+  Morphe's MicroG RE uses the same vendor ID and also works. Both are
+  forks of microG GmsCore.
   Source: https://github.com/ReVanced/GmsCore
+  Source: https://github.com/MorpheApp/MicroG-RE
+
+- Aurora Store gplayapi (AuroraOSS/gplayapi), GPL-3.0
+  Copyright 2023 The Calyx Institute. The Google Pixel 9a device profile in
+  .github/play-device.properties, which the app update check sends for an
+  anonymous Google Play login. It is used only by the repository's CI and is
+  not part of the patch bundle.
+  Source: https://gitlab.com/AuroraOSS/gplayapi
+
+- walmart-morphe (R2bEEaton/walmart-morphe), GPL-3.0
+  Author: Ryan Eaton (github.com/R2bEEaton)
+  The Walmart US shopping-list hook points (the list tile setters, the My
+  Items and checklist screens, and the checklist row binder) come from
+  R2bEEaton's patches. This project matches them by signature so that they
+  cover Walmart 26.38 and later. The Open Lists first, Find item, and Hide
+  the Shop tab parts of Shopping list tools are adapted from R2bEEaton's
+  Default Lists tab, Find item button, and Remove Shop patches.
+  Source: https://github.com/R2bEEaton/walmart-morphe (v3.1.0, commit 25ea2dd)
+  The project's NOTICE is the Morphe patches template NOTICE, reproduced
+  above, and it applies to the code taken from it.
+
+- Walmart Canada patches (Mlkem/Morphe), GPL-3.0
+  Author: Mlkem (github.com/Mlkem)
+  Mlkem ported walmart-morphe to the Walmart Canada app and extended it. The
+  common list row binder hook, the technique of moving branch labels so that
+  a hook before a return cannot be skipped, and the view collapse helper that
+  survives row recycling are Mlkem's work, carried over to Walmart US. These
+  are adapted from Mlkem's Walmart Canada features:
+  - the Open Lists first, stock, sale end, and unit price parts of Shopping
+    list tools
+  - the shopping mode, running total, and scanner parts of In-store tools
+  - Price history
+  - hiding the list deals banner in Hide prompts and pop-ups
+  Source: https://github.com/Mlkem/Morphe (commit f12eeb8)
+  The project's NOTICE is the Morphe patches template NOTICE, reproduced
+  above, and it applies to the code taken from it.
 
 All original authors retain credit for their contributions. Thank you.

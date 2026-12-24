@@ -72,6 +72,7 @@ import app.morphe.patches.youtube.utils.playservice.is_20_19_or_greater
 import app.morphe.patches.youtube.utils.playservice.is_21_04_or_greater
 import app.morphe.patches.youtube.utils.playservice.is_21_11_or_greater
 import app.morphe.patches.youtube.utils.playservice.is_21_07_or_greater
+import app.morphe.patches.youtube.utils.playservice.is_21_30_or_greater
 import app.morphe.patches.youtube.utils.playservice.is_21_49_or_greater
 import app.morphe.patches.youtube.utils.playservice.versionCheckPatch
 import app.morphe.patches.youtube.utils.resourceid.darkBackground
@@ -622,6 +623,16 @@ val playerComponentsPatch = bytecodePatch(
         }
 
         // endregion
+
+        if (is_21_30_or_greater) {
+            DoubleTapSeekPillFingerprint.matchAll().forEach {
+                it.method.insertLiteralOverride(
+                    it.instructionMatches.first().index,
+                    "$PLAYER_CLASS_DESCRIPTOR->disableDoubleTapSeekPill(Z)Z"
+                )
+            }
+            addPreference(arrayOf("SETTINGS: DOUBLE_TAP_SEEK_PILL"))
+        }
 
         // region patch for hide channel watermark
 

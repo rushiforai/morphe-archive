@@ -121,4 +121,12 @@ public class ActivityRecoveryTest {
         item.getJSONObject("subreddit").put("isQuarantined", true);
         assertTrue(ProfileSearch.decode(reply, "alex", false).records.isEmpty());
     }
+
+    @Test public void onlyAnUnansweredExtraEndsTheListQuietly() {
+        assertTrue(ActivityRecovery.Unavailable.complete(
+                new java.util.concurrent.ExecutionException(new ActivityRecovery.Unavailable(true))));
+        assertFalse(ActivityRecovery.Unavailable.complete(
+                new java.io.IOException(new ActivityRecovery.Unavailable(false))));
+        assertFalse(ActivityRecovery.Unavailable.complete(new java.util.concurrent.TimeoutException()));
+    }
 }

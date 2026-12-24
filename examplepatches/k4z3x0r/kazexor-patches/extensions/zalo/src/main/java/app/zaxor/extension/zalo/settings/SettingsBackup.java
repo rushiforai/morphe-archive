@@ -310,6 +310,11 @@ public final class SettingsBackup extends Fragment {
             ZaxorPrefs.CALL_SHIELD_ENABLED,
             ZaxorPrefs.CALL_SHIELD_QUIET_ONLY,
             ZaxorPrefs.CALL_SHIELD_SHARE_QUIET_VIPS,
+            ZaxorPrefs.HIDDEN_VOICE_FIRST,
+            ZaxorPrefs.HIDDEN_SHORTCUTS,
+            ZaxorPrefs.HIDDEN_VOICE_MEDIA,
+            ZaxorPrefs.HIDDEN_PROFILE_TOOLS,
+            ZaxorPrefs.HIDDEN_BUILD_INFO,
             ZaxorPrefs.HIDDEN_CHAT_UX,
             ZaxorPrefs.HIDDEN_MEDIA_READER,
             ZaxorPrefs.HIDDEN_NETWORK_CAMERA,
@@ -714,6 +719,7 @@ public final class SettingsBackup extends Fragment {
         if (ZaxorPrefs.CALL_RECORDING_PLAYBACK_SPEED_PCT.equals(key)) {
             return (value == 100 || value == 125 || value == 150 || value == 200) ? value : 100;
         }
+        if (ZaxorPrefs.CALL_SHIELD_SCOPE.equals(key) && value == 2) return 2;
         if (ZaxorPrefs.CALL_SHIELD_MODE.equals(key) || ZaxorPrefs.CALL_SHIELD_SCOPE.equals(key)) {
             return Math.max(0, Math.min(1, value));
         }

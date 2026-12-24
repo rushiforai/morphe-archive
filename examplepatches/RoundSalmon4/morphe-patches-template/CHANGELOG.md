@@ -1,3 +1,9 @@
+## [1.0.10](https://github.com/RoundSalmon4/morphe-patches-template/compare/v1.0.9...v1.0.10) (2026-12-23)
+
+### 🚀 Updated App Support
+
+* add SeriesGuide v2026.6.1 target ([7f065f6](https://github.com/RoundSalmon4/morphe-patches-template/commit/7f065f67d72f76fc1179aa3db3550796dbb0923b))
+
 ## [1.0.9](https://github.com/RoundSalmon4/morphe-patches-template/compare/v1.0.8...v1.0.9) (2026-12-11)
 
 ### 🐛 Bug Fixes

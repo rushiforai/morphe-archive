@@ -96,9 +96,16 @@ public final class AffiliateLinkCleaner {
 
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
-    /** Amazon Associates parameters, dropped on Amazon hosts only. */
+    /**
+     * Amazon Associates parameters, dropped on Amazon hosts only. Every other
+     * parameter whose name starts with "asc_" (the app-to-app associate campaign
+     * attribution: asc_campaign, asc_source, asc_refurl, and the rest) is dropped
+     * too, by prefix, in stripParams. Functional parameters such as th and psc
+     * (the product variant) are kept.
+     */
     private static final String[] AMAZON_PARAMS = {
             "tag", "ascsubtag", "linkCode", "linkId", "creative", "creativeASIN", "camp", "ref_",
+            "campaignId",
     };
 
     /** Affiliate and tracking parameters dropped from every final store URL. */
@@ -564,7 +571,7 @@ public final class AffiliateLinkCleaner {
         boolean changed = false;
         Uri.Builder builder = uri.buildUpon().clearQuery();
         for (String name : uri.getQueryParameterNames()) {
-            if (isStripped(name) || (amazon && contains(AMAZON_PARAMS, name))
+            if (isStripped(name) || (amazon && (contains(AMAZON_PARAMS, name) || name.startsWith("asc_")))
                     || (hostParams != null && contains(hostParams, name))) {
                 changed = true;
                 continue;

@@ -78,7 +78,7 @@ palace.plugin({
         crack.noteKind(room.chatId, room.kind);
         return crack.patchMessage(room.chatId, messageId, text);
       },
-      show: (messageId, content) => void show(messageId, content),
+      show: (room, messageId, content) => void show(room.chatId, messageId, content),
       recent(room) {
         crack.noteKind(room.chatId, room.kind);
         return crack.fetchLogs(room.chatId, REROLL_READ);
@@ -106,8 +106,9 @@ palace.plugin({
       onEvent: (listener) => hooks.onEvent(listener),
       enabled: (pluginId, room) => coordinator.enabled(pluginId, room),
       onChange: (listener) => coordinator.onChange(listener),
-      holds: (messageId, content) => messages.holds(messageId, content),
-      shown: (messageId, content) => messages.shown(messageId, content),
+      holds: (room, messageId, content) => messages.holds(room, messageId, content),
+      typed: (room, messageId, content) => messages.typed(room, messageId, content),
+      shown: (room, messageId, content) => messages.shown(room, messageId, content),
     };
     expose(api);
 

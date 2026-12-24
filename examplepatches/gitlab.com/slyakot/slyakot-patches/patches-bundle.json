@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-22T21:28:24",
-  "description": "## [1.6.0](https://gitlab.com/slyakot/slyakot-patches/compare/v1.5.0...v1.6.0) (2026-12-22)\n\n### ✨ New Features\n\n* **logicgames:** add LogicGames, LogicGames2-5, Parks: Seasons and Town and Country ([d4fbc24](https://gitlab.com/slyakot/slyakot-patches/commit/d4fbc244bdd066f99097cdb6396703f46f692868))\n\n### 🐛 Bug Fixes\n\n* **logicgames:** pop all ShowAlert arguments in Town and Country ([a2fc78a](https://gitlab.com/slyakot/slyakot-patches/commit/a2fc78aeb79101f591e56d5d611b607547fb741e))",
-  "download_url": "https://gitlab.com/slyakot/slyakot-patches/-/releases/v1.6.0/downloads/patches-1.6.0.mpp",
+  "created_at": "2026-12-24T02:05:20",
+  "description": "## [1.7.0](https://gitlab.com/slyakot/slyakot-patches/compare/v1.6.0...v1.7.0) (2026-12-24)\n\n### ✨ New Features\n\n* **codewords:** Codewords 4.12 Unlock all puzzles, Remove ads, True black OLED theme ([5573935](https://gitlab.com/slyakot/slyakot-patches/commit/55739359bbe417df8d839eb117503bdb9f3ab59d))",
+  "download_url": "https://gitlab.com/slyakot/slyakot-patches/-/releases/v1.7.0/downloads/patches-1.7.0.mpp",
   "signature_download_url": "",
-  "version": "1.6.0"
+  "version": "1.7.0"
 }

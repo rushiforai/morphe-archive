@@ -41,7 +41,7 @@
 .phone.lite .tab7.lift { box-shadow: 0 4px 12px rgba(0,0,0,.2); }
 
 /* the screen picker and the menu cards */
-.phone.theme-yt.lite .secpill:hover { background: rgba(0,0,0,.06); }
+@media (hover: hover) { .phone.theme-yt.lite .secpill:hover { background: rgba(0,0,0,.06); } }
 .phone.theme-yt.lite .secpill svg:not(.chev) { fill: #0f0f0f; }
 .phone.theme-yt.lite .pick .pi svg { fill: #0f0f0f; }
 .phone.theme-yt.lite .pick[aria-current="true"] { background: rgba(0,0,0,.06); }
@@ -76,13 +76,14 @@ html.inapp .phone.lite #pickGrid .pg.pvis .pick .pi { background: var(--m-c-high
 .phone.lite .ctl .opt[aria-pressed="true"]:is(.def, .offw) { background: #5f6368; border-color: #5f6368; color: #fff; }
 .phone.lite .chopt:active { background: rgba(0,0,0,.06); }
 .phone.theme-yt.lite .chopt[aria-selected="true"] .rad { border-color: var(--m-primary); } .phone.theme-yt.lite .chopt[aria-selected="true"] .rad::after { background: var(--m-primary); }
-.phone.lite .lchip .lx:hover { background: rgba(0,0,0,.08); }
+@media (hover: hover) { .phone.lite .lchip .lx:hover { background: rgba(0,0,0,.08); } }
 .phone.lite .ladd .lplus svg { fill: var(--m-primary); }
 .phone.lite .ladd.has .lplus svg { fill: var(--m-on-primary); }
 .phone.lite .colpill { border-color: rgba(0,0,0,.2); }
 .phone.lite .ordreset { border-color: rgba(0,0,0,.18); }
 .phone.lite .offnew { border-color: rgba(186,26,26,.32); background: rgba(186,26,26,.06); color: #b3261e; }
-.phone.lite .offnew:hover, .phone.lite .offnew:focus-visible { color: #8c1d18; border-color: rgba(186,26,26,.5); }
+.phone.lite .offnew:focus-visible { color: #8c1d18; border-color: rgba(186,26,26,.5); }
+@media (hover: hover) { .phone.lite .offnew:hover { color: #8c1d18; border-color: rgba(186,26,26,.5); } }
 .phone.theme-yt.lite .wheel { background: #f2f2f2; }
 .phone.theme-yt.lite .wheel .wlens { background: #e5e5e5; }
 .phone.theme-yt.lite .wheel .wi { color: color-mix(in srgb, #0f0f0f calc(var(--wn, 0) * 100%), #909090); }
@@ -97,7 +98,7 @@ html.inapp .phone.lite #pickGrid .pg.pvis .pick .pi { background: var(--m-c-high
 .phone.lite .snack button { color: #9fcaff; }
 .phone.lite .dbtn.tonal { color: #0b1d36; }
 .phone.lite .dbtn.text.neg { color: #b3261e; }
-.phone.lite .dlg .choice button:hover:not(:disabled) { background: rgba(0,0,0,.05); }
+@media (hover: hover) { .phone.lite .dlg .choice button:hover:not(:disabled) { background: rgba(0,0,0,.05); } }
 .phone.lite .dlg .choice small { color: var(--m-on-var); }
 .phone.lite .dlg .cpsw { box-shadow: inset 0 0 0 1px rgba(0,0,0,.2); }
 .phone.lite .dlg .cpsw.now { box-shadow: 0 0 0 3px var(--m-c-high), inset 0 0 0 1px rgba(0,0,0,.2); }
@@ -106,7 +107,7 @@ html.inapp .phone.lite #pickGrid .pg.pvis .pick .pi { background: var(--m-c-high
 .phone.theme-yt.lite .dlg p, .phone.theme-yt.lite .dlgwhere { color: #606060; }
 .phone.theme-yt.lite .dlg .di svg { fill: #0f0f0f; }
 .phone.theme-yt.lite .dbtn, .phone.theme-yt.lite .dbtn.primary, .phone.theme-yt.lite .dbtn.tonal { color: var(--m-primary); }
-.phone.theme-yt.lite .dbtn:hover { background: rgba(6,95,212,.08); }
+@media (hover: hover) { .phone.theme-yt.lite .dbtn:hover { background: rgba(6,95,212,.08); } }
 .phone.theme-yt.lite .dbtn.neg, .phone.theme-yt.lite .dbtn.primary.neg { color: #cc0000; }
 .phone.theme-yt.lite .dlglist { border-top-color: rgba(0,0,0,.1); border-bottom-color: rgba(0,0,0,.1); }
 .phone.theme-yt.lite .picker { background: var(--m-c-high); }
@@ -143,7 +144,7 @@ html.inapp .phone.lite #pickGrid .pg.pvis .pick .pi { background: var(--m-c-high
   --lk-grey: rgba(250,250,253,.9); --lk-veil: rgba(250,250,253,.86);
 }
 .phone.theme-glass.lite:is([data-gt="1"], [data-gt="2"]) { --gx-dlg: var(--g-dlg); --gx-menu: rgba(255,255,255,.5); --gx-snack: var(--g-chrome); }
-.phone.theme-glass.lite .appbar > .iconbtn:hover, .phone.theme-glass.lite .secpill:hover { background-color: rgba(255,255,255,.66); }
+@media (hover: hover) { .phone.theme-glass.lite .appbar > .iconbtn:hover, .phone.theme-glass.lite .secpill:hover { background-color: rgba(255,255,255,.66); } }
 .phone.theme-glass.lite .snack { background: var(--gx-snack); color: var(--m-on); }
 .phone.theme-glass.lite .snack button { color: var(--m-primary); }
 .phone.theme-glass.lite .snack code { color: #4a5160; }
@@ -161,7 +162,7 @@ html.inapp .phone.lite #pickGrid .pg.pvis .pick .pi { background: var(--m-c-high
 .phone.theme-glass.lite .lk7:not(.go), .phone.theme-glass.lite .lk7.go .lkh { box-shadow: inset 0 0 0 1px rgba(0,0,0,.06), inset 0 1px 0 rgba(255,255,255,.9); }
 .phone.theme-glass.lite .ctl > .lk7 .lkk { fill: #ffffff; }
 .phone.theme-glass.lite .offnew { background-color: color-mix(in srgb, var(--g-ctl) 70%, rgba(220,60,50,.16)); color: #b3261e; }
-html:not(.touchwait) .phone.theme-glass.lite .group > .row:active, html:not(.touchwait) .phone.theme-glass.lite .row:active { background-color: rgba(0,0,0,.04); }
+html .phone.theme-glass.lite .group > .row:active:not(.touchwait), html .phone.theme-glass.lite .row:active:not(.touchwait) { background-color: rgba(0,0,0,.04); }
 .phone.theme-glass.lite .tut { background: rgba(243,245,251,.9); }
 
 /* the page around the editor in the app takes the same colour (app.css uses --app-bg) */

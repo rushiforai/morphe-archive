@@ -6,6 +6,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.methodCall
 import app.tweakbox.patches.reddit.signedout.replaceSignedOutBridge
+import app.tweakbox.patches.shared.body
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
@@ -40,7 +41,7 @@ internal fun installAboutTab() {
     check(stores.size == 2 && built >= 0) { "About page views changed shape" }
     val clear = stores.single { index -> index != stores.first { it > built } }
     val store = instructions[clear] as TwoRegisterInstruction
-    val self = method.implementation!!.registerCount - 2
+    val self = method.body.registerCount - 2
     check(method.parameterTypes.size == 1 && store.registerB == self &&
         instructions[clear + 1].opcode == Opcode.SGET_OBJECT && instructions[clear + 2].opcode == Opcode.RETURN_OBJECT) {
         "About page release changed shape"

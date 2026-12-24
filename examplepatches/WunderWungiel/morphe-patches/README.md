@@ -9,11 +9,11 @@ Personal-use [Morphe](https://morphe.software) patches for apps I use.
 ## Patches
 
 <!-- PATCHES_START -->
-> **[v1.9.0](https://github.com/WunderWungiel/morphe-patches/releases/tag/v1.9.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**6 patches** across **5 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.10.0](https://github.com/WunderWungiel/morphe-patches/releases/tag/v1.10.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**7 patches** across **5 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
-| 1 | [**eduVULCAN**](PATCHES.md#eduvulcan-pleduvulcanhebece) | 2 | `26.09.01 (G)` | [`pl.edu.vulcan.hebe.ce`](https://play.google.com/store/apps/details?id=pl.edu.vulcan.hebe.ce) |
+| 1 | [**eduVULCAN**](PATCHES.md#eduvulcan-pleduvulcanhebece) | 3 | `26.09.01 (G)` | [`pl.edu.vulcan.hebe.ce`](https://play.google.com/store/apps/details?id=pl.edu.vulcan.hebe.ce) |
 | 2 | [**Fruit Ninja Classic**](PATCHES.md#fruit-ninja-classic-comhalfbrickfruitninja) | 1 | `2.4.6` | [`com.halfbrick.fruitninja`](https://play.google.com/store/apps/details?id=com.halfbrick.fruitninja) |
 | 3 | [**Habit Tracker - Flame**](PATCHES.md#habit-tracker---flame-comaurastreaktracker) | 1 | `1.16.2` | [`com.aura.streaktracker`](https://play.google.com/store/apps/details?id=com.aura.streaktracker) |
 | 4 | [**SAFE Intercom**](PATCHES.md#safe-intercom-plsafeintercom) | 1 | `2.0.0.6528` | [`pl.safe.intercom`](https://play.google.com/store/apps/details?id=pl.safe.intercom) |

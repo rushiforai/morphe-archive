@@ -5,7 +5,7 @@ For every app in `APPS`, checks Google Play (primary), RuStore (where listed) an
 APKPure, and compares the result with that app's supported-version file in this
 directory (`latest-app-version.txt` for Child Growth Tracker,
 `latest-logicgames-version.txt` for LogicGames, `latest-unolingo-version.txt` for
-Unolingo). When a store reports a different version, opens (or reuses) a GitLab issue per app so the repository owner gets
+Unolingo, `latest-codewords-version.txt` for Codewords). When a store reports a different version, opens (or reuses) a GitLab issue per app so the repository owner gets
 notified. Run with `--dry-run` locally to only print the results.
 
 Environment variables used when not in dry-run mode:
@@ -66,6 +66,14 @@ APPS = (
         package="com.abqappsource.childgrowthtracker",
         version_file=SCRIPTS_DIR / "latest-app-version.txt",
         apkpure_slug="child-growth-tracker",
+    ),
+    App(
+        name="Codewords",
+        package="net.lrstudios.codewords",
+        version_file=SCRIPTS_DIR / "latest-codewords-version.txt",
+        apkpure_slug="codeword-puzzles-crosswords",
+        # Not listed on RuStore.
+        sources=("play", "apkpure"),
     ),
     App(
         name="LogicGames",

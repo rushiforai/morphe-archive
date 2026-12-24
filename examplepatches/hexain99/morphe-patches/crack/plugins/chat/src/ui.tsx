@@ -3,8 +3,8 @@
 // which opens the plugin's own settings, and its switch for this chat. The order of the cards is
 // the order the plugins get space in when a message runs short, never where their blocks go.
 //
-// The cards are dragged in Crack's own list, the one its home tab order screen uses (Crack 2.2.12,
-// modules 7872 and 7873), held by a long press on the handle. Crack loads that list with the first
+// The cards are dragged in Crack's own list, the one its home tab order screen uses
+// (modules 7924 and 7925), held by a long press on the handle. Crack loads that list with the first
 // screen that uses it, so until then, and in a Crack without it, each card has buttons that move it
 // up and down. A Crack whose components cannot be found gets no row.
 import type { DraggableFlatListProps } from 'react-native-draggable-flatlist';

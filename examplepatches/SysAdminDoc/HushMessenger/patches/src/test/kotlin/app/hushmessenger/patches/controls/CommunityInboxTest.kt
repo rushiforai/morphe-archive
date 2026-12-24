@@ -1,5 +1,8 @@
 package app.hushmessenger.patches.controls
 
+import app.hushmessenger.patches.stockApksByProfile
+import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -19,8 +22,9 @@ import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 import org.junit.jupiter.api.AfterEach
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import kotlin.test.*
+import org.junit.jupiter.api.Tag
+import app.hushmessenger.patches.StockFixtureCache
 
 class CommunityInboxTest {
     @AfterEach fun reset() { activeProfile = SYNTHETIC_PROFILE }
@@ -111,10 +115,10 @@ class CommunityInboxTest {
     }
 
     /**
-     * The base profile in 586's family B shape, which no 588 build has: the scope getter moves from the loader to the
-     * loader's coordinator (347215273 named `LX/1zk;->A01()`), and the three key test IDs go.
+     * The synthetic profile in 586's family B shape: the scope getter moves from the loader to the loader's
+     * coordinator (347215273 named `LX/1zk;->A01()`), and the three key test IDs go. 591's builds only lose the IDs.
      */
-    private fun familyBProfile() = BASE_PROFILE.run {
+    private fun familyBProfile() = SYNTHETIC_PROFILE.run {
         val parts = nativeCommunityInbox.split('|')
         val coordinatorGetter = "${parts[13].substringAfter(':')}->A01()${parts[2].substringAfter(')')}"
         val inlined = (parts.take(2) + coordinatorGetter + parts.subList(3, 6) + parts.drop(9)).joinToString("|")
@@ -154,6 +158,36 @@ class CommunityInboxTest {
         twice.flatMap { it.methods }.single { it.hookId() == contract.joined }.replaceInstruction(5, "sget-object v0, LX/KeyKind;->channel:LX/KeyKind;")
         assertNull(findCommunityInbox(twice))
         assertFailsWith<PatchException> { validateControls(mirroredControls(twice), setOf(COMMUNITY_INBOX)) }
+    }
+
+    @Test fun theArmeabiSwitchIsTakenOnlyInItsExactShape() {
+        val inbox = assertNotNull(findCommunityInbox(communityInboxFixture(trimmedSwitch = true)))
+        assertEquals(assertNotNull(findCommunityInbox(communityInboxFixture())).identity, inbox.identity)
+        validateControls(mirroredControls(communityInboxFixture(trimmedSwitch = true)), setOf(COMMUNITY_INBOX))
+        val switchId = inbox.identity.split('|')[3]
+        val life = inbox.folderPath[3].substringAfter(':')
+        val builder = "LX/InboxBuilder;"
+        val changes = mapOf<String, MutableMethod.() -> Unit>(
+            // 41 is one build's length, not the end of a range.
+            "one longer" to { addInstruction(35, "nop") },
+            "one shorter" to { removeInstruction(35) },
+            "flag stored" to { replaceInstruction(29, "iput-boolean v0, v1, $builder->flag:Z") },
+            "no apply" to { replaceInstruction(30, "nop") },
+            "apply on the config" to { replaceInstruction(30, "invoke-virtual {v2, v1}, $life->apply($builder)V") },
+            "apply swapped" to { replaceInstruction(30, "invoke-static {v1, v2}, $builder->apply($life$builder)V") },
+            "apply of another type" to { replaceInstruction(30, "invoke-static {v2, v1}, $builder->apply(${life}LX/Other;)V") },
+            "apply that answers" to { replaceInstruction(30, "invoke-static {v2, v1}, $builder->apply($life$builder)Z") },
+            "config not made here" to { replaceInstruction(22, "nop") },
+            "no return after it" to { replaceInstruction(33, "nop") },
+            "tail that returns" to { replaceInstruction(40, "return-void") })
+        for ((change, edit) in changes) {
+            val classes = communityInboxFixture(trimmedSwitch = true)
+            (classes.flatMap { it.methods }.single { it.hookId() == switchId } as MutableMethod).edit()
+            val before = classes.flatMap { it.methods }.associate { it.hookId() to body(it).map(::structural) }
+            assertNull(findCommunityInbox(classes), change)
+            assertFailsWith<PatchException>(change) { validateControls(mirroredControls(classes), setOf(COMMUNITY_INBOX)) }
+            assertEquals(before, classes.flatMap { it.methods }.associate { it.hookId() to body(it).map(::structural) }, change)
+        }
     }
 
     @Test fun theSecondListReadIsTakenOnlyAt60() {
@@ -275,7 +309,7 @@ class CommunityInboxTest {
     }
 
     @Test fun changedSnapshotScopePredicateAndForeignSearchCallerFailBeforeMutation() {
-        for (change in listOf("enum_init", "channel_field", "snapshot", "scope", "first_read", "list_written", "predicate", "null_key", "foreign_search", "captured_write", "branch", "folder_path", "folder_getter", "scratch0", "scratch3", "scratch_one", "scratch_wide", "session_slot", "sink_slot")) {
+        for (change in listOf("enum_init", "channel_field", "snapshot", "scope", "loader_tail", "loader_receiver", "loader_field", "first_read", "list_written", "predicate", "null_key", "foreign_search", "captured_write", "branch", "folder_path", "folder_getter", "scratch0", "scratch3", "scratch_one", "scratch_wide", "session_slot", "sink_slot")) {
             val classes = communityInboxFixture().toMutableList()
             val valid = assertNotNull(findCommunityInbox(classes))
             val ids = valid.identity.split('|')
@@ -287,6 +321,10 @@ class CommunityInboxTest {
                 "channel_field" -> classes.flatMap { it.methods }.single { it.hookId() == ids[8] }.replaceInstruction(0, "const-string v1, \"changed\"")
                 "snapshot" -> update.replaceInstruction(58, "move-object/from16 v26, v2")
                 "scope" -> update.replaceInstruction(111, "const/16 v23, 0x0")
+                // The loader's null test has to throw, and the field it tests has to be the one the getter is called on.
+                "loader_tail" -> update.replaceInstruction(199, "return-void")
+                "loader_receiver" -> update.replaceInstruction(108, "iget-object v5, v13, ${valid.folderPath[1]}")
+                "loader_field" -> update.replaceInstruction(108, "iget-object v4, v13, ${valid.folderPath[1].substringBeforeLast(':')}:LX/OtherLoader;")
                 "first_read" -> renderer.replaceInstruction(6, "invoke-virtual {v1}, Ljava/util/AbstractCollection;->isEmpty()Z")
                 "list_written" -> renderer.replaceInstruction(at + 11, "move-object/from16 v15, v0")
                 // 587's sink took the list as its twelfth argument.
@@ -582,12 +620,9 @@ class CommunityInboxTest {
             assertFalse(main(cb, ordinaryScope))
     }
 
-    @Test fun allExactStockInputsKeepTheSnapshotHeaderCallbacksAndNativeRoutes() {
-        val folder = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(folder != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(folder!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        assertEquals(controlProfiles.size, apks.size)
-        assertEquals(controlProfiles.keys.map { it.toString() }.toSet(), apks.map { it.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-') }.toSet())
+    @Tag("native") @Test fun allExactStockInputsKeepTheSnapshotHeaderCallbacksAndNativeRoutes() {
+        val apks = stockApksByProfile()
+        assertEquals(controlProfiles.values.toSet().size, apks.size)
         for (apk in apks) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
             activeProfile = controlProfileFor(code)
@@ -595,8 +630,7 @@ class CommunityInboxTest {
             val digest = MessageDigest.getInstance("SHA-256")
             Files.newInputStream(apk).use { input -> val buffer = ByteArray(1024 * 1024); while (true) { val n = input.read(buffer); if (n < 0) break; digest.update(buffer, 0, n) } }
             assertEquals(expectedHash, digest.digest().joinToString("") { "%02x".format(it) })
-            val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val classes = dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes }
+            val classes = StockFixtureCache.classes(apk)
             val contract = assertNotNull(findCommunityInbox(classes), apk.fileName.toString())
             assertEquals(activeProfile.nativeCommunityInbox, contract.identity)
             val render = MutableMethod(contract.render)

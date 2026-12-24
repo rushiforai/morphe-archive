@@ -29,15 +29,25 @@ val removeSettingsLinksPatch = bytecodePatch(
             check(privacy < indexOfString("Outlined.Adb")) { "Unexpected About section layout" }
         }
 
-        // R8 names are short ("n", "j", "g") and reused by unrelated calls in the icon
-        // builders, so every lookup starts from an anchor and the targets are cross-checked.
+        // R8 names are short and reshuffle between versions (SectionListItem/SectionDivider
+        // were "n"/"j" in 5.28.1, "s"/"n" in 5.33.1), so the calls are matched by signature,
+        // every lookup starts from an anchor, and the targets are cross-checked.
+        // SectionListItem(String title, icon, onClick, …, Composer, I, I)V
+        val isItem = { m: MethodReference ->
+            m.name != "<init>" && m.returnType == "V" && m.parameterTypes.size >= 6 &&
+                m.parameterTypes.first().toString() == "Ljava/lang/String;"
+        }
+        // SectionDivider(I, Composer)V
+        val isDivider = { m: MethodReference ->
+            m.returnType == "V" && m.parameterTypes.size == 2 && m.parameterTypes.first().toString() == "I"
+        }
         ConnectItemsFingerprint.method.apply {
-            // Follow Us: SectionListItem ("n") and the SectionDivider ("j") under it.
-            val followUs = indexOfCall("n", indexOfString("Outlined.Favorite"))
-            val followUsDivider = indexOfCall("j", followUs)
+            // Follow Us: its SectionListItem and the SectionDivider under it.
+            val followUs = indexOfCall(indexOfString("Outlined.Favorite"), isItem)
+            val followUsDivider = indexOfCall(followUs, isDivider)
             // Community stays; the divider after it and EmailUsBtn (the very next call) go.
-            val community = indexOfCall("n", indexOfString("Outlined.Diversity1"))
-            val emailUsDivider = indexOfCall("j", community)
+            val community = indexOfCall(indexOfString("Outlined.Diversity1"), isItem)
+            val emailUsDivider = indexOfCall(community, isDivider)
             val emailUs = (emailUsDivider + 1 until instructions.size).first {
                 (instructions[it] as? ReferenceInstruction)?.reference is MethodReference
             }

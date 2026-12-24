@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.9.0** (`main`) · **6 patches** across **5 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.10.0** (`main`) · **7 patches** across **5 apps** · back to [README](README.md)
 
 ---
 
@@ -10,6 +10,7 @@
 
 | Patch | Details |
 |---|---|
+| **Add pull-to-refresh** | Pull down to refresh Messages, Attendance (week), school announcements, Grades, Homework, Exams, praises/remarks, Calendar and lesson plan. |
 | **Load messages from the web portal** | Loads messages through the web portal so they work without a subscription. Requires saving the portal login in the app. |
 | **Unlock premium** | Unlocks premium features and removes purchase prompts. |
 

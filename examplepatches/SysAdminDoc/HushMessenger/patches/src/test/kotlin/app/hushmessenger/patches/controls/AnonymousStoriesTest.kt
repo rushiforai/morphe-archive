@@ -1,12 +1,11 @@
 package app.hushmessenger.patches.controls
 
+import app.hushmessenger.patches.stockApksByProfile
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.DexFileFactory
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
@@ -14,15 +13,14 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
-import java.nio.file.Files
-import java.nio.file.Path
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
+import app.hushmessenger.patches.StockFixtureCache
 
 class AnonymousStoriesTest {
     @AfterTest fun reset() {
@@ -297,17 +295,13 @@ class AnonymousStoriesTest {
             "return-void", 1, AccessFlags.PUBLIC.value or AccessFlags.STATIC.value))))
     }
 
-    @Test fun everyStockBuildBuildsItsPreviewsThroughTheOneHookedConstructor() {
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        assertEquals(controlProfiles.size, apks.size)
+    @Tag("native") @Test fun everyStockBuildBuildsItsPreviewsThroughTheOneHookedConstructor() {
+        val apks = stockApksByProfile()
         val ringFields = mutableSetOf<String>()
         for (apk in apks) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
             activeProfile = controlProfileFor(code)
-            val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val byType: Map<String, ClassDef> = dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes }.associateBy { it.type }
+            val byType: Map<String, ClassDef> = StockFixtureCache.classes(apk).associateBy { it.type }
             val hooks = activeProfile.hooks.getValue("anonymous_stories")
             assertTrue(STORY_PREVIEW_INIT in hooks, code)
             val handlerType = hooks.single { it != STORY_PREVIEW_INIT }.substringBefore("->")
@@ -330,8 +324,8 @@ class AnonymousStoriesTest {
             viewerCreated.injectStoryViewerCreated()
             assertEquals("$STORY_EYE->viewerCreated(Ljava/lang/Object;Landroid/view/View;)V",
                 reference(viewerCreated.implementation!!.instructions.first()), code)
-            // Every 588 build keeps the card's ID in A0K, the armv7 family included.
-            assertEquals(readCardId, readSet.cardId, code)
+            // 591 keeps the card's ID in A0M (588 and 590 had A0K).
+            assertEquals("$MONTAGE_CARD->A0M:Ljava/lang/String;", readSet.cardId, code)
             val ring = preview.validateStoryRing()
             assertEquals(STORY_PREVIEW_INIT, ring.constructor, code)
             ringFields += "${ring.card} ${ring.unread} ${ring.unreadCount}"

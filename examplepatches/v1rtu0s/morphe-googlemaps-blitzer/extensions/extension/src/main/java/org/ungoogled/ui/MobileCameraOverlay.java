@@ -132,6 +132,7 @@ final class MobileCameraOverlay {
     private static int missingDecorTicks = 0;
 
     private static volatile long redFlashStartElapsed;
+    private static volatile long lastDisabledGenRefreshElapsed;
 
     static void onActivityResumed(Activity a) {
         if (a != null && MAPS_ACTIVITY.equals(a.getClass().getName())) {
@@ -567,6 +568,14 @@ final class MobileCameraOverlay {
         float dMain = a.getResources().getDisplayMetrics().density;
         boolean sheetRaised = sheetTopY >= 0 && sheetTopY < decor.getHeight() - Math.round(120f * dMain);
 
+        if (SavedOnMap.hasDisabledLiveGenerator()) {
+            long nowGen = SystemClock.elapsedRealtime();
+            if ((nowGen - lastDisabledGenRefreshElapsed) >= 1_500L) {
+                lastDisabledGenRefreshElapsed = nowGen;
+                SavedOnMap.refresh();
+            }
+        }
+
         if (!MobileSpeedCameras.ON) {
             spotlightOpen = false;
             detachMainMapViews();
@@ -592,14 +601,13 @@ final class MobileCameraOverlay {
             SavedOnMap.refreshIfEmptyInNav();
         }
 
-        boolean transitSuppressed = Steer.isPublicTransportSuppressed();
         if (!inRoutePreview && sheetRaised) {
             patchPlaceSheetCoordinateViews(decor);
         }
 
         boolean dark = isMainMapDark(a);
         boolean covered = false;
-        if (MobileSpeedCameras.MAP_BUTTON && !inRoutePreview && !transitSuppressed) {
+        if (MobileSpeedCameras.MAP_BUTTON && !inRoutePreview) {
             if (fabView != null && (fabView.getParent() != decor || fabView.builtDark != dark || fabView.builtRect != Shapes.RECT)) {
                 detachView(fabView);
                 fabView = null;
@@ -615,7 +623,7 @@ final class MobileCameraOverlay {
             covered = isCoveredBySheet(decor, fabView);
             fabView.setVisibility(covered ? View.GONE : View.VISIBLE);
         } else if (fabView != null) {
-            if (inRoutePreview || transitSuppressed) {
+            if (inRoutePreview) {
                 fabView.stopFrames();
                 fabView.setVisibility(View.GONE);
             } else {
@@ -633,17 +641,17 @@ final class MobileCameraOverlay {
             MobileSpeedCameras.invalidateAndRefreshMapPins();
         }
 
-        MobileSpeedCameras.MobileCamera wakeCam = transitSuppressed ? null : MobileSpeedCameras.activeWatcherWakeCam();
+        MobileSpeedCameras.MobileCamera wakeCam = MobileSpeedCameras.activeWatcherWakeCam();
 
         // Always keep viewport auto-prefetch and native marker panning anchor active when map traps are on;
         // only attach the 2D projected NavRoadMarkersView overlay when the user chose Overlay badges mode.
         boolean fullSheetCovered = (sheetTopY >= 0 && sheetTopY <= Math.round(decor.getHeight() * 0.14f))
                 || (sheetTopY >= 0 && topChromeBotY > 0 && sheetTopY <= topChromeBotY + Math.round(8f * dMain));
-        boolean wantMainMarkers = !transitSuppressed && (MobileSpeedCameras.WATCHER
+        boolean wantMainMarkers = MobileSpeedCameras.WATCHER
                 || MobileSpeedCameras.MAP
                 || (inRoutePreview && MobileSpeedCameras.NAV)
                 || wakeCam != null
-                || !MobileSpeedCameras.activeMapCameras().isEmpty());
+                || !MobileSpeedCameras.activeMapCameras().isEmpty();
         if (wantMainMarkers && !fullSheetCovered) {
             MobileSpeedCameras.maybeAutoPrefetchViewport(decor);
         }
@@ -684,7 +692,7 @@ final class MobileCameraOverlay {
 
         // Refined sonar wavefront + exact-on-icon glowing pulse overlay (Overlay mode only)
         boolean needSpotlight = MobileSpeedCameras.useOverlayMarkers()
-                && !transitSuppressed && !inRoutePreview && !covered && !fullSheetCovered
+                && !inRoutePreview && !covered && !fullSheetCovered
                 && ((spotlightOpen && now < pulseEndElapsed) || watcherGlow);
         if (needSpotlight) {
             if (spotlightView != null && spotlightView.getParent() != decor) {
@@ -808,7 +816,7 @@ final class MobileCameraOverlay {
 
     private static void syncNavViews() {
         if (!MobileSpeedCameras.ON || !MobileSpeedCameras.NAV || !MobileSpeedCameras.isNavOrDebugActive()
-                || Steer.isPublicTransportSuppressed()) {
+                || Steer.isNonDrivingNavSuppressed()) {
             detachNavViews();
             return;
         }
@@ -2680,16 +2688,25 @@ final class MobileCameraOverlay {
             boolean inMinMode = PowerSaving.isMinModeActive();
             // Resilient watchdog: never terminate active navigation during MinMode, pauses, recentering, or route overview
             // as long as Maps' nav camera controller or nav UI container is still alive.
-            if (MobileSpeedCameras.isNavigating()
-                    && !inMinMode
-                    && (Shapes.navCamAt == 0L || (SystemClock.uptimeMillis() - Shapes.navCamAt) > 120_000L)
-                    && Shapes.navShared() == null) {
+            boolean anyNavFlag = MobileSpeedCameras.isNavigating()
+                    || (Shapes.speedCamerasPatched() && SpeedCameras.navigatingNow());
+            if (anyNavFlag && !inMinMode) {
+                long staleMs = Shapes.navCamAt == 0L ? Long.MAX_VALUE : (SystemClock.uptimeMillis() - Shapes.navCamAt);
                 ViewGroup activeDecor = Shapes.pickDecor(Shapes.rootViews());
-                if (activeDecor == null
-                        || (Shapes.findNavContainer(activeDecor) == null
-                            && Shapes.findSpeedBadge(activeDecor) == null
-                            && Shapes.navTiles == null)) {
-                    MobileSpeedCameras.navigating(false);
+                boolean fgMainMapWithoutNavUi = activeDecor != null
+                        && staleMs > 3_500L
+                        && Shapes.findNavContainer(activeDecor) == null
+                        && Shapes.findSpeedBadge(activeDecor) == null
+                        && Shapes.navTiles == null;
+                boolean bgDetachedLongTime = activeDecor == null
+                        && staleMs > 120_000L
+                        && Shapes.navShared() == null;
+                if (fgMainMapWithoutNavUi || bgDetachedLongTime) {
+                    Shapes.navEnded();
+                } else if (MobileSpeedCameras.isNavigating()
+                        && activeDecor != null
+                        && Shapes.findSpeedBadge(activeDecor) != null) {
+                    Steer.onLiveSpeedometer();
                 }
             }
             syncUiNow();
@@ -3401,8 +3418,8 @@ final class MobileCameraOverlay {
 
         private boolean isModeActive() {
             if (!MobileSpeedCameras.ON || MobileSpeedCameras.isDebugNavActive()
-                    || !MobileSpeedCameras.useOverlayMarkers() || Steer.isPublicTransportSuppressed()) return false;
-            if (MobileSpeedCameras.isNavigating()) return MobileSpeedCameras.NAV;
+                    || !MobileSpeedCameras.useOverlayMarkers()) return false;
+            if (MobileSpeedCameras.isNavigating()) return MobileSpeedCameras.NAV && !Steer.isNonDrivingNavSuppressed();
             return MobileSpeedCameras.WATCHER
                     || MobileSpeedCameras.MAP
                     || (Steer.sessionOpen() && MobileSpeedCameras.NAV)

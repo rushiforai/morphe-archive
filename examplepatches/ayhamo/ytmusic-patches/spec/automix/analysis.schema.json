@@ -2,11 +2,11 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "vivimusic/automix/analysis.schema.json",
   "title": "Automix song analysis",
-  "description": "One song's analysis as the planner reads it (src/automix/automix.js results; made by the analysis worker in src/vendor/automix, BitChord's analyzer). Times are seconds of the song's own timeline. Both apps produce and read this shape.",
+  "description": "One song's analysis as the planner reads it (src/automix/automix.js results; made by the analysis worker in src/vendor/automix). Times are seconds of the song's own timeline. Both apps produce and read this shape.",
   "type": "object",
   "required": ["fileKey", "durationSec", "bpm", "beatIntervalSec", "firstDownbeatSec", "gridConfidence"],
   "properties": {
-    "analysisVersion": { "type": "string", "description": "Which producer and build made it: each app writes its own (extension 'bc8.v1', phone 'ayham.2'). An analysis with another app's or another build's value is redone, never mixed." },
+    "analysisVersion": { "type": "string", "description": "Which producer and build made it: each app writes its own (extension '8.v1', phone 'ayham.2'). An analysis with another app's or another build's value is redone, never mixed." },
     "fileKey": { "type": "string", "description": "The YouTube video id." },
     "appleAnalysis": {
       "type": "object",
@@ -20,10 +20,10 @@
       "type": ["object", "null"],
       "required": ["start", "step", "values"],
       "properties": { "start": { "type": "number" }, "step": { "type": "number" }, "values": { "type": "array", "items": { "type": "number", "minimum": 0 } } },
-      "description": "Kick and bass level (Orchard bass_curve): 35-140 Hz RMS every 0.25 s from 0 s, 1 = the song's usual level (75th percentile of per-second means). Beatless passages read near 0; Automix v2's bridge and muffle read it. null: not measured."
+      "description": "Kick and bass level (v2 bass_curve): 35-140 Hz RMS every 0.25 s from 0 s, 1 = the song's usual level (75th percentile of per-second means). Beatless passages read near 0; Automix v2's bridge and muffle read it. null: not measured."
     },
-    "subBassRatio": { "type": ["number", "null"], "description": "Production style (Orchard's): log10 of the energy at 25-60 Hz over 60-250 Hz, whole song. Automix v2 never overlaps two songs 0.9 or more apart. null: not measured." },
-    "chroma": { "type": ["array", "null"], "items": { "type": "number" }, "minItems": 12, "maxItems": 12, "description": "The whole song's pitch-class profile, C to B, summed to 1 (Orchard earmark chroma). Automix v2's key score uses its cosine. null: not measured." },
+    "subBassRatio": { "type": ["number", "null"], "description": "Production style (v2's): log10 of the energy at 25-60 Hz over 60-250 Hz, whole song. Automix v2 never overlaps two songs 0.9 or more apart. null: not measured." },
+    "chroma": { "type": ["array", "null"], "items": { "type": "number" }, "minItems": 12, "maxItems": 12, "description": "The whole song's pitch-class profile, C to B, summed to 1 (v2's pitch classes). Automix v2's key score uses its cosine. null: not measured." },
     "chromaCurve": {
       "type": ["object", "null"],
       "required": ["start", "step", "values", "weights"],
@@ -84,7 +84,7 @@
     },
     "ytLoudnessDb": {
       "type": ["number", "null"],
-      "description": "Optional. YouTube's loudness for this video: playerConfig.audioConfig.loudnessDb of the player response = trackAbsoluteLoudnessLkfs - loudnessTargetLkfs (target -7 LKFS). YouTube web only turns loud songs down, never quiet ones up: element volume = player volume x min(1, 10^(-loudnessDb/20)) (measured 2026-11-17 in Firefox: +1.76 dB -> x0.8166, +0.85 dB -> x0.9068, -1.26 dB -> x1). A deck replacing YouTube's sound plays at that same level. Both decks level against this. Extension: read in the page from the player response (#movie_player getPlayerResponse(), or the /youtubei/v1/player answer). Phone: the same field of its InnerTube player request (BitChord: StreamResolver.loudnessDbFor). null: YouTube gave none."
+      "description": "Optional. YouTube's loudness for this video: playerConfig.audioConfig.loudnessDb of the player response = trackAbsoluteLoudnessLkfs - loudnessTargetLkfs (target -7 LKFS). YouTube web only turns loud songs down, never quiet ones up: element volume = player volume x min(1, 10^(-loudnessDb/20)) (measured 2026-11-17 in Firefox: +1.76 dB -> x0.8166, +0.85 dB -> x0.9068, -1.26 dB -> x1). A deck replacing YouTube's sound plays at that same level. Both decks level against this. Extension: read in the page from the player response (#movie_player getPlayerResponse(), or the /youtubei/v1/player answer). Phone: the same field of its InnerTube player request. null: YouTube gave none."
     },
     "ytPerceptualLoudnessDb": {
       "type": ["number", "null"],

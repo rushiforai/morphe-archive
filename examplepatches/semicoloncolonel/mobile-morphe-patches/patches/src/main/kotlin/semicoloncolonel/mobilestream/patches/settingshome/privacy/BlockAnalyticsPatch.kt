@@ -38,7 +38,7 @@ private val trackers = listOf(
 
 @Suppress("unused")
 val blockAnalyticsPatch = bytecodePatch(
-    name = "Block analytics & tracking",
+    name = "Block Settings Home analytics & tracking",
     description = "Stops the app's analytics, attribution, session-recording, and marketing trackers.",
     default = false,
 ) {

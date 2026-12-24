@@ -37,7 +37,7 @@ public enum LocketPatchFeature {
             "Bỏ qua ép cập nhật",
             "Dismisses mandatory update walls on patched builds so Locket keeps launching smoothly.",
             "Bỏ qua màn hình bắt buộc cập nhật trên bản đã vá để Locket mở mượt mà.",
-            true
+            false
     ),
     EMAIL_LOGIN(
             "lk_kx_email_login",
@@ -46,7 +46,7 @@ public enum LocketPatchFeature {
             "Mở khóa đăng nhập Email",
             "Always exposes direct Email sign-in alongside phone authentication.",
             "Luôn hiển thị tùy chọn đăng nhập trực tiếp bằng Email song song với số điện thoại.",
-            true
+            false
     ),
     FLAG_LAB(
             "lk_kx_flag_lab",
@@ -120,15 +120,6 @@ public enum LocketPatchFeature {
             "Lưới và thước cân bằng",
             "Show a rule-of-thirds grid and a tilt indicator.",
             "Hiện lưới một phần ba và thanh chỉ độ nghiêng.",
-            false
-    ),
-    TORCH_MIC(
-            "lk_kx_torch_mic",
-            Section.CAMERA_CAPTURE,
-            "Torch Hold & Viewfinder Mic Mute",
-            "Giữ đèn pin & tắt mic khung ngắm",
-            "Keeps rear LED torch active while composing and adds a quick mic mute toggle for video.",
-            "Giữ sáng đèn LED khi căn khung và thêm nút tắt mic nhanh khi quay video.",
             false
     ),
     SELFIE_FLASH(
@@ -250,7 +241,7 @@ public enum LocketPatchFeature {
             "Mở khóa Gold cục bộ & ẩn mời nâng cấp",
             "Enables local Gold UI perks and celebrity star badge while hiding subscription upsell prompts.",
             "Bật tiện ích giao diện Gold cục bộ cùng huy hiệu sao và ẩn biểu ngữ mời mua gói.",
-            true
+            false
     ),
     AD_SHIELD(
             "lk_kx_ad_shield",
@@ -378,15 +369,6 @@ public enum LocketPatchFeature {
             "Xóa siêu dữ liệu JPEG",
             "Remove EXIF data and comments when encoding JPEG images.",
             "Xóa dữ liệu EXIF và chú thích khi mã hóa ảnh JPEG.",
-            false
-    ),
-    SCREENSHOT_PII(
-            "lk_kx_screenshot_pii",
-            Section.PRIVACY_SECURITY,
-            "Screenshot Unblock & PII Masker",
-            "Gỡ chặn chụp màn hình & che PII",
-            "Allows screenshots cleanly and masks personal email/phone rows inside Settings.",
-            "Cho phép chụp màn hình thoải mái và tự động che email/SĐT cá nhân trong Cài đặt.",
             false
     ),
     FRIEND_DND(

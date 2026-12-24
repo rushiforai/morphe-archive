@@ -4,8 +4,8 @@
 // it (deliver/delivery.ts), and so is holding Send. While the player edits their newest message,
 // the `@` button sits next to Crack's cancel button and the chips are what the message would be
 // sent with now, which it keeps once the edit is confirmed and its reply's next reroll is given.
-// ChatInput gets the draft, cursor, and toolbar (`ExpandedArea`) as props (Crack 2.2.12, modules
-// 7183 and 8152), so the wrapper reads them there and writes drafts back through Crack's
+// ChatInput gets the draft, cursor, and toolbar (`ExpandedArea`) as props (modules
+// 7185 and 8279), so the wrapper reads them there and writes drafts back through Crack's
 // callbacks. Other chats, and a Crack whose design system cannot be found, get the input as Crack
 // draws it.
 import type { App } from '../app.ts';
@@ -25,6 +25,7 @@ import {
 } from '../../../lib/chat-screen.ts';
 import { DetailsDialogContent } from '../../../lib/kit.tsx';
 import type { Detail } from '../../../lib/kit.tsx';
+import { lastOfPlayer } from '../../../lib/crack-chat.ts';
 import { crack, findDesignSystem, showToast } from '../../../lib/crack.ts';
 import {
   childrenOf,
@@ -109,17 +110,17 @@ function useFocusInput(inputRef: unknown): () => void {
 /**
  * The player's newest message among the chat's messages last read, which is the one a reroll
  * answers (deliver/delivery.ts), or null while they are not in memory. Crack's list draws it in a
- * row of its own, above the row of its replies (Crack 2.2.12, module 7114).
+ * row of its own, above the row of its replies (module 7116).
  */
 function newestOwn(app: App, chatId: string): string | null {
   const recent = app.sessions.context(chatId).recent || [];
-  const at = recent.map((turn) => turn.role).lastIndexOf('user');
+  const at = lastOfPlayer(recent);
   return at < 0 ? null : (recent[at].id ?? null);
 }
 
 /**
  * The input's text, and the text Crack saves when the edit in it is confirmed: the input with its
- * shortcut chip written out, as Crack composes it (Crack 2.2.12, modules 7348 and 8015). Null when
+ * shortcut chip written out, as Crack composes it (modules 7350 and 8076). Null when
  * Crack's state holds no text.
  */
 function useEditText(): { input: string; saved: string } | null {
@@ -287,7 +288,7 @@ function installEditConfirm(app: App): () => void {
   });
 }
 
-/** The props of a suggested reply the hold reads (MessageRecommendationItemView, Crack 2.2.12, module 8035). */
+/** The props of a suggested reply the hold reads (MessageRecommendationItemView, module 8124). */
 interface SuggestionProps {
   recommendation?: unknown;
   onPressText?: () => void;
@@ -295,7 +296,7 @@ interface SuggestionProps {
 
 /**
  * Wraps a suggested reply of a story chat. Choosing one sends its text without passing the draft
- * (Crack 2.2.12, module 8015), so the choice waits here for the recall of that text, as Send waits
+ * (module 8076), so the choice waits here for the recall of that text, as Send waits
  * for a draft's, before Crack sends it.
  */
 function installSuggestionHold(app: App): () => void {

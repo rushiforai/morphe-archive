@@ -17,7 +17,7 @@ import app.zaxor.patches.photos.shared.markPhotosFeatureApplied
 
 @Suppress("unused")
 val photosImmichWebdavNasBridgePatch = bytecodePatch(
-    name = "Immich & WebDAV local NAS backup bridge",
+    name = "Immich and WebDAV Configuration Preview",
     description = "Checks the saved endpoint format and selects Immich or WebDAV locally. This preview does not upload or back up photos.",
     default = true,
 ) {

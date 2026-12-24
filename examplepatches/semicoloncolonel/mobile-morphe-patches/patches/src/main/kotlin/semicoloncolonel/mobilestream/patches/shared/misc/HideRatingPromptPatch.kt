@@ -6,7 +6,9 @@ import semicoloncolonel.mobilestream.patches.retailmenot.shared.Constants as Ret
 import semicoloncolonel.mobilestream.patches.kouponai.shared.Constants as Koupon
 import semicoloncolonel.mobilestream.patches.dealseek.shared.Constants as DealSeek
 import semicoloncolonel.mobilestream.patches.dealnews.shared.Constants as DealNews
+import semicoloncolonel.mobilestream.patches.groupon.shared.Constants as Groupon
 import semicoloncolonel.mobilestream.patches.checkout51.shared.Constants as Checkout51
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.bytecodePatch
@@ -76,6 +78,12 @@ import semicoloncolonel.mobilestream.patches.weatherchannel.shared.Constants as 
 // instead. It returns a task that has already completed, as Play does when it
 // decides not to show the sheet, so the app's completion listeners still run.
 //
+// Apptentive, an in-app feedback SDK (HBO Max 22.2.1.2 bundles it), shows its
+// own "Enjoying the app?" prompt and follows a No with a survey. Its register()
+// calls now return at once, so the SDK never starts: no prompt, no survey, and
+// nothing sent to Apptentive. Its engage() calls then find no client and do
+// nothing, as the SDK does before registration.
+//
 // Apps that rename Google's review classes (myAT&T 2026.10.2, Recreation.gov
 // 2.2.67.1, and the Apple TV phone app 3.0.0) or its Task class (Tubi 10.44.2)
 // have no call to match, so the patch applies and does nothing there.
@@ -83,6 +91,7 @@ import semicoloncolonel.mobilestream.patches.weatherchannel.shared.Constants as 
 // their own when to ask for a rating, depend on this one, and those apps are
 // left out of the list below so no app lists the name twice.
 
+private const val APPTENTIVE = "Lapptentive/com/android/feedback/Apptentive;"
 private const val EXTENSION_PACKAGE = "Lsemicoloncolonel/mobilestream/extension/"
 private const val REVIEW_PACKAGE = "Lcom/google/android/play/core/review/"
 private const val GMS_TASK = "Lcom/google/android/gms/tasks/Task;"
@@ -124,8 +133,10 @@ internal val blockPlayReviewSheetPatch = bytecodePatch {
 /**
  * The work of [blockPlayReviewSheetPatch], for a patch that runs it only when
  * one of its options is on. That patch must extend with the extension itself.
+ * Returns how many calls it replaced.
  */
-internal fun BytecodePatchContext.blockPlayReviewSheet() {
+internal fun BytecodePatchContext.blockPlayReviewSheet(): Int {
+    var replaced = 0
     run {
         // RatingPromptBlocker builds its answer with Tasks.forResult. An app
         // that renamed it would crash on the replacement, so skip it instead.
@@ -160,10 +171,27 @@ internal fun BytecodePatchContext.blockPlayReviewSheet() {
                         else -> return@forEachIndexed
                     }
                     method.replaceInstruction(index, smali)
+                    replaced++
                 }
             }
         }
     }
+    replaced += blockApptentive()
+    return replaced
+}
+
+/** Stops Apptentive from registering, in an app that bundles it. Returns how many methods changed. */
+private fun BytecodePatchContext.blockApptentive(): Int {
+    val sdk = mutableClassDefByOrNull(APPTENTIVE) ?: return 0
+    var changed = 0
+    sdk.methods.filter { method ->
+        method.name == "register" && method.returnType == "V" && method.implementation != null &&
+            method.parameterTypes.firstOrNull()?.toString() == "Landroid/app/Application;"
+    }.forEach { method ->
+        method.addInstructions(0, "return-void")
+        changed++
+    }
+    return changed
 }
 
 // The shopping apps whose Hide prompts and pop-ups has a Rating prompt option.
@@ -171,6 +199,7 @@ private val OWN_PROMPTS_PATCH = setOf(
     Checkout51.COMPATIBILITY,
     DealNews.COMPATIBILITY,
     DealSeek.COMPATIBILITY,
+    Groupon.COMPATIBILITY,
     Koupon.COMPATIBILITY,
     RetailMeNot.COMPATIBILITY,
     Walgreens.COMPATIBILITY,
@@ -180,7 +209,8 @@ private val OWN_PROMPTS_PATCH = setOf(
 @Suppress("unused")
 val hideRatingPromptPatch = bytecodePatch(
     name = "Hide rating prompt",
-    description = "Stops Google Play's rate-this-app sheet.",
+    description = "Stops Google Play's rate-this-app sheet, and the \"Enjoying the app?\" prompts " +
+        "and surveys of the Apptentive feedback service.",
 ) {
     category("Interface")
     // Apps with their own Hide prompts and pop-ups are not listed: its Rating

@@ -126,12 +126,15 @@ abstract class TikTokPreferenceBinding extends AbstractPreferenceFragment {
         }
         if (!applySettingToPreference && (setting == Settings.HIDE_FOLLOWING_STORY_COUNT
                 || setting == Settings.HIDE_VIDEO_PROGRESS_BAR || setting == Settings.HIDE_LOADING_LINE
-                || setting == Settings.SEE_THROUGH_SEARCH_BAR
+                || setting == Settings.SEE_THROUGH_SEARCH_BAR || setting == Settings.HIDE_BOTTOM_BAR_LINE
                 || setting == Settings.HIDE_STATUS_BAR_IN_CLEAR_DISPLAY)) {
             app.morphe.extension.tiktok.feed.VideoOverlayHider.refresh();
         }
         if (!applySettingToPreference && setting == Settings.HIDE_MY_PROFILE_PHOTO) {
             app.morphe.extension.tiktok.profile.LocalOtherProfiles.refreshMyPhoto();
+        }
+        if (!applySettingToPreference && setting == Settings.HIDE_PROFILE_PHOTO_PLUS) {
+            app.morphe.extension.tiktok.profile.ProfilePhotoPlus.refresh();
         }
         if (!applySettingToPreference && (setting == Settings.KEEP_CAPTIONS_CLEAR_DISPLAY
                 || setting == Settings.AUTO_CAPTIONS_SILENT || setting == Settings.AUTO_CAPTIONS_LOW_VOLUME
@@ -154,6 +157,8 @@ abstract class TikTokPreferenceBinding extends AbstractPreferenceFragment {
         if (!applySettingToPreference && (setting == Settings.FEED_DESCRIPTION_TEXT_SIZE
                 || setting == Settings.FEED_AUTHOR_TEXT_SIZE || setting == Settings.HIDE_FEED_AUTHOR
                 || setting == Settings.FEED_TEXT_COLOR
+                || setting == Settings.HIDE_CAPTION_SEARCH_WORDS || setting == Settings.HIDE_CAPTION_HASHTAGS
+                || setting == Settings.HIDE_CAPTION_TRANSLATE_LINK
                 || setting == Settings.FEED_TEXT_BACKDROP || setting == BaseSettings.PAUSED)) {
             app.morphe.extension.tiktok.feed.FeedTextSize.onSettingChanged();
         }

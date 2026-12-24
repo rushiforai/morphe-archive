@@ -1,26 +1,24 @@
 package app.hushmessenger.patches.controls
 
+import app.hushmessenger.patches.stockApksByProfile
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.DexFileFactory
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.immutable.ImmutableField
-import java.nio.file.Files
-import java.nio.file.Path
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
+import app.hushmessenger.patches.StockFixtureCache
 
 private const val PASTE_INPUT = "Lcom/facebook/primitive/textinput/TextInputView;"
 private const val PASTE_LISTENER = "LX/PsT;"
@@ -279,19 +277,15 @@ class PastePhotoTest {
         assertTrue(mirroredControls(fixture(switched)).getValue(PASTE_PHOTO_KEYBOARD).isEmpty())
     }
 
-    @Test fun everySupportedBuildRoutesAPastedPhotoThroughTheChat() {
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        assertEquals(controlProfiles.size, apks.size)
+    @Tag("native") @Test fun everySupportedBuildRoutesAPastedPhotoThroughTheChat() {
+        val apks = stockApksByProfile()
         // Every build's own ids, compared at the end, so one build that moved still reports what all the others found.
         val recorded = mutableMapOf<String, Set<String>>()
         val found = mutableMapOf<String, Set<String>>()
         for (apk in apks) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
             activeProfile = controlProfileFor(code)
-            val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val classes = dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes }
+            val classes = StockFixtureCache.classes(apk)
             val hooks = findPastePhoto(classes)
             val keyboardHooks = findPastePhotoKeyboard(classes)
             recorded[code] = activeProfile.hooks.getValue(PASTE_PHOTO) + activeProfile.hooks.getValue(PASTE_PHOTO_KEYBOARD)

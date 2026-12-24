@@ -1,20 +1,18 @@
 package dev.hyzor.patches.chesscom.home
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import dev.hyzor.patches.chesscom.misc.settings.settingsPatch
 import dev.hyzor.patches.chesscom.shared.Constants
 import dev.hyzor.patches.chesscom.shared.markFeaturePatched
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
-import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private const val HOME_TABS = "${Constants.EXTENSION_PACKAGE}/home/HomeTabs;"
@@ -25,6 +23,14 @@ internal object NavigationBarStateToStringFingerprint : Fingerprint(
     returnType = "Ljava/lang/String;",
     parameters = listOf(),
     strings = listOf("NavigationBarState(playTabBadge="),
+)
+
+/**
+ * Every method that reads a field of the Home screen composable, the list builders the bar hooks
+ * go into. The field reference is indexed, so only the classes that read HomeScreen are scanned.
+ */
+private object HomeScreenFieldFingerprint : Fingerprint(
+    filters = listOf(fieldAccess(definingClass = "Lcom/chess/home/ui/HomeScreen;")),
 )
 
 @Suppress("unused")
@@ -59,25 +65,13 @@ val customTabsPatch = patch(
         }
         // The bar composable prepends Play and Puzzles itself and appends More after this
         // call; finalTabs puts the saved order back and drops the tabs that are off.
-        val homeScreen = "Lcom/chess/home/ui/HomeScreen;"
         // The methods are found on the immutable classes, and only the classes that get a hook are
         // made mutable: making one mutable rewrites that class into a new DEX file, so doing it to
-        // every class of the app (this scan visits all of them) costs hundreds of MB while patching.
-        val barBuilders = mutableListOf<Pair<String, Method>>()
-        classDefForEach { classDef ->
-            classDef.methods.forEach { method ->
-                val instructions = method.implementation?.instructions ?: return@forEach
-                if (instructions.any { instruction ->
-                        ((instruction as? ReferenceInstruction)?.reference as? FieldReference)?.definingClass == homeScreen
-                    }
-                ) {
-                    barBuilders += classDef.type to method
-                }
-            }
-        }
+        // every class of the app costs hundreds of MB while patching.
         var tabListHooks = 0
-        barBuilders.forEach { (type, builder) ->
-            mutableClassDefBy(type).methods.first { method ->
+        HomeScreenFieldFingerprint.matchAll().forEach { match ->
+            val builder = match.originalMethod
+            mutableClassDefBy(match.originalClassDef).methods.first { method ->
                 method.name == builder.name && method.parameterTypes == builder.parameterTypes &&
                     method.returnType == builder.returnType
             }.apply {

@@ -45,8 +45,9 @@ private val gigaAmVoiceResourcesPatch = resourcePatch(
         document("AndroidManifest.xml").use { doc ->
             val app = doc.getElementsByTagName("application").item(0)
                 ?: error("Missing <application> in AndroidManifest.xml")
-            // Keep stock extractNativeLibs="false": libs are stored uncompressed
-            // in the APK (see docs/BUILDING.md), so nothing is unpacked into /data.
+            // Set extractNativeLibs="true" so compressed .so files produced by Morphe Manager
+            // and Morphe CLI install cleanly without res=-2 and keep APK size around ~120-125 MB.
+            (app as org.w3c.dom.Element).setAttribute("android:extractNativeLibs", "true")
             val service = doc.createElement("service")
             service.setAttribute("android:name", SERVICE_CLASS)
             service.setAttribute("android:exported", "false")

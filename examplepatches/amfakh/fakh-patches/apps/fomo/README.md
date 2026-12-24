@@ -20,15 +20,6 @@ Every patch except Disable analytics adds a **Fakh Patches** row under "Versi ap
 
 Hide ads keeps the original `index.android.bundle` in the app as `index.android.bundle.original`, which loads while the switch is off, so the APK is about 4 MB larger.
 
-## How it works
-
-FOMO is a React Native app: every screen lives in one Hermes JavaScript bundle
-inside the APK. The home feed draws each server item through one function that
-already has a "render nothing" exit. The patch rewrites a few instructions in
-place so the four promo item types (`CLIENT_PROMO`, `INTERNAL_PROMO`,
-`BANNER_PROMO`, `PROMO`) take that exit. The bundle keeps its size and nothing
-is repacked.
-
 ## Build
 
 See the [repo README](../../README.md).

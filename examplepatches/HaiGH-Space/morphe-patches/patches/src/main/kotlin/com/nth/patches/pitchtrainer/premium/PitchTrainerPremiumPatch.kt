@@ -3,7 +3,7 @@ package com.nth.patches.pitchtrainer.premium
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.patch
 import com.nth.patches.pitchtrainer.shared.PitchTrainerConstants.COMPATIBILITY_PITCH_TRAINER
-import com.nth.patches.shared.misc.pairip.removePairipProtectionPatch
+import com.nth.patches.shared.misc.pairip.licensecheck.removePairipProtectionPatch
 
 @Suppress("unused")
 val pitchTrainerPremiumPatch = patch(

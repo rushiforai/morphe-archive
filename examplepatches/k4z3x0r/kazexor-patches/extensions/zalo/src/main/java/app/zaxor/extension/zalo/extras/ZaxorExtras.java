@@ -331,12 +331,14 @@ public final class ZaxorExtras {
 
     /** Disable automatic video playback on Timeline/Feed (forces setting 0 = Never); opt-in default off. */
     public static boolean isVideoAutoplayDisabled() {
+        if (app.zaxor.extension.zalo.settings.Studio.eco()) return true;
         Context context = ZaloEnv.appContext(Patch.DISABLE_TIMELINE_VIDEO_AUTOPLAY);
         return context != null && ZaxorPrefs.bool(context, ZaxorPrefs.DISABLE_VIDEO_AUTOPLAY, false);
     }
 
     /** Disable animated sticker autoplay and flying sticker popups; opt-in default off. */
     public static boolean isStickerAutoPlayDisabled() {
+        if (app.zaxor.extension.zalo.settings.Studio.eco()) return true;
         Context context = ZaloEnv.appContext(Patch.DISABLE_ANIMATED_STICKER_AUTOPLAY);
         return context != null && ZaxorPrefs.bool(context, ZaxorPrefs.DISABLE_AUTOPLAY_STICKERS, false);
     }
@@ -663,6 +665,7 @@ public final class ZaxorExtras {
 
     /** Disable Timeline background video precaching and stop Timeline auto-reloading to top; opt-in default off. */
     public static boolean isTimelinePrecacheReloadDisabled() {
+        if (app.zaxor.extension.zalo.settings.Studio.eco()) return true;
         Context context = ZaloEnv.appContext(Patch.DISABLE_TIMELINE_PRECACHE_AND_RELOAD);
         if (context == null) return false;
         Hits.disableTimelinePrecacheAndReload();

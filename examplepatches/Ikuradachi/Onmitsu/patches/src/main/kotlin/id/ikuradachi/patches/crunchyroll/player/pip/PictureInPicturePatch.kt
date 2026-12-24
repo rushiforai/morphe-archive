@@ -79,13 +79,24 @@ val pictureInPicturePatch = bytecodePatch(
     execute {
         // 1. Force PipConfigImpl._isEnabled = true so DI instantiates PictureInPictureManager instead of NoOp stub
         val pipConfigClass = PipConfigFingerprint.matchAll(1..1).single().classDef
+        check(pipConfigClass.instanceFields.count() == 1) {
+            "Unexpected PipConfigImpl instance field count: ${pipConfigClass.instanceFields.count()}"
+        }
         var patchedConstructors = 0
         for (method in pipConfigClass.methods) {
             val params = method.parameterTypes.map { it.toString() }
             if (method.name == "<init>" && (params == listOf("I") || params == listOf("I", "Z"))) {
-                val iput = method.implementation?.instructions
-                    ?.filterIsInstance<ReferenceInstruction>()
-                    ?.firstOrNull { it.opcode == Opcode.IPUT_BOOLEAN } ?: continue
+                val instrs = method.implementation?.instructions ?: continue
+                val firstInstr = instrs.firstOrNull()
+                check(
+                    firstInstr?.opcode == Opcode.INVOKE_DIRECT &&
+                        (firstInstr as? ReferenceInstruction)?.reference.toString() == "Ljava/lang/Object;-><init>()V",
+                ) {
+                    "Unexpected first instruction in PipConfigImpl.<init>($params): $firstInstr"
+                }
+                val iput = instrs
+                    .filterIsInstance<ReferenceInstruction>()
+                    .firstOrNull { it.opcode == Opcode.IPUT_BOOLEAN } ?: continue
                 val fieldRef = iput.reference
                 method.addInstructions(
                     1,

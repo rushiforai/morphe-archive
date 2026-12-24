@@ -36,7 +36,7 @@ private val SENTRY_DSN = listOf(
     free("9400015a", 0xFC000000), // SentrySampling.fromRemoteConfig
     exact("f85f83a1"),
     exact("91403362"), // add x2, PP, #0xc, lsl #12
-    exact("f9428842"), // ldr x2, [x2, #0x510]: the DSN string
+    exact("f9426c42"), // ldr x2, [x2, #0x4d8]: the DSN string
     exact("f81e83a0"),
     free("97ffc5ca", 0xFC000000), // SentryOptions.dsn=
 )

@@ -1,0 +1,19 @@
+name: Release
+
+# Die Schritte liegen zentral in mattiasploesch-cpu/buildscripts.
+
+on:
+  workflow_dispatch:
+  push:
+
+permissions:
+  contents: write
+  packages: write
+  id-token: write
+  attestations: write
+
+jobs:
+  release:
+    name: Release
+    uses: mattiasploesch-cpu/buildscripts/.github/workflows/patches_release.yml@main
+    secrets: inherit

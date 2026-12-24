@@ -24,71 +24,111 @@ private fun jsonString(value: String): String = buildString {
 }
 private const val HOOK = "Lxyz/urro/gboard/ClipboardHooks;"
 
+/** Everything the clipboard hooks need, found by type and use because R8 renames members in every release. */
+private class ClipboardApi(context: BytecodePatchContext) {
+    val api = GboardNative(context)
+    val keyboardType = "Lcom/google/android/apps/inputmethod/libs/clipboard/ClipboardKeyboard;"
+    val recyclerType = "Landroid/support/v7/widget/RecyclerView;"
+    val layoutType = "Landroid/support/v7/widget/StaggeredGridLayoutManager;"
+    val adapter = api.logged("com/google/android/apps/inputmethod/libs/clipboard/ClipboardAdapter")
+    val keyboard = api.type(keyboardType)
+    val parent = api.type(adapter.superclass!!)
+    val count = adapter.method("clipboard item count") { it.signature("I") && it.calls().any { c -> c.name == "size" && c.definingClass == "Ljava/util/List;" } }
+    val type = adapter.method("clipboard item type") { it.signature("I", "I") && it.calls().any { c -> c.name == "get" && c.definingClass == "Ljava/util/List;" } }
+    private val itemRef = type.calls().filter { it.returnType == "I" && it.parameterTypes.isEmpty() && it.definingClass != "Ljava/util/List;" }.unique("clipboard item type getter")
+    val item = api.type(itemRef.definingClass)
+    val builder = api.type(item.method("clipboard item constructor") { it.name == "<init>" && it.parameterTypes.size == 1 && it.parameterTypes.single().toString().startsWith("L") }.parameterTypes.single().toString())
+    val paste = keyboard.method("clipboard paste") { it.signature("V", item.type, "Z") }
+    val refresh = parent.method("clipboard refresh") { it.name != "<init>" && it.signature("V") && it.calls().size == 1 }
+    val sticky = adapter.method("clipboard sticky header update") {
+        it.signature("V") && it.calls().any { c -> c.definingClass == layoutType && c.returnType == "[I" }
+    }
+    val stickyAttach = adapter.method("clipboard sticky header attachment") { it.signature("V", recyclerType) }
+    private val positions = sticky.calls().filter { it.definingClass == layoutType && it.returnType == "[I" }.unique("native visible positions call")
+    val create = adapter.method("clipboard holder creation") { "onCreateViewHolder" in it.strings() }
+    val holderType = create.returnType
+    private val parentBind = parent.method("adapter binding contract") { it.signature("V", holderType, "I") }
+    val bind = adapter.method("clipboard holder binding") { it.name == parentBind.name && it.signature("V", holderType, "I") }
+    private fun factory(predicate: (com.android.tools.smali.dexlib2.iface.ClassDef) -> Boolean, role: String) = adapter.method(role) {
+        it.parameterTypes.map(CharSequence::toString) == listOf("Landroid/view/ViewGroup;") && it.returnType.startsWith("L") &&
+            it.returnType != holderType && api.type(it.returnType).let { c -> c.superclass == holderType && predicate(c) }
+    }
+    val card = factory({ c -> c.fields.any { it.type == CHECKBOX } }, "clipboard card creation")
+    val header = factory({ c -> c.fields.none { it.type == CHECKBOX } }, "clipboard header creation")
+    private val headerClass = api.type(header.returnType)
+    private val textLookup = adapter.method("clipboard text lookup") { it.signature("I", item.type) }
+    private fun itemStrings(calls: List<MethodReference>) = calls.filter {
+        it.definingClass == item.type && it.returnType == "Ljava/lang/String;" && it.parameterTypes.isEmpty() && it.name != "toString"
+    }.map { it.name }.distinct()
+    private val itemText = itemStrings(textLookup.calls()).unique("clipboard item text")
+    private val itemUri = itemStrings(adapter.methods.flatMap { it.calls() }).filter { it != itemText }.unique("clipboard item image")
+    private val textEdit = item.method("clipboard text edit") { it.signature("V", "Ljava/lang/String;") }
+        .calls().filter { it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;") }.unique("clipboard text setter")
+    val popupClass = api.all { c -> c.fields.any { it.type == item.type } && c.fields.any { it.type == keyboardType } &&
+        c.methods.any { it.signature("Landroid/view/View;", "Landroid/view/View;") } }.unique("clipboard item menu")
+    val popup = popupClass.method("clipboard menu inflation") { it.signature("Landroid/view/View;", "Landroid/view/View;") }
+    val holderOwners = setOf(holderType, card.returnType, header.returnType)
+    val positionGetter = adapter.methods.flatMap { it.calls() }.filter {
+        it.returnType == "I" && it.parameterTypes.isEmpty() && it.definingClass in holderOwners
+    }.distinctBy { it.name }.unique("clipboard holder position")
+
+    /** Values of the matching NativeApi methods. */
+    val names = run {
+        check(positions.parameterTypes.isEmpty() || positions.parameterTypes.map(CharSequence::toString) == listOf("[I")) { "Unsupported visible-position API" }
+        fun java(type: String) = type.removePrefix("L").removeSuffix(";").replace('/', '.')
+        fun stickyField(role: String, owner: String, kind: (String) -> Boolean) =
+            sticky.fields().filter { it.definingClass == owner && kind(it.type) }.map { it.name }.distinct().unique(role)
+        mapOf(
+            "itemClass" to java(item.type), "builderClass" to java(builder.type),
+            "itemType" to itemRef.name, "itemText" to itemText, "itemUri" to itemUri,
+            "itemPinned" to item.method("clipboard pin setter") { it.signature("V", "Z") }.name,
+            "builderId" to api.field(builder, "clipboard builder ID") { it == "J" },
+            "builderTime" to api.field(builder, "clipboard builder time") { it.endsWith("/time/Instant;") },
+            "builderText" to builder.method("clipboard builder text") {
+                it.signature("V", "Ljava/lang/String;") && it.calls().any { c -> c.definingClass == textEdit.definingClass && c.name == textEdit.name }
+            }.name,
+            "builderUri" to builder.method("clipboard builder image") { it.signature("V", "Landroid/net/Uri;") }.name,
+            "adapterContext" to api.field(adapter, "clipboard context") { it == "Landroid/content/Context;" },
+            "adapterItems" to api.field(adapter, "clipboard items") { it == "Ljava/util/List;" },
+            "adapterBitmaps" to api.field(adapter, "clipboard thumbnails") { it == "Ljava/util/Map;" },
+            "adapterRecycler" to api.field(adapter, "clipboard list view") { it == recyclerType },
+            "adapterKeyboard" to api.field(adapter, "clipboard keyboard field") { it == keyboardType },
+            "recyclerLayout" to stickyField("clipboard layout manager", recyclerType) { it.startsWith("L") },
+            "stickyTitle" to stickyField("clipboard sticky title", keyboardType) { it == "Landroid/widget/TextView;" },
+            "holderView" to api.field(api.type(holderType), "clipboard row view") { it == "Landroid/view/View;" },
+            "cardCheckbox" to api.field(api.type(card.returnType), "clipboard row checkbox") { it == CHECKBOX },
+            "headerTitle" to api.field(headerClass, "clipboard header title") { it == "Landroid/widget/TextView;" },
+            "headerEdit" to api.field(headerClass, "clipboard header edit button") { it == "Landroid/view/View;" },
+            "headerVisibility" to headerClass.method("clipboard header visibility") { it.signature("V", "I") }.name,
+            "popupItem" to api.field(popupClass, "clipboard menu item") { it == item.type },
+            "paste" to paste.name, "refresh" to refresh.name, "header" to header.name, "holderPosition" to positionGetter.name,
+            "visiblePositions" to positions.name + if (positions.parameterTypes.isEmpty()) "" else "[]",
+        )
+    }
+
+    private companion object { const val CHECKBOX = "Landroid/widget/CheckBox;" }
+}
+
 private val clipBytecode = bytecodePatch {
     compatibleWith(gboardCompatibility)
     dependsOn(gboardSettingsHook)
     extendWith("extensions/gboard.mpe")
+    // Hooks are installed late, but an unsupported Gboard must fail here: a failure while
+    // finalizing would leave an app that installs with this feature silently missing.
+    execute { ClipboardApi(this) }
     // Community clipboard patches verify the stock method shape during execute.
     // Add our adapter delegates after those transformations have completed.
     finalize {
-        val api = GboardNative(this)
-        val adapter = api.logged("com/google/android/apps/inputmethod/libs/clipboard/ClipboardAdapter")
+        val clipboard = ClipboardApi(this)
+        val (adapter, parent) = clipboard.adapter to clipboard.parent
         val adapterType = adapter.type
-        val countMethod = adapter.method("clipboard item count") { it.signature("I") && it.calls().any { c -> c.name == "size" && c.definingClass == "Ljava/util/List;" } }
-        val typeMethod = adapter.method("clipboard item type") { it.signature("I", "I") && it.calls().any { c -> c.name == "get" && c.definingClass == "Ljava/util/List;" } }
-        val itemRef = typeMethod.calls().filter { it.returnType == "I" && it.parameterTypes.isEmpty() && it.definingClass != "Ljava/util/List;" }.unique("clipboard item type getter")
-        val item = api.type(itemRef.definingClass)
-        val builder = item.method("clipboard item constructor") { it.name == "<init>" && it.parameterTypes.size == 1 && it.parameterTypes.single().toString().startsWith("L") }.parameterTypes.single().toString()
-        val keyboardType = "Lcom/google/android/apps/inputmethod/libs/clipboard/ClipboardKeyboard;"
-        val keyboardField = adapter.fields.filter { it.type == keyboardType }.unique("clipboard keyboard field")
-        val keyboard = api.type(keyboardType)
-        val paste = keyboard.method("clipboard paste") { it.signature("V", item.type, "Z") }
-        val parent = api.type(adapter.superclass!!)
-        api.requireFields(adapter, "e" to "Landroid/content/Context;", "n" to "Ljava/util/List;",
-            "j" to "Landroid/support/v7/widget/RecyclerView;", "o" to "I")
-        api.requireFields(keyboard, "f" to "Landroid/widget/TextView;")
-        api.requireFields(api.type(builder), "a" to "J", "b" to "Lj$/time/Instant;")
-        for ((name, returns, params) in listOf(
-            Triple("g", "I", emptyList()), Triple("i", "Ljava/lang/String;", emptyList()),
-            Triple("j", "Ljava/lang/String;", emptyList()), Triple("k", "V", listOf("Z")),
-        )) check(item.methods.any { it.name == name && it.returnType == returns && it.parameterTypes.map(CharSequence::toString) == params }) {
-            "Unsupported clipboard item API: $name"
-        }
-        val refresh = parent.method("clipboard refresh") { it.name != "<init>" && it.signature("V") && it.calls().size == 1 }
-        nativeString("itemClass", item.type.removePrefix("L").removeSuffix(";").replace('/', '.'))
-        nativeString("builderClass", builder.removePrefix("L").removeSuffix(";").replace('/', '.'))
-        nativeString("adapterKeyboard", keyboardField.name)
-        nativeString("paste", paste.name)
-        nativeString("refresh", refresh.name)
-        val stickyUpdate = adapter.method("clipboard sticky header update") {
-            it.signature("V") && it.calls().any { c -> c.definingClass == "Landroid/support/v7/widget/StaggeredGridLayoutManager;" && c.returnType == "[I" }
-        }
-        val positions = stickyUpdate.calls().filter { it.definingClass == "Landroid/support/v7/widget/StaggeredGridLayoutManager;" && it.returnType == "[I" }.unique("native visible positions call")
-        check(positions.parameterTypes.isEmpty() || positions.parameterTypes.map(CharSequence::toString) == listOf("[I")) { "Unsupported visible-position API" }
-        nativeString("visiblePositions", positions.name + if (positions.parameterTypes.isEmpty()) "" else "[]")
-        val createMethod = adapter.method("clipboard holder creation") { "onCreateViewHolder" in it.strings() }
-        val holderType = createMethod.returnType
-        val parentBind = parent.method("adapter binding contract") { it.signature("V", holderType, "I") }
-        val bindMethod = adapter.method("clipboard holder binding") { it.name == parentBind.name && it.signature("V", holderType, "I") }
-        val headerMethod = adapter.method("clipboard header creation") {
-            it.parameterTypes.map(CharSequence::toString) == listOf("Landroid/view/ViewGroup;") && it.returnType.startsWith("L") &&
-                api.type(it.returnType).methods.any { m -> m.signature("V", "I") }
-        }
-        val headerClass = api.type(headerMethod.returnType)
-        api.requireFields(headerClass, "s" to "Landroid/widget/TextView;", "t" to "Landroid/view/View;")
-        check(headerClass.methods.any { it.name == "F" && it.signature("V", "I") }) { "Unsupported clipboard header visibility API" }
-        val cardMethod = adapter.method("clipboard card creation") {
-            it.parameterTypes.map(CharSequence::toString) == listOf("Landroid/view/ViewGroup;") &&
-                it.returnType != headerMethod.returnType && it.returnType.startsWith("L") && api.type(it.returnType).superclass == holderType
-        }
-        api.requireFields(api.type(cardMethod.returnType), "a" to "Landroid/view/View;", "t" to "Landroid/widget/TextView;",
-            "u" to "Landroid/view/View;", "A" to "Landroid/view/View;", "z" to "Landroid/view/View;", "x" to "Landroid/view/View;",
-            "E" to "Landroid/widget/FrameLayout;", "B" to "Landroid/widget/FrameLayout;",
-            "D" to "Landroid/widget/ImageView;", "v" to "Landroid/widget/ImageView;", "w" to "Landroid/widget/ImageView;")
-        api.requireFields(adapter, "B" to headerClass.type, "C" to headerClass.type, "D" to headerClass.type)
-        nativeString("header", headerMethod.name)
+        val keyboardType = clipboard.keyboardType
+        val holderType = clipboard.holderType
+        val holderOwners = clipboard.holderOwners
+        val positionGetter = clipboard.positionGetter
+        for ((name, value) in clipboard.names) nativeString(name, value)
         fun method(owner: String, name: String, returns: String, params: List<String>) = Fingerprint(definingClass = owner, name = name, returnType = returns, parameters = params).match(classDefBy(owner)).method
-        val count = method(adapterType, countMethod.name, "I", emptyList())
+        val count = method(adapterType, clipboard.count.name, "I", emptyList())
         // Keep the stock method's registers: expanding them moved `this` and broke the verifier.
         count.addInstructions(0, """
             invoke-static {p0}, $HOOK->countOf(Ljava/lang/Object;)I
@@ -106,7 +146,7 @@ private val clipBytecode = bytecodePatch {
             wrapper.addInstructions(0, body)
             check(owner.methods.remove(target)); owner.methods.add(native); owner.methods.add(wrapper)
         }
-        val originalType = method(adapterType, typeMethod.name, "I", listOf("I"))
+        val originalType = method(adapterType, clipboard.type.name, "I", listOf("I"))
         val nativeType = "urroNative_clipboardType"
         wrap(originalType, nativeType, 3, """
             invoke-static {p0, p1}, $HOOK->type(Ljava/lang/Object;I)I
@@ -120,7 +160,7 @@ private val clipBytecode = bytecodePatch {
             move-result v0
             return v0
         """)
-        val create = method(adapterType, createMethod.name, holderType, listOf("Landroid/view/ViewGroup;", "I"))
+        val create = method(adapterType, clipboard.create.name, holderType, listOf("Landroid/view/ViewGroup;", "I"))
         check(create.implementation!!.registerCount >= 4)
         create.addInstructions(0, """
             invoke-static/range {p0 .. p2}, $HOOK->header(Ljava/lang/Object;Landroid/view/ViewGroup;I)Ljava/lang/Object;
@@ -131,14 +171,9 @@ private val clipBytecode = bytecodePatch {
             :urro_native_header
             nop
         """)
-        val bind = method(adapterType, bindMethod.name, "V", listOf(holderType, "I"))
-        val holderOwners = setOf(holderType, cardMethod.returnType, headerMethod.returnType)
-        val positionGetter = adapter.methods.flatMap { it.calls() }.filter {
-            it.returnType == "I" && it.parameterTypes.isEmpty() && it.definingClass in holderOwners
-        }.distinctBy { it.name }.unique("clipboard holder position")
+        val bind = method(adapterType, clipboard.bind.name, "V", listOf(holderType, "I"))
         fun holderPosition(ref: MethodReference) = ref.name == positionGetter.name && ref.returnType == "I" &&
             ref.parameterTypes.isEmpty() && ref.definingClass in holderOwners
-        nativeString("holderPosition", positionGetter.name)
         val nativeBind = "urroNative_clipboardBind"
         wrap(bind, nativeBind, 4, """
             invoke-static {p0, p1, p2}, $HOOK->bind(Ljava/lang/Object;Ljava/lang/Object;I)Z
@@ -195,8 +230,7 @@ private val clipBytecode = bytecodePatch {
                 return-void
             """)
         }
-        val stickyAttach = adapter.method("clipboard sticky header attachment") { it.signature("V", "Landroid/support/v7/widget/RecyclerView;") }
-        for (target in listOf(stickyUpdate, stickyAttach)) {
+        for (target in listOf(clipboard.sticky, clipboard.stickyAttach)) {
             val sticky = method(adapterType, target.name, "V", target.parameterTypes.map(CharSequence::toString))
             val nativeName = "urroNative_sticky_" + target.name
             val args = (0..target.parameterTypes.size).joinToString(", ", "{", "}") { "p$it" }
@@ -206,14 +240,7 @@ private val clipBytecode = bytecodePatch {
                 return-void
             """)
         }
-        val popupClass = run {
-            val candidates = mutableListOf<com.android.tools.smali.dexlib2.iface.ClassDef>()
-            classDefForEach { c -> if (c.fields.any { it.type == item.type } && c.fields.any { it.type == keyboardType } &&
-                c.methods.any { it.signature("Landroid/view/View;", "Landroid/view/View;") }) candidates += c }
-            candidates.unique("clipboard item menu")
-        }
-        val popupMethod = popupClass.method("clipboard menu inflation") { it.signature("Landroid/view/View;", "Landroid/view/View;") }
-        val popup = method(popupClass.type, popupMethod.name, "Landroid/view/View;", listOf("Landroid/view/View;"))
+        val popup = method(clipboard.popupClass.type, clipboard.popup.name, "Landroid/view/View;", listOf("Landroid/view/View;"))
         // Preserve the popup receiver even if a future compiler reuses p0.
         val owner = mutableClassDefBy(popup.definingClass)
         val nativeName = "urroNative_clipboardPopup"
@@ -240,7 +267,7 @@ val clipCascadePatch = resourcePatch(
     description = "Adds pooled remote clipboard history, images and Send to all devices. Supports ClipCascade P2S/P2P. Configure the required server/account patch options before patching.",
     default = false,
 ) {
-    dependsOn(clipBytecode)
+    dependsOn(gboardIdentity, clipBytecode)
     compatibleWith(gboardCompatibility)
     val server by stringOption(key = "clipCascadeServer", default = "", title = "Server URL", description = "Required. ClipCascade server base URL, including https:// (or http:// on a trusted local network). No /login suffix.", required = true)
     val username by stringOption(key = "clipCascadeUsername", default = "", title = "Username", description = "Required. Your ClipCascade username.", required = true)

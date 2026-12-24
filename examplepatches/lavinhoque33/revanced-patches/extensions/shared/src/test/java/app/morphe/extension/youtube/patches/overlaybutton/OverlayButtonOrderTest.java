@@ -2,6 +2,7 @@
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
  * Written by lavinhoque33, 2026-12-10.
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.extension.youtube.patches.overlaybutton;
@@ -19,6 +20,7 @@ import static org.junit.Assert.assertTrue;
 import android.content.Context;
 import android.view.View;
 import android.widget.LinearLayout;
+import android.widget.RelativeLayout;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -159,6 +161,60 @@ public class OverlayButtonOrderTest {
         assertEquals(before, idNamesOf(row));
     }
 
+    @Test
+    public void topButtonsAlreadyResolvedInEitherDirectionStillMoveBelowThePlayer() {
+        for (int rule : new int[]{RelativeLayout.START_OF, RelativeLayout.LEFT_OF, RelativeLayout.RIGHT_OF}) {
+            RelativeLayout parent = new RelativeLayout(context);
+            View start = view("music_app_deeplink_button");
+            View watch = view(OverlayButton.WATCH_LATER.getViewIdName());
+            View reload = view(OverlayButton.RELOAD.getViewIdName());
+            View nativeButton = view("settings");
+            List<View> chain = List.of(start, watch, reload, nativeButton);
+            for (int i = 0; i < chain.size(); i++) {
+                View child = chain.get(i);
+                child.setId(i + 100);
+                var params = new RelativeLayout.LayoutParams(48, 48);
+                if (i + 1 < chain.size()) params.addRule(rule, i + 101);
+                else params.addRule(RelativeLayout.ALIGN_PARENT_RIGHT);
+                parent.addView(child, params);
+            }
+            LinearLayout top = OverlayButtonsLayout.groupTopButtons(parent, start, idNames::get);
+            LinearLayout bottom = row(MUTE, MUTE_PLACEHOLDER);
+            OverlayButtonsLayout.arrangeRows(top, bottom, idNames::get, "mute_volume|watch_later,reload");
+            assertEquals(List.of(MUTE, MUTE_PLACEHOLDER), idNamesOf(top));
+            assertEquals(watch, bottom.getChildAt(0));
+            assertEquals(reload, bottom.getChildAt(1));
+            View scroll = (View) top.getParent();
+            top.getChildAt(0).setLayoutParams(new LinearLayout.LayoutParams(48, 48));
+            top.getChildAt(1).setVisibility(View.GONE);
+            parent.measure(View.MeasureSpec.makeMeasureSpec(640, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(64, View.MeasureSpec.EXACTLY));
+            parent.layout(0, 0, 640, 64);
+            assertEquals(48, scroll.getWidth());
+            assertEquals(nativeButton.getLeft(), scroll.getRight());
+            assertEquals(scroll.getLeft(), start.getRight());
+            assertEquals(parent, nativeButton.getParent());
+        }
+    }
+
+    @Test
+    public void moveBetweenRowsKeepsButtonIdentityAndPlaceholderAndReset() {
+        String reload = OverlayButton.RELOAD.getViewIdName();
+        String later = OverlayButton.WATCH_LATER.getViewIdName();
+        LinearLayout top = row(later, reload);
+        LinearLayout bottom = row(SPEED, SPEED_PLACEHOLDER, COPY, COPY_PLACEHOLDER);
+        View speed = bottom.getChildAt(0);
+        speed.setVisibility(View.GONE);
+        String order = "speed_dialog|reload,copy_video_url,watch_later";
+        OverlayButtonsLayout.arrangeRows(top, bottom, idNames::get, order);
+        assertEquals(List.of(SPEED, SPEED_PLACEHOLDER), idNamesOf(top));
+        assertEquals(List.of(reload, COPY, COPY_PLACEHOLDER, later), idNamesOf(bottom));
+        assertEquals(View.GONE, top.getChildAt(0).getVisibility());
+        OverlayButtonsLayout.arrangeRows(top, bottom, idNames::get, "");
+        assertEquals(List.of(later, reload), idNamesOf(top));
+        assertEquals(List.of(SPEED, SPEED_PLACEHOLDER, COPY, COPY_PLACEHOLDER), idNamesOf(bottom));
+        assertEquals(speed, bottom.getChildAt(0));
+    }
     @Test
     public void buttonsMoveWithTheirPlaceholders() {
         LinearLayout row = row(SPEED, SPEED_PLACEHOLDER, COPY, COPY_PLACEHOLDER, MUTE, MUTE_PLACEHOLDER);

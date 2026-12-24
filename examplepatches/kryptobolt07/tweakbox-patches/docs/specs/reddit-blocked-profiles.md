@@ -84,7 +84,7 @@ The profile view model decides the screen as `!continued && profile.isBlocked` i
 | Fingerprint | Source | Anchors |
 |---|---|---|
 | `BlockedInterstitialFlowFingerprint` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/blocked/Fingerprints.kt:10` | `class(Lcom/reddit/profile/viewmodel/ProfileDetailsViewModel$subscribeGenerateLoadedState$showBlockedProfileInterstitialFlow$1;)`, `name(invokeSuspend)` |
-| `BlockedInterstitialFingerprint` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/blocked/Fingerprints.kt:18` | `literal(0x39742fa4)`, `literal(0x273c92c3)`, `literal(0x1504f5e2)`; returns `V` |
+| `BlockedInterstitialFingerprint` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/blocked/Fingerprints.kt:23` | returns `V` |
 <!-- code-ref:end -->
 
 ## Expectations

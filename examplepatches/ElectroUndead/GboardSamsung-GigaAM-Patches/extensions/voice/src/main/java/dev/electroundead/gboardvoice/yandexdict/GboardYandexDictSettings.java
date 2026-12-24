@@ -8,6 +8,7 @@ import java.io.File;
 /** Persistent settings for the custom Yandex Max / YDIC suggestion engine. */
 public final class GboardYandexDictSettings {
     public static final String KEY_ENABLED = "yandex_dict_enabled";
+    public static final String KEY_HIDE_STOCK_SUGGESTIONS = "yandex_dict_hide_stock_suggestions";
     public static final String KEY_FILE_PATH = "yandex_dict_file_path";
     public static final String KEY_DOWNLOAD_SUPPRESSED = "yandex_dict_download_suppressed";
     public static final String DEFAULT_FILE_NAME = "yandex_max_ru.ydic";
@@ -27,6 +28,26 @@ public final class GboardYandexDictSettings {
         SharedPreferences prefs = VoiceSettings.prefs(context);
         prefs.edit().putBoolean(KEY_ENABLED, enabled).apply();
         GboardYandexDictRuntime.onSettingChanged(context, enabled);
+    }
+
+    public static boolean isAutocorrectEnabled(Context context) {
+        return VoiceSettings.prefs(context).getBoolean("yandex_dict_autocorrect", false);
+    }
+
+    public static void setAutocorrectEnabled(Context context, boolean enabled) {
+        VoiceSettings.prefs(context).edit().putBoolean("yandex_dict_autocorrect", enabled).apply();
+    }
+
+    public static boolean isHideStockSuggestions(Context context) {
+        if (context == null) return false;
+        return VoiceSettings.prefs(context).getBoolean(KEY_HIDE_STOCK_SUGGESTIONS, false);
+    }
+
+    public static void setHideStockSuggestions(Context context, boolean hide) {
+        if (context == null) return;
+        SharedPreferences prefs = VoiceSettings.prefs(context);
+        prefs.edit().putBoolean(KEY_HIDE_STOCK_SUGGESTIONS, hide).apply();
+        GboardYandexDictRuntime.onHideStockSettingChanged();
     }
 
     public static File getPrivateDictFile(Context context) {

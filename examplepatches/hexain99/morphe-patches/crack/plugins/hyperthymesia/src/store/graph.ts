@@ -108,7 +108,18 @@ export interface Step {
   pins: Array<{ collectionId: string; release: number | null }>;
 }
 
+/** A room that holds memories of its own, or a history of them. */
+export interface StoredRoom {
+  chatId: string;
+  /** When its memories last changed, or 0 when that was not kept. */
+  at: number;
+}
+
 export interface Graph {
+  /** The rooms whose chain, or a chain a rewind left, holds a change to a memory, last changed first. */
+  stored(): Promise<Array<StoredRoom>>;
+  /** Deletes the room's head and its learning under way. Its chain stays until the next sweep, unless another room reads it. */
+  deleteRoom(chatId: string): Promise<void>;
   collections(): Promise<Array<Collection>>;
   /** Adds an empty collection, with an ID of its own unless one is given. */
   createCollection(title: string, id?: string): Promise<Collection>;
@@ -233,6 +244,18 @@ history(cp, distance) AS (
 SELECT c.id, c.parent_id, c.created_at, c.cause, c.through_pos, c.input_hash, c.rewound_from, c.summary,
   (SELECT json_group_array(json_object('collectionId', p.collection_id, 'release', p.release)) FROM pin p WHERE p.checkpoint_id = c.id) AS pins
 FROM history h JOIN checkpoint c ON c.id = h.cp ORDER BY h.distance`;
+
+const STORED = `WITH RECURSIVE
+history(chat_id, cp) AS (
+  SELECT chat_id, head FROM room
+  UNION
+  SELECT h.chat_id, p.id FROM history h JOIN checkpoint c ON c.id = h.cp
+  JOIN checkpoint p ON p.id IN (c.parent_id, c.rewound_from)
+)
+SELECT h.chat_id, max(coalesce(c.created_at, 0)) AS at
+FROM history h JOIN checkpoint c ON c.id = h.cp
+WHERE EXISTS (SELECT 1 FROM revision r WHERE r.checkpoint_id = c.id)
+GROUP BY h.chat_id ORDER BY at DESC, h.chat_id`;
 
 const RELEASE_RULES = `WITH RECURSIVE
 chain(cp, distance) AS (
@@ -372,6 +395,15 @@ export function createGraph(db: PalaceDatabase, orm: Orm): Graph {
   }
 
   return {
+    async stored() {
+      const rows = await db.query(STORED);
+      return rows.map((row) => ({ chatId: text(row.chat_id), at: number(row.at) }));
+    },
+
+    async deleteRoom(chatId) {
+      await orm.delete(room).where(eq(room.chatId, chatId));
+    },
+
     collections: () => orm.select().from(collection).orderBy(collection.title, collection.id),
 
     createCollection(title, id = newId()) {

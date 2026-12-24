@@ -11,7 +11,7 @@ f95148f95eb3480b9f585c238771b854c7319a8556830c80a7e7c0a00c1285b6
 - DexKit 2.3.0 の同じ探索条件で `17.78.14.ve.arm64` と `17.78.15.sa.arm64` を比較した。候補が複数ある振動の経路は、プラットフォーム API への呼び出し、メソッドの命令列、変更箇所数を DEX で照合した。
 - `sa` の Application は Velvet から Satin に変わる。振動設定の初期化先は入力 APK のマニフェストで確認し、版別に記録した。別の `sa` 版を追加する際も先にマニフェストを確認する。
 - 設定画面のメソッドは型が同じ候補がある。設定行の名前を渡す箇所は、ビルダーの表示タイトルへの実際の書き込みまで辿って選んだ。
-- 端末互換性の検証スクリプトも版別定義を読み、対象メソッドと分岐まで照合する。版別の詳細は [JSON](../versions/com.google.android.googlequicksearchbox/17.78.15.sa.arm64.json) を参照。
+- 端末互換性の検証スクリプトも版別定義を読み、対象メソッドと分岐まで照合する。版別の詳細は [JSON](https://github.com/ryuya0124/gemini-microg-patches/blob/v0.3.30/docs/versions/com.google.android.googlequicksearchbox/17.78.15.sa.arm64.json) を参照。
 
 ## 検証結果
 

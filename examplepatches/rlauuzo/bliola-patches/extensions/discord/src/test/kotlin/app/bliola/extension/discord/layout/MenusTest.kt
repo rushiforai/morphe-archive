@@ -79,6 +79,27 @@ class MenusTest {
     }
 
     @Test
+    fun `hides a list with its header once switches of their own hide each of its rows`() {
+        val row = settingsRow("Support", "ic_mana_circle_question")
+        val list = node("view", children = listOf(row, node("view", "height" to wire(1.0)), settingsRow("Acknowledgements", "ic_mana_circle_information")))
+        val page = node("view", "accessibilityId" to wire("settings-phone"), children = listOf(node("view", children = listOf(node("text", "text" to wire("Header")), list))))
+        withSwitches(support) { assertEquals(listOf<String?>("Header", "Acknowledgements"), visible(page)) }
+        withSwitches(acknowledgements) { assertEquals(listOf<String?>("Header", "Support"), visible(page)) }
+        withSwitches(support, acknowledgements) { assertEquals(emptyList(), visible(page)) }
+    }
+
+    @Test
+    fun `keeps a header whose list still shows a row beside a list that hides all of its rows`() = withSwitches(support, whatsNew) {
+        val whatsNew = node("view", children = listOf(settingsRow("What's New", "ic_mana_circle_information")))
+        val header = node("text", "text" to wire("Header"))
+        val list = node("view", children = listOf(settingsRow("Support", "ic_mana_circle_question"), settingsRow("Other", "ic_mana_bell")))
+        fun page(first: Node) = node("view", "accessibilityId" to wire("settings-phone"), children = listOf(node("view", children = listOf(first, header, list))))
+        assertEquals(listOf<String?>("Header", "Other"), visible(page(whatsNew)))
+        val section = node("view", children = listOf(node("text", "text" to wire("What's New header")), whatsNew))
+        assertEquals(listOf<String?>("Header", "Other"), visible(page(section)))
+    }
+
+    @Test
     fun `hides a message action that is a row and keeps the others`() = withSwitches(bookmark) {
         val sheet = node("sheet", children = listOf(
             action("bookmark_save", button),

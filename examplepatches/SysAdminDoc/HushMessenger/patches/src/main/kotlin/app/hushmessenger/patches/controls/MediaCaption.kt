@@ -89,10 +89,10 @@ private fun Method.code(): List<Instruction> = implementation?.instructions?.toL
 private fun Instruction.string() = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
 
 /** Where a string is loaded: its first instruction and the one that leaves it in its register (one literal is both). */
-private class StringLoad(val start: Int, val end: Int)
+internal class StringLoad(val start: Int, val end: Int)
 
 /** Each load of [value]: a literal, or 590's Redex table form (key, table call, move-result-object). */
-private fun List<Instruction>.stringLoads(value: String): List<StringLoad> = indices.mapNotNull { i ->
+internal fun List<Instruction>.stringLoads(value: String): List<StringLoad> = indices.mapNotNull { i ->
     when {
         this[i].opcode in CAPTION_STRINGS && this[i].string() == value -> StringLoad(i, i)
         tableLookupAt(i, activeStringTables) == value && getOrNull(i + 1)?.opcode == Opcode.MOVE_RESULT_OBJECT -> StringLoad(i - 1, i + 1)

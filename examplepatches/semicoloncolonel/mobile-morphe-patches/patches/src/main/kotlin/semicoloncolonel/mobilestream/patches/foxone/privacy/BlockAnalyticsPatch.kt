@@ -6,7 +6,7 @@ import semicoloncolonel.mobilestream.patches.shared.privacy.analyticsKillSwitche
 import semicoloncolonel.mobilestream.patches.shared.privacy.blockTrackers
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Block analytics & tracking (OPT-IN, default OFF).
+// Block analytics & tracking.
 //
 // Third-party SDKs in the 1.24.0 phone build: AppsFlyer, Braze, Conviva,
 // comScore, Adobe, Nielsen, Mux Data, Datadog, Segment, Contentsquare (session
@@ -21,9 +21,8 @@ import semicoloncolonel.mobilestream.patches.shared.privacy.blockTrackers
 
 @Suppress("unused")
 val blockAnalyticsPatch = bytecodePatch(
-    name = "Block analytics & tracking",
+    name = "Block Fox One analytics & tracking",
     description = "Stops the app's analytics, ad measurement, and marketing services.",
-    default = false,
 ) {
     category("Privacy")
     compatibleWith(Constants.COMPATIBILITY)

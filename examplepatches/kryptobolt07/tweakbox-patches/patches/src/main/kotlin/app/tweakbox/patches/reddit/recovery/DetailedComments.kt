@@ -10,6 +10,7 @@ import app.morphe.patcher.util.smali.ExternalLabel
 import app.tweakbox.patches.reddit.chat.ComposeAndroidViewFingerprint
 import app.tweakbox.patches.reddit.chat.FillMaxWidthFingerprint
 import app.tweakbox.patches.reddit.signedout.replaceSignedOutBridge
+import app.tweakbox.patches.shared.body
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
@@ -201,7 +202,7 @@ private fun wireDetailedBridges(
         it.name == "<init>" && it.parameterTypes.size == 3 &&
             it.parameterTypes[1] == CARD_STRING && it.parameterTypes[2] == CARD_STRING
     }
-    val ctorPuts = sectionCtor.implementation!!.instructions
+    val ctorPuts = sectionCtor.body.instructions
         .filter { it.opcode == Opcode.IPUT_OBJECT }
         .map { (it as ReferenceInstruction).reference as FieldReference }
     require(ctorPuts.size == 3) { "Unexpected fields in saved comment section constructor" }
@@ -221,7 +222,7 @@ private fun wireDetailedBridges(
     val textWrapperType = stateTypes.groupingBy { it }.eachCount().entries.single { it.value == 2 }.key
     val textFields = stateClass.instanceFields.filter { it.type == textWrapperType }
     require(textFields.size == 2) { "Expected 2 text wrapper fields on comment view state" }
-    val stateCtorPuts = stateCtor.implementation!!.instructions
+    val stateCtorPuts = stateCtor.body.instructions
         .filter { it.opcode == Opcode.IPUT_OBJECT || it.opcode == Opcode.IPUT_BOOLEAN }
         .map { (it as ReferenceInstruction).reference as FieldReference }
     val postTitleField = stateCtorPuts.first { it.type == textWrapperType }
@@ -247,7 +248,7 @@ private fun wireDetailedBridges(
             metaClass.instanceFields.count { it.type == "Z" } == 1,
     ) { "Comment metadata model changed shape" }
     val metaCtor = metaClass.methods.first { it.name == "<init>" && it.parameterTypes.size == 4 }
-    val metaPuts = metaCtor.implementation!!.instructions
+    val metaPuts = metaCtor.body.instructions
         .filter { it.opcode == Opcode.IPUT_OBJECT || it.opcode == Opcode.IPUT_BOOLEAN }
         .map { (it as ReferenceInstruction).reference as FieldReference }
     val metaSubField = metaPuts.single { it.type == textWrapperType }
@@ -272,7 +273,7 @@ private fun wireDetailedBridges(
         parameters = previewCallRef.parameterTypes.map { it.toString() },
         returnType = "V",
     ).originalMethod
-    val instanceOfTypes = previewMethod.implementation!!.instructions
+    val instanceOfTypes = previewMethod.body.instructions
         .filter { it.opcode == Opcode.INSTANCE_OF }
         .map { ((it as ReferenceInstruction).reference as TypeReference).type }
         .distinct()
@@ -381,7 +382,7 @@ private fun wireDetailedBridges(
 private fun hookStatsRow() {
     val row = CommentStatsRowFingerprint.match()
     val ids = row.classDef.methods.single { it.name == "<init>" && it.parameterTypes.count { type -> type == CARD_STRING } == 2 }
-        .implementation!!.instructions
+        .body.instructions
         .filter { it.opcode == Opcode.IPUT_OBJECT }
         .map { (it as ReferenceInstruction).reference as FieldReference }
     require(ids.size == 2) { "Unexpected fields in comment stats section" }
@@ -408,11 +409,11 @@ private fun hookStatsRow() {
     }
     val events = (0 until padding).first {
         insns[it].opcode == Opcode.MOVE_OBJECT_FROM16 &&
-            (insns[it] as TwoRegisterInstruction).registerB == row.method.implementation!!.registerCount - 3
+            (insns[it] as TwoRegisterInstruction).registerB == row.method.body.registerCount - 3
     }.let { (insns[it] as TwoRegisterInstruction).registerA }
     val section = (0 until padding).first {
         insns[it].opcode == Opcode.MOVE_OBJECT_FROM16 &&
-            (insns[it] as TwoRegisterInstruction).registerB == row.method.implementation!!.registerCount - 4
+            (insns[it] as TwoRegisterInstruction).registerB == row.method.body.registerCount - 4
     }.let { (insns[it] as TwoRegisterInstruction).registerA }
     require(section < 16 && events < 16) { "Comment stats registers moved: $eventsType" }
     row.method.addInstructions(
@@ -445,7 +446,22 @@ private fun hookDetailedCardReplacement(method: app.morphe.patcher.util.proxy.mu
     val ifEqzIdx = moveResultIdx + 1
     require(insns[ifEqzIdx].opcode == Opcode.IF_EQZ)
     val skipBodyIdx = targetIndexOf(offsets, ifEqzIdx, insns[ifEqzIdx] as OffsetInstruction)
-    val endRestartIdx = (skipBodyIdx + 1 until insns.size).first { insns[it].opcode == Opcode.INVOKE_VIRTUAL }
+    // The skip branch may first settle registers that the shared ending reads. Our exit repeats those moves and then
+    // passes over the skip itself, which Compose refuses once something has been drawn.
+    val skipCallIdx = (skipBodyIdx until insns.size).first { insns[it].opcode == Opcode.INVOKE_VIRTUAL }
+    val settle = insns.subList(skipBodyIdx, skipCallIdx).joinToString("\n") {
+        require(it.opcode == Opcode.MOVE_OBJECT || it.opcode == Opcode.MOVE_OBJECT_FROM16) {
+            "Unexpected ${it.opcode} before the comment section's skip"
+        }
+        it as TwoRegisterInstruction
+        "move-object/from16 v${it.registerA}, v${it.registerB}"
+    }
+    val skipCall = (insns[skipCallIdx] as ReferenceInstruction).reference as MethodReference
+    require(skipCall.parameterTypes.isEmpty() && skipCall.returnType == "V") { "Comment section skip moved" }
+    val endRestartIdx = (skipCallIdx + 1 until insns.size).first { insns[it].opcode == Opcode.INVOKE_VIRTUAL }
+    require(((insns[endRestartIdx] as ReferenceInstruction).reference as MethodReference).returnType != "V") {
+        "Comment section ending moved"
+    }
 
     val composerReg = insns[a0Idx].registersUsed[0]
     val boolReg = (insns[moveResultIdx] as OneRegisterInstruction).registerA
@@ -466,6 +482,7 @@ private fun hookDetailedCardReplacement(method: app.morphe.patcher.util.proxy.mu
             invoke-static {v$thisReg, v$eventsReg, v$composerReg}, $DETAILED->render(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Z
             move-result v$boolReg
             if-eqz v$boolReg, :tbx_native_comment
+            $settle
             goto/16 :tbx_comment_end
             :tbx_native_comment
         """.trimIndent(),

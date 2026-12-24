@@ -79,9 +79,27 @@ private fun List<Instruction>.communityThrowingTail(at: Int) = at >= 0 && at + 2
     this[at + 1].opcode == Opcode.MOVE_RESULT_OBJECT && this[at + 2].opcode == Opcode.THROW &&
     this[at + 1].communityRegister() == this[at + 2].communityRegister()
 
-/** 586's family B folder switch reads the lifecycle field inline and throws from a tail of three when it's null. */
-private fun List<Instruction>.communityInlineLifecycleRead() = size == 45 && this[0].opcode == Opcode.IGET_OBJECT && this[1].opcode == Opcode.IF_EQZ &&
+/**
+ * The folder switch that reads the lifecycle field inline and throws from a tail of three when it's null: 45 instructions, or
+ * exactly the 41 of 591's armeabi-v7a builds (see [communityTrimmedSwitch]).
+ */
+private fun List<Instruction>.communityInlineLifecycleRead() = (size == 45 || communityTrimmedSwitch()) && this[0].opcode == Opcode.IGET_OBJECT && this[1].opcode == Opcode.IF_EQZ &&
     this[0].communityRegister() == 1 && this[1].communityRegister() == 1 && branchTarget(1) == size - 3 && communityThrowingTail(size - 3)
+
+/**
+ * 591's armeabi-v7a folder switch. Redex trimmed the config flag's constant and store and made the config's apply static, so the
+ * arm64 builds' new config, constructor and call are one call here, four instructions fewer in all: the plugin
+ * lifecycle read at 14 and the config made at 22 go to a void static helper at 30, and nothing stores a flag.
+ */
+private fun List<Instruction>.communityTrimmedSwitch(): Boolean {
+    if (size != 41 || this[14].opcode != Opcode.IGET_OBJECT || this[22].opcode != Opcode.NEW_INSTANCE || this[30].opcode != Opcode.INVOKE_STATIC ||
+        this[33].opcode != Opcode.RETURN_VOID || any { it.opcode == Opcode.IPUT_BOOLEAN }) return false
+    val lifecycle = this[14].communityRef() as? FieldReference ?: return false
+    val config = this[22].communityRef() as? TypeReference ?: return false
+    val apply = this[30].communityRef() as? MethodReference ?: return false
+    return apply.returnType == "V" && apply.parameterTypes.map(CharSequence::toString) == listOf(lifecycle.type, config.type) &&
+        this[30].communityArgs() == listOf(this[14].communityRegister(), this[22].communityRegister())
+}
 
 /**
  * Family B's coordinator scope getter: its lifecycle field, a null test that throws, the lifecycle's config, and the
@@ -183,7 +201,7 @@ internal fun findCommunityInbox(classes: Iterable<ClassDef>): CommunityInboxCont
         // Family B reads the loader's coordinator in the render and calls the coordinator's own 15-instruction getter.
         val coordinatorRead = scopeGetter.communityCoordinatorGetter()
         communityRequire(scopeGetter.returnType == scope.type && (coordinatorRead || scopeGetter.communityCode().size == 13))
-        val (mainLoader, getterPath) = communityLoaderPath(byType, main, u, scopeWrite - 1, scopeGetter, coordinatorRead)
+        val (mainLoader, getterPath) = communityLoaderPath(u, scopeWrite - 1, scopeGetter, coordinatorRead)
         val loaderType = mainLoader.type
         val configScopeGetter = definition(calls(scopeGetter).filter { it.returnType == scope.type }.communitySingle())
         val config = byType[configScopeGetter.definingClass] ?: throw CommunityChanged()
@@ -257,7 +275,7 @@ private fun communityDefinition(byType: Map<String, ClassDef>, ref: MethodRefere
 private fun communityCalls(m: Method) = m.communityCode().mapNotNull { it.communityRef() as? MethodReference }
 
 /** The loader field the render reads, and the getter path from the loader to the live folder config, for both getter shapes. */
-private fun communityLoaderPath(byType: Map<String, ClassDef>, main: ClassDef, u: List<Instruction>, getterCall: Int, scopeGetter: Method,
+private fun communityLoaderPath(u: List<Instruction>, getterCall: Int, scopeGetter: Method,
     coordinatorRead: Boolean): Pair<FieldReference, List<Reference?>> {
     val receiver = u[getterCall].communityArgs().communitySingle()
     val g = scopeGetter.communityCode()
@@ -272,17 +290,12 @@ private fun communityLoaderPath(byType: Map<String, ClassDef>, main: ClassDef, u
         communityRequire(coordinatorField.definingClass == mainLoader.type && coordinatorField.type == scopeGetter.definingClass)
         return mainLoader to listOf(coordinatorField, g[0].communityRef(), g[7].communityRef())
     }
-    // 584 reads the loader through a lazy field: the field, a null test that skips a checked static getter, then the call.
-    communityRequire(getterCall >= 4 && u[getterCall - 1].opcode == Opcode.MOVE_RESULT_OBJECT && u[getterCall - 1].communityRegister() == receiver &&
-        u[getterCall - 2].opcode == Opcode.INVOKE_STATIC && u[getterCall - 3].opcode == Opcode.IF_NEZ &&
-        u[getterCall - 3].communityRegister() == receiver && u.branchTarget(getterCall - 3) == getterCall &&
-        u[getterCall - 4].opcode == Opcode.IGET_OBJECT && u[getterCall - 4].communityRegister() == receiver)
-    val mainLoader = u[getterCall - 4].communityRef() as? FieldReference ?: throw CommunityChanged()
-    val checkedLoader = communityDefinition(byType, u[getterCall - 2].communityRef() as? MethodReference ?: throw CommunityChanged())
-    communityRequire(AccessFlags.STATIC.isSet(checkedLoader.accessFlags) && checkedLoader.parameterTypes.map(CharSequence::toString) == listOf(main.type) &&
-        checkedLoader.returnType == mainLoader.type && checkedLoader.communityCode().map { it.opcode } == listOf(Opcode.IGET_OBJECT, Opcode.IF_EQZ,
-        Opcode.RETURN_OBJECT, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT, Opcode.THROW) &&
-        checkedLoader.communityCode()[0].communityRef().toString() == mainLoader.toString() && scopeGetter.definingClass == mainLoader.type)
+    // 591 reads the loader field on Main, tests it with a jump to a throwing tail, then calls the loader's own getter.
+    communityRequire(getterCall >= 2 && u[getterCall - 1].opcode == Opcode.IF_EQZ && u[getterCall - 1].communityRegister() == receiver &&
+        u.communityThrowingTail(u.branchTarget(getterCall - 1)) &&
+        u[getterCall - 2].opcode == Opcode.IGET_OBJECT && u[getterCall - 2].communityRegister() == receiver)
+    val mainLoader = u[getterCall - 2].communityRef() as? FieldReference ?: throw CommunityChanged()
+    communityRequire(scopeGetter.definingClass == mainLoader.type)
     return mainLoader to listOf(g[0].communityRef(), g[1].communityRef(), g[8].communityRef())
 }
 
@@ -325,7 +338,7 @@ private fun communityRowSummary(byType: Map<String, ClassDef>, u: List<Instructi
 private fun communitySwitchChecks(switch: Method, s: List<Instruction>, main: ClassDef, scope: FieldReference, requests: FieldReference,
     folders: Map<String, FieldReference>, folderGetter: Method) {
     // Some 584.1 arm64 builds drop a flag store and move the config's apply into a static helper: 38 instructions, not 42.
-    // 586's family B builds read the lifecycle field inline and throw from a tail of three when it's null: 45.
+    // 591's builds read the lifecycle field inline and throw from a tail of three when it's null: 45, or 41 on armeabi-v7a.
     // Either way the switch's own scope parameter and the chosen folder are the two values stored into the new config.
     fun stores(type: String) = s.indices.filter { s[it].opcode == Opcode.IPUT_OBJECT && (s[it].communityRef() as? FieldReference)?.type == type }
         .communitySingle().let { s[it] as TwoRegisterInstruction }

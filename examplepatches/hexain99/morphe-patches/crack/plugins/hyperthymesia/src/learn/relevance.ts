@@ -8,6 +8,7 @@
 // of those lines it is nearest to. Such a room never ranks by words, so while its encoder cannot
 // encode, or for rows without a vector, nothing is ranked and the request tells the rows the story
 // changed last. Rows that rank the same keep that order too.
+import type { AbortSignalLike } from '@azure/abort-controller';
 import { sentences } from '../check/candidates.ts';
 import type { Semantic } from '../embed/semantic.ts';
 import { indexEntries } from '../store/search.ts';
@@ -36,14 +37,19 @@ function passages(texts: ReadonlyArray<string>): Array<string> {
 /** The ranking a learner asks for (`LearnerDeps.rank`), by the room's semantic search when there is one. */
 export function createRanker(
   semantic: () => Pick<Semantic, 'on' | 'ranked'> | undefined,
-): (known: ReadonlyArray<Known>, texts: ReadonlyArray<string>) => Promise<Array<number>> {
-  return async (known, texts) => {
+): (
+  known: ReadonlyArray<Known>,
+  texts: ReadonlyArray<string>,
+  signal: AbortSignalLike,
+) => Promise<Array<number>> {
+  return async (known, texts, signal) => {
     const recent = [...known].sort(byRecency);
     const encoder = semantic();
     if (encoder?.on()) {
       const near = await encoder.ranked(
         recent.map((row) => row.revision),
         passages(texts),
+        signal,
       );
       return (near || []).map((match) => match.revision);
     }

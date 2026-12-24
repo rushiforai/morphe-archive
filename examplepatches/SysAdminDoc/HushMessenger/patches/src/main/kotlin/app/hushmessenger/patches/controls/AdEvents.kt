@@ -95,7 +95,7 @@ private val FIELD_WRITE = Regex("^[isa]put")
 
 /**
  * The event is created right after its name loads, takes the name in its constructor, and goes to the logger in one
- * invoke-virtual whose only argument is that event. Everything from the new-instance through that call runs straight
+ * invoke-virtual whose only argument is that event, or that event and the user session (591). Everything from the new-instance through that call runs straight
  * through with nothing landing inside it. It writes no field or array, and every call in it is on the event, asked for
  * its answer, or Kotlin's null check before a cast, so none is there only to change something else. After it the
  * method only closes its ReqContext and returns, reading no register the skipped code writes, and every catch handler
@@ -118,8 +118,10 @@ internal fun Method.inboxVisibilitySubmit(): VisibilitySubmit {
     val submit = (name + 3 until code.size).firstOrNull { i ->
         val call = code[i] as? FiveRegisterInstruction ?: return@firstOrNull false
         val target = (call as ReferenceInstruction).reference as? MethodReference ?: return@firstOrNull false
-        call.opcode == Opcode.INVOKE_VIRTUAL && target.returnType == "V" &&
-            target.parameterTypes.map { it.toString() } == listOf(eventType) && call.registerCount == 2 && call.registerD == event
+        val parameters = target.parameterTypes.map { it.toString() }
+        call.opcode == Opcode.INVOKE_VIRTUAL && target.returnType == "V" && call.registerD == event &&
+            (parameters == listOf(eventType) || parameters == listOf(eventType, FB_USER_SESSION)) &&
+            call.registerCount == parameters.size + 1 && call.registerC != event
     } ?: refuse()
     val skipped = name + 1..submit
     val targets = jumpTargets()

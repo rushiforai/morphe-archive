@@ -6,7 +6,7 @@ import semicoloncolonel.mobilestream.patches.shared.privacy.analyticsKillSwitche
 import semicoloncolonel.mobilestream.patches.shared.privacy.blockTrackers
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Block analytics & tracking (OPT-IN, default OFF).
+// Block analytics & tracking.
 //
 // Third-party SDKs in 1.2.0: Braze (marketing), New Relic (app monitoring),
 // Amplitude, Datadog, comScore, Kochava (install attribution) and Bitmovin
@@ -19,9 +19,8 @@ import semicoloncolonel.mobilestream.patches.shared.privacy.blockTrackers
 
 @Suppress("unused")
 val blockAnalyticsPatch = bytecodePatch(
-    name = "Block analytics & tracking",
+    name = "Block NBA analytics & tracking",
     description = "Stops the app's analytics, ad measurement, and marketing services.",
-    default = false,
 ) {
     category("Privacy")
     compatibleWith(Constants.COMPATIBILITY)

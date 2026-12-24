@@ -25,7 +25,6 @@ private const val FILTER = "Lsemicoloncolonel/mobilestream/extension/cnbc/Premiu
 val hidePremiumPromotionsPatch = bytecodePatch(
     name = "Hide premium promotions",
     description = "Removes the \"Premium Content\" subscription card and its \"Latest Episodes\" heading from show pages.",
-    default = false,
 ) {
     category("Interface")
     compatibleWith(Constants.COMPATIBILITY)

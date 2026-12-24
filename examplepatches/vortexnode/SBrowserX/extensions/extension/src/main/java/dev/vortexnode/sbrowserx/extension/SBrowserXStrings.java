@@ -227,6 +227,17 @@ public final class SBrowserXStrings {
     public static final String CAT_BACKUP_SECTION = "cat_backup_section";
     public static final String MATERIAL_YOU_TITLE = "material_you_title";
     public static final String MATERIAL_YOU_SUMMARY = "material_you_summary";
+    public static final String SP_ONLINE_WP_SOURCE = "sp_online_wp_source";
+    public static final String SP_ONLINE_SRC_NASA = "sp_online_src_nasa";
+    public static final String SP_ONLINE_SRC_MIX = "sp_online_src_mix";
+    public static final String SP_ONLINE_TAB_MIX = "sp_online_tab_mix";
+    public static final String SP_WP_INTERVAL = "sp_wp_interval";
+    public static final String SP_WP_INT_DAILY = "sp_wp_int_daily";
+    public static final String SP_WP_INT_6H = "sp_wp_int_6h";
+    public static final String SP_WP_INT_12H = "sp_wp_int_12h";
+    public static final String SP_WP_INT_LAUNCH = "sp_wp_int_launch";
+    public static final String SP_WP_INT_MANUAL = "sp_wp_int_manual";
+    public static final String SP_ONLINE_WP_GALLERY_SUM = "sp_online_wp_gallery_sum";
 
     private static final Map<String, Map<String, String>> CATALOG = new HashMap<>();
 
@@ -1333,6 +1344,88 @@ public final class SBrowserXStrings {
             }
             lm.put(MATERIAL_YOU_TITLE, row[1]);
             lm.put(MATERIAL_YOU_SUMMARY, row[2]);
+        }
+        String[][] onlineWpLocales = new String[][] {
+            // lang, source, nasa, mix, tabMix, interval, daily, 6h, 12h, launch, manual, gallerySum
+            {"en", "Online wallpaper source", "NASA Space", "Mix (Bing + Spotlight + NASA)", "Mix",
+                "Rotation interval", "Once a day", "Every 6 hours", "Every 12 hours", "Every browser launch", "Manual only",
+                "Browse and pick Bing, Spotlight & NASA wallpapers"},
+            {"ru", "Источник онлайн-обоев", "NASA Космос", "Микс (Bing + Spotlight + NASA)", "Микс",
+                "Частота смены", "Раз в сутки", "Каждые 6 часов", "Каждые 12 часов", "При каждом перезапуске", "Только вручную",
+                "Просмотр и выбор обоев Bing, Spotlight и NASA"},
+            {"uk", "Джерело онлайн-шпалер", "NASA Космос", "Мікс (Bing + Spotlight + NASA)", "Мікс",
+                "Частота зміни", "Раз на добу", "Кожні 6 годин", "Кожні 12 годин", "Під час кожного перезапуску", "Лише вручну",
+                "Перегляд і вибір шпалер Bing, Spotlight та NASA"},
+            {"es", "Fuente de fondos en línea", "NASA Espacio", "Mix (Bing + Spotlight + NASA)", "Mix",
+                "Intervalo de cambio", "Una vez al día", "Cada 6 horas", "Cada 12 horas", "En cada inicio", "Solo manual",
+                "Explora y elige fondos de Bing, Spotlight y NASA"},
+            {"pt", "Fonte de papéis de parede", "NASA Espaço", "Mix (Bing + Spotlight + NASA)", "Mix",
+                "Intervalo de troca", "Uma vez por dia", "A cada 6 horas", "A cada 12 horas", "A cada abertura", "Apenas manual",
+                "Explore e escolha papéis do Bing, Spotlight e NASA"},
+            {"de", "Online-Hintergrundquelle", "NASA Weltraum", "Mix (Bing + Spotlight + NASA)", "Mix",
+                "Wechselintervall", "Einmal täglich", "Alle 6 Stunden", "Alle 12 Stunden", "Bei jedem Start", "Nur manuell",
+                "Bing-, Spotlight- und NASA-Hintergründe durchsuchen"},
+            {"fr", "Source de fonds en ligne", "NASA Espace", "Mix (Bing + Spotlight + NASA)", "Mix",
+                "Intervalle de rotation", "Une fois par jour", "Toutes les 6 heures", "Toutes les 12 heures", "À chaque lancement", "Manuel uniquement",
+                "Parcourir et choisir les fonds Bing, Spotlight et NASA"},
+            {"it", "Fonte sfondi online", "NASA Spazio", "Mix (Bing + Spotlight + NASA)", "Mix",
+                "Intervallo di cambio", "Una volta al giorno", "Ogni 6 ore", "Ogni 12 ore", "A ogni avvio", "Solo manuale",
+                "Sfoglia e scegli sfondi Bing, Spotlight e NASA"},
+            {"pl", "Źródło tapet online", "NASA Kosmos", "Mix (Bing + Spotlight + NASA)", "Mix",
+                "Częstotliwość zmiany", "Raz dziennie", "Co 6 godzin", "Co 12 godzin", "Przy każdym uruchomieniu", "Tylko ręcznie",
+                "Przeglądaj i wybieraj tapety Bing, Spotlight i NASA"},
+            {"tr", "Çevrimiçi duvar kağıdı kaynağı", "NASA Uzay", "Karışım (Bing + Spotlight + NASA)", "Karışım",
+                "Değişim aralığı", "Günde bir kez", "6 saatte bir", "12 saatte bir", "Her açılışta", "Yalnızca manuel",
+                "Bing, Spotlight ve NASA duvar kağıtlarına göz atın"},
+            {"ar", "مصدر الخلفيات عبر الإنترنت", "NASA الفضاء", "مزيج (Bing + Spotlight + NASA)", "مزيج",
+                "فترة التبديل", "مرة يومياً", "كل 6 ساعات", "كل 12 ساعة", "عند كل تشغيل", "يدوياً فقط",
+                "تصفح واختر خلفيات Bing وSpotlight وNASA"},
+            {"fa", "منبع پس‌زمینه آنلاین", "NASA فضا", "ترکیبی (Bing + Spotlight + NASA)", "ترکیبی",
+                "بازه تغییر", "روزی یک بار", "هر 6 ساعت", "هر 12 ساعت", "در هر بار اجرا", "فقط دستی",
+                "مرور و انتخاب پس‌زمینه‌های Bing، Spotlight و NASA"},
+            {"hi", "ऑनलाइन वॉलपेपर स्रोत", "NASA अंतरिक्ष", "मिक्स (Bing + Spotlight + NASA)", "मिक्स",
+                "बदलने का अंतराल", "दिन में एक बार", "हर 6 घंटे", "हर 12 घंटे", "हर बार खुलने पर", "केवल मैन्युअल",
+                "Bing, Spotlight और NASA वॉलपेपर देखें और चुनें"},
+            {"zh", "在线壁纸来源", "NASA 太空", "混合 (Bing + Spotlight + NASA)", "混合",
+                "更换间隔", "每天一次", "每 6 小时", "每 12 小时", "每次启动时", "仅手动",
+                "浏览并选择 Bing、Spotlight 和 NASA 壁纸"},
+            {"ja", "オンライン壁紙のソース", "NASA 宇宙", "ミックス (Bing + Spotlight + NASA)", "ミックス",
+                "更新間隔", "1日1回", "6時間ごと", "12時間ごと", "起動ごと", "手動のみ",
+                "Bing・Spotlight・NASA の壁紙を閲覧・選択"},
+            {"ko", "온라인 배경화면 소스", "NASA 우주", "믹스 (Bing + Spotlight + NASA)", "믹스",
+                "변경 주기", "하루에 한 번", "6시간마다", "12시간마다", "실행할 때마다", "수동만",
+                "Bing, Spotlight 및 NASA 배경화면 탐색 및 선택"},
+            {"id", "Sumber wallpaper online", "NASA Antariksa", "Campuran (Bing + Spotlight + NASA)", "Campur",
+                "Interval pergantian", "Sekali sehari", "Setiap 6 jam", "Setiap 12 jam", "Setiap buka browser", "Manual saja",
+                "Jelajahi dan pilih wallpaper Bing, Spotlight & NASA"},
+            {"vi", "Nguồn hình nền trực tuyến", "NASA Vũ trụ", "Hỗn hợp (Bing + Spotlight + NASA)", "Trộn",
+                "Chu kỳ thay đổi", "Mỗi ngày một lần", "Mỗi 6 giờ", "Mỗi 12 giờ", "Mỗi lần mở trình duyệt", "Chỉ thủ công",
+                "Duyệt và chọn hình nền Bing, Spotlight & NASA"},
+            {"nl", "Online achtergrondbron", "NASA Ruimte", "Mix (Bing + Spotlight + NASA)", "Mix",
+                "Wisselinterval", "Eenmaal per dag", "Elke 6 uur", "Elke 12 uur", "Bij elke start", "Alleen handmatig",
+                "Blader en kies Bing-, Spotlight- en NASA-achtergronden"},
+            {"sw", "Chanzo cha mandhari mtandaoni", "NASA Anga", "Mchanganyiko (Bing + Spotlight + NASA)", "Mix",
+                "Muda wa kubadilisha", "Mara moja kwa siku", "Kila saa 6", "Kila saa 12", "Kila ufunguzi", "Kwa mkono pekee",
+                "Vinjari na uchague mandhari ya Bing, Spotlight & NASA"}
+        };
+        for (String[] row : onlineWpLocales) {
+            Map<String, String> lm = CATALOG.get(row[0]);
+            if (lm == null) {
+                lm = new HashMap<>();
+                CATALOG.put(row[0], lm);
+            }
+            lm.put(SP_ONLINE_WP_SOURCE, row[1]);
+            lm.put(SP_ONLINE_SRC_NASA, row[2]);
+            lm.put(SP_ONLINE_SRC_MIX, row[3]);
+            lm.put(SP_ONLINE_TAB_MIX, row[4]);
+            lm.put(SP_WP_INTERVAL, row[5]);
+            lm.put(SP_WP_INT_DAILY, row[6]);
+            lm.put(SP_WP_INT_6H, row[7]);
+            lm.put(SP_WP_INT_12H, row[8]);
+            lm.put(SP_WP_INT_LAUNCH, row[9]);
+            lm.put(SP_WP_INT_MANUAL, row[10]);
+            lm.put(SP_ONLINE_WP_GALLERY_SUM, row[11]);
+            lm.put(SP_WP_NEXT_ONLINE_SUM, row[11]);
         }
     }
 

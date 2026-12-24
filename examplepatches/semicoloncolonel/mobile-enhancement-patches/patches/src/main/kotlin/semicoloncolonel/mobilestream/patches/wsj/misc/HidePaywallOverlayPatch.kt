@@ -18,18 +18,24 @@ import semicoloncolonel.mobilestream.patches.wsj.shared.Constants
 // Article text may still be limited by the server (Piano / decision API).
 // This only skips the local roadblock UI.
 
+// 15.15.0 adds a seventh parameter, a Function0 that answers a Boolean, after
+// the ones every earlier version has. The first six are matched, so both fit.
+private val PAYWALL_STATE_PARAMETERS = listOf(
+    "Lcom/dowjones/paywall/content_access/data/domain/ArticleMetaData;",
+    "Lcom/dowjones/paywall/content_access/data/domain/PaywallDecisionRequest;",
+    "Lkotlin/jvm/functions/Function0;",
+    "Lkotlin/jvm/functions/Function1;",
+    "Lkotlin/jvm/functions/Function1;",
+    "Lkotlin/jvm/functions/Function1;",
+)
+
 internal object SubscribeToPaywallStateFingerprint : Fingerprint(
     definingClass = "Lcom/dowjones/paywall/content_access/roadblock/DjPaywallRoadblock;",
     name = "subscribeToPaywallState",
     returnType = "V",
-    parameters = listOf(
-        "Lcom/dowjones/paywall/content_access/data/domain/ArticleMetaData;",
-        "Lcom/dowjones/paywall/content_access/data/domain/PaywallDecisionRequest;",
-        "Lkotlin/jvm/functions/Function0;",
-        "Lkotlin/jvm/functions/Function1;",
-        "Lkotlin/jvm/functions/Function1;",
-        "Lkotlin/jvm/functions/Function1;",
-    ),
+    custom = { method, _ ->
+        method.parameterTypes.take(6).map { it.toString() } == PAYWALL_STATE_PARAMETERS
+    },
 )
 
 // Optional safety net: main Compose entry points (dialog / screens).

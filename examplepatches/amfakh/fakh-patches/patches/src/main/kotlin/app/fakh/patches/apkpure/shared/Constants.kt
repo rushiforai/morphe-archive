@@ -15,6 +15,9 @@ object Constants {
         packageName = "com.apkpure.aegon",
         signatures = setOf("22311a95d67057b82318e23b3efd7cc878e190b8dcd55ac2e7bb745343957474"),
         apkFileType = ApkFileType.APK,
-        targets = listOf(AppTarget(version = "3.20.8605", versionCode = 3208657)),
+        targets = listOf(
+            AppTarget(version = "3.20.8605", versionCode = 3208657),
+            AppTarget(version = "3.20.8606", versionCode = 3208667),
+        ),
     )
 }

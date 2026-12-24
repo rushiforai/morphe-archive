@@ -66,9 +66,3 @@ internal fun MutableMethod.afterSuperOnCreate(): Int {
     }
     return 1
 }
-
-/** How many registers of the method aren't its parameters'. */
-internal fun MutableMethod.localRegisters(): Int {
-    val self = if (AccessFlags.STATIC.isSet(accessFlags)) 0 else 1
-    return implementation!!.registerCount - self - parameters.sumOf { if (it.type == "J" || it.type == "D") 2 else 1 }
-}

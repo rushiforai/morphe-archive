@@ -135,6 +135,10 @@ local.properties
 # Kotlin compiler session data
 .kotlin/
 
+# Python tool caches
+__pycache__/
+*.py[cod]
+
 .tmp/
 
 # Signing material — never commit keys, even if copied into the tree.

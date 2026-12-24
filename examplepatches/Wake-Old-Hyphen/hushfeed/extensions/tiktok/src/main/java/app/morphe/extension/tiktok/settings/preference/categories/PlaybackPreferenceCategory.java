@@ -97,6 +97,14 @@ public final class PlaybackPreferenceCategory extends ConditionalPreferenceCateg
                     "Also turns on TikTok's own Auto scroll for videos opened from search. "
                             + "Restart TikTok to apply this.",
                     Settings.AUTO_ADVANCE_SEARCH));
+            addPreference(new ChoicePreference(context, "Slower swipes in the feed",
+                    Settings.SLOWER_FEED_SWIPES,
+                    new String[]{"Off", "1.25x", "1.5x", "1.75x", "2x", "2.5x", "3x"},
+                    new String[]{"off", "1.25", "1.5", "1.75", "2", "2.5", "3"})
+                    .withSlider()
+                    .withNote("After you swipe, the next video takes this much longer to slide in, with "
+                            + "a softer stop. It still follows your finger, and you can swipe again "
+                            + "while it moves. Off is TikTok's own speed."));
         }
         if (SettingsStatus.fullScreenNextVideosEnabled) {
             addPreference(new SectionHeadingPreference(context, "Landscape"));
@@ -239,6 +247,10 @@ public final class PlaybackPreferenceCategory extends ConditionalPreferenceCateg
                     "Hides the chat messages that scroll over a LIVE's video. The comment box and "
                             + "the room's buttons stay.",
                     Settings.HIDE_LIVE_CHAT));
+            addPreference(new TogglePreference(context, "Keep comments moderators delete in LIVE",
+                    "When a moderator deletes a comment from a LIVE's chat, it stays in place, dimmed, "
+                            + "with Deleted in front. Comments deleted before you joined can't come back.",
+                    Settings.KEEP_DELETED_LIVE_COMMENTS));
             addPreference(new ChoicePreference(context, "Translate LIVE chat", Settings.LIVE_CHAT_TRANSLATION,
                     new String[]{"TikTok default", "Automatic", "Manual only"},
                     new String[]{"default", "always", "never"})
@@ -384,9 +396,14 @@ public final class PlaybackPreferenceCategory extends ConditionalPreferenceCateg
                     context,
                     "Keep the For You list after a restart",
                     "For You opens at the video you left, even after TikTok was closed. The videos "
-                            + "around it come back too, and new ones follow below. Kept for two days.",
+                            + "around it come back too, and new ones follow below.",
                     Settings.KEEP_FOR_YOU_LIST
             ));
+            addPreference(new ChoicePreference(context, "How long the For You list is kept",
+                    Settings.KEEP_FOR_YOU_LIST_HOURS,
+                    new String[]{"6 hours", "12 hours", "24 hours", "2 days", "3 days"},
+                    new String[]{"6", "12", "24", "48", "72"})
+                    .withNote("Counted from the last video you watched. After that, For You starts over."));
         }
         if (SettingsStatus.videoCoverDelayEnabled) {
             addPreference(new TogglePreference(context, "Delay video covers",
@@ -540,6 +557,12 @@ public final class PlaybackPreferenceCategory extends ConditionalPreferenceCateg
             addPreference(stretch);
             addPreference(blend);
             if (middle != null) addPreference(middle);
+            // #796: TikTok gives a 9:16 video's gap to one side, and a photo post's to both.
+            addPreference(new TogglePreference(context, "Center tall videos",
+                    "TikTok moves most tall videos up to the top of their space, or down to the bottom "
+                            + "on some phones, and leaves one black strip. Turn this on to put them in "
+                            + "the middle, with the black split evenly above and below.",
+                    Settings.CENTER_TALL_VIDEOS));
             // #756: the edges of the black bars, on an OLED screen that shows them for hours.
             addPreference(new TogglePreference(context, "Shift wide videos",
                     "For OLED screens. Each landscape or square video sits a little higher or lower "

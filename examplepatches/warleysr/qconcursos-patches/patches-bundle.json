@@ -1,0 +1,6 @@
+{
+  "created_at": "2026-12-22T15:42:28",
+  "description": "### Changes\n\n- Fixed false `\"Resolva a questão antes de enviar ao AnkiDroid (gabarito pendente)\"` on already-resolved questions by adding **PixelCopy visual gabarito detection** (`VisualGabaritoDetector`) with in-session caching (detects green correct / red wrong alternative cards rendered by Flutter with zero extra network requests).\n- Fixed `Certo`/`Errado` and resolved `A–E` alternative parsing in `SemanticsSnapshot` (handles checkmark/X icons replacing letter badges, and prevents Portuguese sentences starting with `\"A \"` in the enunciado from being misclassified as alternative `A)`).\n- Improved local `qc.db` enrichment (`app_flutter/qc.db` fallback path, flexible schema/JSON gabarito lookup).\n- Raised and dynamically positioned the floating `Aleatória | Anki` bar above `< Anterior | Ir para questão | Próximo >` to prevent overlap.\n\n### Supported versions\n\n- QConcursos `2.15.15` (`com.qconcursos.QCX`)",
+  "download_url": "https://github.com/warleysr/qconcursos-patches/releases/download/v1.0.4/patches-1.0.4.mpp",
+  "version": "1.0.4"
+}

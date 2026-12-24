@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Static regression checks against REAL 9GAG 8.26.1 APKs (no device/mocks).
+"""Static regression checks against REAL audited 9GAG APKs (no device/mocks).
 
 Usage:
   python3 scripts/verify_ninegag.py ORIGINAL.apk PATCHED.apk \
@@ -29,6 +29,7 @@ import tempfile
 from urllib.parse import urlsplit
 import xml.etree.ElementTree as ET
 import zipfile
+from typing import Any
 
 A = "{http://schemas.android.com/apk/res/android}"
 DISPLAY = "Ld44;->j(ILjava/lang/String;Z)Ljava/util/List;"
@@ -42,6 +43,38 @@ LAYOUTS = tuple("res/layout/" + n + ".xml" for n in (
     "activity_standalone_swipe", "activity_swipe_post_comment"))
 ANALYTICS = "firebase_analytics_collection_deactivated"
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def profile_for_version(version) -> dict[str, Any]:
+    if version == ("8.26.1", "80260100"):
+        return dict(display=DISPLAY, database=DATABASE, banner=BANNER, policy=POLICY,
+                    callers=GATE_CALLERS, blocker="Lfa;->a:Lfa;", enum="Lfa;-><clinit>()V")
+    if version == ("8.30.07", "80300700"):
+        return dict(display="Lwb4;->j(ILjava/lang/String;Z)Ljava/util/List;",
+                    database="Lwb4;->d(Ljava/lang/String;IIIZ)Ltf8;",
+                    banner="Ltyc;->l(Landroid/widget/FrameLayout;Ly74;)V",
+                    policy="Lnb;->b(ZLhk7;Lpb;)Lma;", blocker="Lma;->a:Lma;",
+                    enum="Lma;-><clinit>()V",
+                    callers=("Lnb;->a(ZZLhk7;ZLpb;)Lma;", "Lnb;->c()Lma;",
+                             "Lnb;->d()Z", "Lpa;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;"))
+    raise ValueError("Unaudited 9GAG versionName/versionCode: " + repr(version))
+
+
+def versions(directory):
+    # apktool moves these attributes to its YAML metadata.
+    text = (directory / "apktool.yml").read_text()
+    values = []
+    for key in ("versionName", "versionCode"):
+        match = re.search(r"^  " + key + r":\s*(.*?)\s*$", text, re.M)
+        if match is None:
+            raise ValueError("Missing apktool metadata: " + key)
+        values.append(match.group(1).strip("'\""))
+    return tuple(values)
+
+
+def unexpected_method_changes(before, after, allowed):
+    return sorted(m for m in set(before) | set(after)
+                  if m not in allowed and before.get(m) != after.get(m))
 
 
 def digest(path):
@@ -133,6 +166,12 @@ def verify(args, work):
     hostfile.write_text("\n".join(sorted(hosts)) + "\n")
     print("INPUT original_sha256=" + digest(args.original), flush=True)
     print("INPUT patched_sha256=" + digest(args.patched), flush=True)
+    source_res = decode(args.original, args, work)
+    original_version = versions(source_res)
+    profile = profile_for_version(original_version)
+    DISPLAY, DATABASE, BANNER, POLICY = (profile[k] for k in ("display", "database", "banner", "policy"))
+    GATE_CALLERS = profile["callers"]
+    version_label = original_version[0]
     before = snapshot(args.original, args, work, hostfile)
     after = snapshot(args.patched, args, work, hostfile)
     check(after["signature_verified"], "output APK signature verifies", after["signature_errors"] if not after["signature_verified"] else "")
@@ -150,11 +189,15 @@ def verify(args, work):
           str(changed_schemas[:8]) if changed_schemas else "")
     for target in (DISPLAY, DATABASE, BANNER, POLICY, *GATE_CALLERS):
         if target not in before["methods"] or target not in after["methods"]:
-            raise ValueError("Required 8.26.1 method missing: " + target)
+            raise ValueError("Required " + version_label + " method missing: " + target)
+    changes = unexpected_method_changes(before["method_hashes"], after["method_hashes"],
+                                        {DISPLAY, BANNER, POLICY})
+    check(not changes, "every other DEX method body preserved except listed-host substitutions",
+          f"methods={len(before['method_hashes'])} unexpected={len(changes)} " + repr(changes[:8]))
     original_display = before["methods"][DISPLAY]
     patched_display = after["methods"][DISPLAY]
     check(original_display["registers"] == 10 and len(original_display["instructions"]) == 30
-          and original_display["access"] == 17, "original display query matches validated 8.26.1 shape")
+          and original_display["access"] == 17, "original display query matches validated " + version_label + " shape")
     expected_display = deepcopy(original_display)
     expected_display["instructions"].insert(0, {"opcode": "CONST_4", "RegisterA": 9,
                                                "NarrowLiteral": 1, "WideLiteral": 1})
@@ -167,7 +210,7 @@ def verify(args, work):
     patched_banner = after["methods"][BANNER]
     check(original_banner["access"] == 25 and original_banner["registers"] == 11
           and len(original_banner["instructions"]) == 54,
-          "original banner initializer matches validated 8.26.1 shape")
+          "original banner initializer matches validated " + version_label + " shape")
     prefix = [
         {"opcode": "MOVE_OBJECT_FROM16", "RegisterA": 1, "RegisterB": 9},
         {"opcode": "CONST_16", "RegisterA": 0, "NarrowLiteral": 8, "WideLiteral": 8},
@@ -189,17 +232,24 @@ def verify(args, work):
     original_policy = before["methods"][POLICY]
     check(original_policy["registers"] == 3 and original_policy["access"] == 25
           and len(original_policy["instructions"]) == 22,
-          "original nullable ad-block policy matches validated 8.26.1 shape")
+          "original nullable ad-block policy matches validated " + version_label + " shape")
     expected_policy = deepcopy(original_policy)
     expected_policy["instructions"] = [
         {"opcode": "SGET_OBJECT", "RegisterA": 0, "ReferenceType": 2,
-         "Reference": "Lfa;->a:Lfa;"},
+         "Reference": profile["blocker"]},
         {"opcode": "RETURN_OBJECT", "RegisterA": 0},
     ] + original_policy["instructions"]
     check(after["methods"][POLICY] == expected_policy,
           "ad policy returns real non-null NotInitialized blocker before original body")
     check(all(before["methods"][m] == after["methods"][m] for m in GATE_CALLERS),
           "synchronous/reactive ad-gate callers and entitlement reads unchanged")
+    semantics = subprocess.run(
+        [str(args.java), "-Xmx3g", "--class-path", str(args.cli_jar),
+         str(ROOT / "scripts/NinegagPolicySemantics.java"), str(args.original),
+         str(args.patched), version_label], text=True, capture_output=True)
+    check(semantics.returncode == 0,
+          "bounded actual DEX policy interpreter blocks all 96 runtime and 24 startup cases",
+          (semantics.stdout + semantics.stderr).strip())
     expected_rewrites = {}
     for location, value in before["strings"].items():
         host = blocked_host(value, hosts)
@@ -223,19 +273,13 @@ def verify(args, work):
         altered = [n for n in stable if n not in output.namelist() or source.read(n) != output.read(n)]
         check(not altered, "original native libraries and assets preserved byte-for-byte",
               f"checked={len(stable)} changed/missing={len(altered)}")
-    source_res = decode(args.original, args, work)
     output_res = decode(args.patched, args, work)
     manifest_before = xml(source_res / "AndroidManifest.xml")
     manifest_after = xml(output_res / "AndroidManifest.xml")
-    # apktool moves versionName/versionCode out of XML into apktool.yml.
-    def versions(directory):
-        text = (directory / "apktool.yml").read_text()
-        return tuple(re.search(r"^  " + key + r":\s*(.*?)\s*$", text, re.M).group(1).strip("'\"")
-                     for key in ("versionName", "versionCode"))
     original_version, output_version = versions(source_res), versions(output_res)
     check(manifest_before.get("package") == "com.ninegag.android.app"
-          and original_version == ("8.26.1", "80260100"),
-          "original package and version are 9GAG 8.26.1")
+          and original_version in (("8.26.1", "80260100"), ("8.30.07", "80300700")),
+          "original package and version are audited 9GAG " + version_label)
     check(original_version == output_version, "manifest versionName and versionCode preserved")
     app = manifest_after.find("application")
     if app is None:

@@ -9,8 +9,14 @@ public class VoiceOverTranslationPatch {
     public static String pending = "";
     public static int starts, paused, suspended, attempts;
     public static boolean active, inflight;
+    /** Route controller callbacks to the extracted production methods. */
+    public static boolean useProductionMethods;
 
     public static void newVideoStarted(String a, String b, String id, String c, long d, boolean e) {
+        if (useProductionMethods) {
+            YandexPauseMethods.newVideoStarted(a, b, id, c, d, e);
+            return;
+        }
         channel = a;
         author = b;
         title = c;
@@ -21,6 +27,7 @@ public class VoiceOverTranslationPatch {
     }
 
     public static boolean startAutomaticTranslation(String id) {
+        if (useProductionMethods) return YandexPauseMethods.startAutomaticTranslation(id);
         attempts++;
         if (!pending.equals(id)) return false;
         if (!active && !inflight) {
@@ -40,5 +47,9 @@ public class VoiceOverTranslationPatch {
 
     public static void pauseAudio() {
         paused++;
+    }
+
+    static void onVideoIdChanged(String id) {
+        if (useProductionMethods) YandexPauseMethods.onVideoIdChanged(id);
     }
 }

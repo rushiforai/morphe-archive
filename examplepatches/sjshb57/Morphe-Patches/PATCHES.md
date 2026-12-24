@@ -1,12 +1,12 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.14.0** (`main`) · **180 patches** across **11 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.15.0** (`main`) · **181 patches** across **11 apps** · back to [README](README.md)
 
 ---
 
 ## Battery Guru (com.paget96.batteryguru)
 
-**Supported versions:** `2.5.1.3`
+**Supported versions:** `2.5.1.5`
 
 | Patch | Details |
 |---|---|
@@ -178,6 +178,7 @@
 | **Hide Subscription Promotions** | Hides membership subscription and renewal prompts on the My page. |
 | **Hide Vocal Accompaniment Badge** | Hides the vocal accompaniment badge in the player. |
 | **Remove Unused Languages** | Removes translations except the selected languages, keeping default resources.<br><sub>Options: Languages to keep</sub> |
+| **Support Non-Xiaomi Devices** | Makes the Xiaomi Cloud system library optional to allow installation on non-Xiaomi devices. |
 
 ---
 

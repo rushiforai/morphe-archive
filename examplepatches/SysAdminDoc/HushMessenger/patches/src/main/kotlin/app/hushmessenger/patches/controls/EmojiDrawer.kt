@@ -19,8 +19,8 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 internal const val EMOJI_DRAWER = "emoji_drawer"
 
-/** Meta's server flag for the redesigned emoji drawer as 590 numbers it (589 read 36320262089686814). Meta renumbers it with each release. */
-internal const val EMOJI_DRAWER_FLAG = 36320227729948363L
+/** Meta's server flag for the redesigned emoji drawer as 591 numbers it (590 read 36320227729948363). Meta renumbers it with each release. */
+internal const val EMOJI_DRAWER_FLAG = 36320167600406259L
 
 /** The drawer renderer throws this when the redesign can't draw. It's what ties the flag to the emoji drawer. */
 internal const val EMOJI_DRAWER_ANCHOR = "Cannot render redesigned drawer with search icon "

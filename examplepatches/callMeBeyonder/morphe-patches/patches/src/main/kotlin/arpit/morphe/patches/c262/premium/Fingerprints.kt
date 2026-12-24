@@ -17,7 +17,7 @@ import app.morphe.patcher.Fingerprint
  * - `StorageUnlockStateProvider.update()` persists all of them.
  *
  * Matching by class suffix + getter name + `()Z` keeps this immune to field renames;
- * the app ships unobfuscated (verified on 2.58, versionCode 91).
+ * the app ships unobfuscated (verified on 2.61, versionCode 96).
  */
 private fun unlockStateGetter(name: String) = Fingerprint(
     definingClass = "/SubscriptionUnlockState;",

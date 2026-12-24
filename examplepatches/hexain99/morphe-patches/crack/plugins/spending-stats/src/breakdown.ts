@@ -54,7 +54,7 @@ type Attribution =
 
 /** How long after its start a reply can be charged for. */
 export const CHARGE_WINDOW_MS = 3 * 60 * 1000;
-/** A reply's start is known to the second. */
+/** A reply's start is rounded down to the second: the reply started less than this after it. */
 const START_PRECISION_MS = 1000;
 
 /** The parts of a charge, or undefined when the mode's price does not explain it, as an older price. */
@@ -86,10 +86,20 @@ function matchReplies(
   const pending: Array<Reply> = [];
   let started = 0;
   return charges.map(({ at }) => {
-    while (started < replies.length && replies[started].start <= at + START_PRECISION_MS) {
+    while (started < replies.length && replies[started].start <= at) {
       pending.push(replies[started++]);
     }
-    const reply = pending.pop();
+    // The newest reply that had surely started. One from the charge's own second may have started after
+    // it, so it is taken only when no other can be charged for.
+    let index = pending.length - 1;
+    while (
+      index > 0 &&
+      at - pending[index].start < START_PRECISION_MS &&
+      at - pending[index - 1].start < CHARGE_WINDOW_MS
+    ) {
+      index--;
+    }
+    const reply = pending.splice(index, 1).pop();
     return reply && at - reply.start < CHARGE_WINDOW_MS ? modes.get(reply.modeId) : undefined;
   });
 }

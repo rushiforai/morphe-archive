@@ -14,23 +14,18 @@ import app.morphe.patcher.string
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.Method
 
-internal const val SSL_HOST = "https://ssl.reddit.com/"
-internal const val AUTHORIZE_PREFIX = "${SSL_HOST}api/v1/authorize.compact?"
+internal const val SSL_API = "https://ssl.reddit.com/api/v1/"
 
 /** Whether the method loads a string literal that [predicate] accepts. */
 private fun Method.holdsString(predicate: (String) -> Boolean) = implementation?.instructions?.any { it.string?.let(predicate) == true } == true
 
-/** A public static `()String` of `OAuthLoginHelper` holding [string]. */
-internal open class LoginHelperStringFingerprint(string: String) :
-    Fingerprint(
-        returnType = "Ljava/lang/String;",
-        parameters = listOf(),
-        strings = listOf(string),
-        custom = declaredIn("OAuthLoginHelper.java") { it.hasFlags(AccessFlags.PUBLIC, AccessFlags.STATIC) },
-    )
-
 /** `OAuthLoginHelper` returns the redirect URI used by the authorize URL, the WebView catch and the token exchange. */
-internal object RedirectUriFingerprint : LoginHelperStringFingerprint("http://redditsync/auth")
+internal object RedirectUriFingerprint : Fingerprint(
+    returnType = "Ljava/lang/String;",
+    parameters = listOf(),
+    strings = listOf("http://redditsync/auth"),
+    custom = declaredIn("OAuthLoginHelper.java") { it.hasFlags(AccessFlags.PUBLIC, AccessFlags.STATIC) },
+)
 
 /** `OAuthLoginHelper` checks whether a URL the login WebView loads is the redirect URI: whether it starts with it. */
 internal object RedirectCheckFingerprint : Fingerprint(
@@ -61,17 +56,10 @@ internal object CodeExchangeFingerprint : Fingerprint(
     custom = declaredIn("OAuthAccessTokenRequest.java"),
 )
 
-/** `OAuthLoginHelper` builds the Basic authorization header every token request sends. */
-internal object BasicAuthFingerprint : LoginHelperStringFingerprint("Basic ")
-
-/** `OAuthLoginHelper` builds the authorize URL that carries the client ID. */
-internal object AuthorizeUrlFingerprint : Fingerprint(
-    returnType = "Ljava/lang/String;",
-    parameters = listOf("Landroid/content/Context;"),
-    custom =
-    declaredIn("OAuthLoginHelper.java") { method ->
-        method.hasFlags(AccessFlags.STATIC) && method.holdsString { it.startsWith(AUTHORIZE_PREFIX) && "client_id=" in it }
-    },
+/** `OAuthLoginHelper` builds the Basic authorization header every token request sends: apart from OkHttp, nothing else makes one. */
+internal object BasicAuthFingerprint : Fingerprint(
+    strings = listOf("Basic "),
+    custom = { _, owner -> !owner.type.startsWith("Lokhttp3/") },
 )
 
 /** `AccountSingleton` returns the User-Agent every Reddit request sends. */
@@ -84,7 +72,7 @@ internal object UserAgentFingerprint : Fingerprint(
     },
 )
 
-/** Every method holding an ssl.reddit.com URL. */
-internal object SslUrlFingerprint : Fingerprint(
-    strings = listOf(string(SSL_HOST, StringComparisonType.STARTS_WITH)),
+/** The login's methods holding an ssl.reddit.com URL: four token requests, the authorize URL and the login page's check for it. */
+internal object SslApiFingerprint : Fingerprint(
+    strings = listOf(string(SSL_API, StringComparisonType.STARTS_WITH)),
 )

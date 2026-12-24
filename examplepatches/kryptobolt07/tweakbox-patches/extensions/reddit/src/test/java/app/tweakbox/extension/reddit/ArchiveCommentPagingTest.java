@@ -215,4 +215,41 @@ public class ArchiveCommentPagingTest {
         assertEquals(50, ids(second).size());
         assertFalse(second.getJSONObject("pageInfo").getBoolean("hasNextPage"));
     }
+
+    @Test public void aFailedLaterReadKeepsARowToAskAgain() throws Exception {
+        ArchiveComments.Held held = ArchiveComments.begin("t3_abc", post(900), null);
+        ArchiveComments.Source once = (post, from) -> from == 0 ? firstOf(900) : null;
+        JSONObject page = held.page(once, 0, 10, ArchiveModel.NO_ICONS);
+        JSONArray trees = page.getJSONArray("trees");
+        int shown = trees.length() - 1;
+        assertTrue(shown > 0);
+        assertNotNull(trees.getJSONObject(shown).optJSONObject("more"));
+        JSONObject failed = held.page((post, from) -> null, 400, 10, ArchiveModel.NO_ICONS);
+        assertEquals(1, failed.getJSONArray("trees").length());
+        assertNotNull(failed.getJSONArray("trees").getJSONObject(0).optJSONObject("more"));
+        assertTrue(held.knows("t1_c1"));
+        assertFalse(held.knows(null));
+    }
+
+    @Test public void inPostSearchKeepsMatchesWhenTheNextReadFails() throws Exception {
+        JSONObject vars = new JSONObject("{'query':'text c1','filters':[{'key':'post_ids','value':'t3_abc'}],'pageSize':50}");
+        ArchiveComments.Held held = ArchiveComments.begin("t3_abc", post(900).put("created_utc", 1234).put("title", "T"), null);
+        JSONObject page = ArchivedCommentSearch.reply(held, vars, (post, from) -> from == 0 ? firstOf(40) : null)
+                .getJSONObject("data").getJSONObject("search").getJSONObject("general").getJSONObject("comments");
+        assertTrue(page.getJSONArray("edges").length() > 0);
+        assertTrue(page.getJSONObject("pageInfo").getBoolean("hasNextPage"));
+        assertTrue(ArchivedCommentSearch.continues(new JSONObject().put("afterCursor",
+                page.getJSONObject("pageInfo").getString("endCursor"))));
+    }
+
+    /** The first part of a longer thread. */
+    private static List<JSONObject> firstOf(int count) {
+        Archive.ThreadRecords out = new Archive.ThreadRecords(false);
+        try {
+            for (int i = 1; i <= Math.min(count, ArchiveComments.CHUNK_COMMENTS); i++) out.add(comment("c" + i, "t3_abc", 1000 + i));
+        } catch (Exception impossible) {
+            throw new AssertionError(impossible);
+        }
+        return out;
+    }
 }

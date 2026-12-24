@@ -534,7 +534,7 @@ public class AddonClientTest {
     public void lookAheadIsSearchOnlyAndStreamsAreLimited() {
         addon("limited", "search", (k, id, q) -> json(200, tracks(row("a", ""))));
         addon("limited", "stream", (k, id, q) -> json(200, "{\"url\":\"" + fileUrl("limited", id)
-                + "\",\"format\":\"flac\",\"codec\":\"flac\",\"headers\":{\"X-Token\":\"abc\",\"User-Agent\":\"BitChord\",\"bad header\":\"x\",\"obj\":{}}}"));
+                + "\",\"format\":\"flac\",\"codec\":\"flac\",\"headers\":{\"X-Token\":\"abc\",\"User-Agent\":\"OtherApp\",\"bad header\":\"x\",\"obj\":{}}}"));
         AddonClient c = client();
         Protocol.Manifest man = c.manifest(base("limited"));
         AddonClient.FindResult f = c.find(song(), list("limited"), null);
@@ -609,8 +609,8 @@ public class AddonClientTest {
     }
 
     @Test
-    public void bitchordAuthIsUnsupportedNotAFailure() {
-        addon("official", "manifest.json", (k, id, q) -> json(200, "{\"id\":\"x\",\"name\":\"X\",\"resources\":[\"search\",\"stream\"],\"bitchordAuth\":true}"));
+    public void ownAppOnlyIsUnsupportedNotAFailure() {
+        addon("official", "manifest.json", (k, id, q) -> json(200, "{\"id\":\"x\",\"name\":\"X\",\"resources\":[\"search\",\"stream\"],\"someAppAuth\":true}"));
         try {
             client().discover(base("official"));
             throw new AssertionError("found");
@@ -699,7 +699,7 @@ public class AddonClientTest {
 
     @Test
     public void qualityTiersHiResAndCd() {
-        // the extension's addon_client_tests (90574a6): Hi-Res and CD by name, never a lossy option
+        // the extension's addon_client_tests (291fa5d): Hi-Res and CD by name, never a lossy option
         String kbps = "[{\"key\":\"quality\",\"options\":[{\"value\":\"LOSSLESS\",\"label\":\"FLAC\"},{\"value\":\"HIGH\",\"label\":\"AAC 320 kbps\"},{\"value\":\"LOW\",\"label\":\"AAC 96 kbps\"}]}]";
         assertEquals("Hi-Res never takes \"96 kbps\"", "LOSSLESS", quality(kbps, Pick.HIRES));
         String tidal = "[{\"key\":\"quality\",\"options\":[{\"value\":\"LOSSLESS\",\"label\":\"Lossless\"},{\"value\":\"HI_RES_LOSSLESS\",\"label\":\"Max\"}]}]";

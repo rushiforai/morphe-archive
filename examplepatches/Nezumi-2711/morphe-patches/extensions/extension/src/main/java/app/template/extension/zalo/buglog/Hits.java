@@ -186,6 +186,10 @@ public final class Hits {
         NezumiLog.hit(Patch.IMPROVE_CAMERA_CAPTURE_QUALITY);
     }
 
+    public static void customAutoReplies() {
+        NezumiLog.hit(Patch.CUSTOM_AUTO_REPLIES);
+    }
+
     public static void unlimitedQuickMessages() {
         NezumiLog.hit(Patch.UNLIMITED_QUICK_MESSAGES);
     }

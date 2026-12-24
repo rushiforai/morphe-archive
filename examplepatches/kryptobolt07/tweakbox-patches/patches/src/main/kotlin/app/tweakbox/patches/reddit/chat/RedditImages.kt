@@ -3,6 +3,8 @@ package app.tweakbox.patches.reddit.chat
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.literal
 import app.morphe.patcher.patch.patch
+import app.tweakbox.patches.shared.body
+import app.tweakbox.patches.shared.executeNamed
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
@@ -12,7 +14,7 @@ private const val AVATAR = "Lcom/reddit/ui/AvatarView;"
 // Shared image loading for chat and the profile picker, installed once even when both are selected.
 internal val redditImagesPatch = patch {
     extendWith("extensions/reddit.mpe")
-    execute { installImages() }
+    executeNamed("Reddit images") { installImages() }
 }
 
 /**
@@ -25,7 +27,7 @@ private fun installImages() {
         parameters = listOf(AVATAR, "Ljava/lang/String;", "I"),
         returnType = "V",
     ).match()
-    val loaderCalls = loader.originalMethod.implementation!!.instructions
+    val loaderCalls = loader.originalMethod.body.instructions
         .filterIsInstance<ReferenceInstruction>()
         .mapNotNull { it.reference as? MethodReference }
 
@@ -71,7 +73,7 @@ private fun installImages() {
                 ((it as? ReferenceInstruction)?.reference as? MethodReference)?.definingClass == requestManagerType
             } == true
     }
-    val clearInsns = clearMethod.implementation!!.instructions.toList()
+    val clearInsns = clearMethod.body.instructions.toList()
     val clearTargetInit = clearInsns.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
         .first { it.name == "<init>" && it.parameterTypes == listOf("Landroid/view/View;") }
     val clearTargetType = clearTargetInit.definingClass

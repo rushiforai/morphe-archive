@@ -21,6 +21,7 @@ import {
 } from '../core/refine.ts';
 import { hybridSearch } from '../core/search.ts';
 import type { Config } from '../defaults.ts';
+import { isEventMessage } from '../../../lib/crack-chat.ts';
 import type { CrackChat, RawChatMessage } from '../../../lib/crack-chat.ts';
 import type { Ai } from '../../../ai/src/api.ts';
 import { decisionChoice } from '../providers/decide.ts';
@@ -53,8 +54,8 @@ export interface RefinerDeps {
   status?: (text: string | null) => void;
   /** Tells the user what the refiner did. */
   notify?: (message: string, tone: NoticeTone) => void;
-  /** Shows a corrected reply in the chat on screen. */
-  showMessage?: (messageId: string, content: string) => void;
+  /** Shows a corrected reply in the chat's screen. */
+  showMessage?: (chatId: string, messageId: string, content: string) => void;
   now?: () => number;
   wait?: (ms: number) => Promise<void>;
 }
@@ -425,14 +426,33 @@ export function createRefiner(deps: RefinerDeps): Refiner {
     return { probability: result.nouls.needs_correction, model: choice.model, cost: result.cost };
   }
 
+  /**
+   * Stores the corrected reply in place of the one the model checked. 'edited' when Crack holds
+   * another text by now, which stays. A reply Crack does not list yet is a 404, as it is to a PATCH.
+   */
+  async function storeCorrection(
+    { chat: { chatId }, reply }: Job,
+    text: string,
+  ): Promise<'edited' | Awaited<ReturnType<CrackChat['patchMessage']>>> {
+    const stored = await chat.readMessage(chatId, reply.id);
+    if (!stored) {
+      return { ok: false, status: 404, error: '응답을 찾지 못함' };
+    }
+    return stored.content === reply.content ? chat.patchMessage(chatId, reply.id, text) : 'edited';
+  }
+
   /** Stores the corrected reply on Crack's server and shows it in the chat. */
   async function apply(job: Job, text: string, reason: string): Promise<void> {
     const { chatId } = job.chat;
     try {
-      let result = await chat.patchMessage(chatId, job.reply.id, text);
-      if (!result.ok && result.status === 404) {
+      let result = await storeCorrection(job, text);
+      if (result !== 'edited' && !result.ok && result.status === 404) {
         await wait(NOT_LISTED_RETRY_MS);
-        result = await chat.patchMessage(chatId, job.reply.id, text);
+        result = await storeCorrection(job, text);
+      }
+      if (result === 'edited') {
+        notify('에리: 그사이 응답이 수정되어 고치지 않음', 'info');
+        return;
       }
       if (!result.ok) {
         warn(
@@ -442,7 +462,7 @@ export function createRefiner(deps: RefinerDeps): Refiner {
         return;
       }
       markProcessed(chatId, job.reply.id);
-      showMessage(job.reply.id, text);
+      showMessage(chatId, job.reply.id, text);
       notify(`에리가 고침 — ${reason}`, 'ok');
     } catch (error) {
       warn(`Applying a corrected reply failed: ${errorMessage(error)}`);
@@ -489,7 +509,7 @@ export function createRefiner(deps: RefinerDeps): Refiner {
     const lastReply = logs
       .slice()
       .reverse()
-      .find((message) => message.role.toLowerCase() === 'assistant');
+      .find((message) => message.role.toLowerCase() === 'assistant' && !isEventMessage(message));
     let target = lastReply && lastReply.content.trim() ? lastReply : null;
     if (requested) {
       const listed = logs.some((message) => message.id === requested.id);

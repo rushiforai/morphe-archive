@@ -1,10 +1,10 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.9.3",
+  "version": "1.10.3",
   "patches": [
     {
       "name": "Ambient mode",
-      "description": "Soft glow around the video in the X video viewer, using the video's own colours (like Glass Player). Works on its own, without the swipe patch. Switch it on or off, and set how far it reaches and how soft it is, in Piko settings > Swipe Patches > Video viewer.",
+      "description": "Soft glow around the video in the X video viewer, using the video's own colours. Works on its own, without the swipe patch. Switch it on or off, and set how far it reaches and how soft it is, in Piko settings > Swipe Patches > Video viewer.",
       "default": true,
       "category": "Video & audio",
       "compatiblePackages": [
@@ -143,10 +143,10 @@
       ]
     },
     {
-      "name": "Drawer swipe guard",
-      "description": "The side menu opens by swipe only when the swipe starts in the left 40% of the screen and is nearly horizontal, so diagonal scrolling no longer opens it. The profile picture still opens it.",
+      "name": "Duck other audio",
+      "description": "When an X video plays with sound, other apps (music, YouTube) are lowered instead of stopped, and come back up when the video pauses or closes.",
       "default": true,
-      "category": "Interface",
+      "category": "Video & audio",
       "compatiblePackages": [
         {
           "packageName": "com.twitter.android",
@@ -170,10 +170,10 @@
       "options": []
     },
     {
-      "name": "Duck other audio",
-      "description": "When an X video plays with sound, other apps (music, YouTube) are lowered instead of stopped, and come back up when the video pauses or closes. Keep audio playing must be OFF for this to work: enabling both breaks ducking completely.",
+      "name": "Frosted glass navigation bar",
+      "description": "Turns on X's frosted glass navigation bar and header, with the minimized Spaces bar glassed too, for accounts where X has not enabled them yet.",
       "default": true,
-      "category": "Video & audio",
+      "category": "Spaces",
       "compatiblePackages": [
         {
           "packageName": "com.twitter.android",
@@ -201,6 +201,33 @@
       "description": "Exports the signed-in account as JSON from Piko settings and imports it from the sign-in screen in another profile or device, for when the Play Integrity login check blocks signing in. The exported text is a full credential.",
       "default": true,
       "category": "Account & access",
+      "compatiblePackages": [
+        {
+          "packageName": "com.twitter.android",
+          "name": "Twitter",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#000000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "12.53.0-prod.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Modern side menu",
+      "description": "Turns on X's newer side menu, where the page slides aside to reveal it. Diagonal swipes no longer open it: only a nearly horizontal swipe or the profile picture does.",
+      "default": true,
+      "category": "Interface",
       "compatiblePackages": [
         {
           "packageName": "com.twitter.android",
@@ -252,7 +279,7 @@
     },
     {
       "name": "Patch settings",
-      "description": "Mission accomplished: X 12.53 added native swipe to dismiss, so our swipe patches retired. Adds a settings section to Piko's settings (Piko NewX) with the Ambient mode switch (plus its reach and blur), the keep-audio-playing switch and the login token export/import rows. Needs the Piko NewX settings patch in the same build.",
+      "description": "Mission accomplished: X 12.53 added native swipe to dismiss, so our swipe patches retired. Adds a settings section to Piko's settings (Piko NewX) with the Ambient mode switch (plus its reach and blur), the app icon row and the login token export/import rows. Needs the Piko NewX settings patch in the same build.",
       "default": true,
       "category": "Interface",
       "compatiblePackages": [
@@ -282,6 +309,33 @@
       "description": "Experimental: avatars in a Space slide to their new place instead of jumping.",
       "default": true,
       "category": "Spaces",
+      "compatiblePackages": [
+        {
+          "packageName": "com.twitter.android",
+          "name": "Twitter",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#000000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "12.53.0-prod.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Swipe video to dismiss",
+      "description": "Enables the any-direction swipe-to-dismiss video gesture (lean flights: grab the video, throw it any way, it follows your finger) on accounts where X has not enabled it yet. It forces X's shared-element transition feature switches on; every other feature switch is left untouched.",
+      "default": true,
+      "category": "Video & audio",
       "compatiblePackages": [
         {
           "packageName": "com.twitter.android",

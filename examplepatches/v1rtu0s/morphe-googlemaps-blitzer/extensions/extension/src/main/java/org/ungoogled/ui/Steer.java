@@ -126,13 +126,13 @@ public final class Steer {
     private static final int MODE_BEST = 6;
     private static final int MODE_TWO_WHEELER = 9;
 
-    /** Authoritative native TravelMode state driven strictly by Google Maps' session/controller/request protobufs. */
+    /** Live navigation driving-heartbeat & Directions mode tracking. */
     private static volatile int directionsMode = -1;
-    private static volatile boolean directionsTransitMode = false;
-    private static volatile boolean navTransitMode = false;
-    private static volatile long lastTransitModeElapsed = 0L;
-    private static volatile long lastDriveModeElapsed = 0L;
-    private static volatile long lastSessionReadElapsed = 0L;
+    private static volatile long directionsModeElapsed = 0L;
+    private static volatile boolean routeClosedSinceSession = false;
+    private static volatile long navSessionStartElapsed = 0L;
+    private static volatile long lastLiveDrivingSignalElapsed = 0L;
+    private static volatile boolean navNonDrivingHint = false;
 
     // Parsed once from travelModeSpec() (populated by MobileSpeedCamerasPatch from Steer's rewritten bytecode).
     private static volatile boolean specLoaded = false;
@@ -245,6 +245,10 @@ public final class Steer {
 
     private static boolean isDriveMode(int mode) {
         return mode == MODE_DRIVE || mode == MODE_TWO_WHEELER;
+    }
+
+    private static boolean isNonDrivingMode(int mode) {
+        return mode == MODE_TRANSIT || mode == MODE_WALK || mode == MODE_BICYCLE;
     }
 
     private static boolean isScannableAppClass(Class<?> t) {
@@ -421,26 +425,22 @@ public final class Steer {
 
     private static void applyNativeMode(int mode, boolean fromNavContext) {
         if (!isKnownSingleMode(mode)) return;
+        routeClosedSinceSession = false;
         long nowEl = android.os.SystemClock.elapsedRealtime();
-        boolean transit = (mode == MODE_TRANSIT);
-        if (transit) {
-            lastTransitModeElapsed = nowEl;
-        } else if (isDriveMode(mode)) {
-            lastDriveModeElapsed = nowEl;
-        }
-        boolean nav = fromNavContext || MobileSpeedCameras.isNavOrDebugActive() || SpeedCameras.navigatingNow();
-        boolean changed = (directionsMode != mode) || (directionsTransitMode != transit);
         directionsMode = mode;
-        directionsTransitMode = transit;
-        lastSessionReadElapsed = nowEl;
-        if (nav) {
-            if (!transit && navTransitMode) {
-                navTransitMode = false;
-                changed = true;
+        directionsModeElapsed = nowEl;
+        if (MobileSpeedCameras.isNavOrDebugActive() || SpeedCameras.navigatingNow()) {
+            if (isDriveMode(mode)) {
+                onLiveSpeedometer();
+            } else if (isNonDrivingMode(mode)) {
+                long start = navSessionStartElapsed;
+                if (start == 0L || lastLiveDrivingSignalElapsed < start - 500L) {
+                    if (!navNonDrivingHint) {
+                        navNonDrivingHint = true;
+                        notifyTransitStateChanged();
+                    }
+                }
             }
-        }
-        if (changed) {
-            notifyTransitStateChanged();
         }
     }
 
@@ -448,6 +448,7 @@ public final class Steer {
     public static void onDirectionsSubmit(Object controller, Object req) {
         try {
             if (!isCurrentController(controller)) return;
+            routeClosedSinceSession = false;
             int mode = extractTravelMode(req, 3);
             if (!isKnownSingleMode(mode)) {
                 mode = extractTravelMode(recordOf(controller), 3);
@@ -465,6 +466,21 @@ public final class Steer {
     public static void onDirectionsRecord(Object controller, Object record) {
         try {
             if (!isCurrentController(controller)) return;
+            if (record == null) {
+                boolean nav = MobileSpeedCameras.isNavOrDebugActive() || SpeedCameras.navigatingNow();
+                directionsMode = -1;
+                directionsModeElapsed = 0L;
+                routeClosedSinceSession = true;
+                if (!nav) {
+                    navNonDrivingHint = false;
+                    SavedOnMap.clearRouteDrawn();
+                    SavedOnMap.refreshNow();
+                    if (Shapes.mobileSpeedCamerasPatched()) {
+                        MobileCameraOverlay.onSettingsOrStateChanged();
+                    }
+                }
+                return;
+            }
             int mode = extractTravelMode(record, 3);
             if (isKnownSingleMode(mode)) {
                 applyNativeMode(mode, false);
@@ -484,39 +500,80 @@ public final class Steer {
         } catch (Throwable ignored) {}
     }
 
-    /** Re-checks the live native session TravelMode when route visibility changes. */
-    static void refreshTransitState() {
+    /** Called when Maps draws a route polyline / switches personal places into route-only mode. */
+    static void onRouteDrawnByMaps() {
+        routeClosedSinceSession = false;
         int liveMode = readSessionMode(session.get());
         if (isKnownSingleMode(liveMode)) {
             applyNativeMode(liveMode, false);
         }
     }
 
-    /** True strictly when Google Maps' native TravelMode state indicates Public Transport. */
-    static boolean isPublicTransportSuppressed() {
-        if (MobileSpeedCameras.isDebugNavActive()) return false;
-        boolean nav = MobileSpeedCameras.isNavOrDebugActive() || SpeedCameras.navigatingNow();
-        if (nav) {
-            return navTransitMode;
+    /** Called when Maps tears down its route overlay and restores personal places to the main map. */
+    static void onRouteClosedByMaps() {
+        routeClosedSinceSession = true;
+        if (MobileSpeedCameras.isNavOrDebugActive() || SpeedCameras.navigatingNow()) {
+            return;
         }
-        if (sessionOpen() || SavedOnMap.isRouteDrawn()) {
-            long nowEl = android.os.SystemClock.elapsedRealtime();
-            if ((nowEl - lastSessionReadElapsed) >= 120L) {
-                lastSessionReadElapsed = nowEl;
-                int liveMode = readSessionMode(session.get());
-                if (isKnownSingleMode(liveMode)) {
-                    directionsMode = liveMode;
-                    directionsTransitMode = (liveMode == MODE_TRANSIT);
-                    if (liveMode == MODE_TRANSIT) {
-                        lastTransitModeElapsed = nowEl;
-                    } else if (isDriveMode(liveMode)) {
-                        lastDriveModeElapsed = nowEl;
-                    }
+        navNonDrivingHint = false;
+        directionsMode = -1;
+        directionsModeElapsed = 0L;
+        SavedOnMap.refreshNow();
+        if (Shapes.mobileSpeedCamerasPatched()) {
+            MobileCameraOverlay.onSettingsOrStateChanged();
+        }
+    }
+
+    /** Positive or negative driving style signal from bjei.b (MinMode / driving map style). */
+    static void onLiveDrivingStyle(boolean driving) {
+        if (!(MobileSpeedCameras.isNavOrDebugActive() || SpeedCameras.navigatingNow())) return;
+        long nowEl = android.os.SystemClock.elapsedRealtime();
+        if (driving) {
+            lastLiveDrivingSignalElapsed = nowEl;
+            if (navNonDrivingHint) {
+                navNonDrivingHint = false;
+                notifyTransitStateChanged();
+            }
+        } else {
+            long start = navSessionStartElapsed;
+            if (start == 0L || lastLiveDrivingSignalElapsed < start - 500L) {
+                if (!navNonDrivingHint) {
+                    navNonDrivingHint = true;
+                    notifyTransitStateChanged();
                 }
             }
-            return directionsTransitMode;
         }
-        return false;
+    }
+
+    /** Positive driving-only speedometer / speed-limit / driving-mode heartbeat during active navigation. */
+    static void onLiveSpeedometer() {
+        if (!(MobileSpeedCameras.isNavOrDebugActive() || SpeedCameras.navigatingNow())) return;
+        lastLiveDrivingSignalElapsed = android.os.SystemClock.elapsedRealtime();
+        if (navNonDrivingHint) {
+            navNonDrivingHint = false;
+            notifyTransitStateChanged();
+        }
+    }
+
+    /** Positive driving heartbeat from PowerSaving.armed(true) (driving turn-by-turn only). */
+    static void onLivePowerSavingArmed(boolean armed) {
+        if (armed) onLiveSpeedometer();
+    }
+
+    /**
+     * Suppresses active-navigation trap alerts/chimes/HUD only when navigation is active in a
+     * non-driving mode (e.g. Transit/Walk/Bike) and no live driving heartbeat has fired for this session.
+     * Never suppresses main map pins or route preview pins, and fails open outside navigation.
+     */
+    static boolean isNonDrivingNavSuppressed() {
+        if (MobileSpeedCameras.isDebugNavActive()) return false;
+        boolean nav = MobileSpeedCameras.isNavOrDebugActive() || SpeedCameras.navigatingNow();
+        if (!nav) return false;
+        long start = navSessionStartElapsed;
+        if (start > 0L && lastLiveDrivingSignalElapsed >= start - 500L) {
+            return false;
+        }
+        return navNonDrivingHint;
     }
 
     private static void notifyTransitStateChanged() {
@@ -612,34 +669,40 @@ public final class Steer {
         navActive = on;
         navTrip = on ? steered : null;
         if (on) {
-            boolean prev = navTransitMode;
-            int liveMode = readSessionMode(session.get());
+            long nowEl = android.os.SystemClock.elapsedRealtime();
+            navSessionStartElapsed = nowEl;
+            int liveMode = !routeClosedSinceSession ? readSessionMode(session.get()) : -1;
+            if (!isKnownSingleMode(liveMode) && !routeClosedSinceSession
+                    && directionsMode >= 0 && (nowEl - directionsModeElapsed) < 15_000L) {
+                liveMode = directionsMode;
+            }
             if (isKnownSingleMode(liveMode)) {
                 directionsMode = liveMode;
-                directionsTransitMode = (liveMode == MODE_TRANSIT);
-                navTransitMode = (liveMode == MODE_TRANSIT);
-            } else {
-                long nowEl = android.os.SystemClock.elapsedRealtime();
-                boolean recentTransit = directionsMode == MODE_TRANSIT
-                        && (nowEl - lastTransitModeElapsed) < 60_000L
-                        && lastTransitModeElapsed > lastDriveModeElapsed;
-                navTransitMode = recentTransit;
-                if (!recentTransit) {
-                    directionsTransitMode = false;
+                directionsModeElapsed = nowEl;
+                if (isDriveMode(liveMode)) {
+                    lastLiveDrivingSignalElapsed = nowEl;
+                    navNonDrivingHint = false;
+                } else {
+                    navNonDrivingHint = isNonDrivingMode(liveMode) && (lastLiveDrivingSignalElapsed < nowEl - 500L);
                 }
+            } else {
+                navNonDrivingHint = false;
             }
-            if (navTransitMode != prev || navTransitMode) {
+            if (navNonDrivingHint) {
                 notifyTransitStateChanged();
             }
         } else {
-            boolean dirStillOpen = sessionOpen() || SavedOnMap.isRouteDrawn();
-            boolean changed = navTransitMode || (!dirStillOpen && directionsTransitMode);
-            navTransitMode = false;
-            if (!dirStillOpen) {
-                directionsMode = -1;
-                directionsTransitMode = false;
+            boolean wasHint = navNonDrivingHint;
+            navNonDrivingHint = false;
+            navSessionStartElapsed = 0L;
+            lastLiveDrivingSignalElapsed = 0L;
+            directionsMode = -1;
+            directionsModeElapsed = 0L;
+            routeClosedSinceSession = true;
+            SavedOnMap.clearRouteDrawn();
+            if (wasHint) {
+                notifyTransitStateChanged();
             }
-            if (changed) notifyTransitStateChanged();
         }
         if (on && navTrip != null) android.util.Log.i("UA", "avoid flock: navigating the steered route, " + navTrip.asked.size() + " points");
     }
@@ -670,24 +733,17 @@ public final class Steer {
     /** From the directions screen, as it starts its request session [s] (prefetched directions too). */
     public static void session(Object s) {
         session = new java.lang.ref.WeakReference<>(s);
-        lastSessionReadElapsed = 0L;
+        routeClosedSinceSession = false;
         int liveMode = readSessionMode(s);
-        boolean wasSuppressed = isPublicTransportSuppressed();
         if (isKnownSingleMode(liveMode)) {
             directionsMode = liveMode;
-            directionsTransitMode = (liveMode == MODE_TRANSIT);
-            long nowEl = android.os.SystemClock.elapsedRealtime();
-            if (liveMode == MODE_TRANSIT) lastTransitModeElapsed = nowEl;
-            else if (isDriveMode(liveMode)) lastDriveModeElapsed = nowEl;
+            directionsModeElapsed = android.os.SystemClock.elapsedRealtime();
         } else {
             directionsMode = -1;
-            directionsTransitMode = false;
+            directionsModeElapsed = 0L;
         }
         if (!(MobileSpeedCameras.isNavOrDebugActive() || SpeedCameras.navigatingNow())) {
-            navTransitMode = false;
-        }
-        if (wasSuppressed != directionsTransitMode) {
-            notifyTransitStateChanged();
+            navNonDrivingHint = false;
         }
         if (SavedOnMap.shouldForceRoutePreviewMarkers()) {
             SavedOnMap.refresh();
@@ -708,14 +764,19 @@ public final class Steer {
         }
     }
 
-    /** Whether a directions screen is open: the last session started and has not ended. */
-    static boolean sessionOpen() {
-        Object s = session.get();
+    private static boolean rawSessionOpen(Object s) {
+        if (s == null) return false;
         try {
-            return s != null && sessionActive(s);
+            return sessionActive(s);
         } catch (Throwable t) {
             return false;
         }
+    }
+
+    /** Whether a directions screen is open: the last session started and has not ended. */
+    static boolean sessionOpen() {
+        if (routeClosedSinceSession) return false;
+        return rawSessionOpen(session.get());
     }
 
     /** From the directions fetcher: Google's answer [response] to [request]. */
@@ -764,7 +825,7 @@ public final class Steer {
                     }
                 }
             }
-            if (driveRoutes != null && !driveRoutes.isEmpty() && (!isPublicTransportSuppressed() || nav)) {
+            if (driveRoutes != null && !driveRoutes.isEmpty()) {
                 MobileSpeedCameras.onDirectionsRoutes(driveRoutes, sessOpen);
             }
             if (!on() || n == null || n[0] != 2) {           // off, no trip, or one with stops

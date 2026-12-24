@@ -342,6 +342,41 @@ final class FeedSketches {
         if (!on) p.rect(WIDTH / 2f - 24, TABS - 1.4f, WIDTH / 2f + 24, TABS, 0, p.accent);
     }
 
+    /** The dots under a few words of the caption's first line. */
+    static void hideCaptionSearchWords(Phone p, boolean on) {
+        feed(p, USUAL, 0);
+        if (on) return;
+        for (float x = 20; x < 42; x += 2.4f) p.circle(x, TABS - 11, 0.6f, p.accent);
+    }
+
+    /** A third line of the caption, three hashtags long. */
+    static void hideCaptionHashtags(Phone p, boolean on) {
+        feed(p, USUAL, 0);
+        if (on) return;
+        p.text(4, TABS - 4, 13, p.accent);
+        p.text(20, TABS - 4, 10, p.accent);
+        p.text(33, TABS - 4, 14, p.accent);
+    }
+
+    /** The link on a line of its own under the caption. */
+    static void hideCaptionTranslateLink(Phone p, boolean on) {
+        feed(p, USUAL, 0);
+        if (!on) p.text(4, TABS - 4, 24, p.accent);
+    }
+
+    /** The small line under the caption that says a video holds AI media, then none. */
+    static void hideAiLabel(Phone p, boolean on) {
+        feed(p, USUAL, 0);
+        if (on) return;
+        p.circle(5.4f, TABS - 4, 1.4f, p.accent);
+        p.text(9, TABS - 4, 32, p.accent);
+    }
+
+    static void hideBottomBarLine(Phone p, boolean on) {
+        feed(p, USUAL, 0);
+        if (!on) p.rect(0, TABS - 0.6f, WIDTH, TABS + 0.6f, 0, p.accent);
+    }
+
     static void hidePlaylistBar(Phone p, boolean on) {
         hides(p, on, PLAYLIST);
     }
@@ -527,6 +562,27 @@ final class FeedSketches {
         p.circle(72, 110, 2.6f, p.line);
         p.circle(72, 119, 2.6f, p.line);
         p.text(4, 132, 52, p.line);
+        p.tabBar();
+        p.navigationBar();
+    }
+
+    /** A tall video with all of its black under it, then with half above and half below. */
+    static void centerTallVideos(Phone p, boolean on) {
+        float gap = 16;
+        float top = STATUS + (on ? gap / 2 : 0);
+        float bottom = TABS - (on ? gap / 2 : gap);
+        p.rect(0, 0, WIDTH, TABS, 0, p.screen);
+        p.rect(0, top, WIDTH, bottom, 0, p.soft);
+        if (on) {
+            p.outline(0, top, WIDTH, bottom, 0, 1, p.accent);
+        } else {
+            p.outline(0, bottom, WIDTH, TABS, 0, 1, p.accent);
+        }
+        p.play(WIDTH / 2f, (top + bottom) / 2, 7, p.line);
+        p.statusBar(p.line);
+        p.circle(72, 94, 2.6f, p.line);
+        p.circle(72, 103, 2.6f, p.line);
+        p.text(4, bottom - 10, 52, p.line);
         p.tabBar();
         p.navigationBar();
     }

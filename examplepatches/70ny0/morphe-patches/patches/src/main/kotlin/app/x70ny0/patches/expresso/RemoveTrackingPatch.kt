@@ -1,13 +1,14 @@
 package app.x70ny0.patches.expresso
 
 import app.morphe.patcher.patch.patch
+import app.x70ny0.patches.shared.APPLICATION
+import app.x70ny0.patches.shared.STRING
 import app.x70ny0.patches.shared.manifestPatch
 import app.x70ny0.patches.shared.noOp
 
 private const val ONE_SIGNAL_MODULE = "Lcom/geektime/rnonesignalandroid/RNOneSignal;"
 private const val AUDIENCE_EVENT = "Lcom/gemius/sdk/audience/AudienceEvent;"
 private const val ACRA = "Lorg/acra/ACRA;"
-private const val APPLICATION = "Landroid/app/Application;"
 
 private val trackingManifestPatch = manifestPatch(
     remove = setOf(

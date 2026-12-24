@@ -11,6 +11,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import app.template.extension.settings.Prefs;
+import app.template.extension.settings.FilmSections;
 import app.template.extension.settings.ModSettingsActivity;
 import app.template.extension.settings.HideSections;
 import java.util.List;
@@ -18,11 +19,21 @@ import java.util.List;
 /** Independent film summary row and its full ratings destination. */
 public final class RatingsRow {
     public static final String TAG = "morphe.external.ratings.row";
+    private static final int ATTACH_LISTENER_TAG = 0x4d465704;
+
     private RatingsRow() {}
 
     static void bind(View host, WatchAvailability.Film film) {
         if (!(host instanceof LinearLayout)) return;
         LinearLayout parent = (LinearLayout) host;
+        View.OnAttachStateChangeListener previous =
+                (View.OnAttachStateChangeListener) host.getTag(ATTACH_LISTENER_TAG);
+        if (previous != null) {
+            host.removeOnAttachStateChangeListener(previous);
+            host.setTag(ATTACH_LISTENER_TAG, null);
+        }
+        LinearLayout slot = FilmSections.ratingsSlot(host, false);
+        if (slot != null) slot.removeAllViews();
         View old = parent.findViewWithTag(TAG);
         if (old != null) parent.removeView(old);
         if (!Prefs.getBoolean(Prefs.KEY_EXTERNAL_RATINGS_ENABLED, false) || film.tmdb() == null
@@ -57,14 +68,31 @@ public final class RatingsRow {
                 .putExtra("externalRatingsTmdb",film.tmdb()).putExtra("externalRatingsTitle",film.title()));
         heading.setOnClickListener(v -> open.run());
         heading.setFocusable(true);
-        // The native content child fills its parent until a second row is inserted.
-        if (parent.getChildCount() > 1) {
-            View content = parent.getChildAt(1);
-            ViewGroup.LayoutParams params = content.getLayoutParams();
-            params.height = ViewGroup.LayoutParams.WRAP_CONTENT;
-            content.setLayoutParams(params);
+        LinearLayout destination = FilmSections.ratingsSlot(host, true);
+        if (destination != null) {
+            destination.addView(row, new LinearLayout.LayoutParams(-1, -2));
+            // Keep the row tied to the fragment that supplies its film even though it is a sibling.
+            View.OnAttachStateChangeListener owner = new View.OnAttachStateChangeListener() {
+                @Override public void onViewAttachedToWindow(View view) {
+                    row.setVisibility(View.VISIBLE);
+                }
+
+                @Override public void onViewDetachedFromWindow(View view) {
+                    row.setVisibility(View.GONE);
+                }
+            };
+            host.addOnAttachStateChangeListener(owner);
+            host.setTag(ATTACH_LISTENER_TAG, owner);
+            if (!host.isAttachedToWindow()) row.setVisibility(View.GONE);
+        } else {
+            if (parent.getChildCount() > 1) {
+                View content = parent.getChildAt(1);
+                ViewGroup.LayoutParams params = content.getLayoutParams();
+                params.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+                content.setLayoutParams(params);
+            }
+            parent.addView(row, new LinearLayout.LayoutParams(-1, -2));
         }
-        parent.addView(row,new LinearLayout.LayoutParams(-1,-2));
         HideSections.refreshWhereToWatch(parent);
         TextView status=text(context,"Loading ratings…","BodyMedium");scores.addView(status);
         load(scores,film.tmdb(),true,open);

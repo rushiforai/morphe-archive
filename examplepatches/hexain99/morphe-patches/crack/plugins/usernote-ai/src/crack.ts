@@ -1,5 +1,5 @@
 // Crack's design system as far as the AI panel uses it, found by export name. The props were read
-// from Crack 2.2.12's bundle (module 2523) and match the lore injector's use of the same components.
+// from Crack's bundle (module 2523) and match the lore injector's use of the same components.
 import type Clipboard from '@react-native-clipboard/clipboard';
 import type { TextInputProps } from 'react-native';
 import type { Component, Node, Style } from '../../lib/react.ts';

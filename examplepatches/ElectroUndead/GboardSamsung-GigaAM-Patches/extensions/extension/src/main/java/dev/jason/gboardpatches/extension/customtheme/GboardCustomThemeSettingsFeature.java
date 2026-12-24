@@ -69,6 +69,13 @@ public final class GboardCustomThemeSettingsFeature
                                         value -> {
                                             GboardCustomThemeSettings.writeEnabled(
                                                     preferences, value);
+                                            if (!value && GboardCustomThemeInstaller.deactivateCustomTheme(context)
+                                                    && host instanceof GboardPatchesSettingsContract.Host targetHost) {
+                                                try {
+                                                    targetHost.requestTargetRestart();
+                                                } catch (Throwable ignored) {
+                                                }
+                                            }
                                             GboardPatchesSettingsContract.refresh(host);
                                         },
                                         new GboardPatchesSettingsContract.PreviewSpec(

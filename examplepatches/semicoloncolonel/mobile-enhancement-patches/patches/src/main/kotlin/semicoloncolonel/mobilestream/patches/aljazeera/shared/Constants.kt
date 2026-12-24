@@ -12,6 +12,6 @@ object Constants {
         description = "The Al Jazeera news app.",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x1D174E,
-        targets = listOf(AppTarget("12.2.0", versionCode = 23651, isExperimental = true), devTarget("12.3.0", versionCode = 23889))
+        targets = listOf(AppTarget("12.2.0", versionCode = 23651), AppTarget("12.3.0", versionCode = 23889), devTarget("12.4.0", versionCode = 24052))
     )
 }

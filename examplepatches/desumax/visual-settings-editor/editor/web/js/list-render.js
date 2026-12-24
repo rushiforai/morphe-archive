@@ -24,6 +24,7 @@ import { fitOpts, toggleGlide, lockedFromAfar, hideLocked, BAND_PILL, bandAttrs,
   syncHeads, syncGroups, foldAway, mergeZonePreview, ULK_MS, unlocking, unlockBatch, unlockFx, relockFx, offScreen,
   carryUnlocks } from "./list-glide.js";
 import { withLock, stripUnlock } from "./list-lock.js";
+import { readyClear } from "./ready.js";
 import { searching, renderSearch } from "./list-search.js";
 import { afterBusy, fitSums } from "./interactions.js";
 import { sizeAnim } from "./select.js";
@@ -385,8 +386,8 @@ function relatedness(a, b) {
   if (sa && sa === sb) return 2;
   const wa = keyWords(a), wb = keyWords(b); let n = 0; wa.forEach(w => { if (wb.has(w)) n++; });
   // (the same feature word first, "ryd_attribution" and "ryd_enabled", is related whatever follows)
-  const fa = [...wa][0], fb = [...wb][0], same = fa && fa === fb && fa.length >= 3 ? .4 : 0;
-  return Math.max(same, n / Math.max(1, new Set([...wa, ...wb]).size));
+  const [fa] = wa, [fb] = wb, same = fa && fa === fb && fa.length >= 3 ? .4 : 0;
+  return Math.max(same, n / Math.max(1, wa.size + wb.size - n));
 }
 const REL_MIN = .34;
 // the keys an entry of the plan stands for: a card and its sub-settings, or every card of a box
@@ -462,6 +463,7 @@ function relockFold(waited = false) {
 const relockQuiet = new Map(), relockWoke = new Set(); // setting -> until when its lock is closing; settings whose lock just shut
 function renderList() {
   if (searching) return renderSearch();
+  if (lastVis.sec === section) readyClear(); // (something changed: the screens drawn ahead may show it too)
   const m = MEMBERS[section];
   holdRelocks(m);
   const parts = []; // a heading's markup, or a group as an array of its cards' markup (see paintList)
@@ -575,7 +577,7 @@ function renderList() {
     // it eases between its two looks below, see kidWas)
     if (fold && fold.btn && nb && nb.outerHTML !== fold.btn && !(nb.matches(".kidoff") && /class="kidbtn kidoff"/.test(fold.btn))) {
       const fresh = nb.outerHTML; nb.outerHTML = fold.btn;
-      setTimeout(() => { const cur = list.querySelector(`[data-row="${grp}"] .kidbtn`); if (cur && !list.querySelector(`[data-kids-of="${grp}"]`)?.classList.contains("open")) { cur.outerHTML = fresh; const n = list.querySelector(`[data-row="${grp}"] .kidbtn`); if (n) n.animate([{ opacity: 0 }, { opacity: getComputedStyle(n).opacity }], { duration: 160 }); } }, Math.max(0, fold.until - performance.now()) + 20);
+      setTimeout(() => { const cur = list.querySelector(`[data-row="${grp}"] .kidbtn`); if (cur && !list.querySelector(`[data-kids-of="${grp}"]`)?.classList.contains("open")) { cur.outerHTML = fresh; const n = list.querySelector(`[data-row="${grp}"] .kidbtn`); if (n) n.animate([{ "--op": 0 }, { "--op": getComputedStyle(n).opacity }], { duration: 160 }); } }, Math.max(0, fold.until - performance.now()) + 20);
     }
     const kin = list.querySelector(`[data-kids-of="${grp}"] > .kin`); if (!kin) return;
     // (taken clean: a card that stayed through this redraw may still wear an unlock that is playing)
@@ -588,7 +590,7 @@ function renderList() {
     const was = kidWas.get(x.dataset.kidpeek), now = x.getAttribute("aria-expanded"); if (!was || was[0] === now) return;
     // the icon turns through its own transition (old state for one style pass), the pill's strength eases with it
     x.setAttribute("aria-expanded", was[0]); void getComputedStyle(x.querySelector("svg") || x).transform; x.setAttribute("aria-expanded", now);
-    x.animate([{ opacity: was[1] }, { opacity: getComputedStyle(x).opacity }], { duration: KID_TURN_MS, easing: "cubic-bezier(.2,0,0,1)" });
+    x.animate([{ "--op": was[1] }, { "--op": getComputedStyle(x).opacity }], { duration: KID_TURN_MS, easing: "cubic-bezier(.2,0,0,1)" });
   });
   const keepOpen = [...list.querySelectorAll(".row > .txt > .sum")].filter(e => wasOpen.has(e.closest(".row").dataset.row));
   keepOpen.forEach(e => { e.style.transition = "none"; e.style.maxHeight = wasOpen.get(e.closest(".row").dataset.row) + "px"; });
@@ -702,6 +704,8 @@ function relockMorph(r, h0, h1 = r.offsetHeight, after = false) {
 // A locked setting (its parent is off) isn't listed until the parent is on; one reached by search or
 // "Take me there" stays while it is selected, with its lock and the way to unlock it.
 let lastGone = { sec: null, keys: new Set() };
+// (what the last draw noted of its screen, taken down and put back: ready.js)
+function drawnState(s) { if (s) [lastVis, lastOpen, lastDis, lastGone, posCache, SHARE_WORD] = s; return [lastVis, lastOpen, lastDis, lastGone, posCache, { ...SHARE_WORD }]; }
 // selecting a locked setting (from search) unfolds it; selecting something else folds it away again
 function syncLocked(k) {
   const list = $("list"); if (!list || searching) return;
@@ -722,7 +726,7 @@ function syncLocked(k) {
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
 export { rowHTML, overOf, pickedFiles, peekKid, peekPar, lastOpen, setPeekKid, setPeekPar, collapsed, renderList,
-  syncLocked };
+  drawnState, syncLocked };
 expose({ rowTitle: () => rowTitle, soleList: () => soleList, lresetHTML: () => lresetHTML, rowHTML: () => rowHTML,
   titleTwins: () => titleTwins, titleTwinsOf: () => titleTwinsOf, twinTitled: () => twinTitled,
   OVER_AWAY: () => OVER_AWAY, SB_SUM: () => SB_SUM, SB_SAYS: () => SB_SAYS, GROUP_MIN: () => GROUP_MIN,
@@ -743,7 +747,7 @@ expose({ rowTitle: () => rowTitle, soleList: () => soleList, lresetHTML: () => l
   relockHeld: () => relockHeld, holdRelocks: () => holdRelocks, relockFold: () => relockFold,
   relockQuiet: () => relockQuiet, relockWoke: () => relockWoke, renderList: () => renderList,
   unlockMorph: () => unlockMorph, relockMorph: () => relockMorph, lastGone: () => lastGone,
-  syncLocked: () => syncLocked },
+  drawnState: () => drawnState, syncLocked: () => syncLocked },
   { rowTitle: v => (rowTitle = v), rowHTML: v => (rowHTML = v), titleTwins: v => (titleTwins = v),
   titleTwinsOf: v => (titleTwinsOf = v), groupNotice: v => (groupNotice = v), subTwins: v => (subTwins = v),
   subTwinsOf: v => (subTwinsOf = v), overMemoOf: v => (overMemoOf = v), SHARE_WORD: v => (SHARE_WORD = v),
@@ -756,4 +760,4 @@ expose({ rowTitle: () => rowTitle, soleList: () => soleList, lresetHTML: () => l
   mergeRest: v => (mergeRest = v), notesFirst: v => (notesFirst = v), relockRedraw: v => (relockRedraw = v),
   holdRelocks: v => (holdRelocks = v), relockFold: v => (relockFold = v), renderList: v => (renderList = v),
   unlockMorph: v => (unlockMorph = v), relockMorph: v => (relockMorph = v), lastGone: v => (lastGone = v),
-  syncLocked: v => (syncLocked = v) });
+  drawnState: v => (drawnState = v), syncLocked: v => (syncLocked = v) });

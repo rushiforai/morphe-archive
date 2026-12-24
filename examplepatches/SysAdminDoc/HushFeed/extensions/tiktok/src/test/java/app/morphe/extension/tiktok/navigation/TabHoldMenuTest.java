@@ -26,6 +26,7 @@ import android.widget.TextView;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.settings.BooleanSetting;
 import app.morphe.extension.shared.settings.PausedProcess;
+import app.morphe.extension.tiktok.SettingsContextRule;
 import app.morphe.extension.tiktok.blockauthor.FeedVisibility;
 import app.morphe.extension.tiktok.feed.SeeThroughBottomBar;
 import app.morphe.extension.tiktok.settings.Settings;
@@ -33,6 +34,7 @@ import app.morphe.extension.tiktok.settings.SettingsStatus;
 
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
@@ -54,16 +56,23 @@ import java.util.List;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 28, qualifiers = "w411dp-h891dp-420dpi")
 public class TabHoldMenuTest {
+    @Rule public final SettingsContextRule settingsContext = new SettingsContextRule();
+
     private static final int HOME_ID = 0x7f0a4b89;
     private static final int INBOX_ID = 0x7f0a4b8d;
     private static final int PROFILE_ID = 0x7f0a4b8c;
     private static final int TAB_WIDTH = 200;
 
-    private static final BooleanSetting[] PICKED = {
-            Settings.HOLD_HOME_SEARCH, Settings.HOLD_HOME_FOLLOWING, Settings.HOLD_HOME_FRIENDS,
-            Settings.HOLD_HOME_OTHER_TABS, Settings.HOLD_HOME_SETTINGS, Settings.HOLD_INBOX_READ_RECEIPTS,
-            Settings.HOLD_PROFILE_SETTINGS, Settings.HOLD_PROFILE_WATCH_HISTORY,
-            Settings.HOLD_PROFILE_ACTIVITY_CENTER, Settings.HOLD_PROFILE_SWITCH_ACCOUNT};
+    /** In a method: a static field would load the settings before setUp gives them a context. */
+    private static BooleanSetting[] picked() {
+        return new BooleanSetting[] {
+                Settings.HOLD_HOME_SEARCH, Settings.HOLD_HOME_FOLLOWING, Settings.HOLD_HOME_FRIENDS,
+                Settings.HOLD_HOME_OTHER_TABS, Settings.HOLD_HOME_REFRESH, Settings.HOLD_HOME_CREATE,
+                Settings.HOLD_HOME_IMAGE_SEARCH, Settings.HOLD_HOME_SETTINGS,
+                Settings.HOLD_INBOX_READ_RECEIPTS,
+                Settings.HOLD_PROFILE_SETTINGS, Settings.HOLD_PROFILE_WATCH_HISTORY,
+                Settings.HOLD_PROFILE_ACTIVITY_CENTER, Settings.HOLD_PROFILE_SWITCH_ACCOUNT};
+    }
 
     /** TikTok's main screen as far as the account sheet asks: a fragment manager by its kept name. */
     public static class Main extends Activity {
@@ -187,7 +196,7 @@ public class TabHoldMenuTest {
         }
         ReflectionHelpers.setStaticField(SettingsStatus.class, "feedNavigationEnabled", false);
         ReflectionHelpers.setStaticField(SettingsStatus.class, "hideReadReceiptsEnabled", false);
-        for (BooleanSetting setting : PICKED) setting.resetToDefault();
+        for (BooleanSetting setting : picked()) setting.resetToDefault();
         Settings.TAB_HOLD_MENU.resetToDefault();
         Settings.HOLD_HOME_HIDDEN_TABS.resetToDefault();
         Settings.HOME_TAB_OPENS_SETTINGS.resetToDefault();
@@ -236,6 +245,81 @@ public class TabHoldMenuTest {
         assertEquals("morphe_settings", nextStarted().getAction());
     }
 
+    /** #784: with Create off the bottom bar, the menu is the way to the camera. */
+    @Test public void createIsARowOnceItIsPickedAndOpensTikToksCamera() {
+        turnOn();
+        home.performLongClick();
+        assertFalse("Create was in the menu before it was picked", rows().contains("Create"));
+
+        Settings.HOLD_HOME_CREATE.save(true);
+        home.performLongClick();
+        assertEquals(Arrays.asList("Create", "Hushfeed settings"), rows().subList(rows().size() - 2, rows().size()));
+        tap("Create");
+        Intent camera = nextStarted();
+        assertEquals(Intent.ACTION_VIEW, camera.getAction());
+        assertEquals(activity.getPackageName(), camera.getPackage());
+        assertEquals("openRecord", camera.getData().getHost());
+
+        for (BooleanSetting setting : picked()) setting.save(setting == Settings.HOLD_HOME_CREATE);
+        home.performLongClick();
+        assertEquals("Create alone still makes a menu", Arrays.asList("Create"), rows());
+    }
+
+    /** #784: with no post in front there's no picture to search with, so the row stays out. */
+    @Test public void searchThisImageStaysOutWithNoPostInFront() {
+        turnOn();
+        Settings.HOLD_HOME_IMAGE_SEARCH.save(true);
+        home.performLongClick();
+        assertTrue(rows().contains("Hushfeed settings"));
+        assertFalse(rows().contains("Search this image"));
+    }
+
+    /** #790: with a Home tap and a pull down both keeping the feed, the menu still gets a fresh one. */
+    @Test public void refreshForYouIsARowOnceItIsPickedAndLoadsTheFeedOverWhateverIsKept() {
+        turnOn();
+        NavigationTabsFilter.filterTopTabs(tabs("Following", "For You"));
+        home.performLongClick();
+        assertFalse("it was in the menu before it was picked", rows().contains("Refresh For You"));
+
+        Settings.HOLD_HOME_REFRESH.save(true);
+        Settings.KEEP_FOR_YOU_ON_TAB_TAP.save(true);
+        Settings.KEEP_FOR_YOU_ON_PULL_DOWN.save(true);
+        List<Object> asked = new ArrayList<>();
+        FeedRefresh.refreshForTests = page -> asked.add(page);
+        ForYouPage page = new ForYouPage();
+        FeedRefresh.forYouIs(page);
+        try {
+            home.performLongClick();
+            tap("Refresh For You");
+            assertEquals("the page TikTok has up", Collections.singletonList((Object) page), asked);
+            assertEquals("Home goes to For You first", 1, Host.opened.size());
+
+            // TikTok closed that page and hasn't made another. It loads as it's made.
+            page.up = false;
+            home.performLongClick();
+            tap("Refresh For You");
+            assertEquals("a page that's gone was asked", 1, asked.size());
+            assertEquals(2, Host.opened.size());
+        } finally {
+            Settings.KEEP_FOR_YOU_ON_TAB_TAP.resetToDefault();
+            Settings.KEEP_FOR_YOU_ON_PULL_DOWN.resetToDefault();
+            FeedRefresh.resetForTests();
+        }
+
+        for (BooleanSetting setting : picked()) setting.save(setting == Settings.HOLD_HOME_REFRESH);
+        home.performLongClick();
+        assertEquals("alone it still makes a menu", Arrays.asList("Refresh For You"), rows());
+    }
+
+    /** TikTok's For You page as far as the refresh asks. */
+    public static final class ForYouPage {
+        boolean up = true;
+
+        public boolean isViewValid() {
+            return up;
+        }
+    }
+
     @Test public void forYouIsARowOnlyWhileTheTabNamesAreHidden() {
         turnOn();
         NavigationTabsFilter.filterTopTabs(tabs("Following", "For You"));
@@ -249,7 +333,7 @@ public class TabHoldMenuTest {
 
     @Test public void onlyTheActionsPickedShowAndATabWithNoneKeepsItsOldHold() {
         turnOn();
-        for (BooleanSetting setting : PICKED) setting.save(false);
+        for (BooleanSetting setting : picked()) setting.save(false);
         Settings.HOLD_PROFILE_ACTIVITY_CENTER.save(true);
         layoutPass();
 

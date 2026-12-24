@@ -1,10 +1,10 @@
 # Calm
 
-Calm's Android client, `com.calm.android`. This bundle supports **7.7.2**
-(versionCode `4120489`), tested from the arm64 APKM
-(`base.apk` + `arm64-v8a` + `xxhdpi`/`xxxhdpi` splits); the app declares
-`minSdkVersion 29`. In the stock APK the patched code lives in `classes.dex`
-(subscription, repositories, pack models) and `classes2.dex` (pack holders).
+Calm's Android client, `com.calm.android`. This bundle supports **7.8**
+(versionCode `4120490`), tested from the APKPure arm64 XAPK (`com.calm.android.apk` +
+`config.arm64_v8a` + `config.xxxhdpi` splits); the app declares `minSdkVersion 29` and
+targets SDK 36. In the stock APK the patched code lives in `classes.dex` (subscription,
+repositories, pack models) and `classes2.dex` (pack holders).
 
 Sources: `patches/src/main/kotlin/dev/hyzor/patches/calm/`.
 
@@ -17,20 +17,20 @@ model with a `valid: Boolean` field, and `getValid()` is the single boolean ever
 consumer reads — the player, home tabs, upsell screens, billing refresh, analytics and the
 account-deletion flow.
 
-7.7.2 renamed the repository that owns the cached copy to the obfuscated `Lz3f;` (the
+7.8 renamed the repository that owns the cached copy to the obfuscated `Lt5g;` (the
 `"UserRepository"` log tag is still in the class):
 
-- `u()` is the former `getCurrentSubscription()`: lazily loads the cached `Subscription`
-  from Hawk under the `"subscription"` key into the volatile `i` field.
+- `u()` is the cached `Subscription` getter: lazily loads it from Hawk under the
+  `"subscription"` key into the volatile `j` field.
 - `F(Subscription, boolean)` is the former `saveSubscription(...)`: writes Hawk back and
   posts `UserChangedEvent` through `C(User, Subscription)`.
 - `B()` is the former `isSubscribed()`: a one-line `u().getValid()` delegation. Pack
-  cells (`PackCellDependenciesBundle.getUserRepository()` now returns `Lz3f;`), the player
+  cells (`PackCellDependenciesBundle.getUserRepository()` now returns `Lt5g;`), the player
   and the free-access gate all read it.
-- `A()` only *looks* like 7.6.1's second helper. It is a composite — true when the user
-  has never had a free trial, has no valid subscription, is not in a billing retry and
-  has no purchase history — so it is a trial-eligibility gate, not a
-  `getHasValidSubscription()` delegation. Forcing `getValid()` already flips it.
+- `A()` is a trial-eligibility composite — true when the user has never had a free trial,
+  has no valid subscription, is not in a billing retry and has no purchase history — so it
+  is a trial-eligibility gate, not a `getHasValidSubscription()` delegation. Forcing
+  `getValid()` already flips it.
 
 6.102 also had a separate `com.calm.android.api.SubscriptionRefreshResponse` DTO with its own
 `getValid()`; 7.6.1 deleted it and refreshes through the same `Subscription` model. Patching
@@ -41,42 +41,44 @@ subscription type, not an entitlement gate.
 
 ### Free-access sessions
 
-`Lsza;` is the 7.7.2 `ProgramRepository` successor (its `"ProgramRepository"` log tag
-survived; it implements only the empty `Ltza;` marker). Its `I(Guide)` is the former
-`isGuideInFreeAccessLimit(Guide)`: it returns true only for a free, non-timer guide that
-has not overridden the limit and when `l.B()` (its `Lz3f;` field) is false.
+`Lttb;` is the 7.8 `ProgramRepository` successor (its `"ProgramRepository"` log tag
+survived and `PackCellDependenciesBundle.getProgramRepository()` returns it). Its `I(Guide)`
+is the former `isGuideInFreeAccessLimit(Guide)`: it returns true only for a free, non-timer
+guide that has not overridden the limit and when `m.B()` (its `Lt5g;` field) is false.
 
 7.6.1's second gate, `isFreeAccessSessionLocked(String, boolean)` returning
-`Single<Boolean>`, no longer exists as one method. The player view model (`Lcpc;`) now
-owns that flow: after the usual player setup it calls `G(x0.I(guide))`; `G(false)` hides
-the in-player banner, and `G(true)` recounts completed sessions for the guide (progress 1,
-or duration ≥ 60 for soundscapes/timers) and shows the "free content access" banner while
-the count is ≤ 2. Forcing `I(Guide)` to false therefore stops both the banner and the
-session lock, which is why this patch needs one hook fewer than 7.6.1.
+`Single<Boolean>`, no longer exists as one method. The player view model (`Lamd;`) owns that
+flow: after the usual player setup it calls `D0.I(guide)` (its `Lttb;` field) and passes the
+result to `G(Z)`; `G(false)` hides the in-player banner, and `G(true)` recounts completed
+sessions for the guide (progress 1, or duration ≥ 60 for soundscapes/timers) and shows the
+"free content access" banner while the count is ≤ 2. Forcing `I(Guide)` to false therefore
+stops both the banner and the session lock, which is why this patch needs one hook fewer
+than 7.6.1.
 
 ### Pack/feed cards
 
 The home feed is server-driven. Each `PackItem` carries a server-set `unlocked` flag
-(`PackItem.isUnlocked()`), and the pack-cell view model base (`Lkt9;`) computes
+(`PackItem.isUnlocked()`), and the pack-cell view model base (`Ldka;`) computes
 `c = packCell.isUnlocked() || bundle.getUserRepository().B()` at construction.
 
 `ActionData.Builder` copies the lock into `ActionData`, whose `build()` rewrites a locked
 tap's screen to the upsell.
 
-The premium upsell cards ("Special Offer", and the "Unlock everything with Calm Premium" variant
-the upstream patch targeted) are `PackCell.DisplayStyle.BannerPromo` cells. In 7.7.2 the
-factory successor `Lmt3;` switches on the display-style ordinal map; case 10 inflates
-`pack_cell_banner_promo` and constructs `Lzp0;`, the `BannerPromoViewHolder` successor.
-`Lzp0;->w(PackCell)` (the former `onBindView`) installs an `Lyp0;` view model through
-`Lit9;->x(Lkt9;)V`, binds, and sets the click listener. `Lit9;` is the
-`PackCellViewHolder` successor and bottoms out at `Lhfb;`, a bundled ViewHolder copy
-whose `d` field is the item view.
+The premium upsell cards ("Special Offer", and the "Unlock everything with Calm Premium"
+variant the upstream patch targeted) are `PackCell.DisplayStyle.BannerPromo` cells. In 7.8
+the factory successor `Lg44;` switches on the display-style ordinal map; case 10 inflates
+`pack_cell_banner_promo` and constructs `Ljt0;`, the `BannerPromoViewHolder` successor.
+`Ljt0;->x(PackCell)` (the former `onBindView`) creates the `Lit0;` cell view model
+(`Ldka;` subclass), installs it through `Laka;->y(Ldka;)V` into `Laka;->R0`, binds the
+generated `Lija;`/`Ljja;` view binding, and sets the click listener. `Laka;` is the
+`PackCellViewHolder` successor; it extends `Lec8;` and bottoms out at `Lpac;`, the bundled
+ViewHolder copy whose `d` field is the item view.
 
 The distinguishing field is the cell's `PackItem` URL: the upsell cards use
 `calm://upsell?context=special_offer`, while the subscriber-only "Set a Bedtime Reminder" is
 also a `BannerPromo` but uses a `Deeplink.BedtimeReminder` URI. `PackItem.getUpsellLocationName()`
 is null on the Special Offer and `PackItem.getType()` is `Url` for both, so the URL is the only
-reliable discriminator found in 7.6.1, and it still discriminates in 7.7.2 (the Bedtime
+reliable discriminator found in 7.6.1, and it still discriminates in 7.8 (the Bedtime
 Reminder card renders while the Special Offer does not; see Verification).
 
 ## What the patch changes
@@ -86,24 +88,52 @@ Reminder card renders while the Special Offer does not; see Verification).
 | # | Class | Method | Effect |
 |---|---|---|---|
 | 1 | `Subscription` | `getValid()Z` | returns `true`; root entitlement flag |
-| 2 | `Lz3f;` (UserRepository successor) | `B()Z` | returns `true` |
-| 3 | `Lsza;` (ProgramRepository successor) | `I(Guide)Z` | returns `false`; free-access limit and session lock gate |
-| 4 | `Lzp0;` (BannerPromoViewHolder successor) | `w(PackCell)V` | if the cell's `PackItem` URL starts with `calm://upsell`, hides the row and collapses it to zero height; the Bedtime Reminder stays visible |
+| 2 | `Lt5g;` (UserRepository successor) | `B()Z` | returns `true` |
+| 3 | `Lttb;` (ProgramRepository successor) | `I(Guide)Z` | returns `false`; free-access limit and session lock gate |
+| 4 | `Ljt0;` (BannerPromoViewHolder successor) | `x(PackCell)V` | if the cell's `PackItem` URL starts with `calm://upsell`, hides the row and collapses it to zero height; the Bedtime Reminder stays visible |
 | 5 | `PackItem` | `isUnlocked()Z` | returns `true` |
 | 6 | `ActionData` | `isLocked()Z` | returns `false` |
 
 Layer 4 runs after the original bind (so the holder's current view model is installed),
-reads the cell from that view model (`Lit9;->L0`, whose `a` field is the `PackCell`),
-checks the `PackItem` URL, then sets the item view (`Lhfb;->d`) `GONE` and gives it a
-zero-height layout params. The check cannot run at the start of `w`: an early return
-leaves the view model unset, and the adapter reads it when the row attaches. The bind
-method's tail holds a monitor/catchall block *after* its `return-void` in code order, so
-the patch finds the single `RETURN_VOID` by opcode instead of counting from the end of
-the instruction list. The injected code uses `v0`/`v1`, two of the four locals in the
-`.locals 4` frame; the `PackCell` parameter register is dead by the tail (overwritten
-with the binding view), which is why the cell comes from the view model.
+reads the cell from that view model (`Laka;->R0`, whose `a` field is the `PackCell`), checks
+the `PackItem` URL, then sets the item view (`Lpac;->d`) `GONE` and gives it a zero-height
+layout params. The check cannot run at the start of `x`: an early return leaves the view
+model unset, and the adapter reads it when the row attaches. The bind method's tail holds a
+monitor/catchall block *after* its `return-void` in code order, so the patch finds the
+single `RETURN_VOID` by opcode instead of counting from the end of the instruction list. The
+injected code uses `v0`/`v1`, two of the four locals in the `.locals 4` frame; the `PackCell`
+parameter register is dead by the tail (overwritten with the binding view), which is why the
+cell comes from the view model.
 
 ## Port notes
+
+### 7.7.2 → 7.8
+
+- **Both repositories were R8-renamed again.** `Lz3f;` → `Lt5g;` is still the
+  `"UserRepository"` class: identical bodies (`u()` reads Hawk `"subscription"`, `B()` is
+  `u().getValid()`, `A()` is the trial-eligibility composite) and
+  `PackCellDependenciesBundle.getUserRepository()` returns it. `Lsza;` → `Lttb;` is the
+  `"ProgramRepository"` class; `I(Guide)` has the same program/override/free/timer/`B()`
+  body against its `m:Lt5g;` field, and `PackCellDependenciesBundle.getProgramRepository()`
+  returns it. The player view model that owns the session recount is `Lamd;` (`D0:Lttb;`,
+  calls `I(guide)` then `G(Z)`). Re-derive both from the log tags and the bundle's return
+  types when they move again.
+- **The pack holder chain was renamed again and the bind method changed name.** Factory
+  `Lmt3;` → `Lg44;`; BannerPromo holder `Lzp0;` → `Ljt0;` with `onBindView`'s successor now
+  `x(PackCell)` (was `w`); cell view model installer `Lit9;->x(Lkt9;)V` →
+  `Laka;->y(Ldka;)V` storing into `Laka;->R0`; cell view model base `Lkt9;` → `Ldka;` (its
+  `a` field is still the `PackCell`); item view `Lhfb;->d` → `Lpac;->d` (inherited through
+  `Ljt0` → `Laka` → `Lec8` → `Lpac`). The bind still has `.locals 4` and a single normal
+  `RETURN_VOID` with the monitor/catchall after it, so the opcode search and the
+  `calm://upsell` hide need only the new field descriptors.
+- **The tested container is an XAPK, not an APKM.** APKMirror returned HTTP 403 to the
+  update checker, and the APKPure 7.8 download is an XAPK (`com.calm.android.apk` +
+  `config.arm64_v8a.apk` + `config.xxxhdpi.apk`). `Compatibility.apkFileType` is now
+  `ApkFileType.XAPK`; target is `7.8` / versionCode `4120490`, `minSdk = 29` (the manifest
+  still reads 29 while targetSdk is 36).
+- **Onboarding changed.** A clean 7.8 install now goes from the personalisation questions
+  straight to the account wall; there was no "Explore the app" option on the question or
+  account screens in this round. See First-run onboarding.
 
 ### 7.6.1 → 7.7.2
 
@@ -148,7 +178,7 @@ with the binding view), which is why the cell comes from the view model.
   no longer holds a `userRepository` field; it holds a `PackCellDependenciesBundle` and the
   subscription comes from `bundle.getUserRepository()`.
 - **The generated bindings moved** from `com.calm.android.packs.databinding` to
-  `com.calm.android.packs.impl.databinding`, so the blank binding is
+  `com.calm.android.packs.impl`, so the blank binding is
   `PackCellBlankBinding` in the `impl` package.
 - **The upsell hook ended up on `BannerPromoViewHolder.onBindView`, not the factory.** The
   obvious factory injection is a trap:
@@ -173,24 +203,25 @@ with the binding view), which is why the cell comes from the view model.
 Start with `python3 tools/verify_fingerprints.py <apk>`; the `Calm` rows pin the class/method
 signatures. If the repositories are renamed again, find them from the `UserRepository` /
 `ProgramRepository` log tags and bodies (Hawk `"subscription"` load, `getValid()` delegation,
-`isFreeAccessLimitOverridden()` check), not from the class names. If the BannerPromo bind
-moves again, re-check `.locals`/`.ins` and whether the cell view model is installed before
-the check. If `Subscription` is replaced by a different entitlement model, start from
-`Subscription.getValid()` callers (`grep` the decompiled tree for `getValid()`), not from
-the class name.
+`isFreeAccessLimitOverridden()` check), not from the class names; `PackCellDependenciesBundle`'s
+`getUserRepository()` / `getProgramRepository()` return types are the quickest check. If the
+BannerPromo bind moves again, follow the `pack_cell_banner_promo` layout inflation in the
+factory to its holder class, re-check `.locals`/`.ins` and whether the cell view model is
+installed before the check. If `Subscription` is replaced by a different entitlement model,
+start from `Subscription.getValid()` callers (`grep` the decompiled tree for `getValid()`), not
+from the class name.
 
 ## Known issues and limits
 
 - **Client-side only.** Every change is local. Server-side entitlement checks, signed media
   URLs or account flags are untouched; if the server refuses a stream, no local patch changes
   that.
-- **Sign-in is still required for the normal app experience.** 7.6.1's onboarding ends at an
-  account wall ("Create a free account to continue"); "Explore the app" on the recommendation
-  screen reaches the home feed without an account, but most playback and profile surfaces
-  expect a signed-in user. The patch does not create accounts or bypass authentication.
+- **Sign-in is required for the normal app experience.** 7.8's onboarding ends at an account
+  wall ("Create a free account to continue"); no "Explore the app" path was present in the
+  7.8 round. The patch does not create accounts or bypass authentication.
 - **`ActionData.Builder.resolveLockedContent()` is not itself patched.** Forcing
-  `PackItem.isUnlocked()` and `Lz3f;->B()` makes the builder compute
-  `isLocked=false` on the normal pack-item paths, and `Lsza;->I(Guide)` now returns false
+  `PackItem.isUnlocked()` and `Lt5g;->B()` makes the builder compute
+  `isLocked=false` on the normal pack-item paths, and `Lttb;->I(Guide)` now returns false
   for guide taps. A path that passes an explicit `isLocked=true` (for example an upsell
   card's own route) can still rewrite its screen to `Screen.Upsell`; that is the intended
   upsell behaviour, not a content lock.
@@ -205,27 +236,82 @@ the class name.
 - **Daily Move video is server-side.** Tapping it opens `VideoPlayerActivity`, which requests
   `https://content.calm.com/m3u8/calm/…/1686164049729.m3u8` and receives **HTTP 401**; the
   player stays at `00:00 / 00:00`. A local subscription override cannot fix a CDN/entitlement
-  refusal. (Recorded on 7.6.1; the 7.7.2 round did not re-exercise it — the video path is
-  untouched by the patch.)
+  refusal. (Recorded on 7.6.1; the 7.7.2 and 7.8 rounds did not re-exercise it — the video
+  path is untouched by the patch.)
 
 ## First-run onboarding
 
-Cold start lands on `OnboardingActivity` — a personalisation/recommendation flow that ends at
-an account wall (**"Create a free account to continue"**). An account is not needed to reach
-the app: choose **Explore the app** on the recommendation screen and the flow continues into
-`MainActivity`, where Home, Sleep and Discover all render their feeds.
+Cold start on a clean 7.8 install shows the notification permission prompt ("Allow Calm to
+send you notifications?" — Allow / Don't allow), then the personalisation flow:
 
-The verification records used the signed-in path: with a free account signed in, cold start goes
-Splash → `MainActivity`. Sign-in is what the account wall gates; the premium patch does not and
-cannot change it.
+1. "What brings you to Calm?" — Reduce Stress / Improve Performance / Better Sleep / Increase
+   Happiness / Develop Gratitude / Reduce Anxiety / Build Self Esteem; **Continue**.
+2. "How often do you have trouble sleeping?" — Occasionally / Frequently / Every night /
+   **Skip for now**.
+3. Account wall: "Create a free account to continue" — Continue with Email / Facebook / Apple /
+   Google and "Have an account? Log in". No "Explore the app" option appeared on the 7.8
+   questions or account wall. The operator signs in on the device; the app then opens
+   `MainActivity` (Home).
 
-FILL: the screens and button labels between cold start and the **Explore the app** choice were
-not recorded step by step on 7.6.1, and the 7.7.2 round was an in-place update over the
-signed-in 7.6.1 install (cold start went straight to `MainActivity`), so the tap path is
-still unrecorded for 7.7.2. The next clean install should pin the screen titles and the
-tap order here.
+First opening of the Sleep tab presents a "Sleep Playlists" bottom sheet ("Listen Now" /
+"Maybe later"); BACK dismisses it and shows the Sleep feed with the "Set a Bedtime Reminder"
+card at the top. Sign-in is what the account wall gates; the premium patch does not and cannot
+change it.
 
 ## Verification
+
+### 7.8 (2026-12-23)
+
+```text
+python3 tools/verify_fingerprints.py .tmp/calm/7.8/in/calm-relaxation-app-7-8.xapk
+JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./gradlew :patches:buildAndroid
+morphe patch --patches patches/build/libs/patches-1.23.0.mpp \
+  --exclusive -e "Unlock Premium" --validate ...
+```
+
+- `verify_fingerprints.py`: all six Calm rows resolve on the stock 7.8 XAPK.
+- Morphe Desktop/CLI v2.8.0, local bundle `patches-1.23.0.mpp` (Patcher-Version 2.9.0).
+- Input: `.tmp/calm/7.8/in/calm-relaxation-app-7-8.xapk` (APKPure XAPK,
+  `com.calm.android.apk` + `config.arm64_v8a.apk` + `config.xxxhdpi.apk`, versionCode
+  `4120490`, minSdk 29, targetSdk 36; APKMirror gave HTTP 403 to the update checker).
+- Result: `success: true`, `appliedPatches: ["Unlock Premium"]`, 0 failed, `Changed 6 of
+  23489 classes to mutable`, no `minSdk` ERROR. `--validate` passed for all six
+  fingerprints.
+- Output signer: certificate SHA-256
+  `07c15a6321fd80eafe963933d590453d83ef28f64a7cb9cde65c421831ecc21a` (the project key).
+- Installed with `adb install` on the physical **Pixel 9** (`tokay`, Android 17 / API 37,
+  serial `48050DLAQ007ZS`; clean install — Calm was not installed before). App left
+  installed, with data, after the round.
+- Cold start / onboarding: notification permission prompt denied; "What brings you to Calm?"
+  → Better Sleep → Continue; "How often do you have trouble sleeping?" → Skip for now; account
+  wall "Create a free account to continue". Operator signed in on the phone; app opened
+  `MainActivity`. No fatal exception or `VerifyError` in `logcat`.
+- Home: the weekday strip goes straight to “Popular on Calm” — no “Special Offer” card; after
+  scrolling the feed shows Shift Your State, Recently Played and Your Favorites, with no
+  upsell.
+- Sleep: the subscriber-only “Set a Bedtime Reminder” `BannerPromo` card **is** present at
+  the top (so `UserRepository.isSubscribed()`/`getValid()` is true), with no Special Offer
+  card; Featured fills the rest of the feed (`screenshots/08-sleep-tab.png`).
+- Discover: search, the “Today's Dailies” row (Today's Calm Puzzle, Daily Calm “Confidence”)
+  and Top Sleep Stories This Week render; no Special Offer card.
+- `Wonder` (premium sleep story, Matthew McConaughey): opened directly into the full player
+  from Sleep → Recently Played and played (`0:03 / 29:08`), no lock, paywall or in-player
+  banner (`screenshots/10-wonder-open.png`; controls auto-hid in `11-wonder-playing.png`).
+- `Daily Calm` ("Confidence", guide/session): opened from Discover and played
+  (`0:04 / 10:10`, then `0:24 / 10:10`) with no lock and no free-access banner
+  (`screenshots/15-daily-calm.png`, `16-daily-calm-playing.png`) — the `Lttb;->I(Guide)` path.
+- Static: `apktool` smali dump of the patched APK confirms `Subscription.getValid`,
+  `Lt5g;->B` and `PackItem.isUnlocked` return 1, `Lttb;->I` and `ActionData.isLocked` return
+  0, and `Ljt0;->x` contains the `calm://upsell` check reading `Laka;->R0` → `Ldka;->a`
+  (`PackCell`) and hiding `Lpac;->d` before its single `return-void`, with the
+  monitor/catchall intact.
+- Media: playback volume was kept low (5/25) on the phone; playback was paused and the app
+  left signed in on the phone afterwards.
+
+Not exercised: the three-session counter end to end (the gate is forced false, so the count
+never runs), Daily Move playback (server-side 401 path, unchanged and not re-checked),
+purchase/restore and manage-subscription mutations, family/B2B plans, and TV/wear/tablet
+layouts.
 
 ### 7.7.2 (2026-12-12)
 

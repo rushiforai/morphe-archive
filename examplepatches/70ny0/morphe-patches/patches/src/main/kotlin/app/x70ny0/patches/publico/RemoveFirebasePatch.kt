@@ -2,7 +2,10 @@ package app.x70ny0.patches.publico
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.patch
+import app.x70ny0.patches.shared.BOOLEAN
 import app.x70ny0.patches.shared.PROMISE
+import app.x70ny0.patches.shared.READABLE_MAP
+import app.x70ny0.patches.shared.STRING
 import app.x70ny0.patches.shared.manifestPatch
 import app.x70ny0.patches.shared.method
 import app.x70ny0.patches.shared.noOp

@@ -1,11 +1,11 @@
 package app.x70ny0.patches.expresso
 
 import app.morphe.patcher.patch.patch
+import app.x70ny0.patches.shared.CONTEXT
 import app.x70ny0.patches.shared.manifestPatch
 import app.x70ny0.patches.shared.noOp
 
 private const val MOBILE_ADS = "Lcom/google/android/gms/ads/MobileAds;"
-private const val CONTEXT = "Landroid/content/Context;"
 
 private val adsManifestPatch = manifestPatch(
     remove = setOf(

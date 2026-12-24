@@ -2,6 +2,7 @@
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
  * Written by lavinhoque33, 2026-12-10.
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.extension.youtube.settings.preference;
@@ -66,6 +67,38 @@ public class OverlayButtonOrderPreferenceTest {
         assertFalse(hasStoredOrder());
     }
 
+    @Test
+    public void oldBottomOrderSurvivesMovingTheLastTopButtonAndReset() {
+        Settings.OVERLAY_BUTTONS_ORDER.save("mute_volume,speed_dialog");
+        var build = List.of(OverlayButton.RELOAD, SPEED_DIALOG, MUTE_VOLUME);
+        var pending = new OverlayButtonOrderPreference.PendingOrder(build);
+        assertEquals(1, pending.topCount);
+        assertEquals(List.of(OverlayButton.RELOAD, MUTE_VOLUME, SPEED_DIALOG), pending.buttons);
+        assertTrue(pending.move(OverlayButton.RELOAD, 2));
+        assertTrue(pending.save());
+        var reopened = new OverlayButtonOrderPreference.PendingOrder(build);
+        assertEquals(0, reopened.topCount);
+        assertTrue(reopened.move(SPEED_DIALOG, 0));
+        assertEquals(List.of(SPEED_DIALOG, OverlayButton.RELOAD, MUTE_VOLUME), reopened.buttons);
+        assertEquals(1, reopened.topCount);
+        reopened.reset();
+        assertTrue(reopened.save());
+        assertFalse(hasStoredOrder());
+    }
+
+    @Test
+    public void bothHeadersAcceptDropsWhenEitherRowIsEmpty() {
+        var pending = new OverlayButtonOrderPreference.PendingOrder(BUILD);
+        for (var button : BUILD) assertTrue(pending.move(button, 0));
+        assertEquals(BUILD.size(), pending.topCount);
+        assertTrue(pending.move(COPY_VIDEO_URL, pending.topCount + 1));
+        assertEquals(COPY_VIDEO_URL, pending.buttons.get(pending.topCount));
+        assertTrue(pending.move(MUTE_VOLUME, pending.buttons.size() + 1));
+        assertEquals(MUTE_VOLUME, pending.buttons.get(pending.buttons.size() - 1));
+        assertTrue(pending.move(MUTE_VOLUME, pending.topCount + 1));
+        assertEquals(MUTE_VOLUME, pending.buttons.get(pending.topCount));
+        assertEquals(BUILD.size() - 2, pending.topCount);
+    }
     @Test
     public void savesAnEditedOrderAndReopensWithIt() {
         var pending = new OverlayButtonOrderPreference.PendingOrder(BUILD);

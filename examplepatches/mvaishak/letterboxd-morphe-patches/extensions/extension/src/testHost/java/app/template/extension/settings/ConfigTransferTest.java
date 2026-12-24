@@ -23,6 +23,8 @@ public final class ConfigTransferTest {
     public static void main(String[] args) throws Exception {
         TestContext source = new TestContext();
         source.store(Prefs.NAME).put(Prefs.KEY_IMDB_TRIVIA, false);
+        source.store(Prefs.NAME).put(Prefs.KEY_RATING_SLIDER_HAPTICS, true);
+        source.store(Prefs.NAME).put(Prefs.KEY_BRIGHTER_WATCHED_BY_STARS, false);
         source.store(Prefs.NAME).put("tmdb_api_key", "example-secret");
         source.store("morphe_custom_artwork").put("film:1",
                 new JSONObject().put("poster", HTTPS).put("backdrop", HTTPS).toString());
@@ -47,8 +49,11 @@ public final class ConfigTransferTest {
         target.store("morphe_where_to_watch").put("services_CA", Set.of("20"));
         target.store("morphe_streaming_alerts").put("existing", streaming("Keep this streaming alert"));
         ConfigTransfer.ImportResult result = ConfigTransfer.importJson(target, exported);
-        require(result.settings == 1 && result.artwork.imported == 3 && result.artwork.occupied == 1,
+        require(result.settings == 3 && result.artwork.imported == 3 && result.artwork.occupied == 1,
                 "merged three empty slots and preserved one occupied slot");
+        require(Boolean.TRUE.equals(target.store(Prefs.NAME).get(Prefs.KEY_RATING_SLIDER_HAPTICS))
+                && Boolean.FALSE.equals(target.store(Prefs.NAME).get(Prefs.KEY_BRIGHTER_WATCHED_BY_STARS)),
+                "bundled feature switches survive backup and restore");
         require(artwork.get("film:1").toString().contains("current.jpg"), "existing poster preserved");
         require(artwork.containsKey("film:other"), "unrelated artwork preserved");
         require(HTTPS.equals(artwork.get("profile:alice")) && HTTPS.equals(artwork.get("profile:bob")),
@@ -79,7 +84,7 @@ public final class ConfigTransferTest {
             TestContext selected = new TestContext();
             int section = settingsOnly ? ConfigTransfer.SETTINGS : ConfigTransfer.ARTWORK;
             result = ConfigTransfer.importJson(selected, both, section);
-            require(result.settings == (settingsOnly ? 1 : 0), "selected settings only");
+            require(result.settings == (settingsOnly ? 3 : 0), "selected settings only");
             require(result.artwork.imported == (settingsOnly ? 0 : 4), "selected artwork only");
 
             JSONObject partial = ConfigTransfer.readBackup(
@@ -123,7 +128,7 @@ public final class ConfigTransferTest {
 
         both.put("format", 2);
         result = ConfigTransfer.importJson(new TestContext(), both.toString());
-        require(result.settings == 1 && result.artwork.imported == 4, "version 2 backup still restores");
+        require(result.settings == 3 && result.artwork.imported == 4, "version 2 backup still restores");
 
         JSONObject corrupt = new JSONObject(exported);
         corrupt.getJSONObject("artwork").getJSONArray("films")

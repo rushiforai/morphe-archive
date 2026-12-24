@@ -1,11 +1,11 @@
 # Chess.com
 
-Package `com.chess`, supported target `4.10.36-googleplay` (versionCode 280171). The patches
+Package `com.chess`, supported target `4.10.38-googleplay` (versionCode 280180). The patches
 are written for that build only: no older version's shapes are kept as fallbacks.
 Sources: [`patches/.../chesscom/`](../../patches/src/main/kotlin/dev/hyzor/patches/chesscom/) and
 [`extensions/chesscom/`](../../extensions/chesscom/).
 
-This is the largest set in the bundle: 20 patches, most of them backed by the Java
+This is the largest set in the bundle: 21 patches, most of them backed by the Java
 extension in `extensions/chesscom` (about 50 classes). The Kotlin patches find and hook the
 right places, and do the resource and manifest work; the feature logic lives in the
 extension, which is merged into the patched app as a DEX.
@@ -56,6 +56,27 @@ Both *Look* features rewrite lists instead of editing a layout:
 
 Changes from the settings screen need a restart: the Home content is cached in its view
 model, and the bar reads the state once at startup. Both pages show the restart bar.
+
+## Unlock all themes
+
+The Theme screen's locks are stored server-side and synced into the phone's Room database:
+`theming_selectable_elements(userUuid, elementType, elementId, isUnlocked)`. The repository
+joins that table to `theming_boards`, `theming_piece_sets` and `theming_sound_sets` and wraps
+each result in the generic `com.chess.themes.n0$b(asset, isUnlocked)` item. The screen's click
+handlers check `item.isUnlocked`: false opens the award/locked footer instead of selecting the
+asset, and the footer's lock icon is driven by the same flag. Locked backgrounds are filtered
+out by the backgrounds query (`AND selection.isUnlocked = 1`), so only boards, pieces and sounds
+appear locked.
+
+`ThemeUnlockPatch` hooks `n0$b.<init>(Object, Z)` to pass the flag through the extension's
+`ThemeUnlock.unlocked(Z)Z`: with the feature on, every item is constructed as unlocked, so the
+tiles select normally, the lock icon disappears and sound previews play; with it off the
+original flag passes through unchanged. The patch is listed under *Look* in **hyzor's Patches**
+and takes effect after a restart. It is a client-side unlock only: selecting a locked element
+still makes the app upload the theme to chess.com, where the backend rejects it with
+`invalid_argument` ("ThemeBoardStyle/ThemePieceSet/ThemeSoundSet is not available") and logs
+`THEMES: Failed to sync theme to backend`; the local selection is saved first and survives a
+restart, while the server profile keeps the old theme.
 
 ## Accent color
 
@@ -140,20 +161,39 @@ working — only the board is replaced, so only its tiles are blocked.
 - **Stockfish analysis needs internet while patching**, and an engine for the ABI the app
   installs with — see [Stockfish analysis](#stockfish-analysis) for where each ABI's engine
   comes from, the two options, and what a failed download means.
-- **Patching Chess.com needs a lot of memory.** The APKM is 248 MB and its 12 modules (four
-  ABIs, seven densities) are merged before patching, and every class a patch makes mutable is
-  compiled into a new DEX file. Scanning the app through `mutableClassDefBy` once made all
-  91,400 classes mutable: patching every default patch at once peaked at 4.7 GB and failed
-  with a 1.5 GB heap (see
-  [issue #7](https://github.com/hyzor/hyzor-morphe-patches/issues/7)). The scans now read the
-  immutable classes and make only the hooked classes mutable (78 of 92,785 on 4.10.36), so
-  the same set completes with a 256 MB heap (about 2.2 GB peak without a heap limit, and
-  740 MB peak with a 256 MB
-  cap), most of which is the merge and loading the app's nine DEX files (92,785 classes as the
-  patcher counts them). An arm64-only bundle is about half that input (the other three ABI splits are
-  ~120 MB), so it is worth using on a small device. Morphe's *Strip libs* option
-  (`--striplibs`) does not help here: it runs after the bundle is merged, so patching peaks at
-  the same 2.4 GB, and only the output gets smaller (347 MB → 227 MB keeping `arm64-v8a`).
+- **Patching Chess.com needs a lot of memory.** The APKM is 248–259 MB and its 12 modules (four
+  ABIs, seven densities) are merged before patching: the merged APK is 539 MB uncompressed
+  (8 DEX, ~82 MB; `resources.arsc`, 25 MB). The patcher loads the 8 DEX files and builds
+  instruction indexes for 91,869 classes, parses the resource table into ARSCLib's object
+  graph, then compresses and signs the output APK (270 MB with no Stockfish engine; each engine
+  adds ~80 MB compressed). Measured on 4.10.38, patcher 2.9.0, Morphe CLI 2.8.0 (2026-12-23):
+  an unbounded desktop heap peaks at ~2.3 GB RSS; `-Xmx768m` at ~1.2 GB; 256–416 MB heaps fail
+  during the merge or table load, and 448–512 MB is borderline. On a phone, Morphe Manager
+  reports ~1.1 GB because this same work runs in its process with ART and zip overhead on top.
+  Scanning the app through `mutableClassDefBy` once made all 91,400 classes mutable and peaked
+  at 4.7 GB, failing at a 1.5 GB heap (see
+  [issue #7](https://github.com/hyzor/hyzor-morphe-patches/issues/7)); only the hooked classes
+  are mutable now (77 of 91,869 on 4.10.38).
+  The bundle's own add-on to that floor is gone too. Several patches used to walk every method
+  of all 91,869 classes and decode every instruction; JFR attributed ~1.4 GB of sampled
+  allocations (30 % of the run's 4.16 GB) to those scans. They now use the patcher's indexes:
+  `classDefByStrings` for `is_guest_mode_started`, indexed `Fingerprint` filters (`fieldAccess`,
+  `newInstance`, `methodCall`) for the bottom-bar, settings-builder and time-setter searches,
+  and declared `definingClass`/`superclass`/`parameters`/`returnType` on the Game Review, More
+  click and theme-tile fingerprints. In a 4.10.38 A/B the sampled allocations fell to 3.07 GB,
+  the affected patches each finish in under 100 ms, and the patched DEX, `resources.arsc` and
+  manifest are byte-identical to the old bundle. What remains is the patcher/ARSCLib floor:
+  the table catalog alone is ~460 MB of sampled allocations, DEX indexing ~250 MB and output
+  compression/signing ~150–200 MB.
+  Still worth doing on a small device: an arm64-only bundle is about half that input (the
+  other three ABI splits are ~120 MB). Stockfish's *Engine build* defaults to
+  `Automatic (this device)`, which on the phone (Morphe Manager) writes only the device's ABI;
+  off-device, where the target device is unknown, it still writes every ABI the app carries, so
+  a desktop patch for a phone should pick the phone's ABI (or use an arm64-only input/`--striplibs`
+  to leave one). A 4-ABI APKM with all three engines is ~230 MB more output and the
+  compression/signing work that goes with it. Morphe's *Strip libs* option (`--striplibs`) does
+  not reduce the peak: it runs after the bundle is merged, so patching peaks the same, and only
+  the output gets smaller.
 - **Clone Chess.com changes the package name** to `com.chess.hyzor` and renames the app's
   own permissions and provider authorities so both installs can coexist. It is off by
   default; leaving it off keeps the normal `com.chess` package that updates in place.
@@ -265,10 +305,15 @@ tar czf stockfish-19-android-x86_64.tar.gz -C pkg stockfish   # 79,526,878 bytes
 
 ### Options
 
-- **Engine build**: `Every native ABI in the app` (default) writes an engine for each supported
-  ABI the APK carries, so a four-ABI APKM works whichever build the device installs. `arm64-v8a`,
-  `armeabi-v7a` or `x86_64` writes only that one: a phone needs one engine, not three, and each
-  is an ~80 MB download.
+- **Engine build**: `Automatic (this device)` is the default. On Android (Morphe Manager on the
+  phone), it reads `Build.SUPPORTED_ABIS` and writes only the ABI Android extracts for the app
+  (the first device ABI the app carries), so a four-ABI APKM gets one engine. If that extracted
+  ABI has no Stockfish build (`x86`), Automatic fails with the ABI and its supported list rather
+  than writing an engine Android would never extract. Off-device (Morphe Desktop/CLI) there is no
+  target device to read, so Automatic writes every supported ABI the app carries — or the single
+  one left by an arm64-only APK or `--striplibs`. `Every native ABI in the app` explicitly does
+  the same for a cross-device build; `arm64-v8a`, `armeabi-v7a` or `x86_64` writes only that one.
+  Each engine is an ~80 MB download.
 - **Downloaded Stockfish archive**: an archive fetched by hand, used instead of the download. It
   is matched by SHA-256, so it serves the ABI whose build it holds; anything else still
   downloads. This is the way in when the patcher itself cannot make HTTPS work.
@@ -417,7 +462,8 @@ says the engine *runs* on an ARMv7 phone.
   hashes to `993a3e8b…`, the digest in `Engines.kt`, and is the ELF32 ARM binary described above.
   The same round re-checked the arm64 pins, which still hold: archive 80,233,187 bytes and
   `ebb24051…`, engine `ffd8fc20…`, and the same API-29/NDK-r27c note in its `.note.android.ident`.
-- Default `Engine build` (`every`, no `--striplibs`) wrote all three engines in one run —
+- The `every` value (`Engine build`'s default at the time, now replaced by `Automatic`) with no
+  `--striplibs` wrote all three engines in one run —
   `Stockfish 19 (arm64-v8a|armeabi-v7a|x86_64) written to lib/<abi>/libstockfish.so` — and the three
   `libstockfish.so` entries in the patched APK hash to `ffd8fc20…`, `993a3e8b…` and `6c57c1e5…`.
   Before this change the same command wrote two.
@@ -590,12 +636,46 @@ Three lessons from this round:
   the patch anchors on the role (first parameter / parameter type) and the extension builds by
   shape, so the next rotation of the wrapper's letter names does not matter.
 
+### 4.10.36 → 4.10.38
+
+4.10.36 → 4.10.38 (versionCode 280171 → 280180) rotated the obfuscated names again and changed
+the Home redesign and the puzzle models:
+
+| Anchor | 4.10.36 | 4.10.38 |
+|---|---|---|
+| Board tile callback | `ThemeSettingsScreenKt$ThemeSettingsScreen$6$1.q(m0$b)` | `...$6$1.q(n0$b)`; the fingerprint matches the one-parameter `FunctionReferenceImpl` by its `onBoardSelected` body, and the patch takes the `V` one-parameter method |
+| Online-now wrapper | `home/play/u3` (`u3$a`/`u3$b`) | `home/play/p2` (`p2$a`/`p2$b`), same sealed shape |
+| Home Content sections | 7 sections in `Content` | 8: new `home/play/r2` prints `QuickPlay(...)` and is passed through untouched (not a settings toggle) |
+| Puzzles hub state | `home/ui/d0` (17 params, path `h0` at 6, user `g0` at 7) | `home/ui/e0` (19 params, path `h0` at 7, user `i0` at 6) |
+| Puzzle settings / stats events | `rated/r$m0`, `rated/r$r0` | `rated/u$m0`, `rated/u$r0` (same constructor shapes) |
+| Path stats | `path/ui/b3` (12 params, `I` at index 1) | `path/ui/q3` (12 params, `I` at index 1) |
+| Classic puzzle state / graph / point | `rated/ui/r0$a`, `ui/u`, `ui/v` | `rated/ui/m0$a`, `ui/o`, `ui/p`; `ui/u` and `ui/v` still exist but are unrelated lambdas |
+| Time-control compose file | `gamesetup/compose/j` | `gamesetup/compose/h` (same `i` 7-param and `b` 4-param shapes) |
+| Old board state | `movesinput/z` | `movesinput/y` |
+| Game Review history item | `chessboard/history/i`, getter `e()` | `chessboard/history/f`, position in field `a` typed `variants/e` |
+| Move converter | `MoveConverterKt.d(variants.d, String, Z)` | `MoveConverterKt.b(variants.e, String, Z)`; the extension finds it by shape |
+| Guest user state | `home/ui/a2$b` (stale) | `home/ui/i0$b` (`GuestUser`) |
+
+Three lessons from this round:
+
+- **A class name that still exists can be the wrong class.** `path/ui/b3`, `rated/ui/u` and
+  `rated/ui/v` are all still in the DEX in 4.10.38, but as unrelated lambdas; checking only
+  `classDefByOrNull` passed the patch and would have hooked the wrong code. Match the
+  constructor or method shape first, then take the class the match names.
+- **Hardcoded reflection names inside the extension rot with the app's R8 map.** Game Review's
+  extension named `history.i` and `MoveConverterKt.d` directly; both vanished in 4.10.38. It
+  now reads the position from the history item's field (typed `variants.e`) and finds the
+  converter by `(position, String, boolean) -> l`, so the next letter rotation does not break
+  local reviews.
+- **Re-check the extension's own constants on a version bump, not only the patches.**
+  `EMPTY_USER` still named an old `a2$b`; the current guest state is `home/ui/i0$b`.
+
 ## Feature groups
 
 The settings screen groups the features as follows (names as shown in *hyzor's Patches*):
 
 - **Board:** Arcade animations, Board colors, Arrows in games.
-- **Look:** AMOLED black, Accent color, Home screen, Bottom bar.
+- **Look:** AMOLED black, Accent color, Home screen, Bottom bar, Unlock all themes.
 - **Games:** Time controls under a minute, Stockfish analysis, Lichess Puzzles, Unlock all
   bots, Unlimited Play Coach, Unlock Premium content, Unlimited Game Review.
 - **Less clutter:** Limits as toasts, Hide Premium-only content, No ads, No rating prompts.
@@ -605,21 +685,20 @@ itself, and **Clone Chess.com** changes the package name.
 
 ## First-run onboarding
 
-Recorded 2026-12-12 on a clean `4.10.36-googleplay` install (API 36 x86_64 emulator, the
-default patch set, Stockfish included):
+Recorded 2026-12-23 on a clean `4.10.38-googleplay` install (Pixel 9 `tokay`, Android 17,
+arm64-v8a, the default patch set, Stockfish included):
 
-1. **Sign-in screen** — "Play. Learn. Have Fun!", Phone Number / Continue with Email / Continue
+1. **"Allow Chess to send you notifications?"** — on 4.10.38 this dialog arrives immediately on
+   first launch, over the sign-in screen. Tap **Don't allow**.
+2. **Sign-in screen** — "Play. Learn. Have Fun!", Phone Number / Continue with Email / Continue
    with Google, and **Play as Guest** in a pill at the bottom. Tap **Play as Guest**; there is
    no other way past this screen.
-2. **Welcome card**, one page per applied feature group (the extension's own). Page 1 "Thanks for
+3. **Welcome card**, one page per applied feature group (the extension's own). Page 1 "Thanks for
    patching!" → **Next**; page 2 "Game reviews" ("Local Stockfish depth" Fast / Standard / Deep /
    Maximum, "Analyze with Lichess": Lichess's servers or Analysis board) → **Next**; page 3
    "Lichess puzzles" (Download 20k / 50k / 100k / 500k / All puzzles, Delete puzzles, or
-   nothing) → **Done**. With a smaller patch set only page 1 is shown and its button reads
-   **Done**.
-3. **"Allow Chess to send you notifications?"** — on 4.10.36 the dialog no longer arrives with
-   the guest tap (it did on 4.10.33); it appears on the first **Home** after **Done**. Tap
-   **Don't allow**.
+   nothing) → **Download 20k puzzles** shows "20,000 puzzles on this phone, 0 solved" →
+   **Done**. With a smaller patch set only page 1 is shown and its button reads **Done**.
 4. The flow ends on **Home** with the bottom bar Home · Puzzles · Learn · Watch · More.
 
 No permission grant and no sign-in are needed for the patched surfaces: **More → Analysis**
@@ -954,3 +1033,103 @@ clone build at runtime.
 
 Not exercised: the Lichess reviewers (need a Lichess login), a signed-in *Solve Puzzles*
 session beyond its hub entry, and engine start on a physical ARM device.
+
+### 4.10.38 round
+
+2026-12-23, `4.10.38-googleplay` (versionCode 280180), physical Pixel 9 `tokay` (Android 17,
+API 37, arm64-v8a), Morphe Desktop 2.8.0 CLI, locally built bundle `1.23.1-dev.1` (JDK 21,
+patcher 2.9.0, `checkAndroidApi` included), project signing key (`07c15a63…`).
+
+Build and apply:
+
+- `./gradlew :patches:buildAndroid` — clean.
+- `morphe patch --validate` on the four-ABI APKM (default 19-patch set): **19 of 19 applied,
+  0 failed**; `Changed 77 of 91867 classes to mutable`; `tools/verify_fingerprints.py`: all
+  named anchors resolve; `apksigner` signer `CN=Morphe`, SHA-256
+  `07c15a6321fd80eafe963933d590453d83ef28f64a7cb9cde65c421831ecc21a`.
+- The phone had `4.10.27-googleplay` installed with the same package signature (`9b8fd0ff` in
+  `dumpsys`); it was uninstalled (operator approved, data lost) and the patched 4.10.38 build
+  installed fresh.
+
+On the phone as a guest:
+
+- Cold start without a fatal exception; walked the fresh-install onboarding re-recorded above
+  and landed on Home with Home · Puzzles · Learn · Watch · More.
+- **More** shows the **hyzor's Patches** row at the top and no Membership row or *Try Premium*
+  banner; **hyzor's Patches** lists the applied features; AMOLED black applies.
+- **Puzzles → Puzzles from Lichess**: hub shows **Solve Puzzles** above **Puzzles from
+  Lichess**; tapping it logs `Lichess puzzles: cleared chess.com guest puzzles (source=4)` and
+  `storing 5 near 1500`, and opens the classic puzzle screen with the 1500 rating box, graph
+  axis 1540/1500/1460 and a Black-to-move puzzle.
+- **Stockfish analysis**: **More → Analysis → New Analysis** drew the eval bar (`+0.32`) and
+  two engine lines (`+0.32`, `+0.29`) with `libstockfish.so` running as the app's child process
+  (pid 7163, ~568 MB RSS). This is the first round to exercise the arm64-v8a engine on a
+  physical ARM phone; earlier rounds only ran x86_64 on the emulator.
+- **Arrows in games**: bot game vs Grook shows the **Arrows / Clear** chip; tapping **Arrows**
+  and dragging e2 → e4 drew an arrow (7,106 pixels changed in the board region, bounding box
+  x 572–642, y 1374–1595), no fatal exception.
+- **Customize Home screen / bottom bar**: Home renders through the hooked 4.10.38 `Content`
+  constructor (new QuickPlay section passed through) and the existing bar; the settings screen
+  opens without error.
+
+Static-only this round: **Time controls under a minute** (guest game-setup flow exposes no
+custom slider), **Board colors** (hook applied; tile behavior not tapped), **Unlimited Game
+Review**, **Arcade animations**, **Unlock Premium content**, **Unlock all bots**, **No ads**,
+**Hide Premium-only content** beyond the More row check, and **Clone Chess.com** (not built or
+installed as a clone this round). The Game Review extension reflection changes were built and
+patched but no finished game was opened on the phone.
+
+Not exercised: a signed-in account, Lichess account/online review, local or saved Game Review
+on a completed game, the custom time slider, and the clone install at runtime.
+
+### Theme unlock round
+
+2026-12-23, `4.10.38-googleplay` (versionCode 280180), physical Pixel 9 `tokay` (Android 17,
+API 37, arm64-v8a), Morphe Desktop 2.8.0 CLI, locally built bundle `1.23.1-dev.1` (JDK 21,
+patcher 2.9.0, `checkAndroidApi` included), project signing key (`07c15a63…`).
+
+- `./gradlew clean :patches:buildAndroid` — clean.
+- `morphe patch --validate` on the four-ABI APKM with the default set: **20 of 20 applied,
+  0 failed**; `Changed 78 of 91869 classes to mutable`.
+- Installed over the signed-in 4.10.38 build with data kept. **hyzor's Patches → Look** lists
+  **Unlock all themes** (with the restart hint and switch). On the phone, signed in:
+  - **More → Theme → Pieces**: the REWARDS pieces that showed **Locked** (Omega, Solve 100
+    Daily Puzzles) are unlocked; tapping **Omega** selects it and the footer no longer shows
+    the lock state.
+  - **Theme → Board** (with Board colors off): tapping **Omega** (Solve 50 Daily Puzzles)
+    selects it; footer/unlocked state and local selection work without a fatal exception.
+  - **Theme → Sounds**: **Stone Capture** is unlocked and selectable; its sound preview row is
+    available.
+  - After force-stopping and relaunching, the selected Omega pieces are still the selection
+    (local prefs persisted); `logcat` shows the expected backend rejection
+    `TwirpApiException: code=invalid_argument, msg=ThemePieceSet/ThemeBoardStyle/ThemeSoundSet
+    is not available` logged as `THEMES: Failed to sync theme to backend`, with no UI error
+    or crash. The server profile still rejects the locked element.
+- Not exercised: the feature switch turned off after a restart (code passes the original flag
+  through), locked backgrounds (filtered out by the query and not part of this patch), and
+  runtime-syncing a locked theme to another device (server-side limit).
+
+### Patching-memory round
+
+2026-12-23, `4.10.38-googleplay` (versionCode 280180), four-ABI APKM, JDK 21, patcher 2.9.0,
+Morphe CLI 2.8.0, `checkAndroidApi` included.
+
+- `./gradlew :patches:buildAndroid` — clean.
+- `morphe patch --validate` on the default set minus Stockfish: **19 of 19 applied, 0 failed**;
+  `Changed 77 of 91869 classes to mutable`; the patched DEX, `resources.arsc` and manifest
+  are byte-identical to the bundle built before the scan changes.
+- `morphe patch --validate --exclusive -e "Stockfish analysis"` with
+  `stockfishEngine=armeabi-v7a` and the local archive: applied, engine written, 8 classes
+  mutable.
+- Automatic `Engine build` with a stub `android.os.Build.SUPPORTED_ABIS = [armeabi-v7a,
+  arm64-v8a]` on the boot class path and the same archive: logged
+  `automatic -> armeabi-v7a (device ABIs: armeabi-v7a, arm64-v8a)` and wrote only
+  `lib/armeabi-v7a/libstockfish.so`. With `SUPPORTED_ABIS = [arm64-v8a, armeabi-v7a]` and an
+  APKM stripped to the 32-bit ABI it still picked `armeabi-v7a`; with `SUPPORTED_ABIS = [x86,
+  armeabi-v7a]` it failed naming `x86` as the ABI Android extracts and the engines built.
+  Not exercised on a physical phone with Morphe Manager this round (no device attached).
+- `tools/verify_fingerprints.py` on the stock APKM: all named anchors resolve.
+- JFR (768 MB heap): sampled allocations 4.16 GB → 3.07 GB; bundle-attributed allocations
+  ~1.4 GB → ~65 MB; patch wall time at 512 MB heap 14.2 s → 11.1 s (GC churn, not a benchmark).
+  The 256 MB claim from the older note is disproved on this patcher/CLI: 256–416 MB fail in the
+  merge or table load, 448–512 MB is borderline, 768 MB is reliable.

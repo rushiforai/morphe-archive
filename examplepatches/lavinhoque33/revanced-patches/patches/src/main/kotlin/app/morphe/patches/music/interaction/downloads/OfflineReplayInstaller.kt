@@ -22,6 +22,7 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.smali.ExternalLabel
+import app.morphe.patches.music.layout.animatedartwork.PlayerThumbnailFingerprint
 import app.morphe.patches.music.video.information.ModernVideoEndFingerprint
 import app.morphe.patches.shared.misc.fix.proto.parseByteArrayMethodRef
 import app.morphe.util.Utils.printInfo
@@ -131,6 +132,15 @@ internal fun BytecodePatchContext.installOfflineReplay() {
         installBrowse?.invoke()
         installSeek?.invoke()
         installSheet?.invoke()?.let(::printInfo)
+        PlayerThumbnailFingerprint.matchOrNull()?.let { match ->
+            val index = match.instructionMatches.last().index
+            val register = match.method.getInstruction<TwoRegisterInstruction>(index).registerA
+            match.method.addInstruction(
+                index + 1,
+                "invoke-static/range { v$register .. v$register }, " +
+                    "$REPLAY->playerThumbnail(Landroid/widget/ImageView;)V"
+            )
+        }
         supported.returnEarly(true)
         if (installBrowse != null && packageMetadata.versionName in PLAYLIST_SYNC_VERSIONS) {
             mutableClassDefBy(PLAYLIST_SYNC).methods.single { it.name == "syncSupported" }.returnEarly(true)

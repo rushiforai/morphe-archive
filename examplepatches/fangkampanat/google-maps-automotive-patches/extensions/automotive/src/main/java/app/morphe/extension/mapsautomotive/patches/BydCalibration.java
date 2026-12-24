@@ -558,6 +558,12 @@ final class BydCalibration {
         return out;
     }
 
+    /** The odometer's scale changed (BydCarUnits): what the route and a waiting check took from it no longer compares. */
+    synchronized void forgetOdometer() {
+        previous = null;
+        routeStartMileage = checkMileage = -1;
+    }
+
     /** Every 10 s reading, in order. */
     synchronized void observe(Reading r) {
         if (r == null) return;

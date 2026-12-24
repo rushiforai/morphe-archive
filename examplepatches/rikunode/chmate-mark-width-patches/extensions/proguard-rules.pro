@@ -1,0 +1,3 @@
+-keep class app.markerwidth.extension.** { *; }
+-dontobfuscate
+-dontwarn **

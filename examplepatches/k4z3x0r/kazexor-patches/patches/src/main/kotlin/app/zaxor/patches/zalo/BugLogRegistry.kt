@@ -378,6 +378,7 @@ internal fun bakeBugLogRegistry() {
         }
     }
     bakeStringStub(ZAXOR_LOG, "appliedPatches", manifest)
+    bakeStringStub("Lapp/zaxor/extension/zalo/settings/Wave901;", "applied", registry.applied.keys.joinToString(","))
 
     val touched = registry.touched.entries.flatMap { (descriptor, patchIds) -> patchIds.map { "$descriptor=$it" } }
     bakeStringStub(ZAXOR_LOG, "touchedMethods", touched.joinToString("\n"))

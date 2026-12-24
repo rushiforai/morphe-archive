@@ -15,7 +15,7 @@ import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.document
 import org.w3c.dom.Element
 
-private const val WEB_ADS = "Lapp/fakh/extension/shared/WebAds;"
+private const val WEB_ADS = "Lapp/fakh/extension/cnn/WebAds;"
 
 /** The screens that show cnnindonesia.com HTML: the article body, the web articles and the in-app browsers. */
 private val WEB_SCREENS = listOf(

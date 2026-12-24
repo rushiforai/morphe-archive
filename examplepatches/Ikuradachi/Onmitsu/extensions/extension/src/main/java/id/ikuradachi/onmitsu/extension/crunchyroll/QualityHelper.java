@@ -162,7 +162,10 @@ public final class QualityHelper {
 
     public static String getTitleString(Context context, int resId) {
         String synthetic = resolveSyntheticTitle(resId);
-        return synthetic != null ? synthetic : context.getString(resId);
+        if (synthetic != null) {
+            return synthetic;
+        }
+        return context != null ? context.getString(resId) : "";
     }
 
     private static List<TrackEntry> getEntriesSnapshot(Object selector) {

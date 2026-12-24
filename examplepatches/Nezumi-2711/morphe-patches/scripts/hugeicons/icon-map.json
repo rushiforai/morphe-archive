@@ -77,5 +77,8 @@
   "contact_list": "contact-book",
   "user_circle": "user-circle",
   "cloud": "cloud",
-  "paint_brush": "paint-brush-02"
+  "paint_brush": "paint-brush-02",
+  "calendar": "calendar-03",
+  "mobile_data": "cellular-network",
+  "wifi_off": "wifi-off-01"
 }

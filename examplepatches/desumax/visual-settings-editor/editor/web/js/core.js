@@ -689,11 +689,11 @@ function tapFeel(kind) {
 export { P, I, esc, svgArt, ART, AV, VIDEOS, thumb, av, SECTIONS, GROUPS, grouped, setGrouped, lastTab, groupOf,
   tabOrder, setTabOrder, tabsOf, openingTab, A, STALE_VALUES, omitFromRedesign, newSince, isNewKey, isNewVal, NEW_TAG,
   hintOk, hintFailed, dropHints, def, PLAYER_BUTTONS, STOCK, KIND_NAME, mode, selected, PREF, CAT, section, setSelected,
-  setModeValue, setSection, setCAT, changedPrefs, state, slid, setPref, bulkPrefs, setPrefs, rowless, isCompanion,
-  loadPrefs, ghosts, NEEDS, lentTo, LS, LS_STATE, store, COMPUTED_DEFAULTS, initialValue, defaults, changedOnly,
-  isHideKey, stockOf, V, shown, addCoveredParents, SHOWS_NOTHING_UNLESS, addEditorRules, parentsOk, classicParentsOk,
-  title, unitOf, design, setDesign, cleanOf, shownTitle, stateWord, cleanBroken, NEG_WORD, OFF_CHOICE, ROW_TOGGLES,
-  DRAWS_NOTHING, toggleHTML, entryLabel, C, pb, clock, tapFeel };
+  setModeValue, setSection, setCAT, prefValues, changedPrefs, state, slid, setPref, bulkPrefs, setPrefs, rowless,
+  isCompanion, loadPrefs, ghosts, NEEDS, lentTo, LS, LS_STATE, store, COMPUTED_DEFAULTS, initialValue, defaults,
+  changedOnly, isHideKey, stockOf, V, shown, addCoveredParents, SHOWS_NOTHING_UNLESS, addEditorRules, parentsOk,
+  classicParentsOk, title, unitOf, design, setDesign, cleanOf, shownTitle, stateWord, cleanBroken, NEG_WORD, OFF_CHOICE,
+  ROW_TOGGLES, DRAWS_NOTHING, toggleHTML, entryLabel, C, pb, clock, tapFeel };
 expose({ P: () => P, I: () => I, esc: () => esc, svgArt: () => svgArt, ART_LAKE: () => ART_LAKE,
   ART_CITY: () => ART_CITY, ART: () => ART, AV: () => AV, VIDEOS: () => VIDEOS, thumb: () => thumb, av: () => av,
   SECTIONS: () => SECTIONS, GROUPS: () => GROUPS, grouped: () => grouped, setGrouped: () => setGrouped,

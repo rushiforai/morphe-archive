@@ -15,6 +15,7 @@ description: Find where a Laftel behavior is implemented (first-party Java/Kotli
 - `work/3.124.0/`이 없으면 `pwsh scripts/prepare-apk.ps1 -Version 3.124.0`을 실행합니다. jadx 단계는 몇 분 걸리므로 백그라운드로 실행합니다.
 - 버전 간 안정성을 확인하려면 `-Version 3.123.0`도 준비합니다.
 - 먼저 [docs/analysis/laftel-3.124.0.md](../../../docs/analysis/laftel-3.124.0.md)를 읽습니다. 앵커, 모듈, SDK 목록이 있습니다.
+- 지원 버전은 3.126.0과 3.124.0입니다. 아래 명령은 3.124.0 예시이고, 버전만 바꿔 3.126.0에서도 확인합니다. 바뀐 점은 [docs/analysis/laftel-3.126.0.md](../../../docs/analysis/laftel-3.126.0.md)에 있습니다.
 
 ## 1. 단서를 문자열로 바꾸기
 

@@ -38,6 +38,11 @@ public final class CapitalIPatch {
     // Read from the prediction thread, written from the UI thread.
     private static volatile boolean capitalize = true;
 
+    /** Patched to return true by CapitalIPatch when the Morphe patch is enabled. */
+    public static boolean isPatchEnabled() {
+        return false;
+    }
+
     /** Whether the toolbar toggle wants a lone "i" capitalised. */
     public static boolean isCapitalizeOn() {
         return capitalize;

@@ -2,7 +2,12 @@
 // /v3/chats/<chatId>/messages, newest first, with the fields that tell turns and reroll variants
 // apart. Reading stops early at a message the caller already holds.
 import type { StoredMessage } from '../learn/history.ts';
-import { nativeCrackRequest } from '../../../lib/crack-chat.ts';
+import {
+  isEventMessage,
+  markdownOf,
+  nativeCrackRequest,
+  withDirections,
+} from '../../../lib/crack-chat.ts';
 import type { CrackRequest } from '../../../lib/crack-chat.ts';
 import { cursorTrail, isRecord, sleep } from '../../../lib/util.ts';
 
@@ -27,18 +32,21 @@ function toStored(raw: unknown, chatId: string): StoredMessage | null {
     return null;
   }
   const id = text(raw._id);
-  if (!id || typeof raw.content !== 'string') {
+  const kind = text(raw.kind);
+  const event = isEventMessage({ kind });
+  if (!id || (typeof raw.content !== 'string' && !event)) {
     return null;
   }
   return {
     id,
     role: text(raw.role),
-    content: raw.content,
+    content: markdownOf(raw),
     origin: text(raw.chatId) || chatId,
     turnId: text(raw.turnId),
     parentTurnId: text(raw.parentTurnId),
     reroll: raw.reroll === true,
     status: text(raw.status),
+    ...(event ? { kind } : null),
   };
 }
 
@@ -73,7 +81,7 @@ export function createHistoryReader(
         if (!page) {
           throw new Error('Crack answered a page of messages in a shape this plugin does not read');
         }
-        for (const raw of page.messages) {
+        for (const raw of withDirections(page.messages)) {
           const message = toStored(raw, chatId);
           if (!message) {
             throw new Error('Crack listed a message this plugin cannot read');

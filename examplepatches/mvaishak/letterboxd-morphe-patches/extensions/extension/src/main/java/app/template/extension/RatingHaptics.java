@@ -10,6 +10,8 @@ import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
 
+import app.template.extension.settings.Prefs;
+
 import java.lang.ref.WeakReference;
 import java.util.WeakHashMap;
 
@@ -20,6 +22,12 @@ public final class RatingHaptics {
     private RatingHaptics() {}
 
     public static void onTouch(Object listener, View view, MotionEvent event) {
+        if (view == null || event == null) return;
+        Prefs.load(view.getContext());
+        if (!Prefs.getBoolean(Prefs.KEY_RATING_SLIDER_HAPTICS, false)) {
+            DRAGS.remove(listener);
+            return;
+        }
         switch (event.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 DRAGS.put(listener, new Drag(view));
@@ -40,15 +48,17 @@ public final class RatingHaptics {
 
         Context context = view.getContext();
         if (Settings.System.getInt(context.getContentResolver(), Settings.System.HAPTIC_FEEDBACK_ENABLED, 1) == 0) return;
-        VibratorManager manager = context.getSystemService(VibratorManager.class);
-        Vibrator vibrator = manager == null ? null : manager.getDefaultVibrator();
-        if (android.os.Build.VERSION.SDK_INT >= 33 && vibrator != null && vibrator.hasAmplitudeControl()) {
-            int amplitude = 35 + 8 * (int) halfStars;
-            vibrator.vibrate(VibrationEffect.createOneShot(12, amplitude),
-                    VibrationAttributes.createForUsage(VibrationAttributes.USAGE_TOUCH));
-        } else {
-            view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            VibratorManager manager = context.getSystemService(VibratorManager.class);
+            Vibrator vibrator = manager == null ? null : manager.getDefaultVibrator();
+            if (vibrator != null && vibrator.hasAmplitudeControl()) {
+                int amplitude = 35 + 8 * (int) halfStars;
+                vibrator.vibrate(VibrationEffect.createOneShot(12, amplitude),
+                        VibrationAttributes.createForUsage(VibrationAttributes.USAGE_TOUCH));
+                return;
+            }
         }
+        view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
     }
 
     private static final class Drag {

@@ -2,6 +2,7 @@
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0 or later.
  * Written by lavinhoque33, 2026-11-16.
+ * Modified by lavin33, 2026-12-04
  */
 package app.morphe.extension.youtube.patches.general;
 
@@ -107,11 +108,13 @@ public class NavigationButtonsOrderTest {
     @Test
     public void everyStableIdentifierMapsToTheCorrectEditorEntry() throws Exception {
         String[] ids = {"FEwhat_to_watch", "FEshorts", "FEuploads", "FEsubscriptions", "FElibrary",
-                "FEactivity", "FEnotifications", "FEexplore", "FEsearch", "FEsettings", "morphe_watch_later", "VLWL"};
+                "FEactivity", "FEnotifications", "FEexplore", "FEsearch", "FEsettings", "morphe_watch_later", "VLWL",
+                "morphe_downloads", "morphe_history", "FEhistory"};
         NavigationButton[] buttons = {NavigationButton.HOME, NavigationButton.SHORTS, NavigationButton.CREATE,
                 NavigationButton.SUBSCRIPTIONS, NavigationButton.LIBRARY, NavigationButton.NOTIFICATIONS,
                 NavigationButton.NOTIFICATIONS, NavigationButton.EXPLORE, NavigationButton.SEARCH,
-                NavigationButton.SETTINGS, NavigationButton.WATCH_LATER, NavigationButton.WATCH_LATER};
+                NavigationButton.SETTINGS, NavigationButton.WATCH_LATER, NavigationButton.WATCH_LATER,
+                NavigationButton.DOWNLOADS, NavigationButton.HISTORY, NavigationButton.HISTORY};
         for (int i = 0; i < ids.length; i++) {
             assertEquals(ids[i], buttons[i], identify(new StockItem(ids[i])));
         }

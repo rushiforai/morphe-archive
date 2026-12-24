@@ -7,7 +7,7 @@ import app.morphe.extension.shared.utils.Utils;
 import java.util.concurrent.atomic.*;
 
 class YandexPauseBoundaries {
-    static String pendingVideoId = "a", pendingVideoTitle = "title", toast;
+    static String pendingVideoId = "a", pendingMetadataVideoId = "a", pendingVideoTitle = "title", toast;
     static long pendingVideoLength = 100000;
     static boolean pendingIsLive;
     static AtomicLong translationRequestGeneration = new AtomicLong(1);

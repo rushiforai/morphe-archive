@@ -45,10 +45,15 @@ package app.morphe.patches.music.video.playback
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.removeInstructions
+import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.getReference
+import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
+import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.music.utils.compatibility.Constants.COMPATIBILITY_YOUTUBE_MUSIC
 import app.morphe.patches.music.utils.extension.Constants.VIDEO_PATH
 import app.morphe.patches.music.utils.patch.PatchList.VIDEO_PLAYBACK
@@ -72,12 +77,15 @@ import app.morphe.patches.music.video.information.ModernPlaybackSpeedFingerprint
 import app.morphe.patches.music.video.information.PlaybackSpeedResetFingerprint
 import app.morphe.patches.music.video.information.videoInformationPatch
 import app.morphe.patches.shared.FIXED_RESOLUTION_STRING
+import app.morphe.patches.shared.customspeed.ArrayGeneratorFingerprint
 import app.morphe.patches.shared.customspeed.customPlaybackSpeedPatch
 import app.morphe.patches.shared.drc.drcAudioPatch
 import app.morphe.patches.shared.drc.installMusicDrcSelection
 import app.morphe.patches.shared.opus.baseOpusCodecsPatch
 import app.morphe.patches.shared.playbackStartParametersConstructorFingerprint
 import app.morphe.patches.shared.playbackStartParametersToStringFingerprint
+import app.morphe.util.Utils.printWarn
+import app.morphe.util.cloneMutable
 import app.morphe.util.findFieldFromToString
 import app.morphe.util.findMethodOrThrow
 import app.morphe.util.findMutableClassOrThrow
@@ -91,17 +99,68 @@ import app.morphe.util.indexOfFirstLiteralInstructionOrThrow
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.util.MethodUtil
 
 private const val EXTENSION_PLAYBACK_SPEED_CLASS_DESCRIPTOR =
     "$VIDEO_PATH/PlaybackSpeedPatch;"
 private const val EXTENSION_VIDEO_QUALITY_CLASS_DESCRIPTOR =
     "$VIDEO_PATH/VideoQualityPatch;"
+
+// Before the first Play and for some local streams, Music supplies no rate models. Reuse just the default
+// builder from the patched rate generator, without changing what the player reports to other consumers.
+private fun BytecodePatchContext.installEmptySpeedList(sheet: MutableClass) {
+    val generator = ArrayGeneratorFingerprint.method
+    val populate = sheet.methods.singleOrNull { method ->
+        MethodUtil.isStatic(method) && method.returnType == "V" &&
+            method.parameterTypes.size == 4 && method.parameterTypes[0] == "Landroid/content/Context;" &&
+            method.parameterTypes[2] == generator.returnType && method.parameterTypes[3] == "I" &&
+            (method.implementation?.registerCount ?: 0) in 5..16
+    }
+    val start = generator.indexOfFirstInstruction {
+        opcode == Opcode.NEW_INSTANCE && getReference<TypeReference>()?.type == "Ljava/text/DecimalFormat;"
+    }
+    val floats = generator.indexOfFirstInstruction {
+        opcode == Opcode.SGET_OBJECT && getReference<FieldReference>()?.type == "[F"
+    }
+    val load = generator.indexOfFirstInstruction(Opcode.AGET)
+    if (populate == null || start < 0 || floats <= start || load <= floats) {
+        printWarn("Music: empty playback speed list recovery is unavailable on this version.")
+        return
+    }
+
+    val speeds = generator.getInstruction(floats).getReference<FieldReference>()!!
+    val index = generator.getInstruction<ThreeRegisterInstruction>(load).registerC
+    val defaults = generator.cloneMutable(name = "rvxDefaultPlaybackRates", parameters = emptyList()).apply {
+        removeInstructions(0, start)
+        addInstruction(0, "const/4 v$index, 0x0")
+    }
+    ArrayGeneratorFingerprint.classDef.methods.add(defaults)
+
+    val stock = ExternalLabel("stock", populate.getInstruction<Instruction>(0))
+    populate.addInstructionsWithLabels(
+        0,
+        """
+            if-eqz p2, :defaults
+            array-length v0, p2
+            if-nez v0, :stock
+            :defaults
+            invoke-static {}, $defaults
+            move-result-object p2
+            sget-object v0, $speeds
+            invoke-static {v0}, $VIDEO_PATH/CustomPlaybackSpeedPatch;->selectedIndex([F)I
+            move-result p3
+        """,
+        stock,
+    )
+}
 
 @Suppress("unused")
 val videoPlaybackPatch = bytecodePatch(
@@ -136,6 +195,7 @@ val videoPlaybackPatch = bytecodePatch(
                 }
                 ?: throw PatchException("Failed to resolve playbackSpeedBottomSheetFingerprint")
 
+        installEmptySpeedList(playbackSpeedBottomSheetClass)
         playbackSpeedBottomSheetClass.let {
             val onItemClickMethod =
                 it.methods.find { method -> method.name == "onItemClick" }

@@ -12,7 +12,8 @@ import java.util.TreeSet;
 
 /**
  * The filters every profile tab shares beyond date and post type: communities, authors and link sites (several at
- * once), NSFW, spoilers and minimum scores. Values Reddit did not send never hide a row.
+ * once), NSFW, spoilers and minimum scores. Values Reddit did not send never hide a row, except the community: it is
+ * looked up first ({@link CommentCommunities}), and every row under a community filter must be from one that was chosen.
  */
 final class FeedFilter {
     enum Nsfw { SHOW, HIDE, ONLY }
@@ -110,7 +111,7 @@ final class FeedFilter {
 
     boolean matches(Row row, boolean comments) {
         if (row == null) return true;
-        if (!communities.isEmpty() && !row.community.isEmpty() && !NamePart.covers(communities, row.community)) return false;
+        if (!communities.isEmpty() && !NamePart.covers(communities, row.community)) return false;
         if (!authors.isEmpty() && !row.author.isEmpty() && !NamePart.covers(authors, row.author)) return false;
         if (row.nsfw != null && (nsfw == Nsfw.HIDE && row.nsfw || nsfw == Nsfw.ONLY && !row.nsfw)) return false;
         if (vote != Vote.ANY && !row.vote.isEmpty() && !vote.name().equals(row.vote)) return false;

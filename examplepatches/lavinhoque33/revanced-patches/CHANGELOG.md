@@ -2,6 +2,19 @@
 
 ### Features
 
+* **YouTube – Captions:** Hide captions while dragging the fullscreen player without changing the selected track.
+* **YouTube – Toolbar:** Move You to the toolbar, with optional long press to switch accounts.
+* **YouTube – Navigation:** Add Downloads and History to the navigation bar and place them in any order.
+* **YouTube – Playlists:** Keep the current scroll position when the next video is already visible in the panel.
+* **YouTube – Feed:** Show long video titles on additional lines without expanding subtitles and comments.
+* **YouTube – Appearance:** Use the previous YouTube font instead of Marquee on supported versions.
+* **YouTube Music – Player:** Type `123` for `1:23` in **Set start time**, even on keyboards without a colon.
+* **YouTube – Player:** Hide the double-tap seek pill independently of directional seeking on supported
+  versions (#229).
+* **YouTube – Feed:** Watch later shows a check mark for saved videos. Tap to add or remove a video, or
+  touch and hold to choose another playlist (#229).
+* **YouTube – Overlay buttons:** Tap a button in **Button order** to switch rows, or drag it into position.
+  This includes Reload and Watch later. Existing orders and individual visibility settings are preserved (#228).
 * **YouTube Music – Downloads:** **Prefer official song audio** uses the saved song in both Song and Video
   when their timing matches, so switching stays instant. For different cuts, **Save SponsorBlock skips for
   downloads** can skip marked non-music sections, intros and credits even offline. It sends new and existing
@@ -41,10 +54,33 @@
 
 ### Bug Fixes
 
+* **YouTube and YouTube Music – Downloads:** Use the video or song title instead of its ID when a title is
+  available from another source.
+* **YouTube and YouTube Music – Appearance:** Avoid loading menu settings too early during startup.
+* **YouTube and YouTube Music – Playback:** Try another YouTube host when the player script is unavailable.
+* **YouTube – Shorts:** Hide selected buttons, labels and panels on the native player overlay in 21.49.
+* **YouTube – Player:** In Classic Two-Rows, the like and dislike pill lines up with the channel and comments
+  again, with both the original and Morphe dislike buttons (#205).
+* **YouTube Music – Last.fm:** If Last.fm refuses likes, show one notice and keep scrobbling normally.
+* **YouTube Music – Lyrics:** Keep searching NetEase when sign-in fails without repeatedly trying to sign in.
+* **YouTube Music – Lyrics:** Read synced PetitLyrics timings even when the binary data contains no zero bytes.
+* **YouTube Music – Android Auto:** Avoid the Premium-required session error when connecting by Bluetooth.
+* **YouTube Music – Light theme:** Playback speed choices are readable again, including the option to skip
+  silence in podcasts.
+* **YouTube – Voice-over translation:** Switching videos now stops the previous translation immediately.
+  Automatic translation waits for the new video’s details. Thanks to TorinoSM (#225).
+* **YouTube Music – Player:** When Music opens the playback speed menu without any speeds, it now shows
+  the default speeds or your custom list. This can happen after reopening Music or playing a downloaded song.
+* **YouTube Music – Downloads:** After reopening Music offline, downloaded songs respect **Start downloaded
+  songs in audio mode**. If the video is saved, you can switch between Song and Video without restarting playback.
+* **YouTube Music – Player:** Fixed a blank album cover after switching back to Song offline and a previous
+  song's title lingering on the full-screen player.
 * **YouTube Music – Library:** The **Playlists** filter now shows downloaded playlists and **No Playlist**
   without a connection, even after scrolling through Downloads.
 * **YouTube Music – Library:** Clearing a filter offline brings back saved albums and playlists, even after
   opening a playlist and returning to the Library.
+* **YouTube Music – Downloads:** When a playlist includes unavailable tracks, Downloads shows how many were
+  saved out of the full playlist and how many were unavailable. The checkmark means every playable track is saved.
 * **YouTube Music – Downloads:** Checking downloaded playlists in the background no longer scrolls the list
   back to the top when nothing has changed.
 * **YouTube – Startup:** Fixed a crash on startup after YouTube switched to a new layout on 21.49.128.
@@ -74,6 +110,11 @@
   plays instead of keeping the name of the queue before it.
 * **YouTube Music – Animated artwork:** Removed the oval behind the lyrics and seekbar when the fullscreen
   player controls fade out.
+
+### Translations
+
+* **YouTube and YouTube Music – Turkish:** Translated the new player, download and settings controls.
+  Thanks to BlackDamage-Plugin (#218).
 
 ## [1.73.0](https://github.com/lavinhoque33/revanced-patches/compare/v1.72.1...v1.73.0) (2026-12-21)
 

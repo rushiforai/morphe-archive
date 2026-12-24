@@ -156,7 +156,7 @@ Modified versions of Niagara (and even sometimes the official builds) fail to fe
 Configurable weather providers, priority, aggregation/averaging, and custom JSON mappings.
 
 Tested support:
-- ARM64 1.16.31 build (2147483647)
+- ARM64 1.16.31 build (1637)
 
 </details>
 
@@ -187,6 +187,7 @@ You can hide the remote section without disconnecting, or turn the connection of
 Tested support:
 - ARM64 18.0.3.954559732-release-arm64-v8a
 - ARM64 18.5.4.993608717-release-arm64-v8a
+- ARM64 18.8.3.1022711984-release-arm64-v8a
 - Source patching alongside community Clipboard Enhancements, Clipboard Custom Character Limit, Settings Homepage Override and Package Rename
 - Pixel clipboard panel and settings controls
 - Encrypted P2P text and PNG receipt on the Pixel through a remote ClipCascade server
@@ -214,6 +215,7 @@ This is optional. Leave the toggle off to keep Gboard's usual language controls 
 Tested support:
 - ARM64 18.0.3.954559732-release-arm64-v8a
 - ARM64 18.5.4.993608717-release-arm64-v8a
+- ARM64 18.8.3.1022711984-release-arm64-v8a
 - Pixel field switching, selected-code Backspace, language confirmation and repeated reopening
 
 </details>

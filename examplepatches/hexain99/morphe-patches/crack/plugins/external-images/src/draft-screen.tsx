@@ -41,8 +41,8 @@ type Read =
 
 type Attempt =
   | { state: 'none' }
-  /** How many drafts the model handed in so far, and how many wiki pages it read. */
-  | { state: 'asking'; drafts: number; pages: number }
+  /** How many drafts the model handed in so far, wiki pages it read, and image addresses it probed. */
+  | { state: 'asking'; drafts: number; pages: number; images: number }
   | { state: 'failed'; reason: string }
   /** `cut` is why the model did not finish with the draft, when it did not. */
   | { state: 'checked'; check: DraftCheck; cut?: string };
@@ -99,7 +99,6 @@ function summary(check: DraftCheck, found: AuthorNotes): string {
 }
 
 export function DraftScreen(props: {
-  chatId: string;
   storyId: string;
   ai: Ai;
   get: CrackGet;
@@ -163,7 +162,7 @@ export function DraftScreen(props: {
     const stopped = () => signal.aborted;
     const run: Run = { request };
     running.current = run;
-    const progress = { drafts: 0, pages: 0 };
+    const progress = { drafts: 0, pages: 0, images: 0 };
     const report = () => {
       if (!stopped()) {
         setAttempt({ state: 'asking', ...progress });
@@ -182,6 +181,7 @@ export function DraftScreen(props: {
         notes,
         story,
         props.get,
+        signal,
         (check) => {
           if (stopped()) {
             return;
@@ -192,6 +192,10 @@ export function DraftScreen(props: {
         },
         (pages) => {
           progress.pages += pages;
+          report();
+        },
+        (images) => {
+          progress.images += images;
           report();
         },
       ),
@@ -227,7 +231,7 @@ export function DraftScreen(props: {
   }
 
   const use = (setup: Setup) => {
-    store.offerDraft(props, setup);
+    store.offerDraft({ storyId: props.storyId }, setup);
     props.navigation.goBack();
   };
   const asking = attempt.state === 'asking';
@@ -302,7 +306,7 @@ export function DraftScreen(props: {
             }}
           />
           <Note
-            text={`제작자의 댓글과 답글, 거기서 찾은 주소를 보냅니다. ${story ? 'AI가 필요하다고 판단하면 스토리 소개·시작 설정·위키도 읽어 보냅니다. ' : ''}AI는 초안을 댓글의 주소와 대조한 결과를 보고 고치며, 끝낼 때까지 여러 번 요청할 수 있습니다. 채팅 내용은 보내지 않습니다. 연결은 ${SETTINGS_PLACE}에서 등록합니다.`}
+            text={`제작자의 댓글과 답글, 거기서 찾은 주소를 보냅니다. ${story ? 'AI가 필요하다고 판단하면 스토리 소개·시작 설정·위키도 읽어 보냅니다. ' : ''}AI는 초안을 댓글의 주소와 대조하고, 제작자의 글에 나온 이미지 서버에 일부 주소의 이미지가 있는지 물어본 결과를 보고 고치며, 끝낼 때까지 여러 번 요청할 수 있습니다. 채팅 내용은 보내지 않습니다. 연결은 ${SETTINGS_PLACE}에서 등록합니다.`}
           />
           <ButtonRow>
             <Button
@@ -318,11 +322,12 @@ export function DraftScreen(props: {
               <Button label="멈추기" variant="outline" size="default" onPress={stop} />
             ) : null}
           </ButtonRow>
-          {attempt.state === 'asking' && (attempt.drafts || attempt.pages) ? (
+          {attempt.state === 'asking' && (attempt.drafts || attempt.pages || attempt.images) ? (
             <Note
               text={[
                 attempt.drafts && `초안 ${attempt.drafts.toLocaleString()}개 확인`,
                 attempt.pages && `위키 문서 ${attempt.pages.toLocaleString()}개 읽음`,
+                attempt.images && `이미지 주소 ${attempt.images.toLocaleString()}개 확인`,
               ]
                 .filter(Boolean)
                 .join(' · ')}

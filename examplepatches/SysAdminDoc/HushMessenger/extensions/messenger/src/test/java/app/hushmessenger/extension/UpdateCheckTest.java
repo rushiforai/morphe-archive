@@ -272,6 +272,8 @@ public class UpdateCheckTest {
     }
 
     @Test public void optOutDestructionAndNewerRequestsCancelDelayedCompletions() throws Exception {
+        // The held answer has to be cancelled, never timed out, however slow the PC is.
+        UpdateCheck.updateTimeoutMillis = 10_000;
         for (int code : new int[] {200, 403}) for (String action : new String[] {"optout", "destroy", "newer"}) {
             Settings.preferences.edit().clear().commit();
             CountDownLatch received = new CountDownLatch(1), finish = new CountDownLatch(1), answered = new CountDownLatch(1);

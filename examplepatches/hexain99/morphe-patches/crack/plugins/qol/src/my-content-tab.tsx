@@ -1,11 +1,11 @@
 // Takes the 쿠지 tab out of Crack's bottom tab bar and puts a 내 작품 tab in its place.
 //
-// In Crack 2.2.12:
+// In Crack:
 //   - BottomTabNavigation (module 5185) builds the bar 홈, 채팅, 쿠지, MY from a navigator it makes once,
 //     when its module loads, with createBottomTabNavigator (module 5216). Its Screen elements are
 //     named HomeScreen, ChatRoomListScreen, KujiTabNavigator, and MyProfileScreen.
-//   - 내 작품 is MyContentScreen (module 8177), a screen of the root stack that MY's 내 작품 row opens. Its
-//     NavigationHeader is the "back" variant titled 내 작품.
+//   - 내 작품 is MyContentScreen (module 8375), a screen of the root stack that MY's 내 작품 row opens. Its
+//     NavigationHeader is titled 내 작품 and has a back button, in the "modal" variant.
 //
 // The feature wraps the navigator's Navigator and edits the Screen elements it is given: a 내 작품 tab
 // that renders MyContentScreen takes 쿠지's place in the bar, and the 쿠지 tab is hidden but still
@@ -59,7 +59,7 @@ type ThemedIcon = Component<{
   icon: Component<IconProps>;
 }>;
 
-// The icon of MY's 내 작품 row (module 6701).
+// The icon of MY's 내 작품 row (module 6702).
 const ICON_PATHS = [
   'M15.44 4.348a8.33 8.33 0 0 0-5.586-.465c-4.483 1.178-7.168 5.78-5.99 10.264 1.177 4.482 5.78 7.167 10.263 5.99 4.482-1.178 7.167-5.78 5.99-10.264l-.004-.012a8 8 0 0 0-.537-1.48l1.448-.682c.256.545.486 1.143.642 1.774 1.398 5.335-1.797 10.809-7.133 12.21-5.337 1.403-10.814-1.792-12.217-7.13C.914 9.216 4.11 3.74 9.446 2.336a9.93 9.93 0 0 1 6.655.556z',
   'M16.31 11.35c.3-.08.58.13.63.43a4.99 4.99 0 0 1-3.66 5.55c-2.48.66-5.02-.66-5.93-2.99-.11-.28.04-.61.33-.68l8.63-2.3zM8.09 8.9a1 1 0 1 1 .508 1.934A1 1 0 0 1 8.09 8.9M15.253 8.581l-2.11.57-.287-1.062 2.11-.57zM19 4.94l-.74-2.3a.163.163 0 0 0-.31 0l-.74 2.3-2.3.74c-.15.05-.15.26 0 .31l2.3.74.74 2.3c.05.15.26.15.31 0l.74-2.3 2.3-.74c.15-.05.15-.26 0-.31z',
@@ -131,7 +131,7 @@ export function installMyContentTab({ onCleanup, logger }: PalacePluginApi) {
       'NavigationHeader',
       (NavigationHeader) => (props) => {
         const inTab = useContext(context());
-        if (!inTab || props.variant !== 'back' || props.title !== TITLE) {
+        if (!inTab || props.title !== TITLE) {
           return h(NavigationHeader, props);
         }
         return h(

@@ -12,6 +12,7 @@ import android.util.Log;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 
 /** Entry points the Game Review patch's bytecode hooks call into. */
 public final class GameReviewExtension {
@@ -141,12 +142,12 @@ public final class GameReviewExtension {
             Constructor<?> infoCtor = AppTypes.primaryCtor(moveInfoClass);
             if (infoCtor == null) return null;
 
-            Class<?> historyClass = Class.forName("com.chess.chessboard.history.i");
+            Class<?> historyClass = positionAndMove.getClass();
             Class<?> classificationClass = Class.forName("com.chess.compengine.AnalysisMoveClassification");
             Class<?> scoreClass = Class.forName("com.chess.entities.Score");
             Class<?> colorClass = Class.forName("com.chess.entities.Color");
 
-            Object position = historyClass.getMethod("e").invoke(positionAndMove);
+            Object position = positionOf(positionAndMove);
             Object side = position.getClass().getMethod("getSideToMove").invoke(position);
             Object companion = scoreClass.getField("Companion").get(null);
             Object score = companion.getClass()
@@ -161,7 +162,7 @@ public final class GameReviewExtension {
             Object[] args = new Object[p.length];
             boolean historyUsed = false;
             for (int i = 0; i < p.length; i++) {
-                if (p[i] == historyClass && !historyUsed) { args[i] = positionAndMove; historyUsed = true; }
+                if (p[i].isInstance(positionAndMove) && !historyUsed) { args[i] = positionAndMove; historyUsed = true; }
                 else if (p[i] == classificationClass) args[i] = book;
                 else if (p[i] == scoreClass) args[i] = score;
                 else args[i] = AppTypes.defaultFor(p[i]);
@@ -222,27 +223,47 @@ public final class GameReviewExtension {
         return null;
     }
 
+    /**
+     * The history item carries the position in a field typed with the variants interface
+     * (variants.e in 4.10.38, variants.d in 4.10.36); older builds exposed it through e().
+     */
+    private static Object positionOf(Object historyItem) throws Exception {
+        Class<?> positionClass = Class.forName("com.chess.chessboard.variants.e");
+        for (Field f : historyItem.getClass().getDeclaredFields()) {
+            if (positionClass.isAssignableFrom(f.getType())) {
+                f.setAccessible(true);
+                return f.get(historyItem);
+            }
+        }
+        return historyItem.getClass().getMethod("e").invoke(historyItem);
+    }
+
     private static Object getPositionFromPositionAndMove(Object pmObj) {
         if (pmObj == null) return null;
         try {
-            Class<?> dClass = Class.forName("com.chess.chessboard.variants.d");
-            for (Field f : pmObj.getClass().getDeclaredFields()) {
-                if (dClass.isAssignableFrom(f.getType())) {
-                    f.setAccessible(true);
-                    return f.get(pmObj);
-                }
-            }
+            return positionOf(pmObj);
         } catch (Throwable t) {
             Log.e(TAG, "Failed to get the position from PositionAndMove", t);
+            return null;
         }
-        return null;
     }
 
     private static Object convertMove(Object position, String moveStr) {
         try {
             Class<?> converterClass = Class.forName("com.chess.chessboard.compengine.MoveConverterKt");
-            Class<?> dClass = Class.forName("com.chess.chessboard.variants.d");
-            Method convertMethod = converterClass.getMethod("d", dClass, String.class, boolean.class);
+            Class<?> pieceClass = Class.forName("com.chess.chessboard.l");
+            Method convertMethod = null;
+            for (Method candidate : converterClass.getMethods()) {
+                Class<?>[] types = candidate.getParameterTypes();
+                if (Modifier.isStatic(candidate.getModifiers()) && types.length == 3
+                    && types[0].isAssignableFrom(position.getClass())
+                    && types[1] == String.class && types[2] == boolean.class
+                    && candidate.getReturnType() == pieceClass) {
+                    convertMethod = candidate;
+                    break;
+                }
+            }
+            if (convertMethod == null) return null;
             return convertMethod.invoke(null, position, moveStr, true);
         } catch (Throwable t) {
             Log.e(TAG, "Failed to convert move", t);

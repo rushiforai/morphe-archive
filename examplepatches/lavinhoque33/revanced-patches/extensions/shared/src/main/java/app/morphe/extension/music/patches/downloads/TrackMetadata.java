@@ -3,6 +3,7 @@
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-11-20.
  * Modified by lavinhoque33, 2026-11-17.
+ * Modified by lavin33, 2026-12-04
  */
 package app.morphe.extension.music.patches.downloads;
 
@@ -63,7 +64,7 @@ final class TrackMetadata {
         } catch (Exception ex) {
             Logger.printException(() -> "Could not resolve Music metadata, using stream details: " + videoId, ex);
         }
-        title = firstNotBlank(title, playingTitle, details.getTitle(), videoId);
+        title = firstNotBlank(title, videoId.equals(playingTitle) ? null : playingTitle, details.getTitle(), videoId);
         artist = firstNotBlank(artist, playingArtist, stripTopic(details.getOwnerChannelName()), "");
         if (artworkUrl == null) {
             int width = 0;

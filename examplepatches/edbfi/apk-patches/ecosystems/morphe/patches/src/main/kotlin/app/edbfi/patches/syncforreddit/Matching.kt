@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.patches.syncforreddit
 
+import app.edbfi.behaviour.syncforreddit.media.MediaLiteral
 import app.morphe.patcher.Fingerprint
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
@@ -21,3 +22,5 @@ internal open class SourceStringsFingerprint(
     strings = strings.toList(),
     custom = declaredIn(sourceFile),
 )
+
+internal fun mediaFingerprints(literals: List<MediaLiteral>) = literals.map { SourceStringsFingerprint(it.sourceFile, it.value) }

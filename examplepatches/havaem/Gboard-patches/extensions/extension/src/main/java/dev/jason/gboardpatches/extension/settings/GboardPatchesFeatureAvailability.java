@@ -93,6 +93,8 @@ public final class GboardPatchesFeatureAvailability {
             "dev.jason.gboardpatches.feature.app_language";
     public static final String FEATURE_APP_SUGGESTIONS =
             "dev.jason.gboardpatches.feature.app_suggestions";
+    public static final String FEATURE_APP_CORRECTION =
+            "dev.jason.gboardpatches.feature.app_correction";
     public static final String FEATURE_SUGGESTION_SLOTS =
             "dev.jason.gboardpatches.feature.suggestion_slots";
     public static final String FEATURE_SPACE_SWIPE_LANGUAGE =
@@ -101,6 +103,8 @@ public final class GboardPatchesFeatureAvailability {
             "dev.jason.gboardpatches.feature.second_toolbar";
     public static final String FEATURE_HIDE_LONG_PRESS_ACCENTS =
             "dev.jason.gboardpatches.feature.hide_long_press_accents";
+    public static final String FEATURE_SHOW_ALL_EMOJI =
+            "dev.jason.gboardpatches.feature.show_all_emoji";
 
     public static final String FEATURE_LANGUAGE_MODELS = "dev.jason.gboardpatches.feature.language_models";
 

@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v2.1.0-dev.2** (`dev`) · **56 patches** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v2.1.0-dev.4** (`dev`) · **57 patches** across **1 app** · back to [README](README.md)
 
 ---
 
@@ -26,6 +26,7 @@
 | **Conversation notes** | Adds a private note to every chat, with formatting, from a Private note row in chat info or a header button that shows when the chat has a note. |
 | **Custom accent color** | Changes Zalo's accent color and light header gradient, with text contrast picked automatically. Android 11+, applied after restarting Zalo. |
 | **Custom app icon and name** | Adds switchable launcher icon presets, including your own icon, and an optional alternate app name. The splash screen and notifications follow it.<br><sub>Options: Custom icon: foreground, Custom icon: monochrome, Custom icon: notification, +3 more</sub> |
+| **Custom auto replies** | Experimental. Create, edit and switch on any number of auto replies on a personal account, each with its own text, receivers and hours. Replies are sent by this phone, only while it is online and Zalo is running in the background. Zalo may treat frequent automatic messages as spam. |
 | **Custom font** | Changes the font of Zalo's text, chat messages, info card, options and contacts. |
 | **Custom gallery picker** | Lets the chat picker's gallery button open any installed gallery or file app instead of Google Photos. Long-press the button to change the app.<br><sub>Options: Default gallery app</sub> |
 | **Custom sounds** | Sets custom notification and incoming-call sounds. |

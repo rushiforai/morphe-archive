@@ -263,10 +263,18 @@ final class ChatPeople {
         }
     }
 
+    /** Runs for every recycled row, so a broken image bridge is logged once and not once per row. */
+    private static boolean clearFailureLogged;
+
     static void cancelImage(ImageView view) {
         try {
             clearImage(view);
-        } catch (RuntimeException ignored) {}
+        } catch (RuntimeException failed) {
+            if (!clearFailureLogged) {
+                clearFailureLogged = true;
+                ChatFailures.once("Could not clear chat image", failed);
+            }
+        }
     }
 
     // Replaced at patch time with the app's room state, navigation, and Glide image bridges.

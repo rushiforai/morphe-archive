@@ -204,8 +204,8 @@ class NativeChecks(unittest.TestCase):
             apk_file(stock, compression=ZIP_STORED)
             candidate = checker.Apk(
                 "com.facebook.orca",
-                348023504,
-                "590.0.0.61.199",
+                348119500,
+                "591.1.0.72.94",
                 frozenset(),
                 frozenset(),
             )
@@ -245,7 +245,7 @@ class NativeChecks(unittest.TestCase):
                 checker.check_native(args, candidate, 36, ["adb"])
             with patch.dict(
                 checker.STOCK_SHA256,
-                {348023504: hashlib.sha256(stock.read_bytes()).hexdigest()},
+                {348119500: hashlib.sha256(stock.read_bytes()).hexdigest()},
             ):
                 with (
                     patch.object(

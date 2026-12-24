@@ -6,7 +6,9 @@ package app.edbfi.patches.rifisfun
 
 import app.edbfi.patches.shared.hasFlags
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.Match
 import app.morphe.patcher.methodCall
+import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.AccessFlags
 
 // R8 renamed the class and the method, so these match on a literal and a signature.
@@ -27,3 +29,9 @@ internal object UserAgentFingerprint : Fingerprint(
     filters = listOf(methodCall(definingClass = "Landroid/content/Context;", name = "getString", parameters = listOf("I", "[Ljava/lang/Object;"))),
     custom = { method, _ -> method.hasFlags(AccessFlags.PUBLIC, AccessFlags.STATIC) },
 )
+
+/** The app's User-Agent method, whose class must be unique too: a class fingerprint resolves to its first match. */
+internal fun matchUserAgent(): Match {
+    OkHttpClientFactoryFingerprint.matchSingle()
+    return UserAgentFingerprint.matchSingle()
+}

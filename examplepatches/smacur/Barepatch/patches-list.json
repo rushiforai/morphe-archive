@@ -1,7 +1,15 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.0.38",
+  "version": "1.1.1",
   "patches": [
+    {
+      "name": "Always hide status bar (Immersive mode)",
+      "description": "Permanently hides the status bar in Bare Browser and removes the top cutout/inset white gap glitch.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": null,
+      "options": []
+    },
     {
       "name": "Auto PiP in fullscreen player",
       "description": "Automatically enters Picture-in-Picture when leaving Bare Browser from its fullscreen video player.",
@@ -12,7 +20,7 @@
     },
     {
       "name": "Auto fullscreen on landscape",
-      "description": "Automatically enters fullscreen when rotating to landscape while a video is playing.",
+      "description": "Automatically enters fullscreen when rotating to landscape while a video is playing and keeps fullscreen across rotations.",
       "default": false,
       "category": null,
       "compatiblePackages": null,

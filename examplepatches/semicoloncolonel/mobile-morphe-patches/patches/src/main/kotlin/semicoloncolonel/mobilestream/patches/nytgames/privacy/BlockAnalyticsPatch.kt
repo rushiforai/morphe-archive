@@ -6,7 +6,7 @@ import semicoloncolonel.mobilestream.patches.shared.privacy.analyticsKillSwitche
 import semicoloncolonel.mobilestream.patches.shared.privacy.blockTrackers
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Block analytics & tracking (OPT-IN, default OFF).
+// Block analytics & tracking.
 //
 // Third-party SDKs in NYT Games 6.51.0: AppsFlyer, Datadog, Iterate (in-app
 // surveys), and Firebase Analytics. The app keeps OkHttp's public names, so
@@ -18,9 +18,8 @@ import semicoloncolonel.mobilestream.patches.shared.privacy.blockTrackers
 
 @Suppress("unused")
 val blockAnalyticsPatch = bytecodePatch(
-    name = "Block analytics & tracking",
+    name = "Block NYT Games analytics & tracking",
     description = "Stops the app's analytics, ad measurement, and marketing services.",
-    default = false,
 ) {
     category("Privacy")
     compatibleWith(Constants.COMPATIBILITY)

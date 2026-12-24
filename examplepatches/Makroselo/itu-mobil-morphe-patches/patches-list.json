@@ -1,0 +1,114 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
+  "version": "1.2.5",
+  "patches": [
+    {
+      "name": "ITU Kart Top-Up Shortcut",
+      "description": "Tapping the green Card Balance bar on Home or the balance on Profile opens Kampüs Kart in the in-app WebView.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.v2.itumobil",
+          "name": "İTÜ Mobil",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1E3A8A",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.2.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "ITU Portal Menu Shortcut",
+      "description": "Replaces the İTÜ 250th Anniversary menu item with İTÜ Portal (https://portal.itu.edu.tr/).",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.v2.itumobil",
+          "name": "İTÜ Mobil",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1E3A8A",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.2.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Kepler Auto Select Latest Semester",
+      "description": "Automatically selects the latest semester in Kepler grade and course screens.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.v2.itumobil",
+          "name": "İTÜ Mobil",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1E3A8A",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.2.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "WebView Session Persistence & KampusKart Redirect",
+      "description": "Persists cookies, enables autofill in WebViews, and rewrites the balance shortcut URL directly to KampusKart LoginITU.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.v2.itumobil",
+          "name": "İTÜ Mobil",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1E3A8A",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.2.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    }
+  ]
+}

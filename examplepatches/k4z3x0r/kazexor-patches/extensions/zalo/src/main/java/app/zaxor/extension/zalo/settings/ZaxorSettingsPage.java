@@ -5,6 +5,7 @@
  */
 package app.zaxor.extension.zalo.settings;
 
+import app.zaxor.aurora.AuroraI18n;
 import android.app.Dialog;
 import android.app.Notification;
 import android.content.Context;
@@ -5534,10 +5535,53 @@ public final class ZaxorSettingsPage {
             });
     }
 
+    static void addLabSwitch(LinearLayout list, Context context, SharedPreferences prefs,
+            boolean dark, String language, String key, String en, String vi, String noteEn, String noteVi,
+            String keywords) {
+        String label = AuroraI18n.selectEnViOrTr(language, en, vi);
+        View row = ZaloUi.toggleRow(list, context, label, "settings", prefs.getBoolean(key, false), dark,
+            (button, checked) -> {
+                prefs.edit().putBoolean(key, checked).apply();
+                ZaloRemoteConfig.invalidateCache();
+            });
+        ZaloUi.setRowNote(ZaloUi.rowTitle(row), label, AuroraI18n.selectEnViOrTr(language, noteEn, noteVi), dark);
+        SettingsSearch.tagKeywords(row, en + " " + vi + " " + keywords);
+    }
+
     private static void addHiddenZaloFeaturesRows(LinearLayout list, Context context, SharedPreferences prefs,
             boolean darkMode, boolean vietnamese) {
         ZaloUi.addGroup(list, context,
             vietnamese ? "Phòng thí nghiệm tính năng ẩn Zalo" : "Hidden Zalo Client Features Lab", darkMode);
+
+        String language = AuroraI18n.resolveForAurora(context, vietnamese);
+        ConversationTools.rows(list, context, prefs, darkMode, language);
+        DeviceTools.rows(list, context, prefs, darkMode, language);
+        Studio.rows(list, context, prefs, darkMode, language);
+        addLabSwitch(list, context, prefs, darkMode, language, ZaxorPrefs.HIDDEN_SHORTCUTS,
+            "Chat shortcuts", "Lối tắt trò chuyện",
+            "Quote selected text, edit after pinning at least two items, search GIFs, keep sticker suggestions and open storage from chat.",
+            "Trích dẫn đoạn đã chọn, sửa bảng ghim khi có ít nhất hai mục, tìm GIF, giữ gợi ý sticker và mở quản lý dung lượng từ chat.",
+            "partial quote gif sticker pin storage trich dan ghim dung luong");
+        addLabSwitch(list, context, prefs, darkMode, language, ZaxorPrefs.HIDDEN_VOICE_FIRST,
+            "Start in voice message mode", "Ưu tiên ghi âm tin nhắn",
+            "Start with audio instead of dictation when Zalo reads the default. You can still switch modes.",
+            "Khi Zalo đọc chế độ mặc định, ưu tiên ghi âm thay cho đọc chính tả. Bạn vẫn có thể đổi chế độ.",
+            "talkback voice only dictation accessibility ghi am chinh ta tro nang");
+        addLabSwitch(list, context, prefs, darkMode, language, ZaxorPrefs.HIDDEN_VOICE_MEDIA,
+            "Voice messages and media search", "Tin thoại và tìm kiếm tệp",
+            "Request the new recorder, earpiece control and media search. Recording gestures depend on the conversation.",
+            "Dùng giao diện ghi âm mới, tùy chọn loa trong và tìm kiếm tệp. Thao tác ghi âm tùy thuộc cuộc trò chuyện.",
+            "voice preview hands free earpiece ghi am ranh tay nghe lai loa trong");
+        addLabSwitch(list, context, prefs, darkMode, language, ZaxorPrefs.HIDDEN_PROFILE_TOOLS,
+            "Profile and contact shortcuts", "Lối tắt hồ sơ và danh bạ",
+            "Show profile privacy shortcuts, the contact menu, friend requests, Story music, emoji reactions and video settings when available.",
+            "Hiện lối tắt riêng tư, menu danh bạ, lời mời kết bạn, nhạc Story, phản ứng trạng thái và cài đặt video khi được hỗ trợ.",
+            "contacts story music emoji privacy nhac danh ba rieng tu");
+        addLabSwitch(list, context, prefs, darkMode, language, ZaxorPrefs.HIDDEN_BUILD_INFO,
+            "Open build info with one tap", "Chạm một lần để xem bản dựng",
+            "Tap Version in About Zalo. This does not grant developer permissions.",
+            "Chạm Phiên bản trong Thông tin về Zalo. Thao tác này không cấp quyền nhà phát triển.",
+            "version build info phien ban");
 
         // 1. Chat UX: 10s Undo Delete, Floating Date, Realtime Inbox Preview & Reaction Detail/Undo
         String chatUxLabel = vietnamese
@@ -5624,9 +5668,9 @@ public final class ZaxorSettingsPage {
         String speechLabel = vietnamese
             ? "Đọc chữ TTS / Thoại STT (E2EE), Dịch Native & CallStyle"
             : "Native TTS/STT (incl. E2EE), AI OCR, Translate & CallStyle";
-        String speechNote = vietnamese
-            ? "TTS/STT gốc (cả E2EE), AI Vision & OCR, Dịch gốc, ép bật Phụ đề gọi VoIP (bỏ hỏi quyền + xem người nói), VoIP PiP mọi bản Android, Đổi nền cuộc gọi, Nhạc chuông nâng cao v2 & CallStyle"
-            : "Native TTS/STT (incl. E2EE), AI Vision & OCR, native Translate, forced Live Call ASR captions (skip consent + speaker review), VoIP PiP on all Android versions, Call Background, Ringtone v2 & CallStyle";
+        String speechNote = AuroraI18n.selectEnViOrTr(language,
+            "Speech, OCR, translation controls and call connection warnings. Zalo manages caption availability and consent.",
+            "Giọng nói, OCR, giao diện dịch và cảnh báo kết nối cuộc gọi. Zalo quản lý phụ đề và yêu cầu đồng ý.");
         View speechRow = ZaloUi.toggleRow(list, context, speechLabel, "edit",
             prefs.getBoolean(ZaxorPrefs.HIDDEN_SPEECH_TRANSLATE_CALL, false), darkMode,
             (button, checked) -> {

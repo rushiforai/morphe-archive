@@ -1,23 +1,21 @@
 package app.hushmessenger.patches.controls
 
+import app.hushmessenger.patches.stockApksByProfile
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
-import com.android.tools.smali.dexlib2.DexFileFactory
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
-import java.nio.file.Files
-import java.nio.file.Path
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
+import app.hushmessenger.patches.StockFixtureCache
 
 /** The chat composer's gallery plugin under its 354 name, which the synthetic profile keeps. */
 internal const val SYNTHETIC_VIEW_ONCE = "LX/5H4;->render(LX/5Re;LX/5q2;Lcom/facebook/xapp/messaging/capability/vector/Capabilities;)V"
@@ -114,7 +112,7 @@ class ViewOnceAnywhereTest {
         assertEquals(ViewOnceGate(VIEW_ONCE_BUILDER, VIEW_ONCE_COMPONENT, 1), viewOnceGate)
         assertEquals(setOf(SYNTHETIC_VIEW_ONCE), SYNTHETIC_PROFILE.hooks.getValue(VIEW_ONCE_ANYWHERE))
         // The fixtures keep 587's names. 589 renames the builder and both its scope types.
-        assertEquals(setOf("LX/9bD;->render(LX/6tp;LX/Vsc;$VIEW_ONCE_CAPABILITIES)V"), BASE_PROFILE.hooks.getValue(VIEW_ONCE_ANYWHERE))
+        assertEquals(setOf("LX/933;->render(LX/755;LX/c9D;$VIEW_ONCE_CAPABILITIES)V"), BASE_PROFILE.hooks.getValue(VIEW_ONCE_ANYWHERE))
         assertEquals(8, host().validateViewOnceAnywhere())
     }
 
@@ -184,16 +182,12 @@ class ViewOnceAnywhereTest {
         assertEquals(before, bad.code())
     }
 
-    @Test fun everySupportedBuildPassesThePropThrough() {
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        assertEquals(controlProfiles.size, apks.size)
+    @Tag("native") @Test fun everySupportedBuildPassesThePropThrough() {
+        val apks = stockApksByProfile()
         for (apk in apks) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
             activeProfile = controlProfileFor(code)
-            val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val classes = dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes }
+            val classes = StockFixtureCache.classes(apk)
             val hooks = findViewOnceAnywhere(classes)
             assertEquals(activeProfile.hooks.getValue(VIEW_ONCE_ANYWHERE), hooks.map { it.hookId() }.toSet(), code)
             validateControls(mapOf(VIEW_ONCE_ANYWHERE to hooks), setOf(VIEW_ONCE_ANYWHERE))

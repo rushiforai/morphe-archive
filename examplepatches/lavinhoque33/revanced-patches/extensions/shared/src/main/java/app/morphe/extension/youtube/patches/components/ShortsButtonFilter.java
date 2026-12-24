@@ -23,6 +23,7 @@ import androidx.annotation.Nullable;
 import com.google.protobuf.MessageLite;
 import java.util.List;
 import app.morphe.extension.youtube.patches.utils.ProtoNode;
+import app.morphe.extension.youtube.patches.utils.FeedVideoCardsPatch;
 import com.facebook.litho.ComponentHost;
 import com.facebook.litho.TextContent;
 import app.morphe.extension.shared.utils.Logger;
@@ -434,6 +435,7 @@ public final class ShortsButtonFilter extends LazyBufferFilter {
                         Settings.HIDE_SHORTS_SAVE_MUSIC_BUTTON,
                         "yt_outline_experimental_list_add_",
                         "yt_outline_list_add_",
+                        "yt_outline_experimental_bookmark_",
                         "yt_outline_bookmark_"
                 ),
                 new ByteArrayFilterGroup(
@@ -468,6 +470,101 @@ public final class ShortsButtonFilter extends LazyBufferFilter {
                 ),
                 useThisSoundButton
         );
+        instance = this;
+    }
+
+    private static volatile ShortsButtonFilter instance;
+    private static final int[] OVERLAY = {1, 168777401, 5, 413471385, 1, 2041};
+    private static final ByteArrayFilterGroup paidLabel = new ByteArrayFilterGroup(
+            Settings.HIDE_PAID_PROMOTION_LABEL, "/youtube?p=ppp");
+
+    /** RenderNext does not pass individual overlay controls to the Litho filters. */
+    public static byte[] hidePlayerOverlayComponents(byte[] bytes) {
+        ShortsButtonFilter filter = instance;
+        if (filter == null || bytes == null || bytes.length == 0
+                || !FeedVideoCardsPatch.getElementText(bytes).contains(REEL_PLAYER_OVERLAY_PATH)) return bytes;
+        try {
+            List<ProtoNode> element = ProtoNode.parseShallow(bytes);
+            if (element == null) return bytes;
+            ProtoNode nativeFlag = ProtoNode.field(element, 15);
+            if (nativeFlag == null || !Long.valueOf(1).equals(nativeFlag.getVarint())) return bytes;
+            List<ProtoNode> overlay = fields(element, OVERLAY);
+            if (overlay.isEmpty()) return bytes;
+            filter.filterItems(fields(overlay, 1, 1198), false);
+            filter.filterItems(fields(overlay, 3, 1092), true);
+            ProtoNode panel = ProtoNode.field(overlay, 2);
+            if (panel != null && Settings.HIDE_SHORTS_INFO_PANEL.get()
+                    && ProtoNode.field(panel.parseChildren(), 457100856) != null) panel.remove();
+            return ProtoNode.isModified(element) ? ProtoNode.write(element) : bytes;
+        } catch (java.io.IOException ex) {
+            Logger.printException(() -> "Could not rewrite the Shorts player overlay", ex);
+            return bytes;
+        }
+    }
+
+    private static List<ProtoNode> fields(List<ProtoNode> nodes, int... path) {
+        for (int number : path) {
+            ProtoNode field = ProtoNode.field(nodes, number);
+            if (field == null) return List.of();
+            nodes = field.parseChildren();
+        }
+        return nodes;
+    }
+
+    private void filterItems(List<ProtoNode> items, boolean actionBar) {
+        for (int i = items.size() - 1; i >= 0; i--) {
+            ProtoNode item = items.get(i);
+            if (item.getFieldNumber() != 1) continue;
+            List<ProtoNode> model = item.parseChildren();
+            if (actionBar ? hideAction(model) : hideMetadata(item, model)) item.remove();
+        }
+    }
+
+    private boolean hideAction(List<ProtoNode> model) {
+        if (ProtoNode.field(model, 484585818) != null) return Settings.HIDE_SHORTS_LIKE_BUTTON.get();
+        if (ProtoNode.field(model, 479644279) != null) return Settings.HIDE_SHORTS_SAVE_BUTTON.get();
+        if (ProtoNode.field(model, 462463609) != null) return Settings.HIDE_SHORTS_SOUND_BUTTON.get();
+        ProtoNode id = ProtoNode.field(fields(model, 461054335), 17);
+        return id != null && id.isLengthDelimited() && shortsActionButtonGroupList.check(id.decodeUtf8()).isFiltered();
+    }
+
+    private boolean hideMetadata(ProtoNode item, List<ProtoNode> model) {
+        ProtoNode channel = ProtoNode.field(model, 1213);
+        if (channel != null) {
+            if (Settings.HIDE_SHORTS_CHANNEL_BAR.get()) return true;
+            List<ProtoNode> bar = channel.parseChildren();
+            ProtoNode subscribe = ProtoNode.field(bar, 3);
+            if (subscribe != null && Settings.HIDE_SHORTS_SUBSCRIBE_BUTTON.get()) subscribe.remove();
+            ProtoNode join = ProtoNode.field(bar, 4);
+            if (join != null && Settings.HIDE_SHORTS_JOIN_BUTTON.get()) join.remove();
+            return false;
+        }
+        if (ProtoNode.field(model, 1080) != null) return Settings.HIDE_SHORTS_VIDEO_TITLE.get();
+        if (ProtoNode.field(model, 1147) != null) return Settings.HIDE_SHORTS_AUTO_DUBBED_LABEL.get();
+        if (ProtoNode.field(model, 1478) != null) return Settings.HIDE_SHORTS_STICKERS.get();
+        if (ProtoNode.field(model, 2225) != null || ProtoNode.field(model, 15346) != null) {
+            return Settings.HIDE_PAID_PROMOTION_LABEL.get();
+        }
+        if (ProtoNode.field(model, 37040) != null) return Settings.HIDE_SHORTS_PREVIEW_COMMENT.get();
+        if (ProtoNode.field(model, 1209) != null || ProtoNode.field(model, 461054335) != null) {
+            return isEverySuggestedActionFilterEnabled()
+                    || suggestedActionsGroupList.check(item.getPayload()).isFiltered();
+        }
+        ProtoNode carousel = ProtoNode.field(model, 2252);
+        if (carousel == null) return false;
+        List<ProtoNode> labels = carousel.parseChildren();
+        int removed = 0;
+        int remaining = 0;
+        for (int i = labels.size() - 1; i >= 0; i--) {
+            ProtoNode label = labels.get(i);
+            if (label.getFieldNumber() != 1 || !label.isLengthDelimited()) continue;
+            byte[] payload = label.getPayload();
+            if (suggestedActionsGroupList.check(payload).isFiltered() || paidLabel.check(payload).isFiltered()) {
+                label.remove();
+                removed++;
+            } else remaining++;
+        }
+        return removed > 0 && remaining == 0;
     }
 
     private boolean hideSuggestedAction(String path, Buffer buffer) {

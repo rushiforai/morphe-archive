@@ -94,6 +94,11 @@ internal fun destroyer05Ground(dark: Boolean): Brush = Brush.verticalGradient(
     if (dark) listOf(Color(0xFF15171D), Color(0xFF30333B)) else listOf(Color(0xFFC3CCDD), Color(0xFFE6E9F2)),
 )
 
+/** Same as [destroyer05Ground] for the horizontal car (front pointing right): darker on the right where the headlights shine. */
+internal fun destroyer05GroundHorizontal(dark: Boolean): Brush = Brush.horizontalGradient(
+    if (dark) listOf(Color(0xFF30333B), Color(0xFF15171D)) else listOf(Color(0xFFE6E9F2), Color(0xFFC3CCDD)),
+)
+
 // The drawing is WIDTH x HEIGHT, the car itself starting at TOP: above it, the headlights' light; below it (the car is
 // 253.4 long) room for the rear fog lamp's glow (owner, 2026-12-20: there was little space below the car). SWING is kept
 // free on both sides for the open doors, so that nothing beside the drawing is ever under one.

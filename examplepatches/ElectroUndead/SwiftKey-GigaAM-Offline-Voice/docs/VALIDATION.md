@@ -1,8 +1,14 @@
+## 0.7.28 source checks
+
+The catalog check covers all 75 IDs and style paths against SwiftKey 9.13.21.4. Darkness Transparent was selected on Vivo before the wider index cleanup. The other themes have not been individually tested on a device.
+
+## Historical results
+
 # Validation
 
-> The sections below describe the validation history. The current acceptance of bundles **0.7.24** (19 patches, SwiftKey 9.13.21.4) and **0.7.24-beta.1** (19 patches, SwiftKey Beta 9.13.22.5) is summarized in the top section; earlier acceptances (`0.7.16`, `0.7.15`, `0.7.11`, `0.7.10`, `0.7.1`, `0.6.0`) are kept below.
+> The sections below describe the validation history. The current acceptance of bundles **0.7.25** (19 patches, SwiftKey 9.13.21.4) and **0.7.25-beta.1** (19 patches, SwiftKey Beta 9.13.22.5) is summarized in the top section; earlier acceptances (`0.7.16`, `0.7.15`, `0.7.11`, `0.7.10`, `0.7.1`, `0.6.0`) are kept below.
 
-## Current bundle 0.7.24 / 0.7.24-beta.1 (2026-12-22, SwiftKey 9.13.21.4 and Beta 9.13.22.5)
+## Historical bundle 0.7.25 / 0.7.25-beta.1 (2026-12-23, SwiftKey 9.13.21.4 and Beta 9.13.22.5)
 
 Changes since 0.7.22: replaced Unicode symbols on all 24 graphic buttons of the Text editing panel with a uniform `24×24` vector `KeyIconDrawable` (`25dp`, `1.8dp` stroke) and aligned the overlay top edge to `282dp` cleanly below the prediction strip; verified visually on physical Vivo V2419A and via `--validate --bytecode-mode FULL` (`18/18` standalone, `19/19` clone, `18/18` beta).
 

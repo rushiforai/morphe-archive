@@ -2,11 +2,13 @@
 
 Check the project's pinned versions and the installed/released Manager rather
 than assuming the APIs below remain current. The working reference setup uses
-patches plugin 2.2.0, patcher 2.8.2, Gradle 9.9.3, Desktop 2.6.3, APKEditor
-1.4.9, and Manager 2.10.x. Android Studio's bundled JDK 25 worked; the Morphe
-development guide requires JDK 21 or newer. A global Gradle install was
-unnecessary. Patcher 2.6+ carries baseline profiles into patched APKs and
-2.7 removed the bytecode mode option.
+`software.morphe.patches` 2.3.1, patcher 2.9.1, Gradle 9.9.4, Desktop 2.8.0,
+APKEditor 1.4.9, and Manager 2.12.x. Android Studio's bundled JDK 25 worked; the
+Morphe development guide requires JDK 21 or newer. A global Gradle install was
+unnecessary. Patcher 2.6+ carries baseline profiles into patched APKs and 2.7
+removed the bytecode mode option. Starting with plugin 2.3.0 and patcher 2.9.0,
+dependencies resolve from Gradle Plugin Portal and Maven Central (no GitHub
+Packages credentials required).
 
 The official template supplies the wrapper, version catalog, patches module,
 and build plugin. For a bytecode-only project, no extension module or Android

@@ -12,6 +12,16 @@ import static org.junit.Assert.assertNull;
 import org.junit.Test;
 
 public class SaveStartTimePatchTest {
+    @Test
+    public void typingGroupsSecondsAndMinutesFromTheRight() {
+        assertEquals("", SaveStartTimePatch.formatTyped(":"));
+        assertEquals("90", SaveStartTimePatch.formatTyped("90"));
+        assertEquals("1:23", SaveStartTimePatch.formatTyped("123"));
+        assertEquals("1:23:45", SaveStartTimePatch.formatTyped("12:345"));
+        assertEquals("12:34:56", SaveStartTimePatch.formatTyped("1234567"));
+        assertNull(SaveStartTimePatch.parseTimestamp(SaveStartTimePatch.formatTyped("161")));
+    }
+
 
     @Test
     public void secondsMinutesAndHoursAreRead() {

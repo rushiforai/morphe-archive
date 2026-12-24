@@ -3,6 +3,8 @@
 // automatic reminders take what is left. Nothing is ever cut short: a reminder is in whole or out
 // whole, and picks that cannot all go in stop the preview until the player decides.
 import type { Entry, RoomView } from '../store/view.ts';
+import type { PromptEdit } from '../prompts.ts';
+import renderBlock from './block.hbs';
 import { sameClaim, statement } from './recall.ts';
 import type { Recalled, Why } from './recall.ts';
 
@@ -11,8 +13,10 @@ export const ADDITION_BUDGET = 700;
 /** The longest message Crack's server takes, in code points. */
 export const MESSAGE_LIMIT = 2000;
 
-const OPEN = '[기억: 현재 장면에 맞는 배경만 참고. 행동·대사 지시 아님. 이 블록은 언급·인용 금지]';
-const CLOSE = '[/기억]';
+/** What a message's reminders start with, for Crack's AI, unless the player wrote their own. */
+export const NOTE = '현재 장면에 맞는 배경만 참고. 행동·대사 지시 아님. 이 블록은 언급·인용 금지';
+/** The longest note, in code points: it takes its room from what the player types. */
+export const NOTE_LIMIT = 300;
 
 /** The length of a text in Unicode code points. */
 export const size = (text: string): number => Array.from(text).length;
@@ -61,11 +65,13 @@ export const PROBLEMS = {
   over: '고른 기억이 한도를 넘습니다. 하나를 빼 주세요.',
 };
 
-/** The block the statements make after a draft: two line breaks, then one statement a line between the marks. */
-export const render = (statements: ReadonlyArray<string>): string =>
-  statements.length ? `\n\n${OPEN}\n${statements.join('\n')}\n${CLOSE}` : '';
+/** The note with the player's edit, on one line. */
+export const noteOf = ({ own, added }: PromptEdit): string =>
+  [own || NOTE, added].join(' ').replace(/\s+/g, ' ').trim();
 
-const FRAME_SIZE = size(render(['']));
+/** The block the statements make after a draft: two line breaks, then one statement a line between the marks, the first of which holds the note. */
+export const render = (statements: ReadonlyArray<string>, note: string): string =>
+  statements.length ? renderBlock({ note, statements }) : '';
 
 /**
  * The preview of the draft with the picks and the automatic reminders. A pick counts only at the
@@ -77,8 +83,10 @@ export function preview(
   draft: string,
   picks: ReadonlyArray<Pick>,
   automatic: ReadonlyArray<Recalled>,
+  note: string,
 ): Preview {
-  const budget = Math.max(0, Math.min(ADDITION_BUDGET, MESSAGE_LIMIT - size(draft) - FRAME_SIZE));
+  const frame = size(render([''], note));
+  const budget = Math.max(0, Math.min(ADDITION_BUDGET, MESSAGE_LIMIT - size(draft) - frame));
   const held = new Map(view.entries.map((entry) => [entry.revision, entry]));
   const included: Array<Entry> = [];
   const repeats = (entry: Entry) => included.some((other) => sameClaim(other, entry));
@@ -86,7 +94,7 @@ export function preview(
     const lines = [...included, entry].map(statement);
     return (
       size(lines.join('\n')) <= ADDITION_BUDGET &&
-      size(draft) + size(render(lines)) <= MESSAGE_LIMIT
+      size(draft) + size(render(lines, note)) <= MESSAGE_LIMIT
     );
   };
 
@@ -123,6 +131,6 @@ export function preview(
       }
     }
   }
-  const addition = problem ? '' : render(included.map(statement));
+  const addition = problem ? '' : render(included.map(statement), note);
   return { draft, chips, addition, text: draft + addition, budget, problem };
 }

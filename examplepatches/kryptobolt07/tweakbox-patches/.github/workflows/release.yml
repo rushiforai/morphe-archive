@@ -7,6 +7,8 @@ on:
 jobs:
   release:
     name: Release
+    # Dependabot pushes get a read-only token that cannot read Morphe's packages. Checks builds its pull requests.
+    if: github.actor != 'dependabot[bot]'
     permissions:
       contents: write
       packages: write

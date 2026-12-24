@@ -28,12 +28,12 @@ internal const val CAPABILITIES = "Lcom/facebook/xapp/messaging/capability/vecto
  * each release, so a check reading another release's numbers isn't taken. META_AI_SHARED_FLAG is the one every Meta AI
  * check reads.
  */
-internal const val META_AI_SHARED_FLAG = 0x8105f2011b2d0eL
-internal val META_AI_ROW_FLAGS = setOf(META_AI_SHARED_FLAG, 0x8105f201042d08L)
-internal val META_AI_CHAT_FLAGS = setOf(META_AI_SHARED_FLAG, 0x8105f200042cc6L)
-internal const val META_AI_ENCRYPTED_FLAG = 0x8105f200052cc7L
-internal const val IMAGINE_ROW_FLAG = 0x8105f200402cd6L
-internal const val IMAGINE_YOURSELF_ROW_FLAG = 0x8105f200f92d04L
+internal const val META_AI_SHARED_FLAG = 0x8105eb011b2d2dL
+internal val META_AI_ROW_FLAGS = setOf(META_AI_SHARED_FLAG, 0x8105eb01042d27L)
+internal val META_AI_CHAT_FLAGS = setOf(META_AI_SHARED_FLAG, 0x8105eb00042ce5L)
+internal const val META_AI_ENCRYPTED_FLAG = 0x8105eb00052ce6L
+internal const val IMAGINE_ROW_FLAG = 0x8105eb00402cf5L
+internal const val IMAGINE_YOURSELF_ROW_FLAG = 0x8105eb00f92d23L
 
 private fun rowsChanged(detail: String): Nothing =
     throw PatchException("Messenger controls: the @ list's Meta AI checks moved ($detail)")

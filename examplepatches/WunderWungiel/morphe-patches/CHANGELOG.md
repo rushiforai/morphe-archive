@@ -1,3 +1,22 @@
+## [1.10.0](https://github.com/WunderWungiel/morphe-patches/compare/v1.9.0...v1.10.0) (2026-12-23)
+
+### Features
+
+* **eduvulcan:** add pull-to-refresh to Messages ([97fe316](https://github.com/WunderWungiel/morphe-patches/commit/97fe316edc3aa62f902fab21498e3585b444a9b4))
+* **eduvulcan:** extend pull-to-refresh to Attendance and school announcements ([00ca75e](https://github.com/WunderWungiel/morphe-patches/commit/00ca75e3fa2410201f3093cd1cdba57b54d2b126))
+* **eduvulcan:** extend pull-to-refresh to Calendar ([ae49ab2](https://github.com/WunderWungiel/morphe-patches/commit/ae49ab24fda0a01ad7a9f2a1b7cbbe08e5c99b97))
+* **eduvulcan:** extend pull-to-refresh to Grades and Notes ([7026535](https://github.com/WunderWungiel/morphe-patches/commit/7026535b3d5be8486f0a229c3b47bb2b72176ba7))
+* **eduvulcan:** extend pull-to-refresh to Homework and Exams ([86afacb](https://github.com/WunderWungiel/morphe-patches/commit/86afacbda730e3e7d8722b34803cc2099b7eed30))
+* **eduvulcan:** extend pull-to-refresh to the lesson plan ([28eab12](https://github.com/WunderWungiel/morphe-patches/commit/28eab12ee8691873f39d0c762c87c8e6b8a2aa6a))
+* **eduvulcan:** wrap Attendance week in pull-to-refresh ([9ca598f](https://github.com/WunderWungiel/morphe-patches/commit/9ca598fc8219e7e5e00602564630359007c5e786))
+
+### Bug Fixes
+
+* **eduvulcan:** preserve Dart frames and await account-scoped school refresh ([d5115eb](https://github.com/WunderWungiel/morphe-patches/commit/d5115eb9265b3f8b127fc8ce86cfe5075e655363))
+* **eduvulcan:** refresh Grades tabs on a second pull without crashing ([fe4559f](https://github.com/WunderWungiel/morphe-patches/commit/fe4559f8a99f175f9e32194da9dcfc1ea2d59cc8))
+* **eduvulcan:** stop Calendar, Exams and Homework pulls from crashing ([e6836cd](https://github.com/WunderWungiel/morphe-patches/commit/e6836cd609c1b15e526856b11215a999a0999421))
+* **eduvulcan:** sync the visible range on pull ([287fcb9](https://github.com/WunderWungiel/morphe-patches/commit/287fcb9c83ee87bd1d6c1bc5d4ce4095bf059892))
+
 ## [1.9.0](https://github.com/WunderWungiel/morphe-patches/compare/v1.8.0...v1.9.0) (2026-12-20)
 
 ### Features

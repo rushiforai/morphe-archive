@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-26.
  * Written by lavinhoque33, 2026-11-09.
  */
@@ -127,6 +128,19 @@ public class VideoCopyAnswerTest {
         byte[] answer = responseWithThumbnail("Video", "https://video/thumb");
 
         assertSame(answer, VideoCopyAnswer.withSongArtwork(answer, responseWithThumbnail("Song", null)));
+    }
+
+    @Test public void missingDamagedOrUnrelatedSongDetailsCannotRetargetTheRestoredQueue() throws Exception {
+        byte[] video = responseWithThumbnail("Video", "https://video/thumb");
+        byte[] wrong = responseWithThumbnail("Other", "https://other/thumb");
+        for (byte[] song : new byte[][]{null, {0}, wrong}) {
+            var answer = PlayerResponse.parseFrom(VideoCopyAnswer.forSong(video, "song", song));
+            var details = answer.getVideoDetails();
+            assertEquals("song", details.getVideoId());
+            assertEquals("Video", details.getTitle());
+            assertEquals("https://video/thumb", details.getThumbnail().getThumbnails(0).getUrl());
+            assertEquals(CommandRewrite.TYPE_OMV, details.getMusicVideoType());
+        }
     }
 
     @Test public void damagedSongArtworkDoesNotDiscardTheVideoResponse() {

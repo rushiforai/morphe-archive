@@ -2,6 +2,7 @@
 // connection: Gemini's embedding API with a Gemini API key, and OpenAI's, at OpenAI itself or at a
 // compatible server. A room that chose one sends its entries and its rested drafts there.
 // The ai plugin makes the request; which connection, model, and side a text is sent for is decided here.
+import type { AbortSignalLike } from '@azure/abort-controller';
 import type { Ai, AiConnection, AiFeatureRef } from '../../../ai/src/api.ts';
 
 export interface CloudModel {
@@ -36,6 +37,7 @@ export interface CloudEncoder {
     texts: ReadonlyArray<string>,
     side: Side,
     credential?: string,
+    signal?: AbortSignalLike,
   ): Promise<Array<Array<number>>>;
 }
 
@@ -88,7 +90,7 @@ export function cloudEncoder(ai: Pick<Ai, 'connections' | 'embed'>): CloudEncode
         : '보낼 AI 연결을 아직 고르지 않았습니다.';
     },
 
-    async embed(model, texts, side, id) {
+    async embed(model, texts, side, id, signal) {
       const credential = connection(model, id);
       if (!credential || !usable(credential)) {
         throw new Error(
@@ -103,6 +105,7 @@ export function cloudEncoder(ai: Pick<Ai, 'connections' | 'embed'>): CloudEncode
         task: model.task?.[side],
         timeoutMs: TIMEOUT_MS,
         retries: 0,
+        signal,
         feature: packFeatureRef(model),
       });
       if (!result.ok) {

@@ -35,9 +35,12 @@ public final class ArticleWebView {
     }
 
     private static boolean isPublicoUrl(String url) {
-        return url != null && (url.startsWith("https://www.publico.pt")
-            || url.startsWith("https://apps.publico.pt")
-            || url.startsWith("https://publico.pt"));
+        if (url == null) return false;
+        Uri uri = Uri.parse(url);
+        String host = uri.getHost();
+        if (!"https".equalsIgnoreCase(uri.getScheme()) || host == null) return false;
+        host = host.toLowerCase(Locale.ROOT);
+        return host.equals("publico.pt") || host.equals("www.publico.pt") || host.equals("apps.publico.pt");
     }
 
     private static final String[] BLOCKED_HOSTS = {

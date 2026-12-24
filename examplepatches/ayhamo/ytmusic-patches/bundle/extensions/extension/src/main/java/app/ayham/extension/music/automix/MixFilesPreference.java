@@ -34,7 +34,7 @@ import java.util.Map;
 @SuppressWarnings("deprecation")
 public class MixFilesPreference extends Preference {
     private static final String TAG = "AyhamMixFiles";
-    private static final String DEFAULT = "Import a mix file (.json, from the PC extension, BitChord, this phone, or a Spotify mix export), or export your edited pairs to one.";
+    private static final String DEFAULT = "Import a mix file (.json, from the PC extension, this phone, or a Spotify mix export), or export your edited pairs to one.";
     private static String last;
     /**
      * The dialogs' theme: the settings screen's own gave the menu a black sheet with dark items,

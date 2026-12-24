@@ -2,6 +2,8 @@ package dev.jason.gboardpatches.extension.settings;
 
 import android.app.Activity;
 import android.app.Dialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Canvas;
@@ -21,6 +23,7 @@ import android.os.Looper;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
@@ -30,6 +33,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import org.json.JSONObject;
 
@@ -307,7 +311,25 @@ final class GboardAboutDialog {
         valueTv.setGravity(Gravity.END);
         valueTv.setSingleLine(true);
         if (ellipsizeMiddle) {
-            valueTv.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+            valueTv.setEllipsize(TextUtils.TruncateAt.MARQUEE);
+            valueTv.setMarqueeRepeatLimit(-1);
+            valueTv.setHorizontallyScrolling(true);
+            valueTv.setSelected(true);
+            valueTv.post(() -> valueTv.setSelected(true));
+
+            row.setClickable(true);
+            row.setFocusable(true);
+            row.setOnClickListener(v -> {
+                try {
+                    ClipboardManager cm = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
+                    if (cm != null) {
+                        cm.setPrimaryClip(ClipData.newPlainText(label, value));
+                        v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+                        Toast.makeText(context, label + ": " + value, Toast.LENGTH_SHORT).show();
+                    }
+                } catch (Throwable ignored) {
+                }
+            });
         }
         row.addView(valueTv, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));

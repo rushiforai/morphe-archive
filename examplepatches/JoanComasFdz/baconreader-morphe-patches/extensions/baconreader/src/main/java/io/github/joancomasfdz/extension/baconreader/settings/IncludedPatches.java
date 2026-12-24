@@ -56,6 +56,10 @@ public final class IncludedPatches {
         return false;
     }
 
+    public static boolean christmasTheme() {
+        return false;
+    }
+
     public static boolean exportAndImportSettings() {
         return false;
     }

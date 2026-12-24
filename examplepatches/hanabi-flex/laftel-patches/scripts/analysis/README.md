@@ -18,6 +18,7 @@ jadx나 hermesc 없이 `.apks`/`.apk`를 바로 읽는 작은 분석 도구 모�
 | `manifest.py` | base(또는 지정 split)의 바이너리 `AndroidManifest.xml` 디코드 |
 | `dexsearch.py` | dex 검색: `classes`, `strings`, `methods`, `strxref`, `callers`, `subclasses` |
 | `hermes.py` | Hermes bytecode(HBC) `header`, `strings` |
+| `hbcfn.py` | Hermes 함수의 디스어셈블을 파일 절대 오프셋·실제 바이트와 함께 출력 (`ops`, `find`, `show`, `grep`, `at`). `work/<ver>/hermes/`의 `bundle.hasm`과 `bundle.raw.hasm`이 필요 (`prepare-apk.ps1`이 만듦) |
 | `diffapks.py` | 두 버전 비교: split별 엔트리 CRC, Hermes 헤더, dex 클래스/메서드 시그니처/문자열 풀 |
 | `check_apk.py` | 패치 결과 APK 검사 (STORED/정렬/서명/split 잔재). FAIL이면 exit 1 |
 
@@ -187,7 +188,7 @@ python -I scripts/analysis/hermes.py strings apks/laftel.net.laftel-3.124.0.apks
 
 ### header
 
-- 헤더 레이아웃은 Hermes v98 `BytecodeFileHeader`입니다 (태그 `hermes-v250829098.0.16`).
+- 헤더 레이아웃은 Hermes v98·v99 `BytecodeFileHeader`입니다 (태그 `hermes-v250829098.0.16`. v99는 같은 구조로 읽은 값이 hermesc 덤프와 일치).
   - magic u64, version u32, sourceHash[20]
   - u32 20개: `fileLength` … `literalValueBufferSize`, `objKeyBufferSize`, `objShapeTableCount`, `numStringSwitchImms`, `segmentID`, `cjsModuleCount`, `functionSourceCount`, `debugInfoOffset`
   - options u8, padding[15] → 128바이트
@@ -211,7 +212,7 @@ python -I scripts/analysis/hermes.py strings apks/laftel.net.laftel-3.124.0.apks
   - regexp 테이블, function source 테이블 범위
   - `debugInfoOffset` 위치
   - 하나라도 `[!!]`이면 exit 1 (`--json`도 같음). 입력 오류는 exit 2.
-- 레이아웃 지원: v98은 실제 파일로 검증했습니다. v96 구조도 넣었지만 실제 파일로는 검증하지 않았습니다 (미검증). 그 밖의 버전은 v98 구조로 읽고 경고를 표시합니다.
+- 레이아웃 지원: v98(3.124.0)과 v99(3.126.0)는 실제 파일로 검증했습니다. v96 구조도 넣었지만 실제 파일로는 검증하지 않았습니다 (미검증). 그 밖의 버전은 v98 구조로 읽고 경고를 표시합니다.
 
 ### strings
 

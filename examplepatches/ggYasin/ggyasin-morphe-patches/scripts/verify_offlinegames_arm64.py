@@ -1,4 +1,4 @@
-"""3.15.3 ARM64 output verification. Invoked by verify_offlinegames.py.
+"""ARM64 output verification dispatcher, retaining the 3.15.3 verifier.
 
 Independent expected offsets and ARM64 execution; ELF virtual addresses are NOT file offsets.
 """
@@ -115,6 +115,12 @@ def execute(original, patched, startup):
 
 
 def verify(args):
+    with zipfile.ZipFile(args.patched) as apk:
+        profile = dict(s.split('=', 1) for s in apk.read(MANIFEST).decode().splitlines() if '=' in s)
+    if profile.get('version') == '3.17.1':
+        from verify_offlinegames_3171 import verify as verify_3171
+        return verify_3171(args)
+    check(profile.get('version') == '3.15.3', 'Supported ARM64 native profile')
     original = original_library(args.original, LIBRARY, HASH)
     with zipfile.ZipFile(args.patched) as apk:
         data = apk.read(LIBRARY)

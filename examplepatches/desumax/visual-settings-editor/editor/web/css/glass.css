@@ -95,7 +95,7 @@ html.inapp .phone.theme-glass #picker { background-image: linear-gradient(var(--
 
 /* role: chrome */
 .theme-glass .appbar > .iconbtn, .theme-glass .secpill, .theme-glass .seg { background-color: var(--g-chrome); box-shadow: var(--g-chrome-edge); }
-.theme-glass .appbar > .iconbtn:hover, .theme-glass .secpill:hover { background-color: rgba(40,40,56,.5); }
+@media (hover: hover) { .theme-glass .appbar > .iconbtn:hover, .theme-glass .secpill:hover { background-color: rgba(40,40,56,.5); } }
 .theme-glass .seg { --seg-on: var(--g-blue); padding: 3px; }
 .theme-glass .seg::before { top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); box-shadow: var(--g-thumb-edge); }
 .theme-glass .seg:has(#btnOrig[aria-pressed="true"])::before { background: rgba(160,32,32,.78); }
@@ -173,11 +173,11 @@ html.inapp .phone.theme-glass #picker { border-radius: 0; box-shadow: none; -web
 .theme-glass .ctl input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 34px; height: 24px; margin-top: -8px; border-radius: 12px; border: 0;
   background: var(--g-knob-paint-top), var(--g-knob-lens), var(--g-knob-tint); box-shadow: var(--g-knob-edge);
   -webkit-backdrop-filter: var(--gx-knob-fx); backdrop-filter: var(--gx-knob-fx); transition: transform .18s var(--ease); }
-html:not(.touchwait) .theme-glass .ctl input[type=range]:active::-webkit-slider-thumb { transform: scale(1.22); }
+html .theme-glass .ctl input[type=range]:active:not(.touchwait)::-webkit-slider-thumb { transform: scale(1.22); }
 .theme-glass .ctl input[type=range]::-moz-range-track { height: 8px; border-radius: 4px; background: var(--g-ctl); box-shadow: var(--g-ctl-edge); }
 .theme-glass .ctl input[type=range]::-moz-range-progress { height: 8px; border-radius: 4px; background: var(--g-fill); }
 .theme-glass .ctl input[type=range]::-moz-range-thumb { width: 34px; height: 24px; border-radius: 12px; border: 0; background: var(--g-knob-paint-top), var(--g-knob-lens), var(--g-knob-tint); box-shadow: var(--g-knob-edge); transition: transform .18s var(--ease); }
-html:not(.touchwait) .theme-glass .ctl input[type=range]:active::-moz-range-thumb { transform: scale(1.22); }
+html .theme-glass .ctl input[type=range]:active:not(.touchwait)::-moz-range-thumb { transform: scale(1.22); }
 
 /* role: lock (plain paint: a cover never samples what is behind it). Glass, not grey ("in glass mode,
    the glass effect must be applied to the unlocking animation, instead of the grey colour"): the cover and the two
@@ -197,12 +197,12 @@ html:not(.touchwait) .theme-glass .ctl input[type=range]:active::-moz-range-thum
 
 /* role: press */
 .theme-glass :is(.ctl .opt, .tab7, .seg3 button, .seg button, .secpill, .kidbtn, .ordreset, .offnew, .goto, .dbtn, .pick, .iconbtn) { transition: transform var(--spring-dur) var(--spring), background-color .16s var(--ease), color .3s var(--ease); }
-html:not(.touchwait) .theme-glass :is(.ctl .opt, .tab7, .seg3 button, .seg button, .secpill, .kidbtn, .ordreset, .offnew, .goto, .dbtn, .pick, .iconbtn):not(.lift):not(.lifted):active { transform: scale(.96); }
-html:not(.touchwait) .theme-glass :is(.ctl .opt, .tab7, .kidbtn, .ordreset, .offnew, .pick):not([aria-pressed="true"]):not([aria-selected="true"]):not([aria-current="true"]):active { background-color: var(--g-press); }
-html:not(.touchwait) .theme-glass .lt7:active { background-color: var(--g-press); }
-html:not(.touchwait) .theme-glass :is(.ctl .opt[aria-pressed="true"], .tab7[aria-selected="true"], .goto, .dbtn):active { filter: brightness(1.18); }
-html:not(.touchwait) .theme-glass .lt7:active > i { filter: brightness(1.15); }
-html:not(.touchwait) .theme-glass .group > .row:active, html:not(.touchwait) .theme-glass .row:active { background-color: rgba(255,255,255,.06); }
+html .theme-glass :is(.ctl .opt, .tab7, .seg3 button, .seg button, .secpill, .kidbtn, .ordreset, .offnew, .goto, .dbtn, .pick, .iconbtn):not(.lift):not(.lifted):active:not(.touchwait) { transform: scale(.96); }
+html .theme-glass :is(.ctl .opt, .tab7, .kidbtn, .ordreset, .offnew, .pick):not([aria-pressed="true"]):not([aria-selected="true"]):not([aria-current="true"]):active:not(.touchwait) { background-color: var(--g-press); }
+html .theme-glass .lt7:active:not(.touchwait) { background-color: var(--g-press); }
+html .theme-glass :is(.ctl .opt[aria-pressed="true"], .tab7[aria-selected="true"], .goto, .dbtn):active:not(.touchwait) { filter: brightness(1.18); }
+html .theme-glass .lt7:active:not(.touchwait) > i { filter: brightness(1.15); }
+html .theme-glass .group > .row:active:not(.touchwait), html .theme-glass .row:active:not(.touchwait) { background-color: rgba(255,255,255,.06); }
 
 /* per element: only what a role can't say */
 .theme-glass .themerow { border-top-color: var(--g-line); }
@@ -242,8 +242,8 @@ html:not(.touchwait) .theme-glass .group > .row:active, html:not(.touchwait) .th
 .lqhold :active, .lqhold:active { transform: none !important; }
 /* the toggle's thumb doesn't stretch under the finger while the glass stands in for it (the glass aimed at the stretched
    thumb and went to the toggle's middle instead of its sides) */
-html:not(.touchwait) .lt7.lqhold:active > i { width: calc(50% - 2px); }
-html:not(.touchwait) .lt7.lqhold[data-at="r"]:active > i { transform: translateX(100%); }
+html .lt7.lqhold:active:not(.touchwait) > i { width: calc(50% - 2px); }
+html .lt7.lqhold[data-at="r"]:active:not(.touchwait) > i { transform: translateX(100%); }
 /* only the items under the moving glass (lensOver marks them .lensin, layout.js) swap to the copy: the others,
    in the control and in the copy, stay as they are (the next and previous tabs changed too) */
 .lensing > .lensin, .lensing > .lensin * { -webkit-text-fill-color: transparent !important; } /* hidden, while its colour still eases for the copy to follow */

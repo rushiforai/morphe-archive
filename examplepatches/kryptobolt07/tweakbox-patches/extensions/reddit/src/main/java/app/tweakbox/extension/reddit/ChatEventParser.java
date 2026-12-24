@@ -96,8 +96,10 @@ final class ChatEventParser {
         return info != null ? info.optString("thumbnail_url", "") : "";
     }
 
-    static void parsePinnedState(String roomId, String contentJson, String unsignedJson,
+    /** Returns how many of the two JSON parts could not be read, so the caller can log one line per scan. */
+    static int parsePinnedState(String roomId, String contentJson, String unsignedJson,
                                          Set<String> pinnedKeys, Map<String, JSONObject> embedded) {
+        int unreadable = 0;
         if (unsignedJson != null && !unsignedJson.isEmpty()) {
             try {
                 JSONObject unsigned = new JSONObject(unsignedJson);
@@ -114,7 +116,9 @@ final class ChatEventParser {
                         if (ev != null) embedded.putIfAbsent(key, ev);
                     }
                 }
-            } catch (JSONException ignored) {}
+            } catch (JSONException invalidPart) {
+                unreadable++;
+            }
         }
         if (contentJson != null && !contentJson.isEmpty()) {
             try {
@@ -126,8 +130,11 @@ final class ChatEventParser {
                         if (!eventId.isEmpty()) pinnedKeys.add(eventKey(roomId, eventId));
                     }
                 }
-            } catch (JSONException ignored) {}
+            } catch (JSONException invalidPart) {
+                unreadable++;
+            }
         }
+        return unreadable;
     }
 
     static boolean hasReplies(JSONObject unsigned) {

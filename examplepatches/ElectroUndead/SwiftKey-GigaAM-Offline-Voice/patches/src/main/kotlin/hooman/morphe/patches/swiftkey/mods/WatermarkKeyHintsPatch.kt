@@ -5,6 +5,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -112,6 +113,11 @@ val watermarkKeyHintsPatch = bytecodePatch(
     extendWith("extensions/swiftkey.mpe")
 
     execute {
+        mutableClassDefBy(EXTENSION_CLASS_DESCRIPTOR)
+            .methods.singleOrNull { it.name == "isPatchEnabled" }
+            ?.replaceInstructions(0, "const/4 v0, 0x1\nreturn v0")
+            ?: throw PatchException("Could not find KeyHintWatermark.isPatchEnabled()")
+
         // With the setting off, the layout drops each key's top label before the key is built,
         // so there would be nothing to draw. The stock hint is hidden below instead. With the
         // watermark switched off in Mods, the user's own setting applies again.

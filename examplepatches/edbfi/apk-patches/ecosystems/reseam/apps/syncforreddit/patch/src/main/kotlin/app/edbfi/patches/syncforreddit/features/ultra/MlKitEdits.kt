@@ -2,8 +2,11 @@
 
 package app.edbfi.patches.syncforreddit.features.ultra
 
-import app.edbfi.extension.syncforreddit.mlkit.bindings.MlKit
+import app.edbfi.behaviour.syncforreddit.ultra.MlKitSheetsCall
+import app.edbfi.behaviour.syncforreddit.ultra.TranslationCredit
+import app.edbfi.extension.syncforreddit.bindings.MlKit
 import app.reseam.patch.BytecodeScope
+import app.reseam.patch.MethodTarget
 import app.reseam.patch.PatchRuntime
 import app.reseam.patch.Type
 import app.reseam.patch.addMethod
@@ -28,8 +31,6 @@ private const val EXCEPTION = "java.lang.Exception"
 private const val CONTENT_VALUES_ARRAY = "[Landroid/content/ContentValues;"
 private const val DRAWABLE = "Landroid/graphics/drawable/Drawable;"
 private const val ON_SUCCESS = "Lcom/google/android/gms/tasks/OnSuccessListener;"
-private const val PLAY_SERVICES = "Lcom/google/android/gms/common/GoogleApiAvailability;"
-private const val STOCK_ATTRIBUTION = "[Translated by Google](translate)"
 private const val UNDETECTED = "Could not detect language"
 private const val EXTRACTION_FAILED = "Error extracting text"
 private const val NO_TEXT = "No text found"
@@ -67,7 +68,7 @@ private val resultSheet = klass("Extract text's sheet") { strings("Extracted tex
  *   which crashed. It closes once the sheet has settled, which an image held in memory doesn't wait for.
  * Morphe's `MlKit.kt` makes the same changes: change both.
  */
-internal fun PatchRuntime.resolveMlKitEdits(): () -> Unit {
+internal fun PatchRuntime.fixMlKit() {
     bytecode.requireMlKitApi()
     listOf(single, bulk, resultSheet).forEach { sheet ->
         check(sheet.classDef.superclassChain.any { it.descriptor == isLive.owner }) { "${sheet.descriptor} isn't a Sync sheet" }
@@ -84,8 +85,19 @@ internal fun PatchRuntime.resolveMlKitEdits(): () -> Unit {
         }.all.size == 1
     }
     val currentView = checkNotNull(currentViews.singleOrNull()) { "Expected one fragment view getter, found ${currentViews.size}" }
+    MlKit.isLive.implement { returnValue(param(0).cast(isLive.owner).call(isLive)) }
 
-    // Translations end with plain "Translated by Google", in the comment and post formats.
+    fixSavedTranslations()
+    fixLanguageDetection(currentView)
+    fixTranslateAll()
+    fixExtractText(currentView)
+}
+
+/**
+ * Translations end with plain "Translated by Google", in the comment and post formats, and one that finishes late is
+ * saved, and closes only a live sheet.
+ */
+private fun fixSavedTranslations() {
     val saveBody = single.methods("Store a comment's translation") {
         strings("body_raw", "body_processed")
         params(Type.String, Type.String)
@@ -97,7 +109,7 @@ internal fun PatchRuntime.resolveMlKitEdits(): () -> Unit {
     val formats = listOf("comment" to saveBody, "post" to saveSelfText).map { (kind, save) ->
         methods("Format a $kind translation with an attribution badge") {
             calledBy(save)
-            strings(STOCK_ATTRIBUTION, "\n\n-----\n")
+            strings(TranslationCredit.LINK, "\n\n-----\n")
             flags(AccessFlags.PUBLIC or AccessFlags.STATIC)
             paramCount(3)
             param(1, Type.String)
@@ -106,10 +118,9 @@ internal fun PatchRuntime.resolveMlKitEdits(): () -> Unit {
         }.single()
     }
     check(formats.map { it.ref }.distinct().size == 2) { "Expected distinct comment and post translation formats" }
-    formats.forEach { it.points("The badge markup") { string(STOCK_ATTRIBUTION) }.single().index }
+    formats.forEach { check(it.method.replaceAllStrings(TranslationCredit.LINK, TranslationCredit.TEXT) == 1) }
 
-    // A translation that finishes late is saved, and closes only a live sheet.
-    val closes = listOf(saveBody, saveSelfText).map { save ->
+    listOf(saveBody, saveSelfText).forEach { save ->
         // A point with `then` is its last instruction: the return.
         val end = save.points("Return once the translation is saved and the sheet closed") {
             invokeVirtual {
@@ -119,16 +130,21 @@ internal fun PatchRuntime.resolveMlKitEdits(): () -> Unit {
             }
             then { opcode(Opcode.RETURN_VOID) }
         }.single()
-        end.previous {
+        val close = end.previous {
             invokeVirtual {
                 owner(SHEET_BASE)
                 params()
                 returns(Type.Void)
             }
-        }.also { check(end.index - it.index == 1) { "Unexpected close of ${save.descriptor}" } }
+        }
+        check(end.index - close.index == 1) { "Unexpected close of ${save.descriptor}" }
+        close.before { whenFalse(thisObject.call(isLive)) { returnVoid() } }
     }
+}
 
-    // Translate's handler for no detected language: "Could not detect language", the "Translate from" picker, close.
+/** A failed detection goes where Translate's handler for no detected language does, if the sheet is still live. */
+private fun fixLanguageDetection(currentView: MethodTarget) {
+    // That handler: "Could not detect language", the "Translate from" picker, close.
     val undetected = methods("Open Sync's Translate from picker") {
         strings("und", UNDETECTED)
         params(Type.String)
@@ -137,6 +153,7 @@ internal fun PatchRuntime.resolveMlKitEdits(): () -> Unit {
     }.single()
     val listener = klass(undetected.owner)
     check(ON_SUCCESS in listener.classDef.interfaces) { "${listener.descriptor} isn't Translate's detection listener" }
+    // newInstance below calls it by name.
     listener.method("<init>") {
         params(single.descriptor, Type.String)
         returns(Type.Void)
@@ -147,7 +164,6 @@ internal fun PatchRuntime.resolveMlKitEdits(): () -> Unit {
         invokeStatic { params(Type.String); returns(Type.Void) }
         argument(0) { string(UNDETECTED) }
     }.single()
-    notice.index
     val detectionFailed = methods("Handle a failed language detection") {
         strings("Error detecting language")
         params(EXCEPTION)
@@ -156,21 +172,38 @@ internal fun PatchRuntime.resolveMlKitEdits(): () -> Unit {
     }.single()
     val failedSheet = klass(detectionFailed.owner).fieldOfType(single.descriptor)
 
-    // Translate all's closing message.
-    val advanceBulk = bulk.methods("Advance or complete the discussion translation") {
+    // The branch for no detected language does nothing once its sheet is no longer live. Sync only detects a
+    // language for text, so its own listeners always have some: one without runs the handler for the failure,
+    // which has shown its own message.
+    notice.before { whenFalse(thisObject.field(listenerSheet).call(isLive)) { returnVoid() } }
+    notice.skipWhen { thisObject.field(text).callVirtual("java.lang.String", "isEmpty", "()Z") }
+    detectionFailed.replace {
+        val sheet = thisObject.field(failedSheet)
+        val handler = newInstance(undetected.owner, "(${single.descriptor}Ljava/lang/String;)V", sheet, string(""))
+        MlKit.languageDetectionFailed(sheet, sheet.call(currentView), handler.cast(ON_SUCCESS), param(0))
+        returnVoid()
+    }
+}
+
+/** Translate all's closing message says whether it translated anything. */
+private fun fixTranslateAll() {
+    val advance = bulk.methods("Advance or complete the discussion translation") {
         strings("Translation complete", "ERROR: (")
         params(Type.Int, Type.String)
     }.single()
-    val bulkNotice = advanceBulk.points("Report completion of the discussion translation") {
+    val results = bulk.fieldOfType(CONTENT_VALUES_ARRAY)
+    advance.points("Report completion of the discussion translation") {
         invokeStatic {
             params(Type.String)
             returns(Type.Void)
         }
         argument(0) { string("Translation complete") }
     }.single().captureArgumentAs("message", 0)
-    val results = bulk.fieldOfType(CONTENT_VALUES_ARRAY)
+        .before { capture("message").assign(MlKit.translateAllFinished(thisObject.field(results))) }
+}
 
-    // Extract text.
+/** Extract text's results reach only a live sheet, and every close, on a failure or no text, waits until it settled. */
+private fun fixExtractText(currentView: MethodTarget) {
     val recognize = resultSheet.methods("Recognize the text of the loaded image") {
         flags(AccessFlags.PRIVATE)
         params("android.graphics.Bitmap")
@@ -188,14 +221,17 @@ internal fun PatchRuntime.resolveMlKitEdits(): () -> Unit {
     }
     val failureSheet = klass(recognitionFailed.owner).fieldOfType(resultSheet.descriptor)
     val successSheet = klass(recognized.owner).fieldOfType(resultSheet.descriptor)
-    val close = recognitionFailed.points("Close the sheet with the OCR error") {
+    fun closeWith(handler: MethodTarget, message: String) = handler.points("Close the sheet with \"$message\"") {
         invokeStatic {
             owner(resultSheet.descriptor)
             params(resultSheet.descriptor, Type.String)
             returns(Type.Void)
         }
-        argument(1) { string(EXTRACTION_FAILED) }
+        argument(1) { string(message) }
     }.single().callee()
+    val close = closeWith(recognitionFailed, EXTRACTION_FAILED)
+    check(closeWith(recognized, NO_TEXT).descriptor == close.descriptor) { "Expected \"$NO_TEXT\" to close the sheet as \"$EXTRACTION_FAILED\" does" }
+
     // `close` is the sheet's package-private accessor to its private close, which the extension, in another package,
     // can't call: it calls what that close does, Sync's toast and then the sheet's dismiss, both public.
     val privateClose = close.points("Reach the sheet's private close") {
@@ -218,14 +254,14 @@ internal fun PatchRuntime.resolveMlKitEdits(): () -> Unit {
             returns(Type.Void)
         }
     }.single().callee()
-    val noText = recognized.points("Close the sheet when no text is found") {
-        invokeStatic {
-            owner(resultSheet.descriptor)
-            params(resultSheet.descriptor, Type.String)
-            returns(Type.Void)
-        }
-        argument(1) { string(NO_TEXT) }
-    }.single()
+    check(privateClose.method.instructions.map { it.opcode } == listOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_VIRTUAL, Opcode.RETURN_VOID)) {
+        "Expected Sync's close of Extract text to show a toast and dismiss the sheet, and nothing else"
+    }
+    // Also finds both, before the close they are found in gets its new body below.
+    check(listOf(toast, dismiss).all { AccessFlags.PUBLIC.isSet(it.method.info.accessFlags) && AccessFlags.PUBLIC.isSet(it.method.classDef.info.accessFlags) }) {
+        "Expected Sync's toast and the sheet's dismiss to be public"
+    }
+
     val loadBitmap = resultSheet.methods("Request the image for text recognition") {
         flags(AccessFlags.PUBLIC)
         params()
@@ -255,84 +291,34 @@ internal fun PatchRuntime.resolveMlKitEdits(): () -> Unit {
     check((listOf(bitmapTarget.classDef) + bitmapTarget.classDef.superclassChain).takeWhile { it.descriptor != loadFailed.owner }
         .none { it.method(loadFailed.name, loadFailed.proto) != null }) { "Glide's load failure is already handled" }
 
-    listOf(
-        isLive, currentView, saveBody, saveSelfText, detectionFailed, recognize, recognized, close, privateClose, toast, dismiss,
-        MlKit.isLive.target, MlKit.closeSheet.target,
-    ).forEach { it.method }
-    listOf(text, listenerSheet, failedSheet, results, failureSheet, successSheet, bitmapTargetSheet).forEach { it.ref }
-    closes.forEach { it.index }
-    bulkNotice.index
-    check(noText.callee().descriptor == close.descriptor) { "Expected \"$NO_TEXT\" to close the sheet as \"$EXTRACTION_FAILED\" does" }
-    // closeSheet does all of Sync's close, from the extension's package: only public calls, and nothing else.
-    check(privateClose.method.instructions.map { it.opcode } == listOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_VIRTUAL, Opcode.RETURN_VOID)) {
-        "Expected Sync's close of Extract text to show a toast and dismiss the sheet, and nothing else"
+    // Glide hands over an image it holds in memory at once, while the sheet makes its view and before its dialog
+    // shows, so the sheet only needs a view: it has none once dismissed or recreated by a rotation.
+    recognize.before { whenNull(thisObject.call(currentView)) { returnVoid() } }
+    recognized.before { whenFalse(thisObject.field(successSheet).call(isLive)) { returnVoid() } }
+    // Every close waits until the sheet has settled: an image Glide holds in memory is recognized while the sheet still
+    // slides in, when closing it left it spinning.
+    privateClose.replace {
+        MlKit.closeExtractText(thisObject, thisObject.call(currentView), param(0))
+        returnVoid()
     }
-    check(listOf(toast, dismiss).all { AccessFlags.PUBLIC.isSet(it.method.info.accessFlags) && AccessFlags.PUBLIC.isSet(it.method.classDef.info.accessFlags) }) {
-        "Expected Sync's toast and the sheet's dismiss to be public"
+    recognitionFailed.replace {
+        call(close, thisObject.field(failureSheet), MlKit.textRecognitionFailed(param(0)))
+        returnVoid()
     }
-
-    return {
-        formats.forEach { check(it.method.replaceAllStrings(STOCK_ATTRIBUTION, "Translated by Google") == 1) }
-        closes.forEach { it.before { whenFalse(thisObject.call(isLive)) { returnVoid() } } }
-
-        // The branch for no detected language does nothing once its sheet is no longer live. Sync only detects a
-        // language for text, so its own listeners always have some: one without runs the handler for the failure,
-        // which has shown its own message.
-        notice.before { whenFalse(thisObject.field(listenerSheet).call(isLive)) { returnVoid() } }
-        notice.skipWhen { thisObject.field(text).callVirtual("java.lang.String", "isEmpty", "()Z") }
-        detectionFailed.replace {
-            val sheet = thisObject.field(failedSheet)
-            val handler = newInstance(undetected.owner, "(${single.descriptor}Ljava/lang/String;)V", sheet, string(""))
-            MlKit.languageDetectionFailed(sheet, sheet.call(currentView), handler.cast(ON_SUCCESS), param(0))
-            returnVoid()
-        }
-        MlKit.isLive.implement { returnValue(param(0).cast(isLive.owner).call(isLive)) }
-
-        bulkNotice.before { capture("message").assign(MlKit.translateAllFinished(thisObject.field(results))) }
-
-        // Glide hands over an image it holds in memory at once, while the sheet makes its view and before its dialog
-        // shows, so the sheet only needs a view: it has none once dismissed or recreated by a rotation.
-        recognize.before { whenNull(thisObject.call(currentView)) { returnVoid() } }
-        recognized.before { whenFalse(thisObject.field(successSheet).call(isLive)) { returnVoid() } }
-        // Every close, on a failure or no text found, waits until the sheet has settled: an image Glide holds in memory
-        // is recognized while the sheet still slides in, when closing it left it spinning.
-        noText.before {
-            val sheet = thisObject.field(successSheet)
-            MlKit.closeExtractText(sheet, sheet.call(currentView), string(NO_TEXT))
-            returnVoid()
-        }
-        recognitionFailed.replace {
-            val sheet = thisObject.field(failureSheet)
-            whenFalse(sheet.call(isLive)) { returnVoid() }
-            MlKit.closeExtractText(sheet, sheet.call(currentView), MlKit.textRecognitionFailed(param(0)))
-            returnVoid()
-        }
-        bitmapTarget.addMethod(loadFailed.name, loadFailed.proto, AccessFlags.PUBLIC) {
-            val sheet = thisObject.field(bitmapTargetSheet)
-            whenFalse(sheet.call(isLive)) { returnVoid() }
-            MlKit.closeExtractText(sheet, sheet.call(currentView), string(EXTRACTION_FAILED))
-            returnVoid()
-        }
-        MlKit.closeSheet.implement {
-            call(toast, param(1))
-            param(0).cast(resultSheet.descriptor).call(dismiss)
-            returnVoid()
-        }
+    bitmapTarget.addMethod(loadFailed.name, loadFailed.proto, AccessFlags.PUBLIC) {
+        call(close, thisObject.field(bitmapTargetSheet), string(EXTRACTION_FAILED))
+        returnVoid()
+    }
+    MlKit.closeSheet.implement {
+        call(toast, param(1))
+        param(0).cast(resultSheet.descriptor).call(dismiss)
+        returnVoid()
     }
 }
 
-/** The app's methods the runtime's MlKitSheets calls by the names R8 gave them, as runtime/stubs/syncforreddit declares. */
-private fun BytecodeScope.requireMlKitApi() {
-    fun require(owner: String, name: String, proto: String, static: Boolean) {
-        val type = checkNotNull(findClass(owner)) { "Missing $owner for the runtime's MlKitSheets" }
-        val method = type.methods.singleOrNull { it.name == name && it.proto == proto }
-        check(method != null && AccessFlags.PUBLIC.isSet(method.info.accessFlags) && method.isStatic == static) {
-            "Expected public ${if (static) "static " else ""}$owner->$name$proto for the runtime's MlKitSheets"
-        }
+private fun BytecodeScope.requireMlKitApi() = MlKitSheetsCall.ALL.forEach { call ->
+    val method = findClass(call.owner)?.methods?.singleOrNull { it.name == call.name && it.proto == call.prototype }
+    check(method != null && AccessFlags.PUBLIC.isSet(method.info.accessFlags) && method.isStatic == call.isStatic) {
+        "Expected $call for the runtime's MlKitSheets"
     }
-    require(PLAY_SERVICES, "q", "()$PLAY_SERVICES", static = true)
-    require(PLAY_SERVICES, "i", "(Landroid/content/Context;)I", static = false)
-    require("Lcom/google/mlkit/common/MlKitException;", "a", "()I", static = false)
-    require("Lcom/laurencedawson/reddit_sync/RedditApplication;", "f", "()Landroid/content/Context;", static = true)
-    require(ON_SUCCESS, "onSuccess", "(Ljava/lang/Object;)V", static = false)
 }

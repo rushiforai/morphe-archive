@@ -12,6 +12,7 @@ import android.os.SystemClock;
 import android.provider.Settings;
 import android.text.TextUtils;
 import android.view.HapticFeedbackConstants;
+import dev.jason.gboardpatches.extension.keypresshaptics.GboardSamsungHapticsEngine;
 import android.view.inputmethod.InputConnection;
 import android.view.ActionMode;
 import android.view.KeyEvent;
@@ -30,6 +31,7 @@ import android.widget.TextView;
 
 import dev.jason.gboardpatches.extension.liquidglass.GboardLiquidGlassRuntime;
 import dev.jason.gboardpatches.extension.liquidglass.GboardLiquidGlassKeyDrawable;
+import dev.jason.gboardpatches.extension.spacebargesture.GboardSpacebarKeyHitTester;
 
 import java.lang.ref.WeakReference;
 import java.util.Locale;
@@ -70,6 +72,7 @@ public final class GboardKeyEffectsRuntime {
         }
         serviceRef = new WeakReference<>(ims);
         installWindowCallbackIfNeeded(ims);
+        GboardKeySoundsEngine.preloadIfEnabled(ims);
     }
 
     private static void installWindowCallbackIfNeeded(InputMethodService ims) {
@@ -90,9 +93,10 @@ public final class GboardKeyEffectsRuntime {
         try {
             boolean effectsOn = GboardKeyEffectsSettings.isEffectsMasterEnabled(ims);
             boolean soundOn = GboardKeyEffectsSettings.isCustomSoundEnabled(ims);
+            boolean samsungHapticsOn = GboardSamsungHapticsEngine.isActive(ims);
             boolean deleteHoldOn = GboardKeyEffectsSettings.isDeleteHoldSoundEnabled(ims)
                     || GboardKeyEffectsSettings.isDeleteHoldHapticEnabled(ims);
-            if (!effectsOn && !soundOn && !deleteHoldOn) {
+            if (!effectsOn && !soundOn && !samsungHapticsOn && !deleteHoldOn) {
                 return;
             }
             int bgMode = effectsOn ? GboardKeyEffectsSettings.getEffectMode(ims)
@@ -129,9 +133,12 @@ public final class GboardKeyEffectsRuntime {
                 startDeleteHoldFeedback(ims, host, pointerId);
             }
 
-            // 1. Standalone Custom Key Sound (key / backspace / function)
+            // 1. Synchronized Custom Key Sound + Samsung Haptic Profile (key / backspace / function)
             if (soundOn) {
                 GboardKeySoundsEngine.play(ims, role);
+            }
+            if (samsungHapticsOn) {
+                GboardSamsungHapticsEngine.play(ims, role);
             }
 
             if (!effectsOn) {
@@ -247,11 +254,16 @@ public final class GboardKeyEffectsRuntime {
             return bg;
         }
         if (isFrostedGlassRoot(target, existing)) {
+            dev.jason.gboardpatches.extension.diagnostics.GboardLogManager.log(
+                    "KeyEffects", "skipped wrapping FrostedGlass root");
             return null;
         }
         GboardKeyEffectsBackgroundDrawable wrapped =
                 new GboardKeyEffectsBackgroundDrawable(existing, target);
         target.setBackground(wrapped);
+        dev.jason.gboardpatches.extension.diagnostics.GboardLogManager.log(
+                "KeyEffects", "wrapped root background: "
+                        + (existing == null ? "null" : existing.getClass().getSimpleName()));
         return wrapped;
     }
 
@@ -344,11 +356,25 @@ public final class GboardKeyEffectsRuntime {
 
     private static int classifySoundRole(View hitKey, ViewGroup host) {
         if (hitKey != null) {
+            // Issue #94: classify by real KeyEvent keycode first so non-EN/RU locales match reliably.
+            int keycode = GboardSpacebarKeyHitTester.extractPressKeycode(hitKey);
+            if (keycode == KeyEvent.KEYCODE_DEL || keycode == KeyEvent.KEYCODE_FORWARD_DEL) {
+                return GboardKeySoundsEngine.ROLE_BACK;
+            }
+            if (keycode == KeyEvent.KEYCODE_SPACE
+                    || keycode == KeyEvent.KEYCODE_ENTER
+                    || keycode == KeyEvent.KEYCODE_SHIFT_LEFT
+                    || keycode == KeyEvent.KEYCODE_SHIFT_RIGHT
+                    || keycode == KeyEvent.KEYCODE_SEARCH
+                    || keycode == KeyEvent.KEYCODE_TAB) {
+                return GboardKeySoundsEngine.ROLE_FUNCTION;
+            }
             CharSequence desc = hitKey.getContentDescription();
             if (desc != null) {
                 String lower = desc.toString().toLowerCase(Locale.ROOT);
                 if (lower.contains("delete") || lower.contains("backspace")
-                        || lower.contains("удалить") || lower.contains("стереть")) {
+                        || lower.contains("удалить") || lower.contains("стереть")
+                        || lower.contains("حذف") || lower.contains("مسح")) {
                     return GboardKeySoundsEngine.ROLE_BACK;
                 }
                 if (lower.contains("space") || lower.contains("пробел")
@@ -356,7 +382,10 @@ public final class GboardKeyEffectsRuntime {
                         || lower.contains("search") || lower.contains("поиск")
                         || lower.contains("shift") || lower.contains("caps")
                         || lower.contains("symbol") || lower.contains("emoji")
-                        || lower.contains("send") || lower.contains("отправить")) {
+                        || lower.contains("send") || lower.contains("отправить")
+                        || lower.contains("مسافة") || lower.contains("إدخال")
+                        || lower.contains("بحث") || lower.contains("تحويل")
+                        || lower.contains("رموز") || lower.contains("إرسال")) {
                     return GboardKeySoundsEngine.ROLE_FUNCTION;
                 }
             }
@@ -510,7 +539,11 @@ public final class GboardKeyEffectsRuntime {
         if (GboardKeyEffectsSettings.isDeleteHoldHapticEnabled(ims)
                 && isSystemSettingEnabled(ims, Settings.System.HAPTIC_FEEDBACK_ENABLED, 1)) {
             try {
-                host.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                if (GboardSamsungHapticsEngine.isActive(ims)) {
+                    GboardSamsungHapticsEngine.playDeleteHold(ims);
+                } else {
+                    host.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                }
             } catch (Throwable ignored) {
             }
         }

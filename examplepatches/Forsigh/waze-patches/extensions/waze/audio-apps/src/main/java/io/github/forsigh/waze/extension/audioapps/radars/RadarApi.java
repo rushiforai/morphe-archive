@@ -77,6 +77,11 @@ public final class RadarApi {
         return Radars.cardBottom();
     }
 
+    /** Repositions the phone radar card if orientation or window size changed. Main thread. */
+    public static void repositionCard() {
+        Radars.repositionCard();
+    }
+
     /**
      * Average-speed sections starting within {@code radiusM} of a point: {startLat, startLon, endLat,
      * endLon (1e-6 degrees), limit km/h, start heading (compass, -1 unknown)}. Empty with the cameras off.
@@ -91,6 +96,20 @@ public final class RadarApi {
      */
     public static void mapLabels(String group, List<Object[]> labels) {
         MapIcons.setLabels(group, labels);
+    }
+
+    /** Drivers who move on Waze's maps. */
+    public interface Drivers {
+        /**
+         * Where they are at {@code now}: {Double latitude, Double longitude, Double heading, Integer argbColor,
+         * String name}. Asked for every frame, on the map's drawing thread.
+         */
+        List<Object[]> at(long now);
+    }
+
+    /** Draws an arrow like this driver's for each of them, the name above, and moves it smoothly; null ends it. */
+    public static void mapDrivers(Drivers drivers) {
+        DriverLayer.set(drivers);
     }
 
     public interface LabelTap {
@@ -110,6 +129,11 @@ public final class RadarApi {
         MapIcons.fitArea(points);
     }
 
+    /** Gives the map framed by {@link #fitMapArea} back to Waze's car tracking. */
+    public static void followCar() {
+        MapIcons.followCar();
+    }
+
     /**
      * Route-like lines on Waze's maps (phone and car) for one group, replacing its previous ones; each
      * line is {latE6, lonE6, latE6, lonE6, ...}. Null or empty takes them away.
@@ -118,9 +142,35 @@ public final class RadarApi {
         MapIcons.setLines(group, lines);
     }
 
-    /** True when a known fixed camera lies within {@code radiusM} of the point. */
+    /** True once Radarbot camera data has been loaded into memory. */
+    public static boolean camerasLoaded() {
+        return Radars.camerasLoaded();
+    }
+
+    /** True when every Radarbot country feed covering the latest GPS fix is loaded in memory. */
+    public static boolean currentCountryLoaded() {
+        return Radars.currentCountryLoaded();
+    }
+
+    /** True when a known fixed camera for cars lies within {@code radiusM} of the point. */
     public static boolean hasCameraNear(double lat, double lon, int radiusM) {
-        return !Radars.near(lat, lon, radiusM, 1).isEmpty();
+        return Radars.hasFixedCameraNear(lat, lon, radiusM, Float.NaN);
+    }
+
+    /** True when a fixed camera for cars lies within {@code radiusM}, respecting {@code bearingOrNaN}. */
+    public static boolean hasFixedCameraNear(double lat, double lon, int radiusM, float bearingOrNaN) {
+        return Radars.hasFixedCameraNear(lat, lon, radiusM, bearingOrNaN);
+    }
+
+    /** True when a fixed camera for cars lies near the point along the route (or radially off-route). */
+    public static boolean hasFixedCameraNearRoute(RouteTracker.Route r, double lat, double lon,
+                                                  int routeRadiusM, int radialFallbackM) {
+        return Radars.hasFixedCameraNearRoute(r, lat, lon, routeRadiusM, radialFallbackM);
+    }
+
+    /** True when a fixed camera for cars lies ahead matching {@code routeMeters} within {@code minTolM}. */
+    public static boolean hasFixedCameraAheadAt(int routeMeters, int minTolM) {
+        return Radars.aheadAt(routeMeters, minTolM) != null;
     }
 
     /** Unique key of the nearest known camera within {@code radiusM}, or 0 when none. */

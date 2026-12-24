@@ -285,6 +285,7 @@ public final class ChatTextColor {
      * restores the drawable's fill fields inside {@code finally} so pooled drawables stay clean.
      */
     public static void drawBubble(View row, Drawable bubble, Canvas canvas) {
+        if (app.zaxor.extension.zalo.settings.Studio.bubble(row, bubble, canvas)) return;
         if (bubble == null || canvas == null) return;
         if (row == null) {
             bubble.draw(canvas);

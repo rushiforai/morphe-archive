@@ -18,7 +18,7 @@ bundle="$BUILD_DIR/release/gemini-microg-patches-$version.mpp"
 "$JAVA" -jar "$MORPHE" list-patches -pvx --patches "$bundle" --out "$BUILD_DIR/mpp-patch-list.txt"
 # Check Morphe's exported list, including optional and experimental targets.
 grep -Fq 'Compatible versions:' "$BUILD_DIR/mpp-patch-list.txt" || fail 'Missing Morphe compatibility metadata'
-if grep -Eq '17[.]54[.]18[.]ve[.]arm64|17[.]70[.]11[.]ve[.]arm64|301800642|301827586|17[.]72[.]17[.]ve[.]arm64|17[.]76[.]20[.]ve[.]arm64|301831138|301838242' "$BUILD_DIR/mpp-patch-list.txt"; then
+if grep -Eq '17[.]54[.]18[.]ve[.]arm64|17[.]70[.]11[.]ve[.]arm64|301800642|301827586|17[.]72[.]17[.]ve[.]arm64|17[.]76[.]20[.]ve[.]arm64|301831138|301838242|17[.]78[.]14[.]ve[.]arm64|301841514|17[.]78[.]15[.]sa[.]arm64|301841543|17[.]80[.]18[.]ve[.]arm64|301844614|17[.]80[.]18[.]sa[.]arm64|17[.]80[.]19[.]ve[.]arm64|301844619|301844642' "$BUILD_DIR/mpp-patch-list.txt"; then
   fail 'Retired Google version found in Morphe compatibility metadata'
 fi
 if grep -Fq '1.0.958859967' "$BUILD_DIR/mpp-patch-list.txt"; then

@@ -16,6 +16,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import id.ikuradachi.patches.crunchyroll.shared.Constants.COMPATIBILITY_CRUNCHYROLL
+import id.ikuradachi.patches.crunchyroll.shared.computeLiveInRegisters
 
 private const val WIDTH_1080P = 0x780
 private const val HEIGHT_1080P = 0x438

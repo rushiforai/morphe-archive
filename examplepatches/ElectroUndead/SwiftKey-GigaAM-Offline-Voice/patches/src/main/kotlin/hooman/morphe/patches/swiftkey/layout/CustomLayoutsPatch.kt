@@ -5,6 +5,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
@@ -169,6 +170,11 @@ val customLayoutsPatch = bytecodePatch(
     extendWith("extensions/swiftkey.mpe")
 
     execute {
+        mutableClassDefBy(RUNTIME_CLASS)
+            .methods.singleOrNull { it.name == "isPatchEnabled" }
+            ?.replaceInstructions(0, "const/4 v0, 0x1\nreturn v0")
+            ?: throw PatchException("Could not find CustomLayoutsRuntime.isPatchEnabled()")
+
         val clinitMethod = layoutEnumFingerprint.method
         val enumType = clinitMethod.definingClass
         val arrayType = "[$enumType"
@@ -249,6 +255,11 @@ val customLayoutsPatch = bytecodePatch(
         // 5. Hook SwiftKey's raw layout stream wrapper (Lbd0/e;.<init>(I, Resources)V) so
         // user-imported layout JSON files from Mod settings override bundled resources at runtime.
         hookLayoutResourceLoader()
+
+        // 6. Register SwiftKey's in-memory keyboard layout cache (Ll50/c; inside Lb1/a;)
+        // and native layout reloader (Lob0/f0;->t()V) so Layout Studio can swap or apply
+        // layouts instantly without restarting the process.
+        hookLayoutCacheAndReloader()
     }
 }
 
@@ -329,6 +340,127 @@ private fun app.morphe.patcher.patch.BytecodePatchContext.hookLayoutResourceLoad
             iput-wide v0, p0, $longFieldRef
         """.trimIndent(),
     )
+}
+
+private fun app.morphe.patcher.patch.BytecodePatchContext.hookLayoutCacheAndReloader() {
+    // 1. Find keyboard layout cache holder (Lb1/a;.<init>(Lob0/d1;)V in 9.13.21.4):
+    //    unique class with a K(...) method that builds Lob0/w0; and calls LinkedHashMap.get().
+    var cacheHolderType: String? = null
+    var cacheFieldRef: String? = null
+    var cacheCtorSig: String? = null
+    var layoutBuilderParamType: String? = null
+
+    classDefForEach { cls ->
+        if (cacheHolderType != null) return@classDefForEach
+        val fields = cls.instanceFields.toList()
+        if (fields.size != 2 || fields.any { it.type != "Ljava/lang/Object;" }) return@classDefForEach
+        val kMethod = cls.methods.firstOrNull { m ->
+            m.parameterTypes.size >= 15 &&
+                m.implementation?.instructions?.any { insn ->
+                    (insn as? ReferenceInstruction)?.reference?.toString()
+                        ?.contains("Ljava/util/LinkedHashMap;->get(Ljava/lang/Object;)Ljava/lang/Object;") == true
+                } == true &&
+                m.implementation?.instructions?.any { insn ->
+                    (insn as? ReferenceInstruction)?.reference?.toString()
+                        ?.contains("getLocaleForBehaviour") == true
+                } == true
+        } ?: return@classDefForEach
+
+        val cacheCtor = cls.methods.firstOrNull { m ->
+            m.name == "<init>" && m.parameterTypes.size == 1 &&
+                m.implementation?.instructions?.any { insn ->
+                    insn.opcode == Opcode.NEW_INSTANCE &&
+                        (insn as? ReferenceInstruction)?.reference?.toString()?.let { ref ->
+                            m.implementation!!.instructions.any { i2 ->
+                                i2.opcode == Opcode.INVOKE_DIRECT &&
+                                    (i2 as? ReferenceInstruction)?.reference?.toString()
+                                        ?.startsWith("$ref-><init>(IIZ)V") == true
+                            }
+                        } == true
+                } == true
+        } ?: return@classDefForEach
+
+        // Determine which Object field receives the cache instance (the second field put in cacheCtor).
+        val putInsns = cacheCtor.implementation!!.instructions.filter { it.opcode == Opcode.IPUT_OBJECT }
+        val cachePut = putInsns.lastOrNull() as? ReferenceInstruction ?: return@classDefForEach
+        val fieldRef = (cachePut.reference as FieldReference)
+        cacheHolderType = cls.type
+        cacheFieldRef = "${cls.type}->${fieldRef.name}:${fieldRef.type}"
+        cacheCtorSig = cacheCtor.toString()
+        layoutBuilderParamType = cacheCtor.parameterTypes[0].toString()
+        // suppress unused warning
+        kMethod.name
+    }
+
+    if (cacheHolderType != null && cacheFieldRef != null && cacheCtorSig != null) {
+        val ctor = mutableClassDefBy(cacheHolderType!!).methods.single { it.toString() == cacheCtorSig }
+        val retIdx = ctor.instructions.indexOfLast { it.opcode == Opcode.RETURN_VOID }
+        if (retIdx >= 0) {
+            ctor.addInstructions(
+                retIdx,
+                """
+                    iget-object v0, p0, $cacheFieldRef
+                    invoke-static {v0}, $RUNTIME_CLASS->registerLayoutCache(Ljava/lang/Object;)V
+                """.trimIndent(),
+            )
+        }
+    }
+
+    // 2. Find native layout reloader (Lob0/f0; in 9.13.21.4):
+    //    class implementing onSharedPreferenceChanged with string "pref_last_cross_profile_synced_timestamp",
+    //    exactly 1 instance field, and a zero-arg void method that triggers keyboard reload (h0.i + r1.w).
+    var reloaderType: String? = null
+    var reloaderCtorSig: String? = null
+    var reloadMethodName: String? = null
+
+    classDefForEach { cls ->
+        if (reloaderType != null) return@classDefForEach
+        if (cls.instanceFields.toList().size != 1) return@classDefForEach
+        val hasPref = cls.methods.any { m ->
+            m.name == "onSharedPreferenceChanged" &&
+                m.implementation?.instructions?.any { insn ->
+                    insn is ReferenceInstruction && insn.reference is StringReference &&
+                        (insn.reference as StringReference).string == "pref_last_cross_profile_synced_timestamp"
+                } == true
+        }
+        if (!hasPref) return@classDefForEach
+
+        val ctor = cls.methods.firstOrNull { m ->
+            m.name == "<init>" && m.parameterTypes.size == 1 && m.implementation != null
+        } ?: return@classDefForEach
+
+        val reloadM = cls.methods.firstOrNull { m ->
+            m.parameterTypes.isEmpty() && m.returnType == "V" && m.name != "<init>" && m.name != "<clinit>" &&
+                m.implementation?.instructions?.let { seq ->
+                    val list = seq.toList()
+                    list.size in 8..20 && list.any {
+                        it.opcode == Opcode.NEW_INSTANCE
+                    } && list.count {
+                        it.opcode == Opcode.INVOKE_VIRTUAL
+                    } >= 3
+                } == true
+        } ?: return@classDefForEach
+
+        reloaderType = cls.type
+        reloaderCtorSig = ctor.toString()
+        reloadMethodName = reloadM.name
+    }
+
+    if (reloaderType != null && reloaderCtorSig != null && reloadMethodName != null) {
+        val ctor = mutableClassDefBy(reloaderType!!).methods.single { it.toString() == reloaderCtorSig }
+        val retIdx = ctor.instructions.indexOfLast { it.opcode == Opcode.RETURN_VOID }
+        if (retIdx >= 0) {
+            ctor.addInstructions(
+                retIdx,
+                """
+                    const-string p1, "$reloadMethodName"
+                    invoke-static {p0, p1}, $RUNTIME_CLASS->registerLayoutReloader(Ljava/lang/Object;Ljava/lang/String;)V
+                """.trimIndent(),
+            )
+        }
+    }
+    // Silence unused var
+    layoutBuilderParamType?.length
 }
 
 private fun app.morphe.patcher.patch.BytecodePatchContext.hookKirheLangSwitchAndDigitScale() {

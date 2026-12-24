@@ -1,5 +1,6 @@
-// Which of the plugin's features are on, kept as the document `settings`: an object with false under
-// each feature the user turned off. A feature it does not name is on, also one added later.
+// Which of the plugin's features are on, kept as the document `settings`: an object with true or false
+// under each feature the user turned on or off. A feature it does not name is on, also one added later,
+// unless OFF_AT_FIRST lists it.
 //
 // Crack's modules load before the stored settings do, so a feature hooks Crack whether it is on or
 // not, and asks when Crack calls the hook or draws the component.
@@ -16,14 +17,24 @@ export type Feature =
   | 'myContentTab'
   | 'unsafetyBadge'
   | 'thumbnailPreview'
+  | 'oldStoryPage'
+  | 'newWorksTab'
   | 'crackerShop'
+  | 'dailyAttendance'
   | 'seasonalIcons';
 
-const off = new Set<string>();
+const OFF_AT_FIRST: ReadonlySet<Feature> = new Set<Feature>([
+  'oldStoryPage',
+  'newWorksTab',
+  'dailyAttendance',
+]);
+
+const choices = new Map<string, boolean>();
 const listeners = new Set<() => void>();
 let writing: Promise<unknown> = Promise.resolve();
 
-export const isOn = (feature: Feature): boolean => !off.has(feature);
+export const isOn = (feature: Feature): boolean =>
+  choices.get(feature) ?? !OFF_AT_FIRST.has(feature);
 
 /** Calls back after any feature is turned on or off. Returns the undo. */
 export function onChange(listener: () => void): PalaceUndo {
@@ -39,30 +50,45 @@ export function useOn(feature: Feature): boolean {
 /** Loads the stored settings. Returns what turns a feature on or off and stores that. */
 export function openSettings({ db, logger }: Pick<PalacePluginApi, 'db' | 'logger'>) {
   const documents: Documents = pluginDocuments(db, migrations);
-  void documents
-    .read(DOCUMENT)
-    .then((text) => {
+  let isRead = false;
+
+  async function load() {
+    try {
+      const text = await documents.read(DOCUMENT);
+      isRead = true;
       const stored: unknown = text == null ? null : JSON.parse(text);
       if (!isRecord(stored)) {
         return;
       }
-      Object.keys(stored)
-        .filter((feature) => stored[feature] === false)
-        .forEach((feature) => off.add(feature));
+      Object.entries(stored).forEach(([feature, on]) => {
+        // A choice made while the read ran is newer than what was read.
+        if (typeof on === 'boolean' && !choices.has(feature)) {
+          choices.set(feature, on);
+        }
+      });
       listeners.forEach((listener) => listener());
-    })
-    .catch((error: unknown) => logger.error(`Cannot read the settings: ${errorMessage(error)}`));
+    } catch (error) {
+      logger.error(`Cannot read the settings: ${errorMessage(error)}`);
+    }
+  }
+
+  // Stores every choice, so only once the stored ones are read: it would erase them otherwise.
+  async function save() {
+    if (!isRead) {
+      await load();
+    }
+    if (isRead) {
+      await documents.write(DOCUMENT, JSON.stringify(Object.fromEntries(choices)));
+    }
+  }
+
+  writing = load();
 
   return (feature: Feature, on: boolean) => {
-    if (on) {
-      off.delete(feature);
-    } else {
-      off.add(feature);
-    }
+    choices.set(feature, on);
     listeners.forEach((listener) => listener());
-    const text = JSON.stringify(Object.fromEntries([...off].map((name) => [name, false])));
     writing = writing
-      .then(() => documents.write(DOCUMENT, text))
+      .then(save)
       .catch((error: unknown) => logger.error(`Cannot save the settings: ${errorMessage(error)}`));
   };
 }

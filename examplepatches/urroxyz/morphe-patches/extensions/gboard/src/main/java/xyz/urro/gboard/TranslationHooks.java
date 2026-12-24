@@ -46,6 +46,17 @@ public final class TranslationHooks {
         throw new NoSuchMethodException(name);
     }
 
+    /** The native consumer is a compiler-generated class whose captured fields have no stable names. */
+    private static Object captured(Object owner, String type) throws ReflectiveOperationException {
+        for (Field field : owner.getClass().getDeclaredFields()) {
+            if (java.lang.reflect.Modifier.isStatic(field.getModifiers()) || field.getType().isPrimitive()) continue;
+            field.setAccessible(true);
+            Object value = field.get(owner);
+            if (value != null && value.getClass().getName().equals(type)) return value;
+        }
+        throw new NoSuchFieldException(type);
+    }
+
     private static void set(Object owner, String name, Object value) throws ReflectiveOperationException {
         Field field = owner.getClass().getField(name);
         field.set(owner, value);
@@ -60,10 +71,10 @@ public final class TranslationHooks {
     public static void attach(Object keyboard) {
         EditText query = null;
         try {
-            Object value = field(keyboard, "a");
+            Object value = field(keyboard, NativeApi.translateQueryView());
             query = value instanceof EditText ? (EditText) value : null;
             if (query == null) return;
-            Object nativeConsumer = field(keyboard, "c");
+            Object nativeConsumer = field(keyboard, NativeApi.translateConsumer());
             if (!(nativeConsumer instanceof Consumer)) return;
             State state = (State) query.getTag(STATE_TAG);
             if (state == null) {
@@ -71,8 +82,8 @@ public final class TranslationHooks {
                 query.setTag(STATE_TAG, state);
             }
             state.consumer = (Consumer<Editable>) nativeConsumer;
-            state.controller = field(nativeConsumer, "a");
-            set(query, "h", state);
+            state.controller = captured(nativeConsumer, NativeApi.controllerClass());
+            set(query, NativeApi.editorConsumer(), state);
             state.configure();
         } catch (ReflectiveOperationException | RuntimeException exception) {
             if (query != null) failure(query, exception);
@@ -100,7 +111,7 @@ public final class TranslationHooks {
 
     public static void render(Object keyboard) {
         try {
-            Object value = field(keyboard, "a");
+            Object value = field(keyboard, NativeApi.translateQueryView());
             EditText query = value instanceof EditText ? (EditText) value : null;
             if (query != null && query.getTag(STATE_TAG) instanceof State) {
                 State state = (State) query.getTag(STATE_TAG);
@@ -114,7 +125,7 @@ public final class TranslationHooks {
 
     public static void renderUi(Object ui) {
         try {
-            Object value = field(ui, "k");
+            Object value = field(ui, NativeApi.uiQueryView());
             EditText query = value instanceof EditText ? (EditText) value : null;
             if (query != null && query.getTag(STATE_TAG) instanceof State) {
                 State state = (State) query.getTag(STATE_TAG);
@@ -131,6 +142,28 @@ public final class TranslationHooks {
         android.graphics.drawable.Drawable copy = original.getConstantState().newDrawable().mutate();
         squareInnerCorners(copy, left);
         return copy;
+    }
+
+    private static android.graphics.drawable.Drawable withoutFocusRing(android.graphics.drawable.Drawable drawable) {
+        if (drawable instanceof android.graphics.drawable.LayerDrawable) {
+            android.graphics.drawable.LayerDrawable layers = (android.graphics.drawable.LayerDrawable) drawable.mutate();
+            for (int i = 0; i < layers.getNumberOfLayers(); i++) {
+                android.graphics.drawable.Drawable layer = layers.getDrawable(i);
+                android.graphics.drawable.Drawable plain = withoutFocusRing(layer);
+                if (plain != layer) layers.setDrawable(i, plain != null ? plain
+                        : new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
+            }
+        } else if (drawable instanceof android.graphics.drawable.DrawableWrapper) {
+            android.graphics.drawable.DrawableWrapper wrapper = (android.graphics.drawable.DrawableWrapper) drawable;
+            android.graphics.drawable.Drawable inner = wrapper.getDrawable();
+            if ("com.google.android.material.focus.FocusRingDrawable".equals(drawable.getClass().getName())) {
+                wrapper.setDrawable(null);
+                return withoutFocusRing(inner);
+            }
+            android.graphics.drawable.Drawable plain = withoutFocusRing(inner);
+            if (plain != inner) wrapper.setDrawable(plain);
+        }
+        return drawable;
     }
 
     private static void squareInnerCorners(android.graphics.drawable.Drawable drawable, boolean left) {
@@ -173,28 +206,28 @@ public final class TranslationHooks {
 
         @SuppressWarnings("unchecked")
         boolean select(String text) throws ReflectiveOperationException {
-            Object languages = field(controller, "q");
-            Object source = field(languages, "b");
-            Object target = field(languages, "c");
-            Collection<String> sources = ((Map<String, ?>) call(source, "f", new Class<?>[0])).keySet();
-            Collection<String> targets = ((Map<String, ?>) call(target, "f", new Class<?>[0])).keySet();
+            Object languages = field(controller, NativeApi.controllerLanguages());
+            Object source = field(languages, NativeApi.sourceLanguage());
+            Object target = field(languages, NativeApi.targetLanguage());
+            Collection<String> sources = ((Map<String, ?>) call(source, NativeApi.availableLanguages(), new Class<?>[0])).keySet();
+            Collection<String> targets = ((Map<String, ?>) call(target, NativeApi.availableLanguages(), new Class<?>[0])).keySet();
             LanguageShortcut.Selection selection = LanguageShortcut.parse(text, sources, targets);
             if (selection == null) return false;
-            String oldSource = (String) call(source, "d", new Class<?>[0]);
-            String oldTarget = (String) call(target, "d", new Class<?>[0]);
-            boolean success = selection.source == null || (Boolean) call(source, "h", new Class<?>[]{String.class}, selection.source);
-            success &= (Boolean) call(target, "h", new Class<?>[]{String.class}, selection.target);
+            String oldSource = (String) call(source, NativeApi.selectedLanguage(), new Class<?>[0]);
+            String oldTarget = (String) call(target, NativeApi.selectedLanguage(), new Class<?>[0]);
+            boolean success = selection.source == null || (Boolean) call(source, NativeApi.selectLanguage(), new Class<?>[]{String.class}, selection.source);
+            success &= (Boolean) call(target, NativeApi.selectLanguage(), new Class<?>[]{String.class}, selection.target);
             if (!success) {
-                call(source, "h", new Class<?>[]{String.class}, oldSource);
-                call(target, "h", new Class<?>[]{String.class}, oldTarget);
+                call(source, NativeApi.selectLanguage(), new Class<?>[]{String.class}, oldSource);
+                call(target, NativeApi.selectLanguage(), new Class<?>[]{String.class}, oldTarget);
                 return false;
             }
             if (pair == null) {
                 query.getText().delete(0, selection.end);
-                // ai() may immediately retranslate the stored query, so update it before refreshing.
+                // Applying may immediately retranslate the stored query, so update it before refreshing.
                 setQueryText(query.getText().toString());
             }
-            call(controller, "ai", new Class<?>[]{boolean.class}, selection.source != null);
+            call(controller, NativeApi.controllerApply(), new Class<?>[]{boolean.class}, selection.source != null);
             if (pair != null) {
                 pair.setText(currentPair());
                 focus(false);
@@ -204,15 +237,15 @@ public final class TranslationHooks {
 
         void setQueryText(String text) throws ReflectiveOperationException {
             Class<?> type = controller.getClass().getSuperclass();
-            Field queryField = type.getDeclaredField("a");
+            Field queryField = type.getDeclaredField(NativeApi.controllerQuery());
             queryField.setAccessible(true);
             queryField.set(controller, text);
         }
 
         String currentPair() throws ReflectiveOperationException {
-            Object languages = field(controller, "q");
-            String source = (String) call(field(languages, "b"), "d", new Class<?>[0]);
-            String target = (String) call(field(languages, "c"), "d", new Class<?>[0]);
+            Object languages = field(controller, NativeApi.controllerLanguages());
+            String source = (String) call(field(languages, NativeApi.sourceLanguage()), NativeApi.selectedLanguage(), new Class<?>[0]);
+            String target = (String) call(field(languages, NativeApi.targetLanguage()), NativeApi.selectedLanguage(), new Class<?>[0]);
             return "auto".equalsIgnoreCase(source) ? target : source + "-" + target;
         }
 
@@ -237,7 +270,7 @@ public final class TranslationHooks {
             query.setCursorVisible(!codesActive);
             call(pair, NativeApi.editorFocus(), new Class<?>[]{boolean.class}, codesActive);
             call(query, NativeApi.editorFocus(), new Class<?>[]{boolean.class}, !codesActive);
-            ((View) field(field(keyboard, "b"), "l")).setActivated(!codesActive);
+            ((View) field(field(keyboard, NativeApi.translateUi()), NativeApi.uiQueryBackground())).setActivated(!codesActive);
         }
 
         void focus(boolean codes) throws ReflectiveOperationException {
@@ -248,7 +281,7 @@ public final class TranslationHooks {
                 pair.setSelection(pair.length());
                 query.requestFocus();
             }
-            call(controller, "ag", new Class<?>[0]);
+            call(controller, NativeApi.controllerReconnect(), new Class<?>[0]);
             applyFocus();
         }
 
@@ -270,8 +303,8 @@ public final class TranslationHooks {
             int gap = Math.round(4 * query.getResources().getDisplayMetrics().density);
             int width = (int) Math.ceil(query.getPaint().measureText("MMMMM"));
             pair.setPaddingRelative(gap, query.getPaddingTop(), gap, query.getPaddingBottom());
-            Object ui = field(keyboard, "b");
-            View holder = (View) field(ui, "l");
+            Object ui = field(keyboard, NativeApi.translateUi());
+            View holder = (View) field(ui, NativeApi.uiQueryBackground());
             android.graphics.drawable.Drawable background = holder.getBackground();
             if (background != null && background.getConstantState() != null) {
                 boolean languageOnLeft = query.getLayoutDirection() != View.LAYOUT_DIRECTION_RTL;
@@ -286,6 +319,15 @@ public final class TranslationHooks {
                     }
                 }
             }
+            // The row behind the text already shows focus with a squared inner edge. The editor's
+            // own Material ring has fixed rounded corners, and would draw a second outline there.
+            android.graphics.Rect padding = new android.graphics.Rect(query.getPaddingLeft(), query.getPaddingTop(),
+                    query.getPaddingRight(), query.getPaddingBottom());
+            query.setBackground(withoutFocusRing(query.getBackground()));
+            query.setForeground(withoutFocusRing(query.getForeground()));
+            query.setPadding(padding.left, padding.top, padding.right, padding.bottom);
+            query.setDefaultFocusHighlightEnabled(false);
+            pair.setDefaultFocusHighlightEnabled(false);
             // The native background spans the whole row. Give each editor its own
             // background, with a gap, rather than drawing both inside that one bubble.
             FrameLayout.LayoutParams holderParams = (FrameLayout.LayoutParams) holder.getLayoutParams();
@@ -318,12 +360,13 @@ public final class TranslationHooks {
                 return allowed.toString();
             }});
             pair.setOnTouchListener((view, event) -> {
-                if (event.getAction() == MotionEvent.ACTION_UP) {
+                // Posted, because the editor places its cursor after this listener and would drop the selection.
+                if (event.getAction() == MotionEvent.ACTION_UP && !codesActive) view.post(() -> {
                     try { focus(true); } catch (ReflectiveOperationException exception) { failure(query, exception); }
-                }
+                });
                 return false;
             });
-            View.OnTouchListener nativeTouch = (View.OnTouchListener) field(keyboard, "d");
+            View.OnTouchListener nativeTouch = (View.OnTouchListener) field(keyboard, NativeApi.translateTouch());
             query.setOnTouchListener((view, event) -> {
                 if (event.getAction() == MotionEvent.ACTION_UP) {
                     try { focus(false); } catch (ReflectiveOperationException exception) { failure(query, exception); }
@@ -336,12 +379,12 @@ public final class TranslationHooks {
 
         void hideLanguageBar() throws ReflectiveOperationException {
             if (pair == null) return;
-            Object ui = field(keyboard, "b");
-            View bar = (View) field(ui, "f");
+            Object ui = field(keyboard, NativeApi.translateUi());
+            View bar = (View) field(ui, NativeApi.uiLanguageBar());
             if (bar != null) bar.setVisibility(View.GONE);
-            View options = (View) field(ui, "e");
+            View options = (View) field(ui, NativeApi.uiOptions());
             if (options != null) options.setVisibility(View.GONE);
-            View root = (View) field(ui, "d");
+            View root = (View) field(ui, NativeApi.uiRoot());
             if (root != null) {
                 int padding = Math.round(8 * root.getResources().getDisplayMetrics().density);
                 if (root.getPaddingTop() < padding) {

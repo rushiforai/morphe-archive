@@ -88,9 +88,12 @@
     }
     delayedPredicate[1998063109] = 1998063110;
     global[1998063107] = delayedPredicate;
+    // The time by the Chat timestamps clock, as in Twitch's native chat. Twitch's own formatter here follows the phone's
+    // 12 or 24-hour setting instead. Undefined for a line without a time.
     function clock(ts) {
-        const date = new Date(ts);
-        return (date.getHours() % 12 || 12) + ':' + ('0' + date.getMinutes()).slice(-2);
+        const date = new Date(ts), hours = date.getHours();
+        if (hours !== hours) return undefined;
+        return (config.clock === 1 ? hours % 12 || 12 : hours) + ':' + ('0' + date.getMinutes()).slice(-2);
     }
     // chat_text_size in percent; 0 (Twitch's default) and anything outside 50-200 leave the text as it is.
     function scale() {
@@ -449,13 +452,15 @@
     function timestamp(props) {
         config = cachedSettings();
         let tree = original.timestamp(props);
-        if (config.timestamps && config.clock === 1 && owners.react.isValidElement(tree))
-            tree = owners.react.cloneElement(tree,{children:[clock(props.tmiSentTs),'\u00a0']});
+        const time = config.timestamps ? clock(props.tmiSentTs) : undefined;
+        if (time !== undefined && owners.react.isValidElement(tree))
+            tree = owners.react.cloneElement(tree,{children:[time,'\u00a0']});
         return textTree(tree,scale());
     }
-    function format(ts,intl) {
+    function format(ts,...rest) {
         config = cachedSettings();
-        return config.timestamps && config.clock === 1 ? clock(ts) : original.format(ts,intl);
+        const time = config.timestamps ? clock(ts) : undefined;
+        return time !== undefined ? time : original.format(ts,...rest);
     }
     function selected(store,select) {
         config = cachedSettings();
@@ -571,4 +576,13 @@
     global.LurkTwitchChat=api;
     global.RN$registerCallableModule('LurkTwitchChat',()=>api);
     global.console.log('Lurk Twitch: compiled chat bootstrap registered');
+    // Some of the replaced functions are React hooks that call hooks of their own. Replaced between two renders of a
+    // mounted component they change its hooks, and React then fails the whole stream page ("This page didn't load").
+    // The native side's configure() call is queued and can come after the first render, so this script, which runs
+    // before any surface, installs itself. The queued call then finds everything in place.
+    try {
+        const modules = global.nativeModuleProxy, feed = modules && modules.TwitchRNFeedSettings;
+        const contract = feed && feed.getLurkChatData(JSON.stringify({op:'contract'}));
+        if (typeof contract === 'string' && contract !== '{}') api.configure(contract);
+    } catch (error) { global.console.log('Lurk Twitch: chat not installed while loading: '+(error && error.message)); }
 })(globalThis);

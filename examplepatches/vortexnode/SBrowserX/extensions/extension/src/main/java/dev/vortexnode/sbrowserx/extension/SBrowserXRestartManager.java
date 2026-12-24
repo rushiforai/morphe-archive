@@ -704,9 +704,23 @@ public final class SBrowserXRestartManager {
             banner.setVisibility(want);
         }
         if (show) {
-            banner.bringToFront();
+            bringOverlayToFrontIfNeeded(host, banner);
         }
         applyScrollBottomPadding(host, show, activity.getResources().getDisplayMetrics().density);
+    }
+
+    private static void bringOverlayToFrontIfNeeded(ViewGroup parent, View overlay) {
+        if (parent == null || overlay == null) return;
+        int count = parent.getChildCount();
+        int idx = parent.indexOfChild(overlay);
+        if (idx < 0 || idx == count - 1) return;
+        for (int i = idx + 1; i < count; i++) {
+            Object tag = parent.getChildAt(i).getTag();
+            if (!BANNER_TAG.equals(tag) && !SEARCH_BTN_TAG.equals(tag)) {
+                overlay.bringToFront();
+                return;
+            }
+        }
     }
 
     private static void refreshAllBanners() {
@@ -730,17 +744,23 @@ public final class SBrowserXRestartManager {
                     }
                 }
                 b.setVisibility(show ? View.VISIBLE : View.GONE);
-                if (show) b.bringToFront();
                 if (b.getParent() instanceof ViewGroup) {
-                    applyScrollBottomPadding((ViewGroup) b.getParent(), show, b.getResources().getDisplayMetrics().density);
+                    ViewGroup parent = (ViewGroup) b.getParent();
+                    if (show) {
+                        bringOverlayToFrontIfNeeded(parent, b);
+                    }
+                    applyScrollBottomPadding(parent, show, b.getResources().getDisplayMetrics().density);
                 }
             }
         }
     }
 
+    private static final int TAG_BANNER_PAD_STATE = 0x53425814;
+
     private static void applyScrollBottomPadding(ViewGroup root, boolean bannerVisible, float d) {
         if (root == null) return;
         int extra = Math.round(88 * d);
+        Boolean wantState = Boolean.valueOf(bannerVisible);
         for (int i = 0; i < root.getChildCount(); i++) {
             View child = root.getChildAt(i);
             if (child == null) continue;
@@ -749,6 +769,12 @@ public final class SBrowserXRestartManager {
             if (child instanceof android.widget.ScrollView
                     || cn.contains("RecyclerView")
                     || cn.contains("NestedScrollView")) {
+                // Only apply once per (view, bannerVisible) transition so we never fight
+                // CustomizeToolsFragment/EditSearchEngineFragment.onOffsetChanged() and loop requestLayout().
+                if (wantState.equals(child.getTag(TAG_BANNER_PAD_STATE))) {
+                    continue;
+                }
+                child.setTag(TAG_BANNER_PAD_STATE, wantState);
                 Object saved = child.getTag(TAG_ORIG_BOTTOM_PAD);
                 int origPad;
                 if (saved instanceof Integer) {
@@ -759,7 +785,7 @@ public final class SBrowserXRestartManager {
                 }
                 int targetPad = bannerVisible ? Math.max(origPad, origPad + extra) : origPad;
                 if (child.getPaddingBottom() != targetPad) {
-                    if (child instanceof ViewGroup) {
+                    if (child instanceof ViewGroup && ((ViewGroup) child).getClipToPadding()) {
                         ((ViewGroup) child).setClipToPadding(false);
                     }
                     child.setPadding(child.getPaddingLeft(), child.getPaddingTop(), child.getPaddingRight(), targetPad);
@@ -887,7 +913,7 @@ public final class SBrowserXRestartManager {
             }
             searchBtn.setVisibility(View.VISIBLE);
             updateSearchButtonBackdrop(activity, host, searchBtn);
-            searchBtn.bringToFront();
+            bringOverlayToFrontIfNeeded(host, searchBtn);
         } catch (Throwable ignored) {}
     }
 

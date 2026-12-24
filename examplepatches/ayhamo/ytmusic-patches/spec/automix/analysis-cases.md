@@ -1,10 +1,10 @@
 # Analysis cases
 
-The phone and the extension each run their own song analysis (beats, downbeats, tempo, key, vocals).
+Each app runs its own song analysis (beats, downbeats, tempo, key, vocals).
 These cases check the analysers and the mixes they lead to. Cases and thresholds:
 `analysis-cases.json`. Runner on the extension: `scripts/analysis_cases.mjs`.
 
-## Rules (decided 2026-11-18 and 2026-11-19)
+## Rules
 
 1. **Neither side is tuned to copy the other.** Each platform runs its analyser as it is: its own
    resampler and model runtime. A case that fails is a finding to look at, not a number to chase.
@@ -18,24 +18,23 @@ These cases check the analysers and the mixes they lead to. Cases and thresholds
    | Tempo | equal within 0.5 BPM; a half or double reading fails |
    | Beats | at least 95% of each side's beats within 25 ms of a beat of the other side |
    | Downbeat | the same bar start (within the same 25 ms) on at least 90% of bars (every 4th beat from each side's first downbeat) |
+   | Vocals | sung frames (the vocal curve at 0.25 or more, the planner's `VOCAL_SUNG`) overlap with an IoU of at least 0.8 |
 
    25 ms is one frame of the beat model (Beat This! reads 50 frames a second, so a beat is placed to
-   20 ms) plus a few ms of rounding. It was 20 ms until 2026-11-19: a beat placed one frame late, or
-   a few ms past its frame, failed at 20 ms though both sides had found the same beat.
-   | Vocals | sung frames (the vocal curve at 0.25 or more, the planner's `VOCAL_SUNG`) overlap with an IoU of at least 0.8 |
+   20 ms) plus a few ms of rounding.
 
    **Layer 2: the mixes agree.** Each pair of `pairs/` is planned on each side's analysis (the analyser's
    fields swapped into the captured pair, everything else as captured), loaded as the extension loads an
    analysis: the bar vote ("The bar") and the weak-grid refit ("A weak grid at the other end's tempo")
-   applied, so a side that saves its analyses after them compares the same. Both must make the same loop / blend / hand-over choice, with mix points within one beat.
+   applied, so a side that saves its analyses after them compares the same. Both must make the same
+   loop / blend / hand-over choice, with mix points within one beat.
 
    One exception: when the deciding number sits within 5% of a planner threshold, the pair is reported
    as a **threshold case**, not a failure, and the report shows the number and the threshold. The
    thresholds are listed in `analysis-cases.json` (LOOP_MARGIN 0.02, the key score 0.55,
    V2_SUB_BASS_VETO 0.9, SWAP_CLEAR 0.3). A threshold the plan carries no number for (`constant` in
    the list, such as SWAP_CLEAR) counts as the deciding one when both sides agree once it moves by 5%
-   either way. Found 2026-12-08: UNETHICAL's echo out (Automix v2, since 9df4da6) takes a catch bar
-   whose beat the PC reads as 0.2993 sung and the phone, its grid 15 ms earlier, as sung: 2 bars apart.
+   either way.
 3. **Real songs are allowed.** They make the best test. Their audio stays out of git:
    - Each song is decoded once into a local cache (the extension's is `.cache/analysis/`, git-ignored)
      as `<videoId>.wav`: 44100 Hz, stereo, 32-bit float, from `ffmpeg -i <audio> -ar 44100 -ac 2 -c:a pcm_f32le`.
@@ -56,27 +55,16 @@ These cases check the analysers and the mixes they lead to. Cases and thresholds
    more for 95%, downbeats 93% or more for 90%, vocal IoU 83% or more for 80%) on the extension's
    analyser, so a second analyser on the same samples isn't failed by rounding. A case that passes
    with less is changed (its song, never the rule), and the change is noted in its `what`.
-   - 2026-11-19: `tempo-change-100-110` passed at 95% beats and 91% downbeats, and failed on any
-     other resample of the same song; it became `tempo-change-120-126` (98%, 100%). `drums-85`
-     passed its beats at 96%; it became `drums-80` (100%).
-   - What the margins guard against: on the extension's analyser, beats come out about 20 ms late
-     on some tempos (the beat model works in 20 ms frames), mostly between 26 and 30 s into a 50 s
-     song, with or without a tempo change there. That finding moved the tolerance to 25 ms (layer 1).
-   - With 25 ms, `drums-85` came back (100% beats; its bar start stays a known miss) and `drums-90`
-     joined (100%, 100%). `tempo-change-100-110` came back for its downbeat only, as a known miss:
-     at 97% its beats are under the margin.
-
-6. **A song over 15 minutes (900 s) isn't analysed** (2026-11-24 at 8 minutes, 480 s; 15 since 2026-12-01; versions.md "Analysis length"). The
-   check `tooLong` needs no render: both apps answer "too long" from the decoded length, before any
+6. **A song over 15 minutes (900 s) isn't analysed** (versions.md "Analysis length"). The
+   check `tooLong` needs no render: the apps answer "too long" from the decoded length, before any
    model runs. The extension's runner reads the cap from `automix.js` and `host.js` and fails when
    they differ.
 
 ## The key [all]
 
-From the Spotify benchmark (spotify-benchmark.md), 2026-11-25. This is an exception to rule 1. On
-the 323 benchmark songs the PC got 71% of the keys right, the phone 26% and BitChord 25%. So every
-app now finds the key the PC's way, step by step as below. The PC's analyser is Essentia's
-`KeyExtractor` with its defaults (`src/vendor/automix/analysis.worker.js`).
+An exception to rule 1: every app finds the key the same way, step by step as below, because the
+planner's key rules rest on this method's confidence scale. It is Essentia's `KeyExtractor` with its
+defaults (PC: `src/vendor/automix/analysis.worker.js`).
 
 **What it feeds.** The key isn't only displayed: it is fed to the planner.
 - `keyName` and `keyConfidence` (`camelot` is shown only) feed:
@@ -85,11 +73,7 @@ app now finds the key the PC's way, step by step as below. The PC's analyser is 
     - Under 0.2: no blend or loop.
     - Under 0.55: a short blend.
     - See versions.md "Keys".
-- So `keyConfidence` must be on this method's scale.
-  - On the benchmark the PC's confidences run 0.77 (10th percentile) to 0.93 (90th), median 0.87,
-    and 96% of keys are trusted (0.65 or more).
-  - The phone's and BitChord's old methods: 0.28 to 0.61, median 0.43, with only 6–7% trusted. So
-    their key rules barely ever fired.
+- So `keyConfidence` must be on this method's scale: mostly 0.77 to 0.93 on real songs.
 
 **Input.** The whole song, mono (the mean of the channels), at 44100 Hz. That is the same decode the
 rest of the analysis uses.
@@ -165,25 +149,20 @@ rest of the analysis uses.
      - `keyConfidence` = that r: a correlation, 0 to 1 in practice (analysis.schema.json; Essentia's
        `strength`). Not Essentia's `firstToSecondRelativeStrength`, (r₁ − r₂) / r₁, which runs about
        0 to 0.05 and would fail every floor here (the 0.5 of best-mix.md rule 3 and editor.md §14
-       rule 8, the trust of versions.md "Keys"). Real PC analyses: 0.74 to 0.93 (the five spec pairs),
-       0.77 to 0.93 on the benchmark (10th to 90th percentile).
+       rule 8, the trust of versions.md "Keys").
      - `camelot` from the name (major B: C 8, G 9, D 10, A 11, E 12, B 1, F# 2, C# 3, Ab 4, Eb 5,
        Bb 6, F 7; minor A: A 8, E 9, B 10, F# 11, C# 12, Ab 1, Eb 2, Bb 3, F 4, C 5, G 6, D 7).
 
 **Checked:**
-- A plain-JS port of these steps (`scripts/key_port.mjs`, the reference for every port) gave the PC's key on all 323 benchmark songs (323/323), with the
-  confidence matching to 4 decimals (mean difference under 0.00005).
+- `scripts/key_port.mjs` is a plain-JS port of these steps, the reference for every port.
 - An app's port is done when its `keyName` matches the PC's analysis in `bench/pc/` on at least
   98% of the benchmark songs (rounding in its FFT may move a song whose two best keys are close),
-  and its key score on the benchmark is near the PC's 71%.
-- Vaina Loca → SI NO ES CONTIGO: the PC's keys are F# major 0.857 and C minor 0.875
-  (`pairs/1-...json`). The PC is unchanged. Each app checks the pair against the Nov 8 baseline
-  with its new keys before it commits.
+  and its key score on the benchmark (spotify-benchmark.md) is near the PC's 71%.
 
 ## The bar [all]
 
-From the Spotify benchmark, 2026-11-25. Apps used to start a grid's bars at the beat model's first
-downbeat, so one stray downbeat (a pickup in the intro, a fill) shifted every bar of the song.
+A grid's bars start where most of the beat model's downbeats fall, not at the first one: one stray
+downbeat (a pickup in the intro, a fill) would shift every bar of the song.
 
 **Rule.** For each grid, the head and the tail separately:
 1. Take the beat model's downbeats from the same window: `headBeats.downbeats` for the head grid,
@@ -195,73 +174,37 @@ downbeat, so one stray downbeat (a pickup in the intro, a fill) shifted every ba
 4. The new `firstDownbeatSec` is the old one + place × `beatIntervalSec`. That is the same grid, only
    later by 0–3 beats.
 
-Applying it a second time changes nothing. The PC applies it to every analysis as it is loaded, so
-an analysis saved before the change is phased too (`automix.js` `withBarPhase`). The bench's
-`pc/*.json` are phased.
+Applying it a second time changes nothing. It is applied to every analysis as it is loaded, so a
+saved one is phased too (PC: `automix.js` `withBarPhase`).
 
-**Measured** (bench, 323 songs, the PC's analyses):
-- Downbeat share, median: 0.897 before, 0.929 after.
-- 182 songs at 0.8 or more, up from 175; 95 under 0.5, down from 99.
-- 19 songs up by 0.2 or more; 5 down (Boyfriend, Levels, 365, Adventure of a Lifetime, Pump It Up).
-- Mix-out within 1 beat of a Spotify cue: 46%, up from 44%.
-
-**What it doesn't fix.**
-- On 34 songs the beats are right (F 0.9 or more) but the bars sit 1–3 beats off Spotify's.
-- On 20 of them the beat model's downbeats themselves are on another place than Spotify's,
-  consistently.
-- Two cues from the audio, on those 20:
-  - Chord changes fall on the model's place on 13 of the 20, never on Spotify's.
-  - The strongest low end (30–150 Hz at the beat) falls on Spotify's place on 12 of the 20.
-- So Spotify counts its "1" on the big kick, and the model counts it on the chord change.
-- A bass rule over every song does worse than the model:
-  - the strongest low end's place: 31 songs up, 106 down;
-  - only when it leads the model's place by 2×: 9 up, 3 down.
-- So it isn't part of the rule. Which "1" sounds better in a mix (where the bass swap and a phrase
-  land) is for the ear, not the benchmark.
-
-**Checked:**
-- Vaina Loca → SI NO ES CONTIGO:
-  - The mix that plays, the loop mix, is unchanged in every variant (v2, v3, lyrics, LRC). It is
-    the same as the Nov 8 baseline.
-  - SI NO ES CONTIGO's opening has a pickup downbeat at 7.17 s between 6.00 and 9.60, so its head
-    grid moves 2 beats.
-  - The loop already reads the model's downbeats, so it doesn't move.
-  - The blend plan, which plays only when just A has synced lyrics (`v3mixed*`), brings B in
-    1.2 s later, on the model's bar (20.40 → 21.60 s).
-- `3-unethical__escapism-sped-up`:
-  - B's mix-in moves 1.1 s later in every variant.
-  - With LRC lyrics (`v3lrc`), Automix v2 now plays an echo out instead of the filter mix. Both
-    songs would sing over 40% of the filter mix, and it allows 30%.
-- Goldens updated.
+Don't add a rule that moves the bar to the strongest low end (30–150 Hz): over the benchmark songs it
+does worse than the model's downbeats.
 
 ## A beat window kept [all]
 
-From the DJ club Mixes, 2026-12-08: an imported mix plays without beat match when its grid is missing
-or weak at A's end or B's start (editor.md §6), and two causes of that threw away a beat model window
-whose music has a beat.
+An imported mix plays without beat match when its grid is missing or weak at A's end or B's start
+(editor.md §6). These rules keep a beat model window whose music has a beat.
 
 **Rules.**
 1. **Double time is halved, not thrown away.** The beat model's tempo for a window (60 over the median
-   gap of the gaps within 20% of the median gap, or of all gaps when fewer than 4 are, BitChord
-   analysis.worker.js) is halved while it is over 220 BPM,
-   then kept when it is 40 to 220 BPM as before. Before, a window over 220 was no window: no
-   `headBeats` or `tailBeats`, and the grid came from RhythmExtractor alone. The window's beats stay
-   as the model marked them (every eighth note); its grid folds to 70–180 BPM as every grid does.
+   gap of the gaps within 20% of the median gap, or of all gaps when fewer than 4 are) is halved
+   while it is over 220 BPM, then kept when it is 40 to 220 BPM. The window's beats stay as the model
+   marked them (every eighth note); its grid folds to 70–180 BPM as every grid does.
 2. **A beatless end reads the music before it.** When the last 59 s give no beats (fewer than 8,
    or no tempo in range), the beat model runs on the 59 s before them (from the song's length
    − 118 s, only when that is 0 or later), and `tailBeats` and `tailGrid` come from there. The end
-   grid then carries on through the beatless end. The extension sends that window with the other
-   two and the worker runs it only when the end window gave nothing.
-3. **Saved analyses.** An analysis saved before these rules (extension `bc8.v1`) is kept unless a
-   beat window of it is empty (no `headBeats`, or no `tailBeats` on a song over 59 s): that one is
-   analysed again. New analyses are `bc8.v2`. Apple's (`bc8.v1+apple2`) are kept as they are.
+   grid then carries on through the beatless end.
+3. **Saved analyses.** An analysis of the version before these rules (extension `8.v1`, phone
+   `ayham.4`) is kept unless a beat window of it is empty (no `headBeats`, or no `tailBeats` on a song
+   over 59 s): that one is analysed again. New analyses are `8.v2` and `ayham.5`. Apple's:
+   apple-analysis.md rule 6.
 
 ## A weak grid at the other end's tempo [all]
 
-From the DJ club Mixes, 2026-12-08. A window whose model beats hold stray extra beats (a fill, a
-hi-hat) has its median gap pulled off the beat, so its grid takes the wrong tempo and a low
-confidence, while the song's other window found the beat. PC: `automix.js` `refitWeakGrid`, applied
-in `withBarPhase` on load, so saved analyses get it too.
+A window whose model beats hold stray extra beats (a fill, a hi-hat) has its median gap pulled off the
+beat, so its grid takes the wrong tempo and a low confidence, while the song's other window found the
+beat. The refit is applied on load, before the bar vote, so saved analyses get it too (PC:
+`automix.js` `refitWeakGrid`).
 
 **Rule.** When one grid (the head grid or `tailGrid`) has `gridConfidence` under 0.6, the other 0.6
 or more, and both windows have model beats (`headBeats`, `tailBeats`; not Apple's analysis):
@@ -282,82 +225,27 @@ or more, and both windows have model beats (`headBeats`, `tailBeats`; not Apple'
 
 ## Half or full tempo [all]
 
-From the Spotify benchmark, 2026-11-25. No rule: an app keeps its beat model's tempo.
-
-**What happens:**
-- The PC reads 34 of 323 songs at half Spotify's tempo. They are trap and rap at 140–200 BPM, read
-  as 70–90.
-- The beat model itself marks every second beat there: precision 1.0, recall 0.5.
-- The opposite case: 10 songs read at 120–144 that Spotify counts at 60–72.
-
-**Why not double them:**
-- Nothing in the audio tells these songs apart from 38 songs that both Spotify and the PC read at
-  73–94 BPM:
-  - onset strength halfway between beats, against on them: medians 0.85 and 0.82 (30–150 Hz);
-  - hi-hats (2–11 kHz) at the quarter-beat places: any threshold that doubles the half-read
-    songs also doubles as many of the slow ones. At 0.55: 27 of 33 fixed, 25 of 38 broken;
-  - their tempos overlap: 70–82 against 73–94.
-- The two readings are a counting convention, not an error the audio can show.
-
-**Why it doesn't matter for mixing:**
-- The planner folds half and double tempos when it beat-matches (`foldRate`).
-- On the bench, the half-read songs mix as well as the rest, or better:
-  - mix-in on a Spotify cue: 94% against 74%;
-  - mix-out on a cue: 62% against 43%;
-  - their pairs are planned as blends like any other (47 blends, 2 filter mixes, 1 crossfade).
-- The bench keeps scoring them "half". That is a known difference, not a target.
+No rule: an app keeps its beat model's tempo. Trap and rap at 140–200 BPM often read as 70–90; don't
+double them.
+- Nothing in the audio tells them apart from songs that really are at 73–94 BPM: neither onset
+  strength between the beats nor hi-hats.
+- It doesn't matter for mixing: the planner folds half and double tempos when it beat-matches
+  (`foldRate`).
+- The Spotify benchmark scores these songs "half". That is a known difference, not a target.
 
 ## Where the mix leaves the song [all]
 
-From the Spotify benchmark, 2026-11-25. No rule: the planners keep their mix-out. The numbers below
-compare Spotify's mix-out in the four exports with the PC's plan of the same pair (339 mixes).
-(The PC's bench analyses had no music end then, so its plans here ran without the end trim the
-extension uses: "Where the song ends" below has the corrected comparison.)
-
-| | Spotify | PC |
-|---|---|---|
-| Mix-out, against ours | earlier in 79%, later in 15%; median 30 beats earlier | |
-| Left of the song at the mix-out | 31 s (p10 12, p90 72) | 15 s (10–20) |
-| Left after the mix ends | 11 s (0–52) | 4 s (2–7) |
-| Mix length | 8 bars, 16.6 s (7–31) | 4 bars, 9.9 s (7–15) |
-| On its own `mixOut` cue | 11% | 4% |
-| On any `fadeOut` cue | 58% | 46% |
-| On a downbeat | 62% | 75% |
-| On a 4 / 8 / 16-bar line | 29 / 14 / 6% (chance 25 / 13 / 6%) | 22 / 11 / 5% |
-| Inside a sung line | 65% | 53% |
-
-**What Spotify's mix-outs are.**
-- These playlists' mixes are picks made in Spotify's mix editor, not its automatic cue.
-- Only 11% are on the song's own `mixOut` cue, which sits 8 s before the end (median).
-- 38% are off the downbeat, and phrase lines are hit at chance level.
-- They leave the song earlier: during the singing, often skipping the last chorus and the outro,
-  20 s before the last sung line ends (median). The curator's playlist sets the habit: mixes in
-  dj-club-mixes leave 48 s before the end, the others 27–31 s.
-- The PC plays through the outro and ends its blend a bar before the song does.
-
-**No rule beats the current pick.** Within 1 beat of Spotify's mix-out:
-- now: 4.7%;
-- our point moved 2–16 bars earlier: 1.5–5.3%;
-- any fixed time before the end (best 19.5 s): 3.5%;
-- even with the answer key's own sung lines and downbeats, at the first downbeat after the sung line
-  that ends 15–45 s before the end: 2.1–6.8%. With the app's own vocal curve it can only be less.
-- None clearly beats 4.7%, so none is a rule.
-
-**What is left is a design choice, not a bench number:** whether Automix should leave songs earlier
-(about 30 s before the end, before the last chorus) with longer, 8-bar blends, as people mixing in
-Spotify do. That is the user's call by ear. It would also move where the loop mix starts.
-
-The user decided by ear on 2026-11-25, after hearing a curator-style mix of Vaina Loca → SI NO ES
-CONTIGO against the shipped loop mix: the loop mix stays as it is; a blend leaves the curator's way.
-That is the next section.
+No rule beyond the planners' own mix-out: on the Spotify benchmark no fixed time or bar count before
+the end, and no sung-line rule, came clearly closer to Spotify's mixes. The loop mix stays as it is; a
+plain blend leaves earlier, as people mixing in Spotify's editor do (the next section).
 
 ## The curator blend [all]
 
-Decided by the user 2026-11-25. PC: `automix.js` (`plan`'s `curator`, `CURATOR_*`), `crossfade.js`.
+PC: `automix.js` (`plan`'s `curator`, `CURATOR_*`), `crossfade.js`.
 
 **When it applies.**
-1. Auto chooses between the loop mix and the blend exactly as before, on the usual blend's numbers
-   (`loopOrBlend`). When it picks the loop mix, nothing changes: the same choice and the same plan.
+1. Auto chooses between the loop mix and the blend on the usual blend's numbers (`loopOrBlend`). When
+   it picks the loop mix, that plan plays.
 2. When it picks the beat-matched blend, that blend is re-planned the curator's way. Not covered:
    the drop-in and the muffle (they exist because both songs sing), the filter mix, the echo out and
    the hand-overs (no beat match), and anything the user picked (a preset, a length, a window, "Up
@@ -376,7 +264,7 @@ Decided by the user 2026-11-25. PC: `automix.js` (`plan`'s `curator`, `CURATOR_*
   curves.
 - The plan carries `curator: true` (plan.schema.json).
 
-**Fallbacks: the usual blend, exactly as before,** when any of these holds:
+**Fallbacks: the usual blend** when any of these holds:
 1. **Keys:** not both trusted (the square root of the two key confidences under 0.65), or the key
    score under 0.55, where the usual rules already shorten the blend.
 2. **Voices:** both songs sing over more than 30% of the 8 bars (`V2_CLASH_MAX`, the same test that
@@ -384,121 +272,42 @@ Decided by the user 2026-11-25. PC: `automix.js` (`plan`'s `curator`, `CURATOR_*
 3. **Short song:** the playing song's music is under 120 s.
 4. **Too late:** the mix-out is before the earliest point the blend can start (a seek near the end).
 
-**Checks, 2026-11-25.**
-- Goldens: none change. Vaina Loca → SI NO ES CONTIGO is byte-identical in every variant. The
-  variants that play its loop keep it, and the three mixed-lyrics variants that blend fall back on
-  the key clash (F# major → C minor, 0.307). Of the other pairs:
-  - Stereo Love → Midnight Sun plays a filter mix.
-  - Unethical → Escapism and Poker Face → Let Me Love You x Gata Only play an echo out (no beat
-    match).
-  - Bazovyy Minimum → Montagem Fama blends, but both would sing over the curator's 8 bars, so it
-    falls back.
-- PC bench, Automix v2, 339 planned mixes (rerun 2026-11-26 on the PC analyses with their music end,
-  and the median fixed; see "Where the song ends"): 199 are blends, 106 of them plain beat-matched
-  blends.
-  - 45 of those 106 become curator blends.
-  - The others fall back: 34 on the key score, 1 on untrusted keys, 26 on voices, intro or too
-    late.
-  - Across all 339 the plan's styles don't change.
-- On the 45 mixes that change, against Spotify's own mix:
-
-  | | Before | After |
-  |---|---|---|
-  | Mix-out, median distance from Spotify's | 31.9 beats | 25.9 beats |
-  | Mix-out within 1 beat | 4% | 4% |
-  | Mix-out within 1 beat of a Spotify cue | 47% | 18% |
-  | Mix-in, median distance | 30.6 beats | 30.6 beats |
-  | Mix-in within 1 beat | 18% | 27% |
-  | Mix-in within 1 beat of a Spotify cue | 56% | 56% |
-  | Blend length, median | 13.7 s | 15.2 s |
-
-  The mix-out moves 13.7 s earlier (median).
-- **Note on the drop:** the mix-out is on a Spotify cue less often (47% → 18%). The usual blend's
-  anchor search sits on section changes and the music's end, where Spotify's `fadeOut` cues are. The
-  curator's point is a time before the end, as Spotify's editors place theirs, and they are on their
-  own `mixOut` cue only 11% of the time. This is a taste change chosen by ear; the bench isn't
-  asked to improve.
+The curator's point is a taste choice, a time before the end as Spotify's editors place theirs. It
+lands on Spotify's own cues less often than the usual blend; the benchmark isn't asked to improve.
 
 ## Where the song ends [all]
 
-Checked 2026-11-26. **Rule (all three apps):** plan against the music's end, `contentEndSec` (the
-end with trailing silence cut), the way the PC's `musicEnd` does:
+**Rule:** plan against the music's end, `contentEndSec` (the end with trailing silence cut), the
+way the PC's `musicEnd` does:
 - only when the music ends more than 1 s before the file does;
 - never cutting more than 20 s.
 
 Every mix point that counts from the song's end uses it: the blend's natural mix-out, the
 anchors, and the curator blend's 31 s.
 
-**What was found.**
-- The PC already did this live. The bench's PC analyses didn't carry `contentEndSec`, so its PC
-  plans ran without the trim and looked different from the phone's and BitChord's. The bench now
-  keeps it (`--analyse` adds it, `--content-end` backfills older analyses), measured with host.js's
-  own `contentEnd`.
-- The three apps measure the same end: the PC's matches the phone's on all 323 songs (median 0 s).
-  The music ends a median 2.65 s before the file; 1 s or more on 260 songs, more than 20 s on 1.
-- **A bench bug:** two of Spotify's mixes (straight cuts) have no start time. Their NaN distance in
-  the sort made every printed mix-out median wrong before this date (an earlier "PC 9 beats against
-  the phone's 22" was that). The bench now leaves them out of the mix-out (337 measured). The
-  within-1-beat and on-cue shares weren't affected.
+Cutting the whole silence instead is no better and risks cutting a long quiet outro, so the 1 s and
+20 s guards stay.
 
-**Measured:** the PC planner on each app's analyses, with no trim, `musicEnd`, and the whole silence
-cut (durationSec set to contentEndSec). 337 mix-outs and 339 mix-ins against Spotify's.
+## Known misses
 
-| Classic (retired 2026-12-22) | No trim | `musicEnd` | Whole cut |
-|---|---|---|---|
-| Mix-out median, PC / phone / BitChord analyses | 30.1 / 30.1 / 32 beats | 25.7 / 25.7 / 27.6 | 26 / 26 / 27.7 |
-| Mix-out within 1 beat | 5 / 5 / 5% | 4 / 4 / 3% | 3 / 4 / 3% |
-| Mix-out on a Spotify cue | 46 / 46 / 47% | 42 / 41 / 42% | 42 / 42 / 43% |
-| Mix-in median | 16 / 16 / 16 beats | 16 / 16 / 16 | 16 / 16 / 16 |
-| Mix-in within 1 beat | 27 / 26 / 26% | 27 / 26 / 27% | 27 / 26 / 27% |
-| Mix-in on a Spotify cue | 75 / 76 / 75% | 76 / 77 / 75% | 76 / 77 / 75% |
-
-| Automix v2 with the curator blend | No trim | `musicEnd` | Whole cut |
-|---|---|---|---|
-| Mix-out median | 40 / 38.1 / 39 beats | 34.8 / 34.3 / 35.5 | 34.6 / 34.1 / 35 |
-| Mix-out on a Spotify cue | 39 / 39 / 39% | 40 / 39 / 39% | 39 / 36 / 38% |
-| Mix-in within 1 beat | 33 / 35 / 35% | 32 / 34 / 34% | 33 / 34 / 34% |
-| Curator blends | 45 / 46 / 51 | 47 / 48 / 51 | 47 / 48 / 51 |
-
-**Why this rule.**
-- The trim brings the mix-out 4–5 beats closer to Spotify's (median), as Spotify's editors leave
-  earlier than any of us.
-- It costs 1 point within 1 beat and 4 points on a cue in Classic, because Spotify's `fadeOut` cues
-  are counted from the file's end.
-- Mix-in doesn't move. The curator blend gets closer (40 → 35 beats) with the same cue share.
-- The whole cut is no better than `musicEnd` and risks cutting a long quiet outro whole, so the 1 s and
-  20 s guards stay.
-- Vaina Loca → SI NO ES CONTIGO: no PC change, so all five goldens are unchanged.
-
-## Known misses (found 2026-11-19, kept as found)
-
-On the extension's analyser (BitChord's worker with `beat_this_final0_q8` and `vocals_umxhq_int8`).
-A known miss prints as KNOWN and doesn't fail; a side that gets it right should say so.
-
-These four are model limits shared with the extension; a port should match them, not tune them away.
+Limits of the shared models (`beat_this_final0_q8`, `vocals_umxhq_int8`), seen on the extension's
+analyser. A port should match them, not tune them away. A known miss prints as KNOWN and doesn't
+fail; a side that gets it right should say so.
 
 - `drums-85`: tempo and beats are right, but the bar start is half a bar late, every bar.
 - `tempo-change-100-110`: a beat is lost 3 to 5 s after the jump to 110 BPM, so the bars after it
-  start half a bar off (59% of bars right).
-- `no-voice`: noise snares and hats read as voice frame by frame (about 29% of frames at 0.25 or more).
-- `voice-over-chord`: a held sine chord reads as voice (92% of frames).
+  start half a bar off.
+- `no-voice`: noise snares and hats read as voice in about 29% of frames.
+- `voice-over-chord`: a held sine chord reads as voice.
 
 The last two matter to the loop planner when a song has no synced lyrics: it allows at most 3% sung
-frames over a loop. A song whose drums or pads trip the vocal model loses its loop mixes.
+frames over a loop, so a song whose drums or pads trip the vocal model loses its loop mixes.
 
 ## Real songs: layer 1 is reported, not failed
 
 On real songs, layer 1 differences are reported per platform pair and don't fail the run; layer 2
-still does. The set found on 2026-11-19, against the PC:
-
-- `exHJb5t-6e8`, `JBbSlADtG-g`, `2mUTNSMcezg`: bar starts differ (the PC and the phone disagree on
-  these too).
-- `6Edmp3yHv1s`: BitChord only, 65% of bars.
-
-All of them pass layer 2. Since 9df4da6 (2026-11-24, the echo out) UNETHICAL → Escapism on Automix v2
-is a threshold case of SWAP_CLEAR (the layer 2 rule above). 2026-12-09: the phone's analyses, saved
-after the bar vote, put Escapism's first downbeat 2 beats from the PC's raw one (6.646 against 5.543 s),
-so layer 2 failed until it loaded both sides through the bar vote, as the extension plays them.
+still does. Known: bar starts differ on `exHJb5t-6e8`, `JBbSlADtG-g` and `2mUTNSMcezg`, which pass
+layer 2; UNETHICAL → Escapism on Automix v2 is a threshold case of SWAP_CLEAR.
 
 ## Running
 

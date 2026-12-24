@@ -25,7 +25,7 @@ val skipVideoAdsPatch = bytecodePatch(
 
     execute {
         val version = packageMetadata.versionName
-        if (version == "6.73.0.5755393.393419c64") {
+        if (version in listOf("6.73.0.5755393.393419c64", "6.73.0.5765603.63ad99ac1")) {
             // Use the player's DAI fallback source before setSrc schedules playback.
             mutableClassDefBy("Lx8/u;").methods
                 .first { it.name == "setSrc" }

@@ -232,11 +232,14 @@ public class ZaloRemoteConfigTest {
         assertEquals(1, ZaloRemoteConfig.evaluateInt("ai_vision@enable_quick_trigger_ocr", 0, speech));
         assertEquals(1, ZaloRemoteConfig.evaluateInt("ai_vision@enable_features", 0, speech));
         assertEquals(1, ZaloRemoteConfig.evaluateInt("features@voip@stranger_call_setting_v2", 0, speech));
-        assertEquals(1, ZaloRemoteConfig.evaluateInt("voip@asr@enable", 0, speech));
-        assertEquals(1, ZaloRemoteConfig.evaluateInt("voip@asr@force_on_transcript", 0, speech));
-        assertEquals(0, ZaloRemoteConfig.evaluateInt("voip@asr@request_consent", 1, speech));
-        assertEquals(1, ZaloRemoteConfig.evaluateInt("voip@asr@ccss@speaker_review", 0, speech));
-        assertEquals(0, ZaloRemoteConfig.evaluateInt("voip@asr@beta_label", 1, speech));
+        for (String suffix : new String[]{"enable", "force_on_transcript", "request_consent",
+                "ccss@speaker_review", "beta_label", "ccss@partner_notif"}) {
+            String key = "voip@asr@" + suffix;
+            assertFalse(ZaloRemoteConfig.isManagedIntKey(key));
+            for (int version : new int[]{-1, 0, 1, 2, 7}) {
+                assertEquals(version, ZaloRemoteConfig.evaluateInt(key, version, speech));
+            }
+        }
         assertEquals(1, ZaloRemoteConfig.evaluateInt("voip@setting_call_background@enable", 0, speech));
         assertEquals(1, ZaloRemoteConfig.evaluateInt("features@voip@enable_item_base_on_system_ringtone_v2", 0, speech));
         assertEquals(1, ZaloRemoteConfig.evaluateInt("features@voip@android_version_apply_pip", 0, speech));
@@ -294,6 +297,11 @@ public class ZaloRemoteConfigTest {
     @Test
     public void hiddenLabPrefsArePortableInSettingsBackup() {
         String[] keys = {
+            ZaxorPrefs.HIDDEN_VOICE_FIRST,
+            ZaxorPrefs.HIDDEN_SHORTCUTS,
+            ZaxorPrefs.HIDDEN_VOICE_MEDIA,
+            ZaxorPrefs.HIDDEN_PROFILE_TOOLS,
+            ZaxorPrefs.HIDDEN_BUILD_INFO,
             ZaxorPrefs.HIDDEN_CHAT_UX,
             ZaxorPrefs.HIDDEN_MEDIA_READER,
             ZaxorPrefs.HIDDEN_NETWORK_CAMERA,
@@ -316,5 +324,70 @@ public class ZaloRemoteConfigTest {
         }
         assertEquals(Collections.emptyMap(), SettingsBackup.parseBackupJson(
             SettingsBackup.exportToJson(Collections.emptyMap(), "1.122.0")).entries);
+    }
+
+    @Test
+    public void shortcutGroupsRespectOptInAndLiveReadGate() {
+        String mode = "chat_voice_record.default_voice_board_mode";
+        assertIntGroup(ZaloRemoteConfig.FLAG_HIDDEN_VOICE_FIRST, mode);
+        assertEquals(2, ZaloRemoteConfig.evaluateInt(mode, 2, ZaloRemoteConfig.FLAG_HIDDEN_VOICE_MEDIA));
+        assertEquals(1, ZaloRemoteConfig.evaluateInt(mode, 2, ZaloRemoteConfig.FLAG_HIDDEN_VOICE_FIRST));
+        assertIntGroup(ZaloRemoteConfig.FLAG_HIDDEN_SHORTCUTS,
+            "chat.message.partial_quote.enable", "hidden_chat@suggest_mute");
+        assertIntGroup(ZaloRemoteConfig.FLAG_HIDDEN_VOICE_MEDIA,
+            "voicebubble.toggle_inear_enable", "mediastore@enableSearchV2");
+        assertIntGroup(ZaloRemoteConfig.FLAG_HIDDEN_PROFILE_TOOLS,
+            "contacttab@enable_context_menu", "contacttab@show_num_new_fr_req",
+            "friend_new_finding_ui@manage_request", "social@emoji_status@enable_reaction",
+            "features@globalsearch@integrations@enable_emoji_status", "social@timeline_tab_zvideo@enable_user_setting");
+        assertIntGroup(ZaloRemoteConfig.FLAG_HIDDEN_SPEECH_TRANSLATE_CALL,
+            "chat_translate.footer_v2", "features@voip@enable_unstable_connecting");
+        for (int flag : new int[]{ZaloRemoteConfig.FLAG_HIDDEN_VOICE_MEDIA, ZaloRemoteConfig.FLAG_HIDDEN_CHAT_UX}) {
+            assertEquals(1, ZaloRemoteConfig.evaluateInt("chat_voice_record@new_ui_v2_3", 0, flag));
+        }
+        assertEquals(0, ZaloRemoteConfig.evaluateInt("chat_voice_record@new_ui_v2_3", 0, 0));
+    }
+
+    private static void assertIntGroup(int flag, String... keys) {
+        for (String key : keys) {
+            assertTrue(key, ZaloRemoteConfig.isManagedIntKey(ZaloRemoteConfig.normalizeKey(key)));
+            assertEquals(key, 1, ZaloRemoteConfig.evaluateInt(key, 0, flag));
+            assertEquals(key, 0, ZaloRemoteConfig.evaluateInt(key, 0, ~flag));
+            assertEquals(key, 7, ZaloRemoteConfig.evaluateInt(key, 7, 0));
+        }
+    }
+
+    @Test
+    public void shortcutsOnlyMatchResolvedAccountKeys() {
+        int chat = ZaloRemoteConfig.FLAG_HIDDEN_SHORTCUTS;
+        int profile = ZaloRemoteConfig.FLAG_HIDDEN_PROFILE_TOOLS;
+        for (String key : new String[]{"ENABLE_EDIT_AFTER_PIN", "ENABLE_SEARCH_GIF_IN_PANEL_123",
+                "ENABLE_TOOL_STORAGE_RIGHT_MENU_456"}) {
+            assertTrue(ZaloRemoteConfig.evaluateLegacyBool(key, false, chat));
+            assertFalse(ZaloRemoteConfig.evaluateLegacyBool(key, false, profile));
+            assertFalse(ZaloRemoteConfig.evaluateLegacyBool(key, false, 0));
+        }
+        for (String key : new String[]{"ENABLE_STORY_MUSIC_123", "ENABLE_PRIVACY_QUICK_SETTING_PROFILE_456"}) {
+            assertTrue(ZaloRemoteConfig.evaluateLegacyBool(key, false, profile));
+            assertFalse(ZaloRemoteConfig.evaluateLegacyBool(key, false, chat));
+        }
+        for (String suffix : new String[]{"", "-3", "123_extra", "${UserID}", "１２３"}) {
+            assertFalse(ZaloRemoteConfig.evaluateLegacyBool("ENABLE_SEARCH_GIF_IN_PANEL_" + suffix, false, chat));
+        }
+        assertEquals(1, ZaloRemoteConfig.evaluateLegacyInt("KEEP_SUGGEST_STICKER_AFTER_SEND_MSG", 0, chat));
+        assertEquals(0, ZaloRemoteConfig.evaluateLegacyInt("KEEP_SUGGEST_STICKER_AFTER_SEND_MSG", 0, profile));
+        assertFalse(ZaloRemoteConfig.evaluateLegacyBool("ENABLE_RECORD_VOICE_TO_TEXT_123", false, -1));
+        assertFalse(ZaloRemoteConfig.evaluateLegacyBool("CONFIG_DEBUG_ENABLE_DEV_TOOLS", false, -1));
+    }
+
+    @Test
+    public void oneTapIsLimitedToTheBuildInfoCounter() {
+        int flag = ZaloRemoteConfig.FLAG_HIDDEN_BUILD_INFO;
+        for (int count = 0; count <= 10; count++) {
+            assertEquals(count, ZaloRemoteConfig.evaluateBuildInfoCount(count, 10, 0));
+            assertEquals(count, ZaloRemoteConfig.evaluateBuildInfoCount(count, 10, ~flag));
+            assertEquals(10, ZaloRemoteConfig.evaluateBuildInfoCount(count, 10, flag));
+            assertEquals(count, ZaloRemoteConfig.evaluateBuildInfoCount(count, 11, flag));
+        }
     }
 }

@@ -6,14 +6,16 @@ import app.morphe.patcher.patch.resourcePatch
 import org.w3c.dom.Element
 
 // Writes the prebuilt native anti-tamper library into the APK's arm64-v8a
-// native lib dir. libnfkill.so inline-hooks libc's kill primitives (via
-// And64InlineHook, address-based, no linker parsing) and blocks the fatal
+// native lib dir. libplatform_util_jni.so inline-hooks libc's kill primitives
+// (via And64InlineHook, address-based, no linker parsing) and blocks the fatal
 // signal Netflix's native guard raises against its own process, so a re-signed
-// build survives instead of self-killing a few seconds after launch.
+// build survives instead of self-killing a few seconds after launch. The
+// neutral basename keeps it from standing out among the app's other native
+// libraries.
 //
 // A dependency of Bypass tamper protection.
 private const val ABI = "arm64-v8a"
-private const val LIB = "libnfkill.so"
+private const val LIB = "libplatform_util_jni.so"
 
 // Netflix's Application class, as a type descriptor ("Lo/gIm;"), read from the
 // manifest's <application android:name>. R8 renames the class on every build

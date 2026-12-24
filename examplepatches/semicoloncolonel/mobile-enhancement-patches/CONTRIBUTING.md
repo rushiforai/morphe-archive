@@ -36,7 +36,7 @@ For a new app, go through the [new app checklist](.github/NEW_APP_CHECKLIST.md).
 - If a patch can't find what it needs, throw a `PatchException` that says what's missing. Don't let it apply and do nothing.
 - Add a header comment saying what the patch hooks and why.
 - Keep any extension method that injected code calls in `extensions/proguard-rules.pro`.
-- Update [Supported apps](docs/apps.md) and [What the patches do](docs/patches.md) when you add or change a patch.
+- Update [What the patches do](docs/patches.md) when you add or change a patch. On a pull request to dev, the Pull request docs workflow updates [Supported apps](docs/apps.md), the issue forms, and the README's app counts, and commits the changes to your branch. For a new app, move its row from Unsorted into its section and fill in Get it from.
 
 ## License
 

@@ -1458,6 +1458,9 @@
     <string name="gboard_patches_app_suggestions_summary">Turns off the suggestion strip and autocorrect in the apps you pick.</string>
     <string name="gboard_patches_app_suggestions_apps_title">Apps without suggestions</string>
     <string name="gboard_patches_app_suggestions_apps_off">None</string>
+    <string name="gboard_patches_app_correction_title">Per-App Correction Off</string>
+    <string name="gboard_patches_app_correction_summary">Turns off autocorrect in the apps you pick. Suggestions stay.</string>
+    <string name="gboard_patches_app_correction_apps_title">Apps without autocorrect</string>
     <string name="gboard_patches_suggestion_slots_title">Suggestion Strip Slots</string>
     <string name="gboard_patches_suggestion_slots_summary">Show up to 5 words above the keys instead of 3.</string>
     <string name="gboard_patches_suggestion_slots_five_title">Show 5 words</string>
@@ -1466,4 +1469,15 @@
     <string name="gboard_patches_space_swipe_language_summary">Swipe right for the next language, left for the previous one, instead of moving the cursor.</string>
     <string name="gboard_patches_app_suggestions_apps_empty">Open the keyboard once in the app you want, then it shows up here.</string>
     <string name="gboard_patches_app_suggestions_apps_save">Save</string>
+    <string name="gboard_patches_show_all_emoji_title">Show All Emoji</string>
+    <string name="gboard_patches_show_all_emoji_summary">Keep emoji that the system font can\'t draw in the emoji panel.</string>
+    <string name="gboard_patches_show_all_emoji_help">Gboard hides emoji that the system font can\'t draw. When this is on, they stay in the emoji panel and usually appear as empty boxes. The person you send them to may see them normally.</string>
+    <string name="gboard_patches_show_all_emoji_missing_title">Emoji missing from the system font</string>
+    <string name="gboard_patches_show_all_emoji_missing_count">Missing: %1$d of %2$d</string>
+    <string name="gboard_patches_show_all_emoji_missing_variants">Including skin tones and other variants: %1$d</string>
+    <string name="gboard_patches_show_all_emoji_neighbors">The missing emoji is in the middle, between its neighbors in the emoji panel.</string>
+    <string name="gboard_patches_show_all_emoji_none_missing">The system font can draw every emoji in Gboard.</string>
+    <string name="gboard_patches_show_all_emoji_checking">Checking the system font…</string>
+    <string name="gboard_patches_show_all_emoji_unavailable">Can\'t read the emoji list in Gboard.</string>
+    <string name="gboard_patches_show_all_emoji_image_source">Images: Google Noto Emoji.</string>
 </resources>

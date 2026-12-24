@@ -22,6 +22,14 @@ dependencies {
 }
 
 tasks {
+    // the licence texts and credits travel inside the .mpp
+    processResources {
+        from(rootDir.parentFile) {
+            include("LICENSE", "LICENSES/**", "NOTICE", "THIRD_PARTY_NOTICES.md")
+            into("licenses")
+        }
+    }
+
     register<JavaExec>("generatePatchesList") {
         description = "Build patch with patch list"
 

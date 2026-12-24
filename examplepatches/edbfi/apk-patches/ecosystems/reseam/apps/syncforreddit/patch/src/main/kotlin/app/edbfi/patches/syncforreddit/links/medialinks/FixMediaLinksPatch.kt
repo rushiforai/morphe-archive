@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.patches.syncforreddit.links.medialinks
 
-import app.edbfi.extension.syncforreddit.medialinks.bindings.MediaLinks
+import app.edbfi.extension.syncforreddit.bindings.MediaLinks
 import app.edbfi.patches.syncforreddit.SyncPatchStrings
 import app.edbfi.patches.syncforreddit.links.sharelinks.routeLink
 import app.edbfi.patches.syncforreddit.syncForReddit

@@ -8,11 +8,9 @@
 package dev.hyzor.patches.chesscom.gamereview
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.document
-import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import dev.hyzor.patches.chesscom.misc.settings.settingsPatch
@@ -78,7 +76,7 @@ val gameReviewPatch = patch(
         // screen and show(router, direction, fragmentManager) for the dialog are held back
         // until a reviewer is picked.
         listOf(NavigateFingerprint, ShowDialogDirectionFingerprint).forEach { fingerprint ->
-            fingerprint.method.addInstructionsWithLabels(
+            fingerprint.method.addInstructions(
                 0,
                 """
                     invoke-static/range { p0 .. p2 }, $CHOOSER->intercept(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Z
@@ -126,7 +124,7 @@ val gameReviewPatch = patch(
         val repoMethod = GameAnalysisRepositoryGetGameAnalysisFingerprint.method
         val repoReturnType = repoMethod.returnType
         val pgnReg = if (repoMethod.parameterTypes[0] == "Lcom/chess/entities/ComputerAnalysisConfiguration;") "p1" else "p2"
-        repoMethod.addInstructionsWithLabels(
+        repoMethod.addInstructions(
             0,
             """
                 invoke-static { }, $GAME_REVIEW->local()Z
@@ -145,7 +143,7 @@ val gameReviewPatch = patch(
         // In our own reviews the engine-line preview, which the app rebuilds from the eval PV, is
         // left out: returning null makes the review fall back to the (always valid) played/best
         // move. chess.com's own reviews show theirs.
-        GameReviewV2V0DFingerprint.method.addInstructionsWithLabels(
+        GameReviewV2V0DFingerprint.method.addInstructions(
             0,
             """
                 invoke-static { }, $GAME_REVIEW->local()Z
@@ -183,7 +181,7 @@ val gameReviewPatch = patch(
 
         // The initial "what can I do with this game" permissions fetch, so the Review button
         // itself does not stay gated before the user even opens the screen.
-        GameAnalysisServiceImplGetPermissionsFingerprint.method.addInstructionsWithLabels(
+        GameAnalysisServiceImplGetPermissionsFingerprint.method.addInstructions(
             0,
             """
                 invoke-static { }, $GAME_REVIEW->local()Z

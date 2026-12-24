@@ -10,9 +10,9 @@
 // code too, and its `exports` hide the modules that can run on Hermes, so they are imported one by
 // one, by path.
 //
-// The sign-in's redirect goes to a localhost address that nothing on the phone serves, so the
-// browser shows an error page there; the user copies that page's address into the app, as the
-// library's paste sign-in does.
+// The library's sign-in redirects to a localhost address, which nothing on the phone serves. This one
+// redirects to Antigravity's own page, as the agy CLI does where it cannot open a browser: the page
+// shows the authorization code, and the user pastes it into the app.
 //
 // Google's Antigravity terms forbid using its sign-in in other software, and Google may suspend the
 // account's Antigravity access for it. The settings screen says so before signing in.
@@ -23,7 +23,6 @@ import {
   ANTIGRAVITY_DEFAULT_PROJECT_ID as DEFAULT_PROJECT,
   ANTIGRAVITY_ENDPOINT_FALLBACKS,
   ANTIGRAVITY_ENDPOINT_PROD as PROD,
-  ANTIGRAVITY_REDIRECT_URI as REDIRECT_URI,
   ANTIGRAVITY_SCOPES as SCOPES,
 } from '../../node_modules/@cortexkit/antigravity-auth-core/dist/constants.js';
 import {
@@ -44,6 +43,8 @@ import type { CredentialOf } from './credentials.ts';
 import { isRecord } from '../../lib/util.ts';
 
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
+/** Antigravity's page that shows the authorization code, registered for the library's OAuth client. */
+const REDIRECT_URI = 'https://antigravity.google/oauth-callback';
 /** Content goes to the daily host first, then production, as the CLI's do. */
 export const ANTIGRAVITY_ENDPOINTS = ANTIGRAVITY_ENDPOINT_FALLBACKS;
 /** The agy CLI the requests present themselves as: the library's version of it, on the Mac the library's captures are from. */
@@ -150,10 +151,9 @@ export type AntigravityTokens = Pick<
   'accessToken' | 'refreshToken' | 'expiresAt' | 'email' | 'projectId' | 'models'
 >;
 
-/** The sign-in page to open, and what finishing the sign-in checks the redirect against. */
+/** The sign-in page to open, and the verifier that exchanging its code proves the sign-in with. */
 export interface Authorization {
   url: string;
-  state: string;
   verifier: string;
 }
 
@@ -185,7 +185,10 @@ function parse(body: string): Record<string, unknown> {
   }
 }
 
-/** The Google sign-in page, with a PKCE challenge and a state that only this sign-in knows. */
+/**
+ * The Google sign-in page, with a PKCE challenge only this sign-in knows. The state is there because
+ * the agy CLI sends one: the page that shows the code leaves it out, so nothing can check it.
+ */
 export async function authorize(crypto: Crypto): Promise<Authorization> {
   const verifier = base64Url(await crypto.randomBytes(32));
   const state = base64Url(await crypto.randomBytes(16));
@@ -201,47 +204,18 @@ export async function authorize(crypto: Crypto): Promise<Authorization> {
     access_type: 'offline',
     prompt: 'consent',
   });
-  return { url: `https://accounts.google.com/o/oauth2/v2/auth?${query}`, state, verifier };
+  return { url: `https://accounts.google.com/o/oauth2/v2/auth?${query}`, verifier };
 }
 
-/** A query parameter's value, decoded. Hermes need not have URL. */
-function param(query: string, name: string): string | null {
-  for (const pair of query.split('&')) {
-    const [key, value = ''] = pair.split('=');
-    if (key === name) {
-      return decodeURIComponent(value.replace(/\+/g, ' '));
-    }
-  }
-  return null;
-}
-
-/**
- * The authorization code in what the user pasted: the address the browser was sent to, or the code
- * alone. Throws a message for the user when it is neither, or belongs to another sign-in.
- */
-function codeFrom(pasted: string, authorization: Authorization): string {
-  const input = pasted.trim();
-  if (!input) {
-    throw new Error('주소를 붙여넣을 것');
-  }
-  if (!/^https?:\/\//i.test(input)) {
-    // Google's codes look like "4/0Ab...": a slash is fine, a broken address is not.
-    if (input.startsWith('//') || /[\s:?#&\\]/.test(input)) {
-      throw new Error('로그인 후 이동한 주소가 아님');
-    }
-    return input;
-  }
-  const query = input.replace(/#.*$/, '').split('?')[1] || '';
-  const error = param(query, 'error');
-  if (error) {
-    throw new Error(`Google이 로그인을 거부함: ${error}`);
-  }
-  if (param(query, 'state') !== authorization.state) {
-    throw new Error('다른 로그인의 주소임. 로그인을 다시 시작할 것');
-  }
-  const code = param(query, 'code');
+/** The authorization code the user pasted. Throws a message for the user when it is none. */
+function codeFrom(pasted: string): string {
+  const code = pasted.trim();
   if (!code) {
-    throw new Error('주소에 인증 코드가 없음');
+    throw new Error('인증 코드를 붙여넣을 것');
+  }
+  // Google's codes look like "4/0Ab...": a slash is fine, an address is not.
+  if (/[\s:?#&\\]/.test(code)) {
+    throw new Error('인증 코드가 아님');
   }
   return code;
 }
@@ -318,8 +292,8 @@ async function findProject(
 }
 
 /**
- * Exchanges what the user pasted for tokens, and finds the account's email and project. Rejects with
- * a message for the user, or "aborted".
+ * Exchanges the code the user pasted for tokens, and finds the account's email and project. Rejects
+ * with a message for the user, or "aborted".
  */
 export async function completeLogin(
   fetch: typeof globalThis.fetch,
@@ -333,7 +307,7 @@ export async function completeLogin(
 ): Promise<AntigravityTokens> {
   const { signal, wait } = options;
   const now = options.now || Date.now;
-  const code = codeFrom(pasted, authorization);
+  const code = codeFrom(pasted);
   const started = now();
   const r = await fetch(TOKEN_URL, {
     method: 'POST',
@@ -352,6 +326,9 @@ export async function completeLogin(
     signal: timeoutSignal(30_000, signal),
   });
   const body = await r.text();
+  if (parse(body).error === 'invalid_grant') {
+    throw new Error('코드가 틀렸거나 만료됨. 로그인을 다시 시작할 것');
+  }
   if (!r.ok) {
     throw new Error(`토큰 교환 실패 (HTTP ${r.status}) ${body.slice(0, 200).replace(/\n/g, ' ')}`);
   }

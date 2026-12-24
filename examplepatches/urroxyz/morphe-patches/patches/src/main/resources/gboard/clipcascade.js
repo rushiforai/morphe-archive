@@ -3,8 +3,10 @@
 'use strict';
 (() => {
   const peers = new Map(), fragments = new Map();
-  let socket, myId, config, stopped = false, retry, incoming = '', pendingPeers;
+  let socket, myId, config, stopped = false, retry, incoming = '', pendingPeers, failures = 0, watchdog, lastFrame = 0;
   const status = text => UrroClip.status(text);
+  const ready = () => { failures = 0; UrroClip.ready(); };
+  const closePeers = () => { for (const peer of peers.values()) peer.pc.close(); peers.clear(); };
   const signal = message => socket.send(JSON.stringify({...message, fromPeerId: myId}));
   const receive = raw => {
     try {
@@ -62,7 +64,7 @@
   };
   const p2p = async raw => {
     const message = JSON.parse(raw);
-    if (message.type === 'ASSIGNED_ID') { myId = message.peerId; if (pendingPeers) { const pending = pendingPeers; pendingPeers = null; await p2p(JSON.stringify({type:'PEER_LIST', peers:pending})); } return; }
+    if (message.type === 'ASSIGNED_ID') { myId = message.peerId; ready(); if (pendingPeers) { const pending = pendingPeers; pendingPeers = null; await p2p(JSON.stringify({type:'PEER_LIST', peers:pending})); } return; }
     if (message.type === 'PEER_LIST') {
       if (!myId) { pendingPeers = message.peers; return; }
       const list = new Set(message.peers);
@@ -100,14 +102,26 @@
       const boundary = frame.indexOf('\n\n');
       const command = frame.slice(0, frame.indexOf('\n'));
       if (command === 'CONNECTED') {
+        ready();
+        // The server promises a heartbeat; without one the socket is dead even if it looks open.
+        const beat = Number((/\nheart-beat:(\d+)/.exec(frame) || [])[1]);
+        clearInterval(watchdog);
+        if (beat > 0) watchdog = setInterval(() => { if (Date.now() - lastFrame > Math.max(beat, 20000) * 3) drop(); }, 20000);
         socket.send('SUBSCRIBE\nid:clipboard\ndestination:/user/queue/cliptext\nack:auto\n\n\0'); status('Connected (P2S)');
       } else if (command === 'MESSAGE' && boundary >= 0) receive(frame.slice(boundary + 2));
       else if (command === 'ERROR') { status('Server rejected the subscription'); socket.close(); }
     }
     if (/^\n*$/.test(incoming)) incoming = '';
   };
+  const drop = () => {
+    // Don't wait for a close handshake that a dead network will never finish.
+    const old = socket; socket = null; clearInterval(watchdog); clearTimeout(retry); closePeers(); fragments.clear();
+    if (old) { old.onopen = old.onmessage = old.onerror = old.onclose = null; old.close(); }
+    if (!stopped) { status('Reconnecting'); connect(); }
+  };
   const connect = () => {
     if (stopped) return;
+    lastFrame = Date.now();
     incoming = ''; myId = null; pendingPeers = null;
     socket = new WebSocket(config.url); socket.binaryType = 'arraybuffer';
     socket.onopen = () => {
@@ -115,6 +129,7 @@
       else status('Connected to P2P signaling');
     };
     socket.onmessage = async event => {
+      lastFrame = Date.now();
       try {
         const text = typeof event.data === 'string' ? event.data : new TextDecoder().decode(event.data);
         if (config.mode === 'P2S') stomp(text); else await p2p(text);
@@ -122,12 +137,15 @@
     };
     socket.onerror = () => status('Connection failed');
     socket.onclose = () => {
-      for (const peer of peers.values()) peer.pc.close(); peers.clear();
-      if (!stopped) { status('Disconnected; reconnecting'); retry = setTimeout(connect, 5000); }
+      clearInterval(watchdog); closePeers();
+      if (stopped) return;
+      if (++failures >= 3) { stopped = true; UrroClip.expired(); return; }
+      status('Disconnected; reconnecting'); retry = setTimeout(connect, 5000);
     };
   };
-  window.urroStart = value => { config = value; stopped = false; connect(); };
-  window.urroStop = () => { stopped = true; clearTimeout(retry); if (socket) socket.close(); for (const peer of peers.values()) peer.pc.close(); peers.clear(); };
+  window.urroStart = value => { config = value; stopped = false; failures = 0; connect(); };
+  window.urroReconnect = () => { if (!stopped) { failures = 0; drop(); } };
+  window.urroStop = () => { stopped = true; clearTimeout(retry); clearInterval(watchdog); if (socket) socket.close(); closePeers(); };
   window.urroSend = (payload, type, rawSize, id) => {
     if (!socket || socket.readyState !== 1) { UrroClip.sent(id, false); return; }
     if (config.mode === 'P2S') {

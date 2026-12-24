@@ -3,6 +3,10 @@ package app.template.patches.x
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 private const val GUARD_CLASS = "Lapp/template/extension/xswipe/DrawerGuard;"
 private const val DRAWER_STATE = "Lcom/x/ui/common/drawer/p;"
@@ -34,6 +38,20 @@ private object DrawerFlingFingerprint : Fingerprint(
     parameters = listOf("F", "Lcom/x/ui/common/drawer/j;", "Lkotlin/coroutines/jvm/internal/ContinuationImpl;"),
 )
 
+private const val UNDERLAY_SWITCH = "x_android_navigation_drawer_underlay_enabled"
+
+/** The lambda that decides which of X's two side drawers to build. */
+private object DrawerUnderlaySwitchFingerprint : Fingerprint(
+    name = "invoke",
+    returnType = "Ljava/lang/Object;",
+    custom = { method, _ ->
+        val references = method.implementation?.instructions
+            ?.mapNotNull { (it as? ReferenceInstruction)?.reference }.orEmpty()
+        references.any { (it as? StringReference)?.string == UNDERLAY_SWITCH } &&
+            references.any { (it as? MethodReference)?.name == "peekBoolean" }
+    },
+)
+
 private object DrawerGuardAppFingerprint : Fingerprint(
     definingClass = "Lcom/x/android/XApplication;",
     name = "onCreate",
@@ -43,8 +61,8 @@ private object DrawerGuardAppFingerprint : Fingerprint(
 
 @Suppress("unused")
 val drawerSwipeGuardPatch = bytecodePatch(
-    name = "Drawer swipe guard",
-    description = "The side menu opens by swipe only when the swipe starts in the left 40% of the screen and is nearly horizontal, so diagonal scrolling no longer opens it. The profile picture still opens it.",
+    name = "Modern side menu",
+    description = "Turns on X's newer side menu, where the page slides aside to reveal it. Diagonal swipes no longer open it: only a nearly horizontal swipe or the profile picture does.",
     default = true
 ) {
     category("Interface")
@@ -57,6 +75,18 @@ val drawerSwipeGuardPatch = bytecodePatch(
             0,
             "invoke-static/range {p0 .. p0}, $GUARD_CLASS->install(Landroid/app/Application;)V"
         )
+
+        // Always build the newer drawer: the swipe guard below only covers that one.
+        DrawerUnderlaySwitchFingerprint.method.apply {
+            val instructions = implementation!!.instructions.toList()
+            val name = instructions.indexOfFirst {
+                ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == UNDERLAY_SWITCH
+            }
+            // const-string, invoke peekBoolean, move-result
+            val result = name + 2
+            val register = (instructions[result] as OneRegisterInstruction).registerA
+            addInstructions(result + 1, "const/16 v$register, 0x1")
+        }
 
         // k is the open progress, 0 when closed.
         listOf(DrawerSettleFingerprint, DrawerDragFingerprint, DrawerFlingFingerprint).forEach {

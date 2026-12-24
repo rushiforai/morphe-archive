@@ -1,8 +1,12 @@
+import contextlib
+import io
 import re
+import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 
-from apk import FetchError, download, is_challenge, missing_names, with_retries
+from apk import FetchError, Unavailable, download, is_challenge, missing_names, try_download, with_retries
 
 ROOT = Path(__file__).resolve().parents[2]
 JAVA = ROOT / "extensions/jimaku/src/main/java"
@@ -93,6 +97,40 @@ class DownloadTest(unittest.TestCase):
         with self.assertRaises(FetchError):
             self.download([403])
         self.assertEqual(len([url for url in self.log if "download.php" in url]), 1)
+
+
+class TryDownloadTest(unittest.TestCase):
+    """2026-12-05: APKMirror blocked every run for weeks, and no Jimaku release could follow Morphe."""
+
+    def try_download(self, fetch):
+        self.warnings = io.StringIO()
+        with tempfile.TemporaryDirectory() as work, contextlib.redirect_stderr(self.warnings):
+            return try_download("21.35.448", str(Path(work) / "out.apk"), fetch)
+
+    def test_a_blocked_download_is_a_warning(self):
+        def blocked(version, out):
+            raise FetchError("https://www.apkmirror.com/", 403, challenge=True)
+        self.assertFalse(self.try_download(blocked))
+        self.assertIn("::warning title=YouTube 21.35.448 not tested::", self.warnings.getvalue())
+        self.assertIn("bot check", self.warnings.getvalue())
+
+    def test_changed_pages_are_a_warning(self):
+        class Changed:
+            def get(self, *args, **kwargs):
+                return "<html>redesigned</html>"
+        self.assertFalse(self.try_download(lambda version, out: download(version, out, session=Changed)))
+        with self.assertRaises(Unavailable):
+            download("21.35.448", "out.apk", session=Changed)
+
+    def test_a_page_in_place_of_the_file_is_a_warning(self):
+        self.assertFalse(self.try_download(lambda version, out: Path(out).write_text("<html>")))
+
+    def test_an_apk_is_available(self):
+        def fetched(version, out):
+            with zipfile.ZipFile(out, "w") as apk:
+                apk.writestr("AndroidManifest.xml", "")
+        self.assertTrue(self.try_download(fetched))
+        self.assertEqual(self.warnings.getvalue(), "")
 
 
 class ChallengeTest(unittest.TestCase):

@@ -1,7 +1,8 @@
 name: Track official Morphe releases
 on:
   schedule:
-    - cron: '17 */3 * * *'
+    # GitHub delays or skips many scheduled runs, so this asks more often than needed.
+    - cron: '23 * * * *'
   workflow_dispatch:
 permissions:
   contents: read

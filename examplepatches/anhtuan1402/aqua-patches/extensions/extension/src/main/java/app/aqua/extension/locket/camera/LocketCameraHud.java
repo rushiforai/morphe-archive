@@ -69,6 +69,7 @@ public final class LocketCameraHud {
     private static final Object GRID_TAG = new Object();
     private static final Object TINT_TAG = new Object();
     private static final Object FRAME_OVERLAY_TAG = new Object();
+    private static final Object ANIM_OVERLAY_TAG = new Object();
     private static final int OBSERVER_TAG_KEY = 0x51A07E01;
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
@@ -98,6 +99,8 @@ public final class LocketCameraHud {
     private static String lastTimerState;
     private static String lastHudState;
     private static String lastFrameOverlayState;
+    private static String lastElingoCategory = null;
+    private static int lastElingoShotFilter = 0;
     private static long lastCameraScreenCheckMs;
     private static boolean lastCameraScreenActive = true;
 
@@ -338,6 +341,7 @@ public final class LocketCameraHud {
             LocketPreviewWarp.applyLiveEffect(preview);
             ensureSurfaceTintFallback(hudRoot, preview);
             ensureLiveFrameOverlay(activity, hudRoot, pbActive);
+            ensureLiveAnimatedOverlay(activity, hudRoot, pbActive);
             ensureGridOverlay(hudRoot);
             ensureTimerPill(activity, hudRoot, pbActive);
             ensureHudControl(activity, hudRoot, pbActive);
@@ -704,7 +708,42 @@ public final class LocketCameraHud {
         } else {
             iv.setVisibility(View.GONE);
             lastFrameOverlayState = null;
+            // Frame is not cached on device yet -> fetch asynchronously and refresh viewfinder
+            LocketOverlayFrames.loadFullBitmapAsync(activity, frameId, () -> refreshHud(activity));
         }
+    }
+
+    /**
+     * Live 4-second looping animated theme overlay (Trăng Opal, Sakura, Volt, An Nhiên, Thủy Triều)
+     * with optional custom signature text rendered smoothly on top of the viewfinder.
+     */
+    private static void ensureLiveAnimatedOverlay(Activity activity, FrameLayout hudRoot, boolean pbActive) {
+        View existing = findByTag(hudRoot, ANIM_OVERLAY_TAG);
+        String animId = LocketSettings.getAnimatedFrameId();
+        boolean show = !pbActive
+            && LocketSettings.cameraPatchRegistered()
+            && LocketAnimatedFrames.isActive(animId);
+        if (!show) {
+            if (existing != null) existing.setVisibility(View.GONE);
+            return;
+        }
+        LocketAnimatedFrames.AnimatedFrameView animView;
+        if (existing instanceof LocketAnimatedFrames.AnimatedFrameView) {
+            animView = (LocketAnimatedFrames.AnimatedFrameView) existing;
+        } else {
+            if (existing != null) hudRoot.removeView(existing);
+            animView = new LocketAnimatedFrames.AnimatedFrameView(activity);
+            animView.setTag(ANIM_OVERLAY_TAG);
+            clipToViewfinderCorners(animView);
+            int insertIdx = 0;
+            if (findByTag(hudRoot, TINT_TAG) != null) insertIdx++;
+            if (findByTag(hudRoot, FRAME_OVERLAY_TAG) != null) insertIdx++;
+            hudRoot.addView(animView, Math.min(insertIdx, hudRoot.getChildCount()),
+                new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        }
+        animView.setVisibility(View.VISIBLE);
+        animView.setThemeAndSignature(animId, LocketSettings.getFrameSignature());
     }
 
     private static void ensureGridOverlay(ViewGroup container) {
@@ -873,8 +912,11 @@ public final class LocketCameraHud {
 
         String activeStyle = LocketSettings.getFilmStyleId();
         String activeFrame = LocketSettings.getCameraFrameId();
+        String activeAnim = LocketSettings.getAnimatedFrameId();
+        String activeBeauty = LocketSettings.getBeautyPresetId();
         int pbCount = photoboothEnabled ? LocketSettings.getPhotoboothCount() : 0;
-        boolean frameActive = cameraEnabled && LocketOverlayFrames.isActive(activeFrame);
+        boolean frameActive = cameraEnabled
+            && (LocketOverlayFrames.isActive(activeFrame) || LocketAnimatedFrames.isActive(activeAnim));
         int fabSize = METRICS.bottomBtnSize > 0 ? METRICS.bottomBtnSize : dp(activity, 42);
         int fabBotM = METRICS.bottomMargin > 0 ? METRICS.bottomMargin : dp(activity, 16);
         int fabSideM = METRICS.bottomSideMargin > 0 ? METRICS.bottomSideMargin : dp(activity, 16);
@@ -882,7 +924,8 @@ public final class LocketCameraHud {
         // Structural state intentionally excludes activeStyle when carousel is expanded so
         // tapping any filter updates selection in-place without resetting scroll position!
         String structuralState = cameraEnabled + ":" + photoboothEnabled + ":" + carouselExpanded
-            + ":" + (carouselExpanded ? "open" : activeStyle) + ":" + frameActive + ":" + pbCount
+            + ":" + (carouselExpanded ? "open" : (activeStyle + "|" + activeBeauty))
+            + ":" + frameActive + ":" + pbCount
             + ":" + fabSize + ":" + fabBotM + ":" + fabSideM;
         if (existing != null && structuralState.equals(lastHudState)) {
             if (carouselExpanded && existing instanceof LinearLayout) {
@@ -897,7 +940,8 @@ public final class LocketCameraHud {
 
         if (!carouselExpanded) {
             boolean filterActive = cameraEnabled
-                && !LocketFilmStyle.ORIGINAL_ID.equals(activeStyle);
+                && (!LocketFilmStyle.ORIGINAL_ID.equals(activeStyle)
+                    || LocketBeautyEngine.isActive(activeBeauty));
             boolean anyActive = filterActive || frameActive || pbCount > 0;
 
             FrameLayout fab = new FrameLayout(activity);
@@ -1194,6 +1238,16 @@ public final class LocketCameraHud {
                 addCameraGrid5Col(activity, dialog, content, groupItems, allPresets, activeStyle);
             }
 
+            // Section 1.1: 💄 Làm đẹp & Son (Offline Portrait Beauty)
+            content.addView(sectionHeader(activity, "💄 Làm đẹp & Son (Offline)"));
+            content.addView(buildBeautyStrip(activity, dialog));
+
+            // Section 1.15: 🌙 Khung động (5 chủ đề + Chữ ký)
+            content.addView(buildAnimatedFramesSection(activity, dialog));
+
+            // Section 1.18: 🖼️ Kho 323 Khung & 9 Chủ đề (Offline WebP + Photobooth)
+            content.addView(buildElingoCatalogSection(activity, dialog));
+
             // Section 1.2: ✨ Tính Năng Locket (Live Dynamic Overlays: Thứ, Giờ, Xóa Phông, Quẻ, Tử Vi)
             String activeFrameId = LocketSettings.getCameraFrameId();
             content.addView(sectionHeader(activity, "✨ Tính Năng Locket (Live)"));
@@ -1300,6 +1354,378 @@ public final class LocketCameraHud {
             win.setDimAmount(0.35f);
         }
         dialog.show();
+    }
+
+    private static HorizontalScrollView buildBeautyStrip(Activity activity, Dialog parentDialog) {
+        HorizontalScrollView scroll = new HorizontalScrollView(activity);
+        scroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout row = new LinearLayout(activity);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        String activeBeauty = LocketSettings.getBeautyPresetId();
+
+        for (LocketBeautyEngine.Preset preset : LocketBeautyEngine.PRESETS) {
+            boolean sel = preset.id.equals(activeBeauty);
+            LinearLayout card = new LinearLayout(activity);
+            card.setOrientation(LinearLayout.VERTICAL);
+            card.setGravity(Gravity.CENTER_HORIZONTAL);
+            card.setPadding(dp(activity, 4), dp(activity, 4), dp(activity, 4), dp(activity, 4));
+
+            TextView tile = new TextView(activity);
+            tile.setText(preset.icon);
+            tile.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f);
+            tile.setGravity(Gravity.CENTER);
+            tile.setTextColor(sel ? 0xFF111113 : 0xFFFFFFFF);
+            GradientDrawable bg = new GradientDrawable();
+            bg.setColor(preset.previewSwatch);
+            bg.setCornerRadius(dp(activity, 14));
+            bg.setStroke(dp(activity, sel ? 2 : 1), sel ? 0xFFFFB000 : 0x44FFFFFF);
+            tile.setBackground(bg);
+            card.addView(tile, new LinearLayout.LayoutParams(dp(activity, 60), dp(activity, 60)));
+
+            TextView lbl = new TextView(activity);
+            lbl.setText(preset.label);
+            lbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
+            lbl.setTextColor(sel ? 0xFFFFB000 : 0xFFE4E4E7);
+            if (sel) lbl.setTypeface(Typeface.DEFAULT_BOLD);
+            lbl.setGravity(Gravity.CENTER);
+            lbl.setMaxLines(1);
+            lbl.setPadding(0, dp(activity, 4), 0, 0);
+            card.addView(lbl, new LinearLayout.LayoutParams(dp(activity, 68), ViewGroup.LayoutParams.WRAP_CONTENT));
+
+            card.setOnClickListener(v -> {
+                LocketSettings.setBeautyPresetId(preset.id);
+                parentDialog.dismiss();
+                refreshHud(activity);
+            });
+            row.addView(card);
+        }
+        scroll.addView(row);
+        return scroll;
+    }
+
+    private static LinearLayout buildAnimatedFramesSection(Activity activity, Dialog parentDialog) {
+        LinearLayout section = new LinearLayout(activity);
+        section.setOrientation(LinearLayout.VERTICAL);
+
+        LinearLayout hdrRow = new LinearLayout(activity);
+        hdrRow.setOrientation(LinearLayout.HORIZONTAL);
+        hdrRow.setGravity(Gravity.CENTER_VERTICAL);
+        hdrRow.setPadding(dp(activity, 4), dp(activity, 12), dp(activity, 4), dp(activity, 6));
+
+        TextView title = new TextView(activity);
+        title.setText("🌙 Khung động (5 chủ đề)");
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        title.setTextColor(0xFFF5F5F7);
+        hdrRow.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        String curSig = LocketSettings.getFrameSignature();
+        TextView sigBtn = new TextView(activity);
+        sigBtn.setText(curSig.isEmpty() ? "✍ Chữ ký" : ("✍ " + curSig));
+        sigBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
+        sigBtn.setTypeface(Typeface.DEFAULT_BOLD);
+        sigBtn.setTextColor(0xFFFFB000);
+        sigBtn.setMaxLines(1);
+        sigBtn.setPadding(dp(activity, 10), dp(activity, 4), dp(activity, 10), dp(activity, 4));
+        GradientDrawable sBg = new GradientDrawable();
+        sBg.setColor(0x22FFB000);
+        sBg.setCornerRadius(dp(activity, 999));
+        sBg.setStroke(1, 0x55FFB000);
+        sigBtn.setBackground(sBg);
+        sigBtn.setOnClickListener(v -> showQuickSignatureDialog(activity, parentDialog));
+        hdrRow.addView(sigBtn);
+        section.addView(hdrRow);
+
+        HorizontalScrollView scroll = new HorizontalScrollView(activity);
+        scroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout row = new LinearLayout(activity);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+
+        String activeAnim = LocketSettings.getAnimatedFrameId();
+        boolean offSel = !LocketAnimatedFrames.isActive(activeAnim);
+        row.addView(buildActionFrameCard(activity, "✕", "Tắt động", offSel, 0xFF202026, () -> {
+            LocketSettings.setAnimatedFrameId(LocketAnimatedFrames.NONE_ID);
+            parentDialog.dismiss();
+            refreshHud(activity);
+        }));
+
+        for (LocketAnimatedFrames.Theme theme : LocketAnimatedFrames.THEMES) {
+            boolean sel = theme.id.equals(activeAnim);
+            LinearLayout card = new LinearLayout(activity);
+            card.setOrientation(LinearLayout.VERTICAL);
+            card.setGravity(Gravity.CENTER_HORIZONTAL);
+            card.setPadding(dp(activity, 4), dp(activity, 4), dp(activity, 4), dp(activity, 4));
+
+            View thumb = LocketAnimatedFrames.createThumbView(activity, theme, sel);
+            card.addView(thumb, new LinearLayout.LayoutParams(dp(activity, 68), dp(activity, 68)));
+
+            TextView lbl = new TextView(activity);
+            lbl.setText(theme.label);
+            lbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
+            lbl.setTextColor(sel ? 0xFFFFB000 : 0xFFE4E4E7);
+            if (sel) lbl.setTypeface(Typeface.DEFAULT_BOLD);
+            lbl.setGravity(Gravity.CENTER);
+            lbl.setMaxLines(1);
+            lbl.setPadding(0, dp(activity, 4), 0, 0);
+            card.addView(lbl, new LinearLayout.LayoutParams(dp(activity, 72), ViewGroup.LayoutParams.WRAP_CONTENT));
+
+            card.setOnClickListener(v -> {
+                String next = sel ? LocketAnimatedFrames.NONE_ID : theme.id;
+                LocketSettings.setAnimatedFrameId(next);
+                parentDialog.dismiss();
+                refreshHud(activity);
+            });
+            row.addView(card);
+        }
+        scroll.addView(row);
+        section.addView(scroll);
+        return section;
+    }
+
+    private static void showQuickSignatureDialog(Activity activity, Dialog parentDialog) {
+        android.widget.EditText input = new android.widget.EditText(activity);
+        input.setHint("VD: @tuan.locket (để trống để tắt)");
+        input.setSingleLine(true);
+        input.setText(LocketSettings.getFrameSignature());
+        new android.app.AlertDialog.Builder(activity)
+            .setTitle("Chữ ký trên Khung động")
+            .setView(input)
+            .setPositiveButton("Lưu", (d, w) -> {
+                String sig = input.getText() != null ? input.getText().toString().trim() : "";
+                LocketSettings.setFrameSignature(sig);
+                if (parentDialog != null && parentDialog.isShowing()) {
+                    parentDialog.dismiss();
+                }
+                refreshHud(activity);
+            })
+            .setNeutralButton("Xóa", (d, w) -> {
+                LocketSettings.setFrameSignature("");
+                if (parentDialog != null && parentDialog.isShowing()) {
+                    parentDialog.dismiss();
+                }
+                refreshHud(activity);
+            })
+            .setNegativeButton("Hủy", null)
+            .show();
+    }
+
+    private static LinearLayout buildElingoCatalogSection(Activity activity, Dialog parentDialog) {
+        LinearLayout section = new LinearLayout(activity);
+        section.setOrientation(LinearLayout.VERTICAL);
+
+        List<LocketElingoFrames.ElingoItem> allItems = LocketElingoFrames.getCatalog(activity);
+        if (allItems.isEmpty()) {
+            return section;
+        }
+
+        section.addView(sectionHeader(activity, "🖼️ Kho " + allItems.size() + " Khung & 9 Chủ đề (WebP)"));
+
+        // Shot count filter row: Tất cả / 1 ô / 2 ô / 3 ô / 4 ô
+        HorizontalScrollView shotScroll = new HorizontalScrollView(activity);
+        shotScroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout shotRow = new LinearLayout(activity);
+        shotRow.setOrientation(LinearLayout.HORIZONTAL);
+        shotRow.setPadding(dp(activity, 4), 0, dp(activity, 4), dp(activity, 6));
+
+        // 9 Vietnamese category filter row
+        HorizontalScrollView catScroll = new HorizontalScrollView(activity);
+        catScroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout catRow = new LinearLayout(activity);
+        catRow.setOrientation(LinearLayout.HORIZONTAL);
+        catRow.setPadding(dp(activity, 4), 0, dp(activity, 4), dp(activity, 8));
+
+        LinearLayout gridHost = new LinearLayout(activity);
+        gridHost.setOrientation(LinearLayout.VERTICAL);
+
+        final int[] shotState = { lastElingoShotFilter };
+        final String[] catState = { lastElingoCategory };
+        final int[] pageLimit = { 24 };
+        final List<TextView> shotChips = new ArrayList<>();
+        final List<TextView> catChips = new ArrayList<>();
+
+        final Runnable[] renderGridRef = new Runnable[1];
+        renderGridRef[0] = () -> {
+            gridHost.removeAllViews();
+            List<LocketElingoFrames.ElingoItem> filtered = LocketElingoFrames.filter(
+                activity, catState[0], shotState[0]);
+            if (filtered.isEmpty()) {
+                TextView empty = new TextView(activity);
+                empty.setText("Không có khung phù hợp bộ lọc này");
+                empty.setTextColor(0xFFA1A1AA);
+                empty.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+                empty.setPadding(dp(activity, 8), dp(activity, 8), dp(activity, 8), dp(activity, 8));
+                gridHost.addView(empty);
+                return;
+            }
+
+            String activeFrameId = LocketSettings.getCameraFrameId();
+            String activePbTheme = LocketSettings.getPhotoboothFrameColor();
+            int showCount = Math.min(filtered.size(), pageLimit[0]);
+            final int cols = 4;
+            LinearLayout row = null;
+            for (int i = 0; i < showCount; i++) {
+                if (i % cols == 0) {
+                    row = new LinearLayout(activity);
+                    row.setOrientation(LinearLayout.HORIZONTAL);
+                    row.setPadding(0, dp(activity, 2), 0, dp(activity, 6));
+                    gridHost.addView(row, new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                }
+                LocketElingoFrames.ElingoItem item = filtered.get(i);
+                boolean sel = item.isSingleShot()
+                    ? item.id.equals(activeFrameId)
+                    : item.id.equals(activePbTheme);
+
+                LinearLayout cell = new LinearLayout(activity);
+                cell.setOrientation(LinearLayout.VERTICAL);
+                cell.setGravity(Gravity.CENTER_HORIZONTAL);
+                cell.setPadding(dp(activity, 3), dp(activity, 3), dp(activity, 3), dp(activity, 3));
+
+                View thumb = LocketElingoFrames.createThumbTile(activity, item, sel);
+                cell.addView(thumb, new LinearLayout.LayoutParams(dp(activity, 72), dp(activity, 72)));
+
+                TextView lbl = new TextView(activity);
+                lbl.setText(item.name);
+                lbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
+                lbl.setTextColor(sel ? 0xFFFFB000 : 0xFFE4E4E7);
+                if (sel) lbl.setTypeface(Typeface.DEFAULT_BOLD);
+                lbl.setGravity(Gravity.CENTER);
+                lbl.setMaxLines(2);
+                lbl.setPadding(0, dp(activity, 3), 0, 0);
+                cell.addView(lbl, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+                cell.setOnClickListener(v -> {
+                    if (item.isSingleShot()) {
+                        String next = sel ? LocketOverlayFrames.NONE_ID : item.id;
+                        LocketSettings.setCameraFrameId(next);
+                        parentDialog.dismiss();
+                        refreshHud(activity);
+                    } else if (LocketSettings.photoboothPatchRegistered()) {
+                        int shots = item.shotCount();
+                        LocketSettings.setPhotoboothCount(shots);
+                        LocketSettings.setString(LocketSettings.KEY_PHOTOBOOTH_FRAME_COLOR, item.id);
+                        LocketElingoFrames.prefetchAsync(activity, item.id);
+                        parentDialog.dismiss();
+                        refreshHud(activity);
+                        LocketPhotobooth.startCaptureSession(activity, shots);
+                    }
+                });
+                row.addView(cell, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            }
+            int rem = showCount % cols;
+            if (rem != 0 && row != null) {
+                for (int p = rem; p < cols; p++) {
+                    row.addView(new View(activity), new LinearLayout.LayoutParams(0, 1, 1f));
+                }
+            }
+
+            if (showCount < filtered.size()) {
+                int remaining = filtered.size() - showCount;
+                TextView moreBtn = new TextView(activity);
+                moreBtn.setText("Xem thêm " + Math.min(24, remaining) + " / còn " + remaining + " khung ▾");
+                moreBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+                moreBtn.setTypeface(Typeface.DEFAULT_BOLD);
+                moreBtn.setTextColor(0xFFFFB000);
+                moreBtn.setGravity(Gravity.CENTER);
+                moreBtn.setPadding(dp(activity, 14), dp(activity, 8), dp(activity, 14), dp(activity, 8));
+                GradientDrawable mBg = new GradientDrawable();
+                mBg.setColor(0x22FFB000);
+                mBg.setCornerRadius(dp(activity, 12));
+                mBg.setStroke(1, 0x44FFB000);
+                moreBtn.setBackground(mBg);
+                moreBtn.setOnClickListener(v -> {
+                    pageLimit[0] += 24;
+                    renderGridRef[0].run();
+                });
+                LinearLayout.LayoutParams mLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                mLp.setMargins(dp(activity, 4), dp(activity, 4), dp(activity, 4), dp(activity, 6));
+                gridHost.addView(moreBtn, mLp);
+            }
+        };
+
+        Object[][] shotTabs = {
+            {"Tất cả", 0}, {"1 ảnh", 1}, {"2 ảnh", 2}, {"3 ảnh", 3}, {"4 ảnh", 4}
+        };
+        for (Object[] tab : shotTabs) {
+            String label = (String) tab[0];
+            int val = (Integer) tab[1];
+            TextView chip = buildFilterChip(activity, label, shotState[0] == val);
+            chip.setTag(val);
+            shotChips.add(chip);
+            chip.setOnClickListener(v -> {
+                shotState[0] = val;
+                lastElingoShotFilter = val;
+                pageLimit[0] = 24;
+                for (TextView other : shotChips) {
+                    styleFilterChip(activity, other, Integer.valueOf(val).equals(other.getTag()));
+                }
+                renderGridRef[0].run();
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.rightMargin = dp(activity, 6);
+            shotRow.addView(chip, lp);
+        }
+        shotScroll.addView(shotRow);
+        section.addView(shotScroll);
+
+        List<String> catNames = new ArrayList<>();
+        catNames.add("Tất cả chủ đề");
+        for (String c : LocketElingoFrames.CATEGORIES) {
+            catNames.add(c);
+        }
+        for (int i = 0; i < catNames.size(); i++) {
+            String label = catNames.get(i);
+            String catVal = (i == 0) ? null : label;
+            boolean sel = (catVal == null && catState[0] == null)
+                || (catVal != null && catVal.equals(catState[0]));
+            TextView chip = buildFilterChip(activity, label, sel);
+            chip.setTag(catVal == null ? "__ALL__" : catVal);
+            catChips.add(chip);
+            chip.setOnClickListener(v -> {
+                catState[0] = catVal;
+                lastElingoCategory = catVal;
+                pageLimit[0] = 24;
+                String matchTag = catVal == null ? "__ALL__" : catVal;
+                for (TextView other : catChips) {
+                    styleFilterChip(activity, other, matchTag.equals(other.getTag()));
+                }
+                renderGridRef[0].run();
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.rightMargin = dp(activity, 6);
+            catRow.addView(chip, lp);
+        }
+        catScroll.addView(catRow);
+        section.addView(catScroll);
+
+        renderGridRef[0].run();
+        section.addView(gridHost);
+        return section;
+    }
+
+    private static TextView buildFilterChip(Context ctx, String text, boolean active) {
+        TextView tv = new TextView(ctx);
+        tv.setText(text);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+        tv.setTypeface(Typeface.DEFAULT_BOLD);
+        tv.setPadding(dp(ctx, 11), dp(ctx, 5), dp(ctx, 11), dp(ctx, 5));
+        styleFilterChip(ctx, tv, active);
+        return tv;
+    }
+
+    private static void styleFilterChip(Context ctx, TextView tv, boolean active) {
+        tv.setTextColor(active ? 0xFF111113 : 0xFFE4E4E7);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(active ? 0xFFFFB000 : 0xFF26262C);
+        bg.setCornerRadius(dp(ctx, 999));
+        if (!active) {
+            bg.setStroke(1, 0x33FFFFFF);
+        }
+        tv.setBackground(bg);
     }
 
     private static HorizontalScrollView buildLocketVnQuickStrip(

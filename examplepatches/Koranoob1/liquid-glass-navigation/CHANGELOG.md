@@ -2,6 +2,24 @@
 
 Unofficial Liquid Glass Navigation bundle, a full Morphe Patches derivative. Written by the build workflow; do not edit by hand.
 
+## [3.0.228](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.228) (2026-12-24)
+
+<!-- liquid-glass: V12.26 -->
+<!-- upstream: v2.7.0 -->
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass navigation:** Works with official Morphe Patches 2.8.0-dev.3. If the new official `Liquid glass` patch is also selected, this bundle draws the navigation bar and menus, and the official patch draws the miniplayer and thumbnail badges
+
+## [3.0.225](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.225) (2026-12-23)
+
+<!-- liquid-glass: V12.25.4 -->
+<!-- upstream: v2.7.0 -->
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass buttons:** The glass circle of the Shorts like button no longer disappears, and the icon and press ripple no longer jump down, while the like animation plays
+
 ## [3.0.223](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.223) (2026-12-22)
 
 <!-- liquid-glass: V12.25.3 -->

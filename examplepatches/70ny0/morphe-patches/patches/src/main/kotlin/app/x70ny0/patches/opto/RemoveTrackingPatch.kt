@@ -7,9 +7,7 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
-private const val STRING = "Ljava/lang/String;"
 private const val HASH_MAP = "Ljava/util/HashMap;"
-private const val CONTEXT = "Landroid/content/Context;"
 private const val GEMIUS_CONFIG = "Lcom/gemius/sdk/Config;"
 private const val GEMIUS_DEPENDENCIES = "Lcom/gemius/sdk/internal/Dependencies;"
 private const val GEMIUS_EVENT = "Lcom/gemius/sdk/audience/AudienceEvent;"
@@ -47,7 +45,7 @@ private val UNGUARDED_YOUBORA_USES = listOf(
 
 @Suppress("unused")
 val removeTrackingPatch = patch(
-    name = "Remove tracking SDKs",
+    name = "Remove tracking",
     description = "Disables Gemius audience measurement, Youbora (NPAW) playback analytics, the " +
         "Kaltura Kava, Phoenix and TVPAPI analytics plugins and the app's own analytics events, " +
         "so no audience, playback or usage tracking is initialised or sent.",

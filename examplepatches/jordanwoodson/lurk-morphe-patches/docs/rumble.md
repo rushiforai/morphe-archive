@@ -62,6 +62,17 @@ same call was looked at with Home's videos.
 probably still looking for related videos"), in the list under the video and in the side panel that wide screens
 (an unfolded foldable in landscape, a tablet) show in its place. That panel then stays empty.
 
+## App font
+
+**App font** draws the whole app in the phone's own font or in a TTF or OTF file of yours, in place of Rumble's font. Bold and
+italic text stays so: a variable font gets the weight set, any other font is thickened or slanted by Android.
+**Emojis** does the same for emojis with a font file that has them. Live chat uses both.
+
+Both files can be up to 64 MB, and Lurk copies them into the app. Android can't load WOFF files. Icons, pictures of text and
+the app's web pages keep their look. The fonts need Android 10; an emoji font together with Rumble's own font needs Android 12.
+Emojis that Rumble draws as pictures, such as emotes, don't change. Settings exports don't hold the files, and a root mount
+install can't pick one.
+
 ## Foldables
 
 **Tabletop mode** is for a foldable that is half open with the fold lying across the screen, like a laptop.

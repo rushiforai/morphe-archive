@@ -660,5 +660,20 @@ val removeTelemetryAndPromotionsPatch = bytecodePatch(
             parameterTypes = listOf("Landroid/content/Context;", "Landroid/content/Intent;"),
             returnType = "V",
         ).returnVoidEarly()
+
+        // 27. Disable KnoxPolicy B2B AccountManager provider check (com.osp.app.signin lookup)
+        val knoxPolicyClasses = mutableListOf<String>()
+        classDefForEach { classDef ->
+            if (classDef.type.endsWith("/KnoxPolicy;") &&
+                classDef.methods.any { it.name == "isAccountManagerProviderSupportedB2B" && it.returnType == "Z" }
+            ) {
+                knoxPolicyClasses.add(classDef.type)
+            }
+        }
+        knoxPolicyClasses.forEach { clsType ->
+            mutableClassDefBy(clsType).methods
+                .filter { it.name == "isAccountManagerProviderSupportedB2B" && it.returnType == "Z" }
+                .forEach { it.returnConstantBoolean(false) }
+        }
     }
 }

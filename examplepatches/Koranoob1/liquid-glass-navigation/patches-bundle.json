@@ -1,11 +1,11 @@
 {
-  "version": "3.0.223",
-  "download_url": "https://github.com/Koranoob1/liquid-glass-navigation/releases/download/v3.0.223/patches-3.0.223.mpp",
-  "created_at": "2026-12-22T11:27:49+00:00",
-  "description": "### \ud83d\udc1b Bug Fixes\n\n* **YouTube - Liquid Glass navigation:** The bar no longer loses its glass after a video is minimized or the miniplayer is closed\n* **YouTube - Liquid Glass navigation:** A slight scroll no longer hides and shows the bar repeatedly, and the bar no longer turns dark while it comes back over the miniplayer\n\n---\n\nUnofficial Liquid Glass Navigation build from a6aed34a78fe05a017d3c1b9380d10adaadf7f03; upstream v2.7.0 (49148694a883212f597255b7a197e8794e6908b0). Compilation checked; device testing and power measurements not guaranteed. This is a full Morphe-derived bundle, not an add-on. Bundle is signed with the project Ed25519 key (MorpheSig1).\n",
+  "version": "3.0.228",
+  "download_url": "https://github.com/Koranoob1/liquid-glass-navigation/releases/download/v3.0.228/patches-3.0.228.mpp",
+  "created_at": "2026-12-24T00:59:36+00:00",
+  "description": "### \ud83d\udc1b Bug Fixes\n\n* **YouTube - Liquid Glass navigation:** Works with official Morphe Patches 2.8.0-dev.3. If the new official `Liquid glass` patch is also selected, this bundle draws the navigation bar and menus, and the official patch draws the miniplayer and thumbnail badges\n\n---\n\nUnofficial Liquid Glass Navigation build from e2c181df2a3106b7d0fd8029122518534974cd8d; upstream v2.7.0 (49148694a883212f597255b7a197e8794e6908b0). Compilation checked; device testing and power measurements not guaranteed. This is a full Morphe-derived bundle, not an add-on. Bundle is signed with the project Ed25519 key (MorpheSig1).\n",
   "signature_download_url": "",
   "public_key": "EJwATFUX+bq/Bq84Th75A5qgWUcyTddVxszcVnEJ9Mo=",
   "upstream_tag": "v2.7.0",
   "upstream_commit": "49148694a883212f597255b7a197e8794e6908b0",
-  "source_commit": "a6aed34a78fe05a017d3c1b9380d10adaadf7f03"
+  "source_commit": "e2c181df2a3106b7d0fd8029122518534974cd8d"
 }

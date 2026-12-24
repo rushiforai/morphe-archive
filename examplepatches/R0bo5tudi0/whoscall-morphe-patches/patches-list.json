@@ -1,0 +1,38 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
+  "version": "1.0.0",
+  "patches": [
+    {
+      "name": "解锁高级版",
+      "description": "绕过 Whoscall 8.50 的客户端高级版/免广告权益校验，并默认开启由高级版权限控制的功能开关。仅在本地客户端生效，不保证服务器鉴权、账号页显示或云端同步。",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "gogolook.callgogolook2",
+          "name": "Whoscall",
+          "description": "来电识别、陌生号码识别与骚扰拦截应用",
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.50",
+              "versionCodes": {
+                "ARM64_V8A": 85001976,
+                "ARMEABI_V7A": 85001976,
+                "X86_64": 85001976,
+                "X86": 85001976
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": "仅支持 Whoscall 8.50（versionCode 85001976，minSdk 32）的原版 APK"
+            }
+          ]
+        }
+      ],
+      "options": []
+    }
+  ]
+}

@@ -2,6 +2,7 @@ package app.template.extension.niagaralauncher;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.util.Log;
 
 import org.json.*;
 
@@ -19,18 +20,23 @@ public final class WeatherSources {
     public static List<WeatherSource> load(Context c) {
         List<WeatherSource> result = new ArrayList<>();
         String text = preferences(c).getString("sources", null);
-        if (text == null) {
-            result.add(new WeatherSource("met", "MET Norway", "met"));
-            result.add(new WeatherSource("open-meteo", "Open-Meteo", "open-meteo"));
-            return result;
-        }
+        if (text == null) return defaults();
         try {
             JSONArray a = new JSONArray(text);
             if (a.length() > 16) throw new JSONException("WeatherSource limit");
             for (int i = 0; i < a.length(); i++) result.add(WeatherSource.read(a.getJSONObject(i)));
         } catch (JSONException e) {
-            throw new IllegalStateException("Saved weather configuration is invalid", e);
+            // Without this neither the forecast nor the sheet that could repair it would work.
+            Log.w("UrroWeather", "Saved weather sources are unreadable; using the built-in ones");
+            return defaults();
         }
+        return result;
+    }
+
+    private static List<WeatherSource> defaults() {
+        List<WeatherSource> result = new ArrayList<>();
+        result.add(new WeatherSource("met", "MET Norway", "met"));
+        result.add(new WeatherSource("open-meteo", "Open-Meteo", "open-meteo"));
         return result;
     }
 

@@ -54,15 +54,15 @@ Reddit APKMs `2026.50.0` and `2026.49.0` in the [app dossier](../apps/reddit/REA
 
 | Fingerprint | Source | Anchors |
 |---|---|---|
-| `PostMenuFingerprint` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/posts/CopyPostTextPatch.kt:30` | `class($HANDLER$loadLink$1;)`, `name(invokeSuspend)`, `call(com.reddit.domain.model.Link.getPromoted)`, `field(Lcom/reddit/ui/compose/icons/IconEnum;:Duplicate)` |
-| `AddMenuEntryFingerprint` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/posts/CopyPostTextPatch.kt:40` | `field(Lcom/reddit/sharing/actions/ActionItem;:Ljava/lang/String;)`; returns `V` |
-| `MenuEntryTappedFingerprint` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/posts/CopyPostTextPatch.kt:48` | `field(Lcom/reddit/sharing/actions/ActionItem;:I)`; returns `Ljava/lang/Object;` |
+| `PostMenuFingerprint` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/posts/CopyPostTextPatch.kt:31` | `class($HANDLER$loadLink$1;)`, `name(invokeSuspend)`, `call(com.reddit.domain.model.Link.getPromoted)`, `field(Lcom/reddit/ui/compose/icons/IconEnum;:Duplicate)` |
+| `AddMenuEntryFingerprint` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/posts/CopyPostTextPatch.kt:41` | `field(Lcom/reddit/sharing/actions/ActionItem;:Ljava/lang/String;)`; returns `V` |
+| `MenuEntryTappedFingerprint` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/posts/CopyPostTextPatch.kt:49` | `field(Lcom/reddit/sharing/actions/ActionItem;:I)`; returns `Ljava/lang/Object;` |
 
 ### Hooks & extension bridges (from Kotlin)
 
 | Fingerprint | Source | Extension calls |
 |---|---|---|
-| `MenuEntryTappedFingerprint` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/posts/CopyPostTextPatch.kt:155` | `PostText.tapped(I)V` |
+| `MenuEntryTappedFingerprint` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/posts/CopyPostTextPatch.kt:156` | `PostText.tapped(I)V` |
 <!-- code-ref:end -->
 
 ## Expectations

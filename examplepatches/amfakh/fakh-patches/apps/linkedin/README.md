@@ -1,6 +1,6 @@
 # LinkedIn
 
-Patches for the LinkedIn app (`com.linkedin.android`, versions `4.1.1264`, `4.1.1267`, `4.1.1269`, `4.1.1270`, `4.1.1272`, `4.1.1275`, `4.1.1276`, `4.1.1278`, `4.1.1280`, `4.1.1281`, `4.1.1282.1`, `4.1.1283`, `4.1.1284`, `4.1.1285` and `4.1.1287`, APKM from APKMirror).
+Patches for the LinkedIn app (`com.linkedin.android`, versions `4.1.1264`, `4.1.1267`, `4.1.1269`, `4.1.1270`, `4.1.1272`, `4.1.1275`, `4.1.1276`, `4.1.1278`, `4.1.1280`, `4.1.1281`, `4.1.1282.1`, `4.1.1283`, `4.1.1284`, `4.1.1285`, `4.1.1287` and `4.1.1288`, APKM from APKMirror).
 
 ## Patches
 
@@ -61,31 +61,10 @@ Morphe Manager groups them by category, named after the pages of Fakh Patches.
 | Chat & privacy | Disable analytics | On | Stops most LinkedIn analytics events, video analytics, ad conversion and measurement tracking, performance counters and the advertising ID from being sent. |
 | Chat & privacy | Anonymous profile viewing | On | Stops the app from reporting your visits to profiles, so they are not listed in "Who viewed your profile". |
 | Feature | GmsCore support | On | Makes "Continue with Google" work by signing in through [microG RE](https://github.com/MorpheApp/microg-RE) instead of Google Play services. Needs microG RE installed and signed in to a Google account. |
+| Feature | Add to Google Wallet | On | Makes "Add to Google Wallet" on your business card work by opening Google's page for saving the card. |
 
 Settings are in **Fakh Patches** on LinkedIn's Settings screen (profile menu → Settings & Privacy), or long press
 the Home tab. Each category opens its own page; search looks through all of them.
-
-## How the patches work
-
-**Download media** hands the file to Android's download manager, so it shows a notification when
-it is done. Files go to `Download/LinkedIn` unless you pick another folder in Fakh Patches, where
-you can also split photos into `Pictures` and videos into `Movies`. Videos download in the highest
-resolution LinkedIn offers. For a document, Download media in the ⋯ menu saves the original PDF when the author
-allows downloads. Otherwise it puts the pages LinkedIn shows together into one PDF.
-
-**Expand lnkd.in links** needs the real target of a `lnkd.in` short link, which LinkedIn only shows
-on its warning page. When the feed loads posts with short links, the patch fetches those pages in
-the background and remembers the targets, so a tap opens the site right away. A short link that is
-not resolved yet opens LinkedIn's warning page as usual, and is ready the next time.
-
-**Ghost mode** only blocks the read receipts the chat screen sends by itself. Marking a
-chat as read or unread from the chat list still works. With **Mark as read when you reply** on, the
-chat screen's next read receipt after your reply is sent.
-
-**Muted words** and **Muted authors** take one entry per line (or separated by commas) and match
-whole words in any case. Muted words looks at the text of a post and of the post it reposts, and
-Muted authors at the names of their authors. **Show exact post time** reads the time from the post's id, and keeps the age when
-no id fits it.
 
 ## Test on desktop
 

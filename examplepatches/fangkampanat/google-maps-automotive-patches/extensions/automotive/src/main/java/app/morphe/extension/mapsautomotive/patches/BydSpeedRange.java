@@ -18,9 +18,21 @@ final class BydSpeedRange {
 
     private final long[] wh = new long[COLUMNS], distance01km = new long[COLUMNS];
     private final int[] runs = new int[COLUMNS];
+    /** The columns are 50 to 70 mph, else 80 to 120 km/h. */
+    final boolean miles;
 
-    static int speed(int column) {
-        return 80 + 10 * column;
+    BydSpeedRange(boolean miles) {
+        this.miles = miles;
+    }
+
+    /** A column's speed as its header shows it. */
+    static int shownSpeed(int column, boolean miles) {
+        return miles ? 50 + 5 * column : 80 + 10 * column;
+    }
+
+    /** The same speed in km/h. */
+    static double speed(int column, boolean miles) {
+        return miles ? shownSpeed(column, true) * MapsUnits.KM_PER_MILE : shownSpeed(column, false);
     }
 
     // Subtract a percentage of full usable capacity, not of the energy left. The displayed SOC can
@@ -31,8 +43,8 @@ final class BydSpeedRange {
     }
 
     // Read only when the card is opened, off the UI and battery threads. A continuous stretch can cross files.
-    static BydSpeedRange read(File dir, long fromWall) throws IOException {
-        BydSpeedRange result = new BydSpeedRange();
+    static BydSpeedRange read(File dir, long fromWall, boolean miles) throws IOException {
+        BydSpeedRange result = new BydSpeedRange(miles);
         List<File> files = BydDriveLog.recordFiles(dir);
         List<BydDriveLog.Sample> stretch = new ArrayList<>();
         for (int i = Math.max(0, files.size() - MAX_FILES); i < files.size(); i++) {
@@ -88,8 +100,9 @@ final class BydSpeedRange {
                 continue;
             }
             i = end;
-            int column = (int) Math.round((mean - speed(0)) / 10);
-            if (column < 0 || column >= COLUMNS || Math.abs(mean - speed(column)) > NEAR_KMH) continue;
+            double first = speed(0, miles);
+            int column = (int) Math.round((mean - first) / (speed(1, miles) - first));
+            if (column < 0 || column >= COLUMNS || Math.abs(mean - speed(column, miles)) > NEAR_KMH) continue;
             double km = distance / 10.0;
             double expected = mean * (last.elapsed - start.elapsed) / 3600000.0;
             int used = start.energyWh - last.energyWh;
@@ -107,15 +120,16 @@ final class BydSpeedRange {
     }
 
     // One steady kilometre on level ground, after warm-up. Use the car's own auxiliary power if available.
-    static double modelWhKm(int column, BydVehicleEnergyFile.Predictor predictor, int outsideC, double auxW,
-                            int energyWh, int capacityWh) {
-        int kmh = speed(column);
+    double modelWhKm(int column, BydVehicleEnergyFile.Predictor predictor, int outsideC, double auxW,
+                     int energyWh, int capacityWh) {
+        double kmh = speed(column, miles);
         BydModelParts.Parts p = predictor.parts(kmh, kmh, 3600.0 / kmh, 0, 3600, outsideC, energyWh, capacityWh);
         return auxW >= 0 ? p.withScales(1, 1, 1, 1, auxW) : p.totalWh;
     }
 
-    static int kilometres(int energyWh, double whKm) {
+    /** The distance [energyWh] gives in whole km, or miles; -1 without a plausible rate. */
+    int distance(int energyWh, double whKm) {
         if (energyWh < 0 || !(whKm >= 30 && whKm <= 600)) return -1;
-        return (int) Math.round(energyWh / whKm);
+        return (int) Math.round(energyWh / (miles ? whKm * MapsUnits.KM_PER_MILE : whKm));
     }
 }

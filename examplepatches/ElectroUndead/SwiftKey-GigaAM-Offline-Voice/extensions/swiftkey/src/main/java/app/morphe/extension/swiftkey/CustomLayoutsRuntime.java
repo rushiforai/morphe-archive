@@ -10,6 +10,7 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.lang.ref.WeakReference;
 import java.lang.reflect.Array;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
@@ -20,6 +21,7 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.zip.InflaterInputStream;
 
@@ -30,6 +32,11 @@ import java.util.zip.InflaterInputStream;
  */
 public final class CustomLayoutsRuntime {
     private static final String TAG = "SwiftKeyCustomLayouts";
+
+    /** Patched to return true by CustomLayoutsPatch when the Morphe patch is enabled. */
+    public static boolean isPatchEnabled() {
+        return false;
+    }
 
     private static final class Spec {
         final String id;
@@ -99,6 +106,12 @@ public final class CustomLayoutsRuntime {
     private static volatile File overridesDir;
     private static volatile Set<String> overrideEntryNames = Collections.emptySet();
     private static volatile boolean overridesInitialized = false;
+    private static volatile String previewEntryName = null;
+    private static volatile byte[] previewBytes = null;
+    private static volatile long previewStamp = 0L;
+    private static volatile WeakReference<Object> layoutCacheRef = new WeakReference<>(null);
+    private static volatile WeakReference<Object> layoutReloaderRef = new WeakReference<>(null);
+    private static volatile String layoutReloadMethodName = null;
 
     private static final List<Object> ruLayouts = new ArrayList<>();
     private static final List<Object> enLayouts = new ArrayList<>();
@@ -356,13 +369,127 @@ public final class CustomLayoutsRuntime {
         return 1.0f;
     }
 
+    public static void registerLayoutCache(Object cacheMap) {
+        if (cacheMap != null) {
+            layoutCacheRef = new WeakReference<>(cacheMap);
+            Log.i(TAG, "Registered in-memory layout cache: " + cacheMap.getClass().getName());
+        }
+    }
+
+    public static void registerLayoutReloader(Object reloader, String methodName) {
+        if (reloader != null && methodName != null && !methodName.isEmpty()) {
+            layoutReloaderRef = new WeakReference<>(reloader);
+            layoutReloadMethodName = methodName;
+            Log.i(TAG, "Registered layout reloader: " + reloader.getClass().getName() + "." + methodName + "()");
+        }
+    }
+
+    /**
+     * Clears SwiftKey's in-memory keyboard layout cache and triggers its native
+     * layout reloader so live preview switches and saved edits apply instantly.
+     */
+    public static boolean clearLayoutCachesAndReload() {
+        boolean cleared = false;
+        boolean reloaded = false;
+        try {
+            Object cache = layoutCacheRef.get();
+            if (cache instanceof Map<?, ?>) {
+                ((Map<?, ?>) cache).clear();
+                cleared = true;
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "Failed to clear layout cache map", t);
+        }
+        try {
+            Object reloader = layoutReloaderRef.get();
+            String mName = layoutReloadMethodName;
+            if (reloader != null && mName != null) {
+                Method m = reloader.getClass().getDeclaredMethod(mName);
+                m.setAccessible(true);
+                m.invoke(reloader);
+                reloaded = true;
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "Failed to invoke native layout reloader", t);
+        }
+        Log.i(TAG, "clearLayoutCachesAndReload: cleared=" + cleared + " reloaded=" + reloaded);
+        return cleared || reloaded;
+    }
+
+    /**
+     * Temporarily binds SwiftKey's layout loader to the given layout bytes while
+     * the Layout Studio test field is active, without changing user settings.
+     */
+    public static synchronized void setTestPreview(String entryName, byte[] bytes) {
+        if (entryName == null || entryName.isEmpty() || bytes == null || bytes.length == 0) {
+            clearTestPreview();
+            return;
+        }
+        previewEntryName = entryName;
+        previewBytes = bytes;
+        previewStamp = System.nanoTime();
+    }
+
+    public static synchronized void clearTestPreview() {
+        boolean hadPreview = (previewEntryName != null || previewBytes != null);
+        previewEntryName = null;
+        previewBytes = null;
+        previewStamp = System.nanoTime();
+        if (hadPreview) {
+            try {
+                Object cache = layoutCacheRef.get();
+                if (cache instanceof Map<?, ?>) {
+                    ((Map<?, ?>) cache).clear();
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    private static boolean isSpecialLayoutEntry(String entryName) {
+        return entryName.startsWith("keyboard_layout_symbols")
+                || entryName.startsWith("keyboard_layout_phone");
+    }
+
+    private static boolean shouldSubstitutePreview(String entryName) {
+        String target = previewEntryName;
+        byte[] bytes = previewBytes;
+        if (target == null || bytes == null || entryName == null) {
+            return false;
+        }
+        if (!entryName.startsWith("keyboard_layout_")) {
+            return false;
+        }
+        boolean targetSpecial = isSpecialLayoutEntry(target);
+        boolean reqSpecial = isSpecialLayoutEntry(entryName);
+        if (targetSpecial || reqSpecial) {
+            return entryName.equals(target) || entryName.startsWith(target + "_");
+        }
+        return true;
+    }
+
+    private static String safeEntryName(Resources res, int resId) {
+        if (res == null || resId == 0) return null;
+        try {
+            return res.getResourceEntryName(resId);
+        } catch (Resources.NotFoundException e) {
+            return null;
+        }
+    }
+
     /**
      * Hooked into SwiftKey's raw layout stream wrapper (<init>(int, Resources)).
-     * Returns the user-imported layout file if present, otherwise falls back to
-     * Resources.openRawResource(resId).
+     * Returns the active Layout Studio test preview if bound, otherwise a user-imported
+     * layout file if present, otherwise falls back to Resources.openRawResource(resId).
      */
     public static InputStream openLayoutResource(Resources res, int resId) {
         try {
+            String entryName = safeEntryName(res, resId);
+            byte[] pBytes = previewBytes;
+            if (pBytes != null && shouldSubstitutePreview(entryName)) {
+                Log.i(TAG, "Serving Layout Studio test preview: " + previewEntryName + " for " + entryName);
+                return new ByteArrayInputStream(pBytes);
+            }
             File overrideFile = findOverrideFileForResId(res, resId);
             if (overrideFile != null) {
                 Log.i(TAG, "Loading user layout override: " + overrideFile.getName());
@@ -376,11 +503,21 @@ public final class CustomLayoutsRuntime {
 
     /**
      * Hooked at the end of SwiftKey's raw layout stream wrapper (<init>).
-     * When a user override is active for resId, returns a distinct cache key that changes
-     * whenever the override file is updated so SwiftKey's layout caches reload it immediately.
+     * When a Layout Studio test preview or user override is active for resId, returns a
+     * distinct cache key that changes whenever the content changes so SwiftKey reloads it immediately.
      */
     public static long resolveLayoutCacheKey(Resources res, int resId, long stockKey) {
         try {
+            String entryName = safeEntryName(res, resId);
+            String pName = previewEntryName;
+            byte[] pBytes = previewBytes;
+            if (pName != null && pBytes != null && shouldSubstitutePreview(entryName)) {
+                long hash = 0x4C53505600000000L; // "LSPV"
+                hash ^= ((long) pName.hashCode() & 0xffffffffL) << 16;
+                hash ^= previewStamp * 131L;
+                hash ^= pBytes.length * 31L;
+                return hash == stockKey ? hash ^ 1L : hash;
+            }
             File overrideFile = findOverrideFileForResId(res, resId);
             if (overrideFile != null) {
                 long hash = 0x4C4F565200000000L; // "LOVR"
@@ -479,8 +616,11 @@ public final class CustomLayoutsRuntime {
                 slots.add(new LayoutSlot(entry, spec.title));
             }
         }
-        slots.add(new LayoutSlot("keyboard_layout_russian_win", "Russian (stock)"));
-        slots.add(new LayoutSlot("keyboard_layout_qwerty", "QWERTY (stock)"));
+        slots.add(new LayoutSlot("keyboard_layout_standard_russian_win", "Russian (stock)"));
+        slots.add(new LayoutSlot("keyboard_layout_standard_qwerty", "QWERTY (stock)"));
+        slots.add(new LayoutSlot("keyboard_layout_symbols", "123 (symbols & digits)"));
+        slots.add(new LayoutSlot("keyboard_layout_symbols_alt", "#+= (extra symbols)"));
+        slots.add(new LayoutSlot("keyboard_layout_phone", I18n.tr("Цифровой блок", "Number pad", "Bloque numérico")));
         return slots;
     }
 
@@ -620,6 +760,14 @@ public final class CustomLayoutsRuntime {
                 }
             }
         }
+        return readBuiltInLayoutBytes(ctx, entryName);
+    }
+
+    /** Reads the original built-in raw layout resource from the APK (ignoring user overrides). */
+    public static byte[] readBuiltInLayoutBytes(Context context, String entryName) {
+        if (entryName == null || entryName.isEmpty()) return null;
+        Context ctx = context != null ? context : getCurrentApplication();
+        if (ctx == null) return null;
         try {
             Resources res = ctx.getResources();
             int resId = res.getIdentifier(entryName, "raw", ctx.getPackageName());

@@ -2,7 +2,6 @@ package dev.hyzor.patches.chesscom.arcade
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
@@ -31,9 +30,7 @@ private const val CHESS_BOARD_VIEW = "Lcom/chess/chessboard/view/ChessBoardView;
 private const val PIECE_VIEW = "Lcom/chess/chessboard/view/viewlayers/PieceView;"
 private const val ANIMATED_PIECE = "Lcom/chess/chessboard/view/viewlayers/AnimatedPiece;"
 private const val PIECE_ANIMATION = "Lcom/chess/chessboard/view/viewlayers/PieceView\$b;"
-private const val SQUARE = "Lcom/chess/chessboard/t;"
 private const val BOARD = "Lcom/chess/chessboard/a;"
-private const val PAINTER_DRAW = "(Landroid/graphics/Canvas;ZFFLcom/chess/chessboard/a;Lcom/chess/chessboard/v2/a0;)V"
 private const val FUNCTION0 = "Lkotlin/jvm/functions/Function0;"
 private const val PROVIDER = "Ljavax/inject/Provider;"
 
@@ -200,7 +197,7 @@ val arcadePatch = patch(
             val shown = firstFieldRead(FUNCTION0)
             val squares = firstFieldRead(PROVIDER)
             // The parameters sit above v15, so copy them into low locals first.
-            addInstructionsWithLabels(
+            addInstructions(
                 0,
                 """
                     invoke-static { }, $ARCADE->enabled()Z
@@ -244,7 +241,7 @@ val arcadePatch = patch(
                 }
             }
             // The hint set comes from a state object; the website hints are skipped.
-            if (hintsOf != null) addInstructionsWithLabels(
+            if (hintsOf != null) addInstructions(
                 0,
                 """
                     invoke-static { }, $ARCADE->enabled()Z

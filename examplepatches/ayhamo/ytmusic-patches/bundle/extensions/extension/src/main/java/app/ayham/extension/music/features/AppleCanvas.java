@@ -17,7 +17,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Animated covers' lookup: BitChord's AppleMusicCanvas ported to plain
+ * Animated covers' lookup: upstream's AppleMusicCanvas ported to plain
  * Java. Takes the web player's anonymous token from Morphe's catalog lookup (UpstreamAppleToken), else
  * scrapes it itself, searches the catalog, scores the hits the same
  * way (artist gate, title, album, edition words, compilations dropped) and returns the square
@@ -173,7 +173,7 @@ public final class AppleCanvas {
         return t.isEmpty() ? src.trim() : t;
     }
 
-    /** BitChord's search term: the artist (unless the title holds it), the title, and the album (unless the title holds it). */
+    /** Upstream's search term: the artist (unless the title holds it), the title, and the album (unless the title holds it). */
     static String term(String title, String artist, String album) {
         String lt = title.toLowerCase(Locale.ROOT);
         StringBuilder b = new StringBuilder();
@@ -244,7 +244,7 @@ public final class AppleCanvas {
     }
 
     /**
-     * BitChord's score of a hit, or null to reject it outright: compilations out, every wanted artist
+     * Upstream's score of a hit, or null to reject it outright: compilations out, every wanted artist
      * among the hit's, then 10, the title (brackets kept: +15 equal, +7 one holds the other, else
      * -10), the album when both sides have one (+20 equal, +10 one holds the other) and each edition
      * word (+5 on both sides, -3 only on the hit's).
@@ -278,7 +278,7 @@ public final class AppleCanvas {
     private static final Pattern SEPARATORS = Pattern.compile(
             "(?:\\s*,\\s*|\\s*&\\s*|\\s+×\\s+|\\s+x\\s+|\\bfeat\\.?\\b|\\bft\\.?\\b|\\bfeaturing\\b|\\bwith\\b)", Pattern.CASE_INSENSITIVE);
 
-    /** BitChord's splitArtists: commas, &, ×, x, feat., ft., featuring and with (not "and"). */
+    /** Upstream's splitArtists: commas, &, ×, x, feat., ft., featuring and with (not "and"). */
     static java.util.List<String> artists(String s) {
         java.util.List<String> out = new java.util.ArrayList<>();
         for (String a : SEPARATORS.split(s, -1)) {
@@ -289,8 +289,8 @@ public final class AppleCanvas {
     }
 
     /**
-     * BitChord's normalizeForMatch: accents removed, lower case, punctuation a space, spaces collapsed.
-     * Letters of other scripts are kept (BitChord's own title rule), so a non-Latin name still compares.
+     * Upstream's normalizeForMatch: accents removed, lower case, punctuation a space, spaces collapsed.
+     * Letters of other scripts are kept (upstream's own title rule), so a non-Latin name still compares.
      */
     static String norm(String s) {
         return Normalizer.normalize(s, Normalizer.Form.NFD).replaceAll("\\p{InCombiningDiacriticalMarks}+", "")
@@ -311,7 +311,7 @@ public final class AppleCanvas {
             return asset == null ? null : asset.optString(field, null);
         });
         if (m == null) return null;
-        // full-screen art: the tall clip, with the square one (BitChord's url) to fall back on
+        // full-screen art: the tall clip, with the square one (upstream's url) to fall back on
         if (tall && m[2] != null) return trustedPair(m[2], m[2].equals(m[0]) ? m[1] : m[0]);
         return trustedPair(m[0], m[1]);
     }
@@ -331,7 +331,7 @@ public final class AppleCanvas {
     }
 
     /**
-     * BitChord's motionUrls and tallUrl, over [field] (an asset key and a field name to its value):
+     * Upstream's motionUrls and tallUrl, over [field] (an asset key and a field name to its value):
      * {primary, alternate or null, tall or null}, or null without motion art. Primary: the square
      * clip, else the raw one, else the tall one; alternate: the next of those that differs.
      */
@@ -438,7 +438,7 @@ public final class AppleCanvas {
     }
 
     /**
-     * BitChord's pick among a bundle's JWTs: the first unexpired one not refused before whose header
+     * Upstream's pick among a bundle's JWTs: the first unexpired one not refused before whose header
      * kid says WebPlayKid or payload iss AMPWebPlay (the web player's own); else the first unexpired
      * one, so a relabel on Apple's side is not fatal. -1 when none.
      */
@@ -529,7 +529,7 @@ public final class AppleCanvas {
             int code = c.getResponseCode();
             if (code == 401 && bearer != null) {
                 synchronized (AppleCanvas.class) {
-                    rejected.add(bearer); // never picked again (BitChord's rejected set)
+                    rejected.add(bearer); // never picked again (upstream's rejected set)
                     token = null;
                     retryAfter = 0;
                     CanvasCache.token(null, 0);

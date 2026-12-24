@@ -111,20 +111,24 @@ public class FeedOverlayControlsTest {
     }
 
     /** #773: the Nearby feed's place tag goes with Hide location labels, and Pause brings it back. */
-    @Test public void theNearbyPlaceTagGateIsClosedOnlyByHideLocationLabelsAndHonoursPause() {
+    @Test public void thePlaceGatesAreClosedOnlyByHideLocationLabelsAndHonourPause() {
         boolean labels = Settings.HIDE_LOCATION_LABELS.get();
         try {
             Settings.HIDE_LOCATION_LABELS.save(false);
             Settings.HIDE_MAY_KNOW_TAG.save(true);
             assertFalse("another overlay switch closed the gate", FeedOverlayControls.shouldHideNearbyPlaceTag());
+            assertFalse("another overlay switch closed the card's gate", FeedOverlayControls.shouldHideSearchCardPlace());
             Settings.HIDE_MAY_KNOW_TAG.save(false);
             Settings.HIDE_LOCATION_LABELS.save(true);
             assertTrue(FeedOverlayControls.shouldHideNearbyPlaceTag());
+            assertTrue(FeedOverlayControls.shouldHideSearchCardPlace());
             assertFalse("this switch closed the may know gate", FeedOverlayControls.shouldHideMayKnowTag());
             PausedProcess.set(true);
             assertFalse("a paused Hushfeed still closed the gate", FeedOverlayControls.shouldHideNearbyPlaceTag());
+            assertFalse("a paused Hushfeed still closed the card's gate", FeedOverlayControls.shouldHideSearchCardPlace());
             PausedProcess.set(false);
             assertTrue(String.join(" ", HookStatus.report()).contains("nearby place tag"));
+            assertTrue(String.join(" ", HookStatus.report()).contains("search card place"));
         } finally {
             PausedProcess.set(false);
             HookStatus.clear();
@@ -382,6 +386,35 @@ public class FeedOverlayControlsTest {
             Settings.HIDE_QUICK_COMMENT_BAR.resetToDefault();
             Settings.HIDE_FEED_SURVEYS.resetToDefault();
             Settings.HIDE_COMMENT_QUICK_REACTIONS.resetToDefault();
+        }
+    }
+
+    /** #777: the AI label has a switch of its own, and the Follow button goes with Hide surveys. */
+    @Test public void theAiLabelAndTheFollowButtonGoWithTheirSwitchesAndHonourPause() {
+        try {
+            assertEquals(Boolean.FALSE, Settings.HIDE_AI_LABEL.defaultValue);
+            assertFalse(FeedOverlayControls.aiLabelHidden());
+            assertFalse(FeedOverlayControls.followButtonHidden());
+            Settings.HIDE_FEED_SURVEYS.save(true);
+            assertTrue(FeedOverlayControls.followButtonHidden());
+            assertFalse("Hide surveys dropped the AI label", FeedOverlayControls.aiLabelHidden());
+            Settings.HIDE_FEED_SURVEYS.save(false);
+            Settings.HIDE_AI_LABEL.save(true);
+            assertTrue(FeedOverlayControls.aiLabelHidden());
+            assertFalse("the AI label's switch dropped the Follow button", FeedOverlayControls.followButtonHidden());
+            Settings.HIDE_FEED_SURVEYS.save(true);
+            PausedProcess.set(true);
+            assertFalse("a paused Hushfeed still dropped the label", FeedOverlayControls.aiLabelHidden());
+            assertFalse("a paused Hushfeed still dropped the button", FeedOverlayControls.followButtonHidden());
+            PausedProcess.set(false);
+            String report = String.join(" ", HookStatus.report());
+            assertTrue(report, report.contains("AI label"));
+            assertTrue(report, report.contains("follow button under videos"));
+        } finally {
+            PausedProcess.set(false);
+            HookStatus.clear();
+            Settings.HIDE_AI_LABEL.resetToDefault();
+            Settings.HIDE_FEED_SURVEYS.resetToDefault();
         }
     }
 

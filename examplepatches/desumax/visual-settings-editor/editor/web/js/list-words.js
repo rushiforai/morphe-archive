@@ -80,7 +80,8 @@ const DYN_SUMMARY = {
     return fx.map(f => "• " + SPOOF_FX[f]).join("\n");
   },
 };
-function summaryFor(k) { const p = PREF[k]; const v = V(k);
+// (v: the words for another value than today's, list-fit.js)
+function summaryFor(k, v = V(k)) { const p = PREF[k];
   // the engine's words for the clean design (text-plan.js): a description for each state of a switch, or one in place
   // of Morphe's; they already say which state they describe, so no "Off:" goes in front (cleanSum)
   const tp = design === "clean" && textOf(k);

@@ -2,6 +2,7 @@
 package app.edbfi.patches.rifisfun.misc.fixredgifs
 
 import app.edbfi.patches.shared.hasFlags
+import app.edbfi.patches.shared.isCallTo
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.util.getReference
@@ -62,15 +63,16 @@ internal object GifPathFingerprint : Fingerprint(
 )
 
 /**
- * The factory's certificate pinner: it adds each host's pins with the pinner builder's `add(pattern, vararg pins)`,
- * a method taking a String and a String array that returns its own builder.
+ * OkHttp's `CertificatePinner.Builder.add(pattern, vararg pins)`: the app's one varargs method that takes a String and
+ * a String array and returns its own class.
  */
-internal class PinnerFingerprint(factory: String) :
-    Fingerprint(
-        definingClass = factory,
-        isStatic = true,
-        parameters = listOf(),
-        custom = { method, _ -> method.implementation?.instructions?.any { it.getReference<MethodReference>()?.isAddPins() == true } == true },
-    )
+internal object AddPinsFingerprint : Fingerprint(
+    parameters = listOf("Ljava/lang/String;", "[Ljava/lang/String;"),
+    custom = { method, _ -> method.hasFlags(AccessFlags.VARARGS) && method.returnType == method.definingClass },
+)
 
-internal fun MethodReference.isAddPins() = parameterTypes.map { it.toString() } == listOf("Ljava/lang/String;", "[Ljava/lang/String;") && returnType == definingClass
+/** A method that adds a host's pins with [add]. */
+internal class AddPinsCallerFingerprint(add: MethodReference) :
+    Fingerprint(
+        custom = { method, _ -> method.implementation?.instructions?.any { isCallTo(it.getReference<MethodReference>(), add) } == true },
+    )

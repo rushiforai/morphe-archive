@@ -69,7 +69,7 @@ internal fun proxyAuthenticatorDex(host: String, port: Int, username: String, pa
                 invoke-virtual {p0}, Ljava/net/Authenticator;->getRequestingHost()Ljava/lang/String;
                 move-result-object v0
                 const-string v1, ${host.smaliLiteral()}
-                invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+                invoke-virtual {v1, v0}, Ljava/lang/String;->equalsIgnoreCase(Ljava/lang/String;)Z
                 move-result v0
                 if-eqz v0, :unrelated
 

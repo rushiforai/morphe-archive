@@ -84,7 +84,7 @@ function installChecks() {
 }
 function settledState() {
   const root = document.documentElement, c = root.classList;
-  const left = ["cardgrow", "grown", "menupop", "peekreset", "peekback", "touchwait"].filter(x => c.contains(x));
+  const left = ["cardgrow", "grown", "menupop", "peekreset", "peekback", "touchwait"].filter(x => c.contains(x) || (x === "touchwait" && document.querySelector(".touchwait")));
   // (comparisons and live demos play over and over on purpose: #canvas, #stage)
   const looping = t => !!(t && t.closest && t.closest("#canvas, #stage"));
   const motion = document.getAnimations().filter(a => a.playState === "running" && a.effect && a.effect.getTiming().iterations !== Infinity && !looping(a.effect.target))

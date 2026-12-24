@@ -20,6 +20,10 @@ final class Settings {
     static final String STRIP_MAX_LINES = "strip.max_lines";
     /** The rest of a word not typed yet, shown faintly at the strip's end (SegmentStrip). */
     static final String STRIP_COMPLETION = "strip.completion";
+    /** Words put together by hand (WordOffer): offered on a button, or not looked for. */
+    static final String WORD_REGISTER = "strip.word_register";
+    static final String WORD_ASK = "ask";
+    static final String WORD_OFF = "off";
     /** Lines the strip may grow to while a boundary is dragged (lifted over the app). */
     static final String STRIP_DRAG_LINES = "strip.drag_max_lines";
     /** Not a Mozc config field: the bridge reads it (mozcjni.cc, BracketCursorOn). */
@@ -126,6 +130,10 @@ final class Settings {
         choice(strip, STRIP_DRAG_LINES, "区切りをドラッグ中の最大行数", "3",
             a("1", "2", "3", "4", "5", "6"), a("1行", "2行まで", "3行まで", "4行まで", "5行まで", "6行まで"));
 
+        Section word = section("単語の登録（実験的）");
+        choice(word, WORD_REGISTER, "変換にない語を組み立てたとき", WORD_ASK,
+            a(WORD_ASK, WORD_OFF), a("登録ボタンを出す", "何もしない"));
+
         Section glide = section("グライド入力");
         bool(glide, GLIDE_RERANK, "Mozc で候補を選び直す",
             "なぞった読みの候補から、変換しやすいものを Mozc で選びます。精度が上がる代わりに、指を離してから入力されるまで少し遅れることがあります", true);
@@ -221,6 +229,8 @@ final class Settings {
                 a("300", "500", "700", "1000"), a("0.3秒", "0.5秒", "0.7秒", "1秒")),
             choice(zenz, "zenz_live_correction_min_key_length", "補正する最小の文字数", "2",
                 a("2", "3", "4", "6"), a("2文字から", "3文字から", "4文字から", "6文字から")),
+            bool(zenz, "use_zenz_careful_short_input", "短い入力は控えめに補正する",
+                "1文節だけの変換は置き換えず、候補に出します。前に文があるときは、同音異義語だけを直します", true),
             bool(zenz, "defer_live_conversion_display_until_zenz_result", "補正の結果を待ってから表示",
                 "途中の変換結果を見せず、補正後の結果だけを表示します", false),
             bool(zenz, "use_zenz_synthetic_candidate", "Mozc にない候補も採用", null, true),

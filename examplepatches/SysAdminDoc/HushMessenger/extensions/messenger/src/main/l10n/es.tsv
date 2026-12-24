@@ -1200,8 +1200,6 @@ passkey_login.title	Omitir inicio con llave de acceso
 passkey_login.description	Al iniciar sesión ya no se ofrece la llave de acceso de este teléfono, así que Facebook vuelve a pedirte que apruebes el inicio de sesión desde otro dispositivo en el que ya estés conectado, igual que con una cuenta sin llave de acceso. Un Messenger parcheado no puede pasar la comprobación de llaves de acceso de Facebook, y eso es lo que deja algunos inicios de sesión dando vueltas en la comprobación del navegador. Mientras está activado, Messenger tampoco puede usar una llave de acceso para sus copias de seguridad cifradas, así que déjalo desactivado salvo que un inicio de sesión se quede atascado. Mantén pulsado el icono de Messenger en la pantalla de inicio para llegar a estos ajustes sin iniciar sesión.
 recovery_code_row.title	Mostrar el código de 40 caracteres
 recovery_code_row.description	Vuelve a mostrar la opción de Messenger para generar un código de 40 caracteres en los ajustes de chats cifrados cuando tu cuenta no la muestra. El resto de la página no cambia.
-secure_storage_rows.title	Opciones del almacenamiento seguro
-secure_storage_rows.description	Añade en Almacenamiento de mensajes la opción de Messenger para desactivar el almacenamiento seguro cuando tu cuenta la oculta, y la de eliminarlo una vez desactivado. Messenger pide confirmación antes de cambiar nada.
 material_you.title	Tema Material You
 material_you.description	Colorea el modo oscuro de Messenger con los colores de tu fondo de pantalla en Android 12 y posterior, y con un azul fijo en Android 11. Activa primero el modo oscuro en Messenger. El modo claro mantiene sus colores salvo que actives Color de acento en modo claro.
 avatar_shape.title	Fotos de perfil cuadradas

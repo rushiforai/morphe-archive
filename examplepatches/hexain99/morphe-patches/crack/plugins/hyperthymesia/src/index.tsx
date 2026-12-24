@@ -46,6 +46,7 @@ palace.plugin({
       everyRoom,
       switchedOn: (chatId) => outgoing.enabled('hyperthymesia', { chatId, kind: 'episode' }),
       reader: chat,
+      listedName: chat.listedName,
       messages: outgoing,
       details: (chatId, chip) => chipDetails(app, chatId, chip),
       alert: (message) => showToast(message, 'error'),
@@ -128,6 +129,8 @@ palace.plugin({
               app.delivery.rerolled(chatId, event.accepted);
             }
             return;
+          case 'staged':
+            return app.sessions.rewritten(chatId);
           case 'replied': {
             const { _id: id, content, isSummaryCreated } = event.data;
             if (

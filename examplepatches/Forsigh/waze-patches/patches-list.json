@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "0.30.79",
+  "version": "0.30.80",
   "patches": [
     {
       "name": "Accept AARE as car host",
@@ -20,16 +20,9 @@
           "signatures": null,
           "targets": [
             {
-              "version": "5.29.5.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            },
-            {
               "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": 29,
               "description": null
             }
@@ -58,16 +51,9 @@
           "signatures": null,
           "targets": [
             {
-              "version": "5.29.5.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            },
-            {
               "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": 29,
               "description": null
             }
@@ -214,16 +200,9 @@
           "signatures": null,
           "targets": [
             {
-              "version": "5.29.5.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            },
-            {
               "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": 29,
               "description": null
             }
@@ -262,16 +241,9 @@
           "signatures": null,
           "targets": [
             {
-              "version": "5.29.5.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            },
-            {
               "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": 29,
               "description": null
             }
@@ -298,16 +270,9 @@
           "signatures": null,
           "targets": [
             {
-              "version": "5.29.5.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            },
-            {
               "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": 29,
               "description": null
             }
@@ -331,6 +296,63 @@
       ]
     },
     {
+      "name": "Average speed zone bar",
+      "description": "Shows live average speed, limit and a progress bar inside average-speed zones, on the phone map and in Android Auto's bottom pill. Switch in Forsigh Patches -> Driving (starts off, live).",
+      "default": true,
+      "category": "Driving & Voice",
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.waze",
+          "name": "Waze",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#33CCFF",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "5.30.0.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "tolerancePercent",
+          "title": "Speed tolerance (%)",
+          "description": "Average speed may exceed the limit by this percent before turning red (amber while still over the limit).",
+          "required": false,
+          "type": "int (Kotlin reflection is not available)",
+          "default": 6,
+          "values": null
+        },
+        {
+          "key": "toleranceMin",
+          "title": "Minimum tolerance (km/h)",
+          "description": "Minimum margin above the limit before red; the larger of this and the percent margin is used.",
+          "required": false,
+          "type": "int (Kotlin reflection is not available)",
+          "default": 6,
+          "values": null
+        },
+        {
+          "key": "carBar",
+          "title": "Android Auto bottom pill bar",
+          "description": "Draws our average-speed bar into Waze's bottom car pill while in a zone (in addition to the phone bar).",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        }
+      ]
+    },
+    {
       "name": "Bigger alert pins",
       "description": "Makes alert pins bigger on the phone, car and map.",
       "default": false,
@@ -348,16 +370,9 @@
           "signatures": null,
           "targets": [
             {
-              "version": "5.29.5.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            },
-            {
               "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": 29,
               "description": null
             }
@@ -400,16 +415,9 @@
           "signatures": null,
           "targets": [
             {
-              "version": "5.29.5.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            },
-            {
               "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": 29,
               "description": null
             }
@@ -436,16 +444,9 @@
           "signatures": null,
           "targets": [
             {
-              "version": "5.29.5.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            },
-            {
               "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": 29,
               "description": null
             }
@@ -509,16 +510,9 @@
           "signatures": null,
           "targets": [
             {
-              "version": "5.29.5.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            },
-            {
               "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": 29,
               "description": null
             }
@@ -560,16 +554,9 @@
           "signatures": null,
           "targets": [
             {
-              "version": "5.29.5.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            },
-            {
               "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": 29,
               "description": null
             }
@@ -594,16 +581,9 @@
           "signatures": null,
           "targets": [
             {
-              "version": "5.29.5.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            },
-            {
               "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": 29,
               "description": null
             }
@@ -662,16 +642,9 @@
           "signatures": null,
           "targets": [
             {
-              "version": "5.29.5.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            },
-            {
               "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": 29,
               "description": null
             }
@@ -701,16 +674,9 @@
           "signatures": null,
           "targets": [
             {
-              "version": "5.29.5.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            },
-            {
               "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": 29,
               "description": null
             }
@@ -737,16 +703,9 @@
           "signatures": null,
           "targets": [
             {
-              "version": "5.29.5.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            },
-            {
               "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": 29,
               "description": null
             }
@@ -773,16 +732,9 @@
           "signatures": null,
           "targets": [
             {
-              "version": "5.29.5.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            },
-            {
               "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": 29,
               "description": null
             }
@@ -828,16 +780,65 @@
           "signatures": null,
           "targets": [
             {
-              "version": "5.29.5.0",
+              "version": "5.30.0.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 29,
               "description": null
-            },
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Google Maps traffic",
+      "description": "Shows Google Maps live traffic on Waze's map (Waze 5.30, experimental).",
+      "default": false,
+      "category": "Experimental",
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.waze",
+          "name": "Waze",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#33CCFF",
+          "signatures": null,
+          "targets": [
             {
               "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": true,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide car info button",
+      "description": "Hides the blue Car info button on the car map.",
+      "default": false,
+      "category": "Android Auto",
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.waze",
+          "name": "Waze",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#33CCFF",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "5.30.0.0",
+              "versionCodes": null,
+              "isExperimental": false,
               "minSdk": 29,
               "description": null
             }
@@ -864,16 +865,9 @@
           "signatures": null,
           "targets": [
             {
-              "version": "5.29.5.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            },
-            {
               "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": 29,
               "description": null
             }
@@ -900,16 +894,9 @@
           "signatures": null,
           "targets": [
             {
-              "version": "5.29.5.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            },
-            {
               "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": 29,
               "description": null
             }
@@ -946,16 +933,9 @@
           "signatures": null,
           "targets": [
             {
-              "version": "5.29.5.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            },
-            {
               "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": 29,
               "description": null
             }
@@ -980,10 +960,10 @@
         {
           "key": "minutes",
           "title": "Minutes alive",
-          "description": "Phone background timeout and the Android Auto shutdown delay. Waze's own cap is 10.",
+          "description": "How long Waze stays open in the background on the phone with no route running (10 in stock Waze). Android Auto waits as long for a reconnect, 10 at most.",
           "required": false,
           "type": "int (Kotlin reflection is not available)",
-          "default": 10,
+          "default": 30,
           "values": null
         }
       ]
@@ -1006,16 +986,9 @@
           "signatures": null,
           "targets": [
             {
-              "version": "5.29.5.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            },
-            {
               "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": 29,
               "description": null
             }
@@ -1040,16 +1013,9 @@
           "signatures": null,
           "targets": [
             {
-              "version": "5.29.5.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            },
-            {
               "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": 29,
               "description": null
             }
@@ -1101,16 +1067,9 @@
           "signatures": null,
           "targets": [
             {
-              "version": "5.29.5.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            },
-            {
               "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": 29,
               "description": null
             }
@@ -1135,16 +1094,69 @@
           "signatures": null,
           "targets": [
             {
-              "version": "5.29.5.0",
+              "version": "5.30.0.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 29,
               "description": null
-            },
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "No AI reporting",
+      "description": "Turns off Waze's Talk to report voice reporting, its tips, onboarding and activation dialog on phone and car; manual reports still work. Switch in Forsigh Patches (starts off, restart to apply).",
+      "default": true,
+      "category": "Privacy & Updates",
+      "dependencies": [
+        "BytecodePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.waze",
+          "name": "Waze",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#33CCFF",
+          "signatures": null,
+          "targets": [
             {
               "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": true,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "No Google Assistant",
+      "description": "Turns off Waze's Google Assistant link and opt-in prompts and hides the Assistant mic on the map; classic voice search still works. Switch in Forsigh Patches (starts off, restart to apply).",
+      "default": true,
+      "category": "Privacy & Updates",
+      "dependencies": [
+        "BytecodePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.waze",
+          "name": "Waze",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#33CCFF",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "5.30.0.0",
+              "versionCodes": null,
+              "isExperimental": false,
               "minSdk": 29,
               "description": null
             }
@@ -1172,16 +1184,9 @@
           "signatures": null,
           "targets": [
             {
-              "version": "5.29.5.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            },
-            {
               "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": 29,
               "description": null
             }
@@ -1208,16 +1213,9 @@
           "signatures": null,
           "targets": [
             {
-              "version": "5.29.5.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            },
-            {
               "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": 29,
               "description": null
             }
@@ -1233,6 +1231,7 @@
       "category": "Experimental",
       "dependencies": [
         "ResourcePatch",
+        "BytecodePatch",
         "BytecodePatch"
       ],
       "compatiblePackages": [
@@ -1245,16 +1244,9 @@
           "signatures": null,
           "targets": [
             {
-              "version": "5.29.5.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            },
-            {
               "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": 29,
               "description": null
             }
@@ -1281,16 +1273,9 @@
           "signatures": null,
           "targets": [
             {
-              "version": "5.29.5.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            },
-            {
               "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": 29,
               "description": null
             }
@@ -1327,16 +1312,9 @@
           "signatures": null,
           "targets": [
             {
-              "version": "5.29.5.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            },
-            {
               "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": 29,
               "description": null
             }
@@ -1361,16 +1339,9 @@
           "signatures": null,
           "targets": [
             {
-              "version": "5.29.5.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            },
-            {
               "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": 29,
               "description": null
             }
@@ -1408,16 +1379,9 @@
           "signatures": null,
           "targets": [
             {
-              "version": "5.29.5.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            },
-            {
               "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": 29,
               "description": null
             }
@@ -1458,16 +1422,9 @@
           "signatures": null,
           "targets": [
             {
-              "version": "5.29.5.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            },
-            {
               "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": 29,
               "description": null
             }
@@ -1492,16 +1449,9 @@
           "signatures": null,
           "targets": [
             {
-              "version": "5.29.5.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            },
-            {
               "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": 29,
               "description": null
             }
@@ -1528,16 +1478,9 @@
           "signatures": null,
           "targets": [
             {
-              "version": "5.29.5.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            },
-            {
               "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": 29,
               "description": null
             }
@@ -1565,16 +1508,39 @@
           "signatures": null,
           "targets": [
             {
-              "version": "5.29.5.0",
+              "version": "5.30.0.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 29,
               "description": null
-            },
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Speed cameras everywhere",
+      "description": "Turns on Waze's danger-zone layer and runs our Speed cameras feed for exact camera pins and alerts where Waze only sends zones. Switch in Forsigh Patches (starts off; check local law).",
+      "default": true,
+      "category": "Map & Alerts",
+      "dependencies": [
+        "BytecodePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.waze",
+          "name": "Waze",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#33CCFF",
+          "signatures": null,
+          "targets": [
             {
               "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": 29,
               "description": null
             }
@@ -1601,16 +1567,9 @@
           "signatures": null,
           "targets": [
             {
-              "version": "5.29.5.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            },
-            {
               "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": 29,
               "description": null
             }
@@ -1678,16 +1637,9 @@
           "signatures": null,
           "targets": [
             {
-              "version": "5.29.5.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            },
-            {
               "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": 29,
               "description": null
             }
@@ -1755,16 +1707,9 @@
           "signatures": null,
           "targets": [
             {
-              "version": "5.29.5.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            },
-            {
               "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": 29,
               "description": null
             }
@@ -1793,16 +1738,9 @@
           "signatures": null,
           "targets": [
             {
-              "version": "5.29.5.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            },
-            {
               "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": 29,
               "description": null
             }
@@ -1902,16 +1840,9 @@
           "signatures": null,
           "targets": [
             {
-              "version": "5.29.5.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            },
-            {
               "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": 29,
               "description": null
             }
@@ -1938,16 +1869,9 @@
           "signatures": null,
           "targets": [
             {
-              "version": "5.29.5.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            },
-            {
               "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": 29,
               "description": null
             }
@@ -2006,16 +1930,9 @@
           "signatures": null,
           "targets": [
             {
-              "version": "5.29.5.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            },
-            {
               "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": 29,
               "description": null
             }
@@ -2053,16 +1970,9 @@
           "signatures": null,
           "targets": [
             {
-              "version": "5.29.5.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            },
-            {
               "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": 29,
               "description": null
             }

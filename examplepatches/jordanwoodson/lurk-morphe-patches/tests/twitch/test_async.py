@@ -44,4 +44,4 @@ EXTRA = {
 if __name__ == '__main__':
     run('TwitchAsyncProbe', ['twitch/TwitchBackupStream.java', 'twitch/TwitchBackupState.java', 'LurkHttp.java', 'twitch/TwitchRequest.java'], Path(__file__).with_name('TwitchAsyncProbe.java').read_text(),
         sys.argv[1:] or ['stream-lock','stream-generation','headers','cancel-http','trickle','oversize','stale-source','first-stale','same-stale','timeline','midroll','partial-stale','all-stale','disabled','proxy','blocked-provider','cancel-provider','ad-timeout','cancel-chain','saturation',
-                         'init-section','announced','quality','ad-mode','backup-cues','sound-only','expired-return','no-worker'], extra=EXTRA)
+                         'init-section','announced','quality','ad-mode','backup-cues','backup-ads','sound-only','expired-return','no-worker'], extra=EXTRA)

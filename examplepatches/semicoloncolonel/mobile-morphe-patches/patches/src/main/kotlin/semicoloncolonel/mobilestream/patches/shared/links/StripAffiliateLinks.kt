@@ -3,6 +3,7 @@ package semicoloncolonel.mobilestream.patches.shared.links
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.Compatibility
+import app.morphe.patcher.patch.Patch
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import com.android.tools.smali.dexlib2.Opcode
@@ -144,6 +145,9 @@ internal fun stripAffiliateLinksPatch(
     compatibility: Compatibility,
     description: String,
     use: Boolean = true,
+    // Patches to depend on, such as an app's native-library guard, so this
+    // patch refuses an input the whole app cannot run from.
+    dependencies: Set<Patch> = emptySet(),
 ) = bytecodePatch(
     name = "Strip affiliate links",
     description = description,
@@ -151,6 +155,7 @@ internal fun stripAffiliateLinksPatch(
 ) {
     compatibleWith(compatibility)
     category("Privacy")
+    dependencies.forEach { dependsOn(it) }
     extendWith("extensions/extension.mpe")
     execute { routeLinksThroughCleaner() }
 }

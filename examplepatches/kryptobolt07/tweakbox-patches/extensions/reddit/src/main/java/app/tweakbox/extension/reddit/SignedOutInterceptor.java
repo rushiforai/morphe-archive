@@ -20,6 +20,9 @@ final class SignedOutInterceptor implements Interceptor {
 
     private static final String LOG_TAG = "TweakboxSignedOut";
     private static final String OPERATION_HEADER = "X-APOLLO-OPERATION-NAME";
+    private static final String OPERATION_ID_HEADER = "X-APOLLO-OPERATION-ID";
+    /** A post's parallel requests settle one at a time, so its community is asked about once. */
+    private static final Object MISSING_POST = new Object();
     private static final MediaType JSON = MediaType.parse("application/json; charset=utf-8");
 
     @Override
@@ -148,6 +151,7 @@ final class SignedOutInterceptor implements Interceptor {
         Response signedIn = buffered(live);
 
         if (Diagnostics.RECORDING) Diagnostics.event("Withheld post reply=" + reply);
+        if (reply == SignedOutReply.MISSING) return missing(chain, request, postId, signedIn);
         if (reply == SignedOutReply.REFUSED
                 || (reply == SignedOutReply.UNEXPLAINED && !SignedOutSession.awaitSignedOut(postId))) {
             if (reply == SignedOutReply.REFUSED) SignedOutSession.markRefused(postId);
@@ -167,6 +171,59 @@ final class SignedOutInterceptor implements Interceptor {
         if (signedOut != null) signedOut.close();
         SignedOutSession.markRefused(postId);
         return signedIn;
+    }
+
+    /**
+     * A bare null also stands for a deleted or private post. The public reply is used only when it has the post and
+     * Reddit gives this account an eligible age reason for the post's community.
+     */
+    private static Response missing(Chain chain, Request request, String postId, Response signedIn) throws IOException {
+        Response signedOut = null;
+        try {
+            signedOut = anonymous(chain, request);
+            if (signedOut != null && signedOut.code() == 200) {
+                signedOut = buffered(signedOut);
+                org.json.JSONObject post = PostCommunity.post(
+                        signedOut.peekBody(Long.MAX_VALUE).string(), postId);
+                if (post != null) {
+                    PostCommunity community = PostCommunity.of(post);
+                    // A reply that does not name the community waits for one that does.
+                    if (community == null ? SignedOutSession.awaitSignedOut(postId)
+                            : settle(chain, request, postId, community)) return signedOut;
+                }
+            }
+        } catch (IOException | org.json.JSONException | RuntimeException failure) {
+            Log.w(LOG_TAG, "Signed-out post unavailable (" + failure.getClass().getSimpleName() + ")");
+        }
+        if (signedOut != null) signedOut.close();
+        SignedOutSession.markRefused(postId);
+        return signedIn;
+    }
+
+    private static boolean settle(Chain chain, Request request, String postId, PostCommunity community)
+            throws IOException, org.json.JSONException {
+        synchronized (MISSING_POST) {
+            if (SignedOutSession.isSignedOut(postId)) return true;
+            return (SignedOutCommunity.isPublic(community.id) || withheldForAge(chain, request, community))
+                    && SignedOutSession.markSignedOut(postId);
+        }
+    }
+
+    /** Asks with the account, since the reason is Reddit's decision about it. */
+    private static boolean withheldForAge(Chain chain, Request request, PostCommunity community)
+            throws IOException, org.json.JSONException {
+        String queryId = reasonQueryId();
+        Request reason = request.newBuilder()
+            .header(OPERATION_HEADER, PostCommunity.OPERATION)
+            .header(OPERATION_ID_HEADER, queryId)
+            .post(okhttp3.RequestBody.create(community.request(queryId), JSON))
+            .build();
+        try (Response live = chain.proceed(reason)) {
+            boolean eligible = live.code() == 200
+                    && community.eligible(live.peekBody(SignedOutReply.PEEK_BYTES).string());
+            if (Diagnostics.RECORDING) Diagnostics.event("Post community withheld for age=" + eligible);
+            return eligible;
+        }
     }
 
     private static SignedOutReply read(Response response) throws IOException {
@@ -194,6 +251,9 @@ final class SignedOutInterceptor implements Interceptor {
         if (Diagnostics.RECORDING) Diagnostics.event("Signed-out API HTTP " + response.code());
         return response;
     }
+
+    /** Replaced by the patch with the id of the app's own {@link PostCommunity#OPERATION} query. */
+    private static String reasonQueryId() { throw new IllegalStateException(); }
 
     static String operation(Request request) {
         return request.header(OPERATION_HEADER);

@@ -25,7 +25,7 @@ class ControlProfileTest {
             for (key in BASE_PROFILE.hooks.keys) {
                 assertEquals(BASE_PROFILE.hooks.getValue(key).size, profile.hooks.getValue(key).size, key)
             }
-            assertEquals(ExpectedTotals.HOOKS_590, profile.hooks.values.sumOf { it.size })
+            assertEquals(ExpectedTotals.HOOKS_591, profile.hooks.values.sumOf { it.size })
         }
         // 590 reads the redesign flag in its getter alone, which the renderer calls by id (588 had three readers).
         assertEquals(1, BASE_PROFILE.hooks.getValue(EMOJI_DRAWER).size)
@@ -33,32 +33,36 @@ class ControlProfileTest {
 
     @Test fun theVersionCodePicksTheProfile() {
         assertEquals(MessengerTarget.VERSION_CODES.toSet(), controlProfiles.keys)
-        assertSame(PROFILE_348023504, BASE_PROFILE)
-        // 590's four arm64 builds share one mapping. 589's builds are no longer supported, so they get the base profile,
-        // whose exact hooks then refuse them.
-        for (code in listOf("348023504", "348023523", "348023594", "348023597", "347826075", "347826086", null)) {
+        assertSame(PROFILE_348119500, BASE_PROFILE)
+        // 590's builds are no longer supported, so they get the base profile, whose exact hooks then refuse them.
+        for (code in listOf("348119500", "348023504", "348023594", null)) {
             assertSame(BASE_PROFILE, controlProfileFor(code))
         }
-        assertEquals(1, controlProfiles.values.distinct().size)
+        // 591's 23 builds share 6 mappings, no arm64 build with an armeabi-v7a one.
+        assertEquals(6, controlProfiles.values.distinct().size)
+        for ((code, profile) in controlProfiles) {
+            val shared = controlProfiles.filterValues { it === profile }.keys
+            assertEquals(1, shared.map { MessengerTarget.ABIS.getValue(it) }.distinct().size, "$code")
+        }
         val profiles = controlProfiles + (348000001 to SYNTHETIC_PROFILE)
         assertSame(SYNTHETIC_PROFILE, controlProfileFor("348000001", profiles))
-        assertSame(BASE_PROFILE, controlProfileFor("348023504", profiles))
+        assertSame(BASE_PROFILE, controlProfileFor("348119500", profiles))
     }
 
     @Test fun aSecondVersionNameUsesItsOwnBuildsProfile() {
-        val versions = MessengerTarget.VERSIONS + ("590.0.0.1.91" to listOf(348000001))
+        val versions = MessengerTarget.VERSIONS + ("591.0.0.1.91" to listOf(348000001))
         val profiles = controlProfiles + (348000001 to SYNTHETIC_PROFILE)
         assertSame(SYNTHETIC_PROFILE, controlProfileFor("348000001", profiles))
-        assertSame(BASE_PROFILE, controlProfileFor("348023504", profiles))
+        assertSame(BASE_PROFILE, controlProfileFor("348119500", profiles))
         val found = mapOf("ad_context_banner" to SYNTHETIC_PROFILE.hooks.getValue("ad_context_banner").map { id ->
             fixtureMethod(id, "const/4 v0, 0x0\nreturn v0")
         })
         activeProfile = controlProfileFor("348000001", profiles)
         validateControls(found, setOf("ad_context_banner"), versions)
-        activeProfile = controlProfileFor("348023504", profiles)
+        activeProfile = controlProfileFor("348119500", profiles)
         val failure = assertFailsWith<PatchException> { validateControls(found, setOf("ad_context_banner"), versions) }
         assertContains(failure.message.orEmpty(),
-            "Use an unmodified Messenger ${MessengerTarget.supportedApks()} or 590.0.0.1.91 APK (version code 348000001).")
+            "Use an unmodified Messenger ${MessengerTarget.supportedApks()} or 591.0.0.1.91 APK (version code 348000001).")
     }
 
     @Test fun validationFollowsTheActiveBuild() {

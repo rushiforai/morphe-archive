@@ -154,8 +154,9 @@ Open the settings, scroll, search, and change the theme with `adb shell cmd uimo
 Push conventional commits to `dev`. Features produce minor releases. Fixes, performance changes, reverts and app bumps produce patch releases. Breaking changes produce major releases.
 `dev` publishes pre-releases. Merge `dev` into `main` with a merge commit for a stable release.
 
-The workflow runs host checks, builds the bundle and generates the changelog, catalog and README patch list.
-It also tags the release and publishes the bundle. The app’s lines of the changelog go into the bundle: Lurk settings show them once after an update, and under **What’s new**.
+The workflow has two jobs. **Build** runs host checks, builds the bundle and generates the changelog, catalog and README patch list, without permission to change the repository.
+**Publish** runs no build: it commits those files, tags the release, publishes the bundle and merges a stable release back into `dev`. Locally the two halves are `release.py --build-to DIR` and `--publish-from DIR`.
+The app’s lines of the changelog go into the bundle: Lurk settings show them once after an update, and under **What’s new**.
 Write `feat` and `fix` subjects for the people who will read them there. Preview the notes with `python3 .github/scripts/release.py --dry-run --branch dev`.
 
 ## Dependencies

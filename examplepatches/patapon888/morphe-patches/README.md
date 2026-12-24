@@ -22,7 +22,7 @@ Or download the `.mpp` file from the [latest release](https://github.com/patapon
 | YouTube VR | `com.google.android.apps.youtube.vr` | 1.28.63 | DuskDream (YouTube VR) |
 | Nova Launcher | `com.teslacoilsw.launcher` | 9.0.5 | Enable Prime, Open in bubble (requires root) |
 | Bejeweled Classic | `com.ea.gp.bej3` | 4.0.0 (19300) | Unlock game modes, Remove purchases and ads, Remove boosters, Classic mode layout, Language setting and more |
-| Fruit Ninja Classic | `com.halfbrick.fruitninja` | 3.39.3 (89972000) | Remove Halfbrick+ check, Offline mode, Skip startup video, Remove rating prompts, Disable debug logging, Disable tracking, Loop events |
+| Fruit Ninja Classic | `com.halfbrick.fruitninja` | 3.39.6 (91050600) | Remove Halfbrick+ check, Offline mode, Skip startup video, Remove rating prompts, Disable debug logging, Disable tracking, Loop events |
 
 The full list with descriptions is in [`patches-list.json`](patches-list.json).
 

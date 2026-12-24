@@ -54,7 +54,7 @@ private val crashReportingPatch = resourcePatch {
 
 @Suppress("unused")
 val blockAnalyticsPatch = bytecodePatch(
-    name = "Block analytics & tracking",
+    name = "Block Recreation.gov analytics & tracking",
     description = "Stops analytics and crash reporting, which receive your reservation and payment details.",
     default = false,
 ) {

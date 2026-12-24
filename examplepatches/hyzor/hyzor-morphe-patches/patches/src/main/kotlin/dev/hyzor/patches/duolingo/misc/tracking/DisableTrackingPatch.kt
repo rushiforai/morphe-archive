@@ -163,7 +163,7 @@ internal val trackingManifestPatch = patch(
                 )
             }
 
-            val disabledServices = disable("service", SERVICES_TO_DISABLE)
+            disable("service", SERVICES_TO_DISABLE)
             val measurementServices = disable(
                 "service",
                 listOf(

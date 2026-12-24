@@ -32,7 +32,7 @@ import java.util.regex.Pattern;
 
 /**
  * canvas.md §13 rule 8: Apple's artist image and artist video in YT Music's artist page header, as
- * Metrolist's fetchArtistArtwork (and the PC, e77ab64): the iTunes artist id by an exact name match
+ * Metrolist's fetchArtistArtwork (and the PC, ad53f33): the iTunes artist id by an exact name match
  * (two or more: none), Apple's artist with its artwork and motion video (wide 16:9, fullscreen 16:9,
  * square) at the quality asked. Hits kept 30 days, misses (and a video asked but none) 7, failures
  * not kept. Keyed by the storefront, the language, the name, both switches and the quality. Off by

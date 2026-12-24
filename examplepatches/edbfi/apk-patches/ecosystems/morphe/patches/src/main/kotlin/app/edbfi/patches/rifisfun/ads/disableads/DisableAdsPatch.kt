@@ -3,25 +3,15 @@ package app.edbfi.patches.rifisfun.ads.disableads
 
 import app.edbfi.patches.rifisfun.RIF_IS_FUN
 import app.edbfi.patches.shared.disableProvider
+import app.edbfi.patches.shared.insert
+import app.edbfi.patches.shared.localRegisters
 import app.edbfi.patches.shared.preference
 import app.edbfi.patches.shared.provider
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.instructions
-import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.edbfi.patches.shared.withDocuments
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.patch
-import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.matchSingle
-import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.returnEarly
-import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 // Not the app's ADS_ENABLED setting: on the free app it also unlocks the "pro" features (galleries, Imgur albums, theme
 // scripts, moderator tools, notifications). Each ad path is turned off where it starts instead.
@@ -37,43 +27,37 @@ val disableAdsPatch =
         execute {
             val adHelpers = AdHelpersFingerprint.matchSingle().method
             val initAdsSdk = InitAdsSdkFingerprint.matchSingle().method
-            val feedAdRow = FeedAdRowFingerprint.matchSingle().method
-            val feedAdCheck = feedAdCheckResult(feedAdRow)
-            val savedAdRow = SavedAdRowFingerprint.matchSingle().method
-            // The code below passes its parameter's register to a 4-bit invoke.
-            if ((savedAdRow.implementation?.registerCount ?: 0) !in 2..16) throw PatchException("${savedAdRow.name}'s registers don't fit the code")
+            val feedAdCheck = FeedAdCheckFingerprint.matchSingle().method
             val bannerCheck = BannerCheckFingerprint.matchSingle().method
-            if (localRegisters(bannerCheck) < 1) throw PatchException("The banner check has no register for its result")
-            document("AndroidManifest.xml").use { manifest ->
-                document("res/xml/$SECURITY_PRIVACY.xml").use { privacy ->
-                    // The SDKs' manifest providers start them at process start, before the app runs any code of its own.
-                    val providers = SDK_INIT_PROVIDERS.map { manifest.provider(it) }
-                    val revokeConsent = privacy.preference(REVOKE_CONSENT)
-                    if (revokeConsent.tagName != "Preference") throw PatchException("$REVOKE_CONSENT is a ${revokeConsent.tagName}, not a Preference")
+            if (bannerCheck.localRegisters() < 1) throw PatchException("The banner check has no register for its result")
+            val refuseSavedAdRow = SavedAdRowFingerprint.matchSingle().method.insert(
+                0,
+                """
+                    new-instance p1, Ljava/io/IOException;
+                    invoke-direct { p1 }, Ljava/io/IOException;-><init>()V
+                    throw p1
+                """,
+            )
+            withDocuments(listOf("AndroidManifest.xml", "res/xml/$SECURITY_PRIVACY.xml")) { (manifest, privacy) ->
+                // The SDKs' manifest providers start them at process start, before the app runs any code of its own.
+                val providers = SDK_INIT_PROVIDERS.map { manifest.provider(it) }
+                val revokeConsent = privacy.preference(REVOKE_CONSENT)
+                if (revokeConsent.tagName != "Preference") throw PatchException("$REVOKE_CONSENT is a ${revokeConsent.tagName}, not a Preference")
 
-                    // No feed or album ad helper, and so no consent form, ad loader or SDK, and albums keep their own adapter.
-                    // The app goes on without a helper it couldn't make.
-                    adHelpers.returnEarly()
-                    // Revoking consent would start the SDK too, and then do nothing: the setting goes, and with it the
-                    // result in Settings Search, which reads the same screen.
-                    initAdsSdk.returnEarly()
-                    revokeConsent.parentNode.removeChild(revokeConsent)
-                    // No feed ad row: the list would crash asking the missing helper for its view.
-                    val (index, register) = feedAdCheck
-                    feedAdRow.replaceInstruction(index, if (register <= 15) "const/4 v$register, 0x0" else "const/16 v$register, 0x0")
-                    // Nor one from a list saved before an update that added this patch. The app loads a list it can't read again.
-                    savedAdRow.addInstructions(
-                        0,
-                        """
-                            new-instance p1, Ljava/io/IOException;
-                            invoke-direct { p1 }, Ljava/io/IOException;-><init>()V
-                            throw p1
-                        """,
-                    )
-                    // No banner: the pane layout then hides the banner's frame, as it does on a layout without room for it.
-                    bannerCheck.returnEarly(false)
-                    providers.forEach { it.disableProvider() }
-                }
+                // No feed or album ad helper, and so no consent form, ad loader or SDK, and albums keep their own adapter.
+                // The app goes on without a helper it couldn't make.
+                adHelpers.returnEarly()
+                // Revoking consent would start the SDK too, and then do nothing: the setting goes, and with it the
+                // result in Settings Search, which reads the same screen.
+                initAdsSdk.returnEarly()
+                revokeConsent.parentNode.removeChild(revokeConsent)
+                // No feed ad row: the list would crash asking the missing helper for its view.
+                feedAdCheck.returnEarly(false)
+                // Nor one from a list saved before an update that added this patch. The app loads a list it can't read again.
+                refuseSavedAdRow.apply()
+                // No banner: the pane layout then hides the banner's frame, as it does on a layout without room for it.
+                bannerCheck.returnEarly(false)
+                providers.forEach { it.disableProvider() }
             }
         }
     }
@@ -81,33 +65,3 @@ val disableAdsPatch =
 private const val SECURITY_PRIVACY = "security_privacy_preferences"
 private const val REVOKE_CONSENT = "REVOKE_ADS_GDPR_CONSENT"
 private val SDK_INIT_PROVIDERS = listOf("com.applovin.sdk.AppLovinInitProvider", "com.google.android.gms.ads.MobileAdsInitProvider")
-
-/**
- * The feed ad check's result in [method]: `invoke-virtual {this}, check()Z`, `move-result vR`, then `if-eqz vR` past the
- * new ad row. Returns the move-result's index and register.
- */
-private fun feedAdCheckResult(method: MutableMethod): Pair<Int, Int> {
-    val code = method.instructions.toList()
-    val row = code.indices.singleOrNull { code[it].opcode == Opcode.NEW_INSTANCE && code[it].getReference<TypeReference>()?.type == NATIVE_AD_THING }
-        ?: throw PatchException("Expected one new $NATIVE_AD_THING in ${method.name}")
-    val thisRegister = localRegisters(method)
-    val checks = (0 until row - 2).filter { i ->
-        val call = code[i]
-        val reference = call.getReference<MethodReference>()
-        val read = code[i + 1]
-        val branch = code[i + 2]
-        call.opcode == Opcode.INVOKE_VIRTUAL && reference?.returnType == "Z" && reference.parameterTypes.isEmpty() &&
-            (call as FiveRegisterInstruction).registerC == thisRegister &&
-            read.opcode == Opcode.MOVE_RESULT && branch.opcode == Opcode.IF_EQZ &&
-            (branch as OneRegisterInstruction).registerA == (read as OneRegisterInstruction).registerA &&
-            ((branch as BuilderOffsetInstruction).target.location.index > row)
-    }
-    val check = checks.singleOrNull() ?: throw PatchException("Expected one check that gates the feed ad row, found ${checks.size}")
-    return check + 1 to (code[check + 1] as OneRegisterInstruction).registerA
-}
-
-/** The registers a method's parameters take, `this` included. */
-private fun parameterRegisters(method: MutableMethod): Int = (if (AccessFlags.STATIC.isSet(method.accessFlags)) 0 else 1) +
-    method.parameterTypes.sumOf { if (it.toString() == "J" || it.toString() == "D") 2 else 1 }
-
-private fun localRegisters(method: MutableMethod): Int = (method.implementation?.registerCount ?: 0) - parameterRegisters(method)

@@ -11,6 +11,9 @@ object Constants {
         description = "The CBS News app.",
         apkFileType = ApkFileType.APK,
         appIconColor = 0x0A0A0A,
-        targets = listOf(AppTarget("5.20"))
+        targets = listOf(
+            // No version code: predates the version code rule.
+            AppTarget("5.20"),
+        )
     )
 }

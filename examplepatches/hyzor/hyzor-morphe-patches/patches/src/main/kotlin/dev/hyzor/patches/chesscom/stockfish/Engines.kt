@@ -7,6 +7,8 @@ import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.net.HttpURLConnection
+import java.net.URI
+import java.net.URISyntaxException
 import java.net.URL
 import java.security.DigestInputStream
 import java.security.DigestOutputStream
@@ -18,6 +20,7 @@ import java.security.cert.Certificate
 import java.security.cert.CertificateException
 import java.security.cert.CertificateFactory
 import java.security.cert.X509Certificate
+import java.util.concurrent.TimeUnit
 import java.util.logging.Logger
 import java.util.zip.GZIPInputStream
 import javax.net.ssl.HostnameVerifier
@@ -87,6 +90,107 @@ internal object Engines {
     /** The ABIs of the app's own native libraries, from its `lib/` archive entries. */
     fun abisIn(entries: List<String>): Set<String> =
         entries.mapTo(LinkedHashSet()) { it.removePrefix("lib/").substringBefore('/') }
+
+    /**
+     * The engine ABIs for the Automatic option: the ABI Android extracts for the app on this
+     * device when patching on Android; off-device, where the target device is unknown, every
+     * supported ABI the app carries (or the single one an arm64-only build/--striplibs leaves).
+     */
+    fun automaticAbis(nativeAbis: Collection<String>): Set<String> {
+        val inApp = abis.filter { it in nativeAbis }
+        if (inApp.isEmpty()) throw PatchException(noBuild(nativeAbis))
+        val device = deviceAbis()
+        if (device.isEmpty()) {
+            if (inApp.size > 1) {
+                logger.info(
+                    "Stockfish engine build: automatic off-device, writing every ABI the app carries " +
+                        "(${inApp.joinToString(", ")})",
+                )
+            }
+            return inApp.toSet()
+        }
+        // Android installs the app with the first device ABI the app ships and extracts only that
+        // lib folder, so the engine has to be for that ABI, even when another supported one exists.
+        val primary = device.firstOrNull { it in nativeAbis }
+            ?: throw PatchException(
+                "Stockfish 19 cannot pick an engine for this device: the app carries native code for " +
+                    "${nativeAbis.sorted().joinToString(", ")} and the device runs " +
+                    "${device.joinToString(", ")}. Pick an Engine build for another device, or leave " +
+                    "out Stockfish analysis.",
+            )
+        if (primary !in abis) {
+            throw PatchException(
+                "Stockfish 19 has no build for the ABI Android extracts for this app on this device: " +
+                    "it extracts $primary (the app carries ${nativeAbis.sorted().joinToString(", ")}; " +
+                    "the device runs ${device.joinToString(", ")}), and engines are built for " +
+                    "${abis.joinToString(", ")}. Leave out Stockfish analysis, or patch for a device " +
+                    "whose app ABI has an engine.",
+            )
+        }
+        logger.info("Stockfish engine build: automatic -> $primary (device ABIs: ${device.joinToString(", ")})")
+        return setOf(primary)
+    }
+
+    /**
+     * The ABIs this process's device runs, most preferred first. Read from Android's
+     * `Build.SUPPORTED_ABIS` on the phone (Morphe Manager), with Android property lookups as a
+     * fallback for a JVM that cannot see `android.os.Build`; empty on a desktop patcher, where the
+     * target device is not the machine doing the patching.
+     */
+    private fun deviceAbis(): List<String> {
+        val fromBuild = runCatching {
+            val build = Class.forName("android.os.Build")
+            val field = build.getField("SUPPORTED_ABIS").get(null) as? Array<*>
+            field?.mapNotNull { it as? String }?.filter { it.isNotBlank() }.orEmpty()
+        }.getOrDefault(emptyList())
+        if (fromBuild.isNotEmpty()) return fromBuild
+
+        val androidHost = isAndroidRuntime() ||
+            File("/system/build.prop").isFile || File("/system/bin/getprop").canExecute()
+        if (!androidHost) return emptyList()
+
+        val fromProperties = listOf("ro.product.cpu.abilist", "ro.product.cpu.abi", "ro.product.cpu.abi2")
+            .firstNotNullOfOrNull { name -> androidPropertyAbis(name).takeIf { it.isNotEmpty() } }
+            .orEmpty()
+        if (fromProperties.isNotEmpty()) return fromProperties
+        return when (System.getProperty("os.arch").orEmpty().lowercase()) {
+            "aarch64", "arm64" -> listOf("arm64-v8a")
+            "armv7l", "armv8l", "arm" -> listOf("armeabi-v7a")
+            "x86_64", "amd64" -> listOf("x86_64")
+            "x86", "i386", "i686" -> listOf("x86")
+            else -> emptyList()
+        }
+    }
+
+    private fun isAndroidRuntime(): Boolean {
+        val vm = System.getProperty("java.vm.name").orEmpty()
+        val runtime = System.getProperty("java.runtime.name").orEmpty()
+        return vm.contains("Dalvik", ignoreCase = true) || runtime.contains("Android", ignoreCase = true)
+    }
+
+    private fun androidPropertyAbis(name: String): List<String> {
+        val value = System.getProperty(name)?.takeIf { it.isNotBlank() } ?: getprop(name) ?: return emptyList()
+        return value.split(',').map { it.trim() }.filter { it.isNotEmpty() }
+    }
+
+    private fun getprop(name: String): String? {
+        val executable = File("/system/bin/getprop")
+        if (!executable.canExecute()) return null
+        return runCatching {
+            val process = ProcessBuilder(executable.path, name).redirectErrorStream(true).start()
+            try {
+                if (!process.waitFor(2, TimeUnit.SECONDS)) return@runCatching null
+                process.inputStream.bufferedReader().use { it.readLine() }
+                    ?.trim()
+                    ?.takeIf { it.isNotEmpty() }
+            } finally {
+                process.destroy()
+                process.inputStream.close()
+                process.errorStream.close()
+                process.outputStream.close()
+            }
+        }.getOrNull()
+    }
 
     /**
      * Writes each of [abis]'s engine into the app's `lib/<abi>/libstockfish.so`, the folder Android
@@ -320,7 +424,13 @@ internal object Engines {
      * followed here rather than by the connection, so a failure can say which of the two didn't answer.
      */
     private fun open(build: Build, trust: Trust): HttpURLConnection {
-        var url = URL(build.url)
+        var url = try {
+            URI(build.url).toURL()
+        } catch (e: URISyntaxException) {
+            throw IOException("Invalid Stockfish URL ${build.url}", e)
+        } catch (e: IllegalArgumentException) {
+            throw IOException("Invalid Stockfish URL ${build.url}", e)
+        }
         repeat(5) {
             val connection = connect(url, trust)
             val code = try {
@@ -333,7 +443,13 @@ internal object Engines {
             val location = connection.getHeaderField("Location")
             connection.disconnect()
             if (code !in 300..399 || location == null) throw IOException("${url.host} answered $code")
-            url = URL(url, location)
+            url = try {
+                url.toURI().resolve(location).toURL()
+            } catch (e: URISyntaxException) {
+                throw IOException("${url.host} sent an invalid redirect '$location'", e)
+            } catch (e: IllegalArgumentException) {
+                throw IOException("${url.host} sent an invalid redirect '$location'", e)
+            }
             if (url.protocol != "https") throw IOException("${url.host} sent the download to ${url.protocol}")
         }
         throw IOException("Too many redirects from ${build.url}")

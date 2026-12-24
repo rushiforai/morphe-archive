@@ -32,12 +32,12 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
- * BitChord's phone now-playing screen, built from YT Music's own views. Property ui=bitchord.
+ * Upstream's phone now-playing screen, built from YT Music's own views. Property ui=apple.
  * <p>
  * Nothing of YT's is hidden or redrawn: its title row, seek bar + controls and chips row stay
- * YT's views and only get drawn in BitChord's order (translationY, given back whenever the player
+ * YT's views and only get drawn in upstream's order (translationY, given back whenever the player
  * collapses, a sheet opens or the switch goes off). Ours fills the gaps between them, as in
- * BitChord: the artwork mesh behind the page, the stats right over the title, the lyric line
+ * Upstream: the artwork mesh behind the page, the stats right over the title, the lyric line
  * under the title (filled word by word when the lyrics carry word timings)
  * and the automix band on YT's seek bar. YT's chips row stays whole, under the controls (its
  * Lyrics chip and the swipe-up sheet cover lyrics and the queue); YT's cast button stays in its top bar. Every text and icon is white at a fixed alpha.
@@ -64,14 +64,14 @@ final class PlayerScreen {
     private static boolean sheetOpenLogged;
     /** YT's views we draw elsewhere: {YT's own translationY, the one we set}. */
     private static final Map<View, float[]> moved = new WeakHashMap<>();
-    /** YT's own title and artist colours, given back when the BitChord screen is switched off. */
+    /** YT's own title and artist colours, given back when the Apple Music style screen is switched off. */
     private static final Map<TextView, android.content.res.ColorStateList> ytColors = new WeakHashMap<>();
 
     private PlayerScreen() {
     }
 
     static boolean on() {
-        return "bitchord".equals(Features.props().getProperty("ui"));
+        return "apple".equals(Features.props().getProperty("ui"));
     }
 
     private static final Map<String, Integer> ids = new java.util.HashMap<>();
@@ -117,7 +117,7 @@ final class PlayerScreen {
                 giveSheetBack();
                 giveColorsBack();
                 FullArt.giveBack();
-                Log.i(TAG, "BitChord screen switched off: YT's layout given back");
+                Log.i(TAG, "Apple Music style screen switched off: YT's layout given back");
             }
             return;
         }
@@ -149,7 +149,7 @@ final class PlayerScreen {
         View controls = decor.findViewById(id(a, "music_playback_controls"));
         View chips = decor.findViewById(id(a, "video_action_bar"));
         View sheet = decor.findViewById(id(a, "player_bottom_sheet"));
-        // BitChord's landscape player (a phone on its side, a tablet): two columns, see landscape()
+        // Upstream's landscape player (a phone on its side, a tablet): two columns, see landscape()
         boolean land = LandscapeLayout.available(decor.getWidth(), decor.getHeight(), a.getResources().getDisplayMetrics().density);
         // YT's Up next / Lyrics / Related sheet shrinks the art to a strip: the sheet owns the screen then
         // (upright only: on its side, opened there, YT leaves the art pager a 135 px strip anyway, and
@@ -311,7 +311,7 @@ final class PlayerScreen {
         // while the page is dragged the column keeps its room: the sheet's resting place, moved with the page
         int sheetTop = (pageY > dp(a, 2) && sheetRest > 0 ? sheetRest + pageY : sheetAt) + drop;
 
-        // YT's art as BitChord's card, or its fullscreen banner: the column starts below the card's
+        // YT's art as upstream's card, or its fullscreen banner: the column starts below the card's
         // box, which stays put; the mesh meets the art where it is drawn
         int artBottom = FullArt.apply(a, decor, art, sheetTop - need, Math.max(0, pageY));
         int seam = FullArt.drawnBottom() - top(mesh);
@@ -393,7 +393,7 @@ final class PlayerScreen {
                 zone.setLayoutParams(lp);
             }
         }
-        // YT's title and artist in BitChord's colours: white, the artist at 55%
+        // YT's title and artist in upstream's colours: white, the artist at 55%
         View t = tv;
         View ar = av;
         tint(t, Color.WHITE);
@@ -466,13 +466,13 @@ final class PlayerScreen {
         s[1] = want;
     }
 
-    // ---- BitChord's landscape player (LandscapePlayer.kt) on YT's own views ----
+    // ---- upstream's landscape player (LandscapePlayer.kt) on YT's own views ----
     //
     // In landscape YT Music shows its video-style full-screen player (watch_fragment_container over
     // the whole page); the portrait views are all still there under it, laid out at the window's
     // width. As upright, YT's views are moved and ours drawn on top: YT's player shrinks to the
     // left column's square art, and the title row, seek bar and transport, with our lyric
-    // line, make the right column. YT's chips row goes under the art, in BitChord's row of
+    // line, make the right column. YT's chips row goes under the art, in upstream's row of
     // lyrics / output / queue (the right column has no room for it on a phone on its side).
 
     /** YT's views sized for landscape: their own layout {width, height}, given back. */
@@ -633,7 +633,7 @@ final class PlayerScreen {
             }
         }
         // the content starts under the page's top bar (collapse, song/video, cast, â®), which is where
-        // BitChord has its 24dp handle strip, and ends above the Up next sheet's handle
+        // Upstream has its 24dp handle strip, and ends above the Up next sheet's handle
         // a normal screen on its side, as upright: the status and navigation bars shown (YT's
         // landscape player hides them), YT's top bar below the status bar
         navStrip(a, decor);
@@ -662,7 +662,7 @@ final class PlayerScreen {
 
         // the art: YT's player is a full-window view its WatchWhileLayout sizes itself (it ignores
         // layout params), and scaled down its bounds would still take the right column's taps; so it
-        // goes off the window's right edge, and our square sleeve with BitChord's 10dp corners shows
+        // goes off the window's right edge, and our square sleeve with upstream's 10dp corners shows
         // its cover. A video plays in YT's own full-screen player: no art to show then.
         View thumbView = watch.findViewById(id(a, "player_thumbnail"));
         android.widget.ImageView thumb = thumbView instanceof android.widget.ImageView ? (android.widget.ImageView) thumbView : null;
@@ -706,7 +706,7 @@ final class PlayerScreen {
         ArtBackdrop.tick(a, decor, mesh);
         catchArt(a, decor, song);
 
-        // the right column, BitChord's main pane: title row, lyric line, seek bar and transport
+        // the right column, upstream's main pane: title row, lyric line, seek bar and transport
         int mw = s.mainR - s.mainL;
         View collapse = decor.findViewById(id(a, "player_collapse_button"));
         opaque(song);
@@ -2155,7 +2155,7 @@ final class PlayerScreen {
     /**
      * One of YT's views and its near parents drawn opaque. Opened on its side, YT keeps the
      * portrait title row, controls and top bar at alpha 0 under its own full-screen player
-     * (rotated while open, they stay at 1); BitChord's layout is drawn on them, so they must show.
+     * (rotated while open, they stay at 1); upstream's layout is drawn on them, so they must show.
      */
     private static void opaque(View v) {
         for (int i = 0; v != null && i < 3; i++) {
@@ -2448,7 +2448,7 @@ final class PlayerScreen {
         View t = song == null ? null : song.findViewById(id(a, "title"));
         if (t != null && t.getLeft() > 0) side = t.getLeft();
 
-        // BitChord's SleeveNerdStats: labelSmall with a soft black shadow; the stream line at
+        // Upstream's SleeveNerdStats: labelSmall with a soft black shadow; the stream line at
         // 65% white, the Automix line under it at 50% (up to two lines)
         stats = text(a, 11, 0xA6FFFFFF, false);
         stats.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
@@ -2469,7 +2469,7 @@ final class PlayerScreen {
         zone = new MixZone(a);
         overlay.addView(zone, at(ViewGroup.LayoutParams.MATCH_PARENT, dp(a, 24), 0));
 
-        // Apple Music / BitChord: a "..." beside the title
+        // Apple Music / upstream: a "..." beside the title
         more = new MoreButton(a);
         more.setOnClickListener(v -> menu(a, v));
         overlay.addView(more, at(dp(a, 34), dp(a, 34), 0));
@@ -2478,7 +2478,7 @@ final class PlayerScreen {
         layoutLogged = false;
         sheetRest = 0;
         meshFor = "";
-        Log.i(TAG, "BitChord layout on YT's views: mesh in " + page.getClass().getSimpleName() + " at " + at
+        Log.i(TAG, "Apple Music style layout on YT's views: mesh in " + page.getClass().getSimpleName() + " at " + at
                 + ", our pieces in player_page_bottom_layer");
         loop(a);
     }
@@ -2576,7 +2576,7 @@ final class PlayerScreen {
 
     /**
      * Morphe draws the lyric line (its live lyrics strip, under YT's title): it is moved into our lyric
-     * place between the title row and the seek bar, BitChord's order. Its clock follows our decks during
+     * place between the title row and the seek bar, upstream's order. Its clock follows our decks during
      * a mix (LyricTiming.deckPositionMs). Morphe shows or hides it (its switch, no lyrics).
      */
     private static void adoptStrip(Activity a) {
@@ -2606,7 +2606,7 @@ final class PlayerScreen {
         else stripHome.addView(s, at);
     }
 
-    // ---- the artwork mesh (BitChord ArtworkMeshBackdrop) ----
+    // ---- the artwork mesh (upstream ArtworkMeshBackdrop) ----
 
     /** On a new song, copy the art off the screen (a few tries: the art loads late) and build the mesh. */
     private static void catchArt(Activity a, View decor, View song) {
@@ -2673,7 +2673,7 @@ final class PlayerScreen {
                 lum += r + g + b;
                 Color.colorToHSV(c, hsv);
                 hsv[1] = Math.min(1f, hsv[1] * 1.12f);
-                // BitChord's floor keeps black art from a dead black page; the cap is ours: plain white
+                // Upstream's floor keeps black art from a dead black page; the cap is ours: plain white
                 // text (no blend modes here) has to stay readable on light art.
                 hsv[2] = Math.max(0.06f, Math.min(0.42f, hsv[2]));
                 grid[(n - 1 - gy) * n + gx] = Color.HSVToColor(hsv);
@@ -2748,7 +2748,7 @@ final class PlayerScreen {
                 draw(c, now, Math.round(255 * t));
                 if (t < 1f) postInvalidateOnAnimation();
             }
-            // BitChord's scrim over every backdrop (ArtworkMeshBackdrop: black 6% to 30%), enough to keep
+            // Upstream's scrim over every backdrop (ArtworkMeshBackdrop: black 6% to 30%), enough to keep
             // white text off a bright sleeve; the bleed and the clip's backdrop had none (a near-white
             // cover left the title, times and controls white on white); a bright cover gets more (ArtMesh.glare)
             // eased to a new song's amount, no step
@@ -2768,7 +2768,7 @@ final class PlayerScreen {
     // ---- small pieces ----
 
     /**
-     * The part of the song automix mixes over, drawn on YT's seek bar as BitChord does: a white band
+     * The part of the song automix mixes over, drawn on YT's seek bar as upstream does: a white band
      * at 50% with soft ends from the takeover to the end. While the mix runs, YT's bar is hidden and
      * the fill sweeps to the end and pulses on the beat ({@link #mixLook}).
      */
@@ -2789,7 +2789,7 @@ final class PlayerScreen {
             label.setShadowLayer(4 * c.getResources().getDisplayMetrics().density, 0, c.getResources().getDisplayMetrics().density, 0x8C000000);
         }
 
-        // ---- the quality badge (BitChord's LosslessOrStats), where "Mixing" goes when no mix runs ----
+        // ---- the quality badge (upstream's LosslessOrStats), where "Mixing" goes when no mix runs ----
         private app.ayham.extension.music.addons.Quality.Badge badge = app.ayham.extension.music.addons.Quality.Badge.NONE;
         private final Paint badgeText = new Paint(Paint.ANTI_ALIAS_FLAG), glyph = new Paint(Paint.ANTI_ALIAS_FLAG);
         private Paint layerPaint, bandPaint;
@@ -2803,7 +2803,7 @@ final class PlayerScreen {
             invalidate();
         }
 
-        /** BitChord's chrome: full white is 0.73 under the blend, anything else 0.15 below its strength. */
+        /** Upstream's chrome: full white is 0.73 under the blend, anything else 0.15 below its strength. */
         private final float FULL = CHROME_FULL;
 
         private int white(float a) {
@@ -2850,7 +2850,7 @@ final class PlayerScreen {
                 k = k * k * (3 - 2 * k);
                 alpha = 1f - 0.6f * k;
             }
-            // BitChord's LosslessLabel under its additiveChrome: the row is added onto the backdrop
+            // Upstream's LosslessLabel under its additiveChrome: the row is added onto the backdrop
             // (Plus), so the artwork's colour tints the white and no shadow is needed. Glyph at
             // chromeWhite(0.7), text at 0.73 ("full" under the blend); unconfirmed rows at 0.45.
             // Each chrome white is 0.15 under its plain strength, so more of the backdrop shows.
@@ -2885,7 +2885,7 @@ final class PlayerScreen {
                 canvas.drawRoundRect(new android.graphics.RectF(3, 12, 9, 21), 2, 2, glyph);
                 canvas.drawRoundRect(new android.graphics.RectF(15, 12, 21, 21), 2, 2, glyph);
             } else if (atmos) {
-                // BitChord's ic_dolby_atmos: Dolby's double-D as Apple Music draws it, the two Ds filled
+                // Upstream's ic_dolby_atmos: Dolby's double-D as Apple Music draws it, the two Ds filled
                 if (dolby == null) {
                     dolby = new android.graphics.Path();
                     dolby.moveTo(0, 0);
@@ -3055,12 +3055,12 @@ final class PlayerScreen {
                 float[] look = mixLook(android.os.SystemClock.uptimeMillis() - mixStart, mix[1]);
                 float h = 4 * d, cy = (barH > 0 ? barH : getHeight()) / 2f;
                 paint.setShader(null);
-                paint.setColor(0x42FFFFFF); // BitChord's track: white at 0.26
+                paint.setColor(0x42FFFFFF); // upstream's track: white at 0.26
                 canvas.drawRoundRect(left, cy - h / 2, right, cy + h / 2, h / 2, h / 2, paint);
                 float w = base + (1 - base) * look[0];
                 paint.setColor((Math.round(255 * look[1]) << 24) | 0xFFFFFF);
                 canvas.drawRoundRect(left, cy - h / 2, left + (right - left) * w, cy + h / 2, h / 2, h / 2, paint);
-                // BitChord's time label turns into "Mixing" (the extension's too), pulsing on the same beat,
+                // Upstream's time label turns into "Mixing" (the extension's too), pulsing on the same beat,
                 // just under the bar (it sat level with YT's times and touched the pause button: item 5)
                 pill.setEmpty();
                 label.setAlpha(Math.round(255 * look[2]));
@@ -3085,13 +3085,13 @@ final class PlayerScreen {
         }
     }
 
-    /** BitChord's mix bar (PlayerControls PlayerScrubber): the sweep to the bar's end, the beat pulse fading in. */
+    /** Upstream's mix bar (PlayerControls PlayerScrubber): the sweep to the bar's end, the beat pulse fading in. */
     static final long COVER_MS = 700, PULSE_FADE_MS = 900;
     static final float FILL_ALPHA = 0.92f, LABEL_ALPHA = 0.85f;
 
     static final float CHROME_FULL = 0.73f;
 
-    /** BitChord's additive chrome: full white is 0.73 under the blend, anything else 0.15 below its strength. */
+    /** Upstream's additive chrome: full white is 0.73 under the blend, anything else 0.15 below its strength. */
     static float chromeWhite(float a) {
         return a >= CHROME_FULL ? CHROME_FULL : a - 0.15f;
     }
@@ -3152,7 +3152,7 @@ final class PlayerScreen {
                         if (playingState(state) != was) {
                             long now = SystemClock.uptimeMillis();
                             // YT's session says it about a second after a tap on its button: the tap's
-                            // time counts, so BitChord's one second hold is not doubled
+                            // time counts, so upstream's one second hold is not doubled
                             sessionChangedAt = now - tappedAt < 3000 && playingState(state) == tappedTo ? tappedAt : now;
                             Log.i(TAG, "YT's session: " + (playingState(state) ? "playing" : "paused") + " (state " + state + ")");
                             // the cover reacts on the next frame (play), or once the pause has held for a second
@@ -3221,7 +3221,7 @@ final class PlayerScreen {
                 c.registerCallback(sessionWatch, new Handler(Looper.getMainLooper()));
                 android.media.session.PlaybackState s = c.getPlaybackState();
                 sessionState = s == null ? -1 : s.getState();
-                sessionChangedAt = 0; // found while paused: the card at once, as BitChord opens a paused player
+                sessionChangedAt = 0; // found while paused: the card at once, as upstream opens a paused player
 
             } else sessionState = -1;
         } catch (Throwable t) {
@@ -3232,7 +3232,7 @@ final class PlayerScreen {
     }
 
     /**
-     * BitChord's "awake" art rule from YT's session: true while YT plays or buffers (a track change
+     * Upstream's "awake" art rule from YT's session: true while YT plays or buffers (a track change
      * or a seek is no pause), and for [holdMs] after it paused. Null when the session is not found.
      */
     static Boolean playingFor(Activity a, long holdMs) {
@@ -3376,10 +3376,10 @@ final class PlayerScreen {
         }
     }
 
-    /** The "..." menu: BitChord's two art switches, then YT's own menu. */
+    /** The "..." menu: upstream's two art switches, then YT's own menu. */
     private static void menu(Activity a, View anchor) {
         android.widget.PopupMenu m = new android.widget.PopupMenu(a, anchor);
-        m.getMenu().add(0, 4, 0, "Automix overview");
+        m.getMenu().add(0, 4, 0, "Automix v2 overview");
         m.getMenu().add(0, 5, 0, "Play from the best part");
         m.getMenu().add(0, 1, 0, "Fullscreen cover art").setCheckable(true).setChecked(Features.switchOn("fullArt"));
         m.getMenu().add(0, 2, 1, "Animated covers").setCheckable(true).setChecked(Features.switchOn("canvas"));
@@ -3456,7 +3456,7 @@ final class PlayerScreen {
         return null;
     }
 
-    /** BitChord's title row "...", on a 34dp white disc at 18%. */
+    /** Upstream's title row "...", on a 34dp white disc at 18%. */
     private static final class MoreButton extends View {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
 

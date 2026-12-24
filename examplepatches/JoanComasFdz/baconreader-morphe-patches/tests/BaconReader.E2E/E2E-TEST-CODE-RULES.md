@@ -181,6 +181,8 @@ public sealed class SpoofClientTests : BaseE2E
   (record.sh holds its last frame 3 s), also when the scenario fails, with its record next to it (title, Gherkin,
   screen, patches, GIF name, domain folder, when the main screen first showed, whether it passed, and when each Gherkin
   line played in the video);
+- **the phone's animations:** off on the test phone, which makes the scenarios faster. A Given that says they are on
+  (`Phone.TurnAnimationsOnAsync()`) has them put back after the scenario, also when it fails (`Device/Animations`);
 - **the Gherkin marks** (`Steps/GherkinMarking`): while the run records, each statement of the scenario starts when it
   asks for `Phone` or `Reddit`, and the recording marks the Gherkin line it plays (rule h, read from the scenario's own
   source, embedded in the assembly: `Steps/ScenarioSteps`). An assertion asks for neither: its Then line is marked once

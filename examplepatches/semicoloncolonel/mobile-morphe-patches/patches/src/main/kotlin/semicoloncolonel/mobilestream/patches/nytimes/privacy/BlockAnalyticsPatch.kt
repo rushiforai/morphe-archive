@@ -6,7 +6,7 @@ import semicoloncolonel.mobilestream.patches.shared.privacy.analyticsKillSwitche
 import semicoloncolonel.mobilestream.patches.shared.privacy.blockTrackers
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Block analytics & tracking (OPT-IN, default OFF).
+// Block analytics & tracking.
 //
 // Third-party SDKs in the 11.98.0 phone build: AppsFlyer, Chartbeat, comScore,
 // Datadog, Iterate (in-app surveys) and Firebase Analytics. NYT keeps OkHttp's
@@ -19,9 +19,8 @@ import semicoloncolonel.mobilestream.patches.shared.privacy.blockTrackers
 
 @Suppress("unused")
 val blockAnalyticsPatch = bytecodePatch(
-    name = "Block analytics & tracking",
+    name = "Block New York Times analytics & tracking",
     description = "Stops the app's analytics, ad measurement, and marketing services.",
-    default = false,
 ) {
     category("Privacy")
     compatibleWith(Constants.COMPATIBILITY)

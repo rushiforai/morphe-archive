@@ -3,6 +3,7 @@
 // a screen shows a chat's setup without waiting. Memory follows the database: a save or a reset that
 // fails changes neither.
 import type { AiChoice } from '../../ai/src/api.ts';
+import type { ScreenChat } from '../../lib/chat-screen.ts';
 import type { StoredDocuments } from '../../lib/documents.ts';
 import { errorMessage, isRecord } from '../../lib/util.ts';
 import { readSetup } from './template.ts';
@@ -22,11 +23,20 @@ export interface AiSettings {
 export const draftChoice = (settings: AiSettings): AiChoice =>
   settings.credential ? { kind: 'explicit', id: settings.credential } : { kind: 'automatic' };
 
-/** A chat, whose setup is its story's when it has one. */
-export interface Room {
-  chatId: string;
-  storyId?: string;
+/** A chat, whose setup is its story's when it has one, or a story. */
+export type Room = { chatId: string; storyId?: string } | { chatId?: undefined; storyId: string };
+
+/** A story whose images were opened from its own page. Each visit from the page makes a new one. */
+export interface StoryRoom {
+  kind: 'episode';
+  storyId: string;
+  /** Whether the player has a chat of the story. */
+  played: boolean;
+  isAdult: boolean;
 }
+
+/** What the screens show the images of: a chat, opened from its settings, or a story, opened from its page. */
+export type GalleryRoom = ScreenChat | StoryRoom;
 
 export interface Store {
   /** The room's saved setup, or null when it has none. Rejects when it cannot be read; the next call reads again. */

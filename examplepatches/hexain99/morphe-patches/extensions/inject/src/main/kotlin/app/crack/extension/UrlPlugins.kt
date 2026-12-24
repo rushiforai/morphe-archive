@@ -56,16 +56,14 @@ internal object UrlPlugins {
         val index = File(directory(), "index.json")
         if (!index.isFile) return files
         try {
-            val plugins = JSONObject(index.readText()).getJSONArray("plugins")
-            for (i in 0 until plugins.length()) {
-                val plugin = plugins.getJSONObject(i)
-                if (!plugin.optBoolean("enabled")) continue
+            for (plugin in readIndex(index)) {
+                if (!plugin.enabled) continue
                 try {
-                    val file = file(plugin.getString("id"), plugin.getString("sha256"))
+                    val file = file(plugin.id, plugin.sha256)
                     check(file)
                     files.add(file)
                 } catch (e: Exception) {
-                    Log.e(TAG, "Skipping URL plugin ${plugin.optString("id")}", e)
+                    Log.e(TAG, "Skipping URL plugin ${plugin.id}", e)
                 }
             }
         } catch (e: Exception) {
@@ -76,12 +74,32 @@ internal object UrlPlugins {
 
     /** The file of the plugin as the index names it, enabled or not. */
     private fun installed(id: String): File {
-        val plugins = JSONObject(File(directory(), "index.json").readText()).getJSONArray("plugins")
+        val plugin = readIndex(File(directory(), "index.json")).find { it.id == id }
+            ?: throw IllegalArgumentException("No URL plugin $id")
+        return file(id, plugin.sha256)
+    }
+
+    private class Installed(val id: String, val sha256: String, val enabled: Boolean)
+
+    /**
+     * The index's plugins, read as the plugin manager reads them (`installedSchema` in its
+     * `manager.ts`): an entry without a string ID and hash is left out, and only `true` enables a
+     * plugin. `getString` and `optBoolean` would convert values of other types.
+     */
+    private fun readIndex(index: File): List<Installed> {
+        val plugins = JSONObject(index.readText()).getJSONArray("plugins")
+        val installed = ArrayList<Installed>()
         for (i in 0 until plugins.length()) {
-            val plugin = plugins.getJSONObject(i)
-            if (id == plugin.optString("id")) return file(id, plugin.getString("sha256"))
+            val plugin = plugins.optJSONObject(i)
+            val id = plugin?.opt("id") as? String
+            val sha256 = plugin?.opt("sha256") as? String
+            if (id == null || sha256 == null) {
+                Log.w(TAG, "Skipping malformed entry $i of $index")
+                continue
+            }
+            installed.add(Installed(id, sha256, plugin.opt("enabled") == true))
         }
-        throw IllegalArgumentException("No URL plugin $id")
+        return installed
     }
 
     fun download(url: String, sha256: String, id: String): Int {

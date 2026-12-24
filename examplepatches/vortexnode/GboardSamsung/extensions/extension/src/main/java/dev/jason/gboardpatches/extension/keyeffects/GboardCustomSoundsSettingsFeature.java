@@ -65,7 +65,6 @@ public final class GboardCustomSoundsSettingsFeature
         boolean enabled = GboardKeyEffectsSettings.isCustomSoundEnabled(ctx);
         int volume = GboardKeyEffectsSettings.getCustomSoundVolume(ctx);
         boolean deleteHoldSound = GboardKeyEffectsSettings.isDeleteHoldSoundEnabled(ctx);
-        boolean deleteHoldHaptic = GboardKeyEffectsSettings.isDeleteHoldHapticEnabled(ctx);
         List<String> packs = GboardKeySoundsEngine.listInstalledPacks(ctx);
         String activePack = GboardKeyEffectsSettings.getActiveSoundPack(ctx);
         String activeLabel = (activePack.isEmpty() || !packs.contains(activePack))
@@ -97,7 +96,10 @@ public final class GboardCustomSoundsSettingsFeature
                             null,
                             chosen -> {
                                 GboardKeyEffectsSettings.writeActiveSoundPack(ctx, chosen);
-                                GboardKeySoundsEngine.previewPack(ctx, chosen);
+                                if (!GboardKeySoundsEngine.previewPackSequence(ctx, chosen)) {
+                                    GboardPatchesSettingsContract.showMessage(h,
+                                            text(ctx, R.string.gboard_patches_custom_sounds_preview_muted));
+                                }
                                 h.refresh();
                             }));
                 });
@@ -118,6 +120,18 @@ public final class GboardCustomSoundsSettingsFeature
                             GboardKeySoundsEngine.previewPack(ctx, activePack);
                             h.refresh();
                         })));
+
+        boolean canPreview = !packs.isEmpty() && packs.contains(activePack);
+        GboardPatchesSettingsContract.ActionRow previewRow = new GboardPatchesSettingsContract.ActionRow(
+                text(ctx, R.string.gboard_patches_custom_sounds_preview_title),
+                text(ctx, R.string.gboard_patches_custom_sounds_preview_summary),
+                canPreview,
+                () -> {
+                    if (!GboardKeySoundsEngine.previewPackSequence(ctx, activePack)) {
+                        GboardPatchesSettingsContract.showMessage(host,
+                                text(ctx, R.string.gboard_patches_custom_sounds_preview_muted));
+                    }
+                });
 
         GboardPatchesSettingsContract.ActionRow importRow = new GboardPatchesSettingsContract.ActionRow(
                 text(ctx, R.string.gboard_patches_custom_sounds_import_title),
@@ -169,16 +183,6 @@ public final class GboardCustomSoundsSettingsFeature
                     GboardPatchesSettingsContract.refresh(host);
                 });
 
-        GboardPatchesSettingsContract.ToggleRow deleteHapticRow = new GboardPatchesSettingsContract.ToggleRow(
-                text(ctx, R.string.gboard_patches_custom_sounds_delete_hold_haptic_title),
-                text(ctx, R.string.gboard_patches_custom_sounds_delete_hold_haptic_summary),
-                true,
-                deleteHoldHaptic,
-                value -> {
-                    GboardKeyEffectsSettings.writeDeleteHoldHapticEnabled(ctx, value);
-                    GboardPatchesSettingsContract.refresh(host);
-                });
-
         return new GboardPatchesSettingsContract.Screen(
                 text(ctx, R.string.gboard_patches_custom_sounds_title),
                 text(ctx, R.string.gboard_patches_header_badge),
@@ -188,13 +192,13 @@ public final class GboardCustomSoundsSettingsFeature
                 Arrays.asList(
                         new GboardPatchesSettingsContract.Section(
                                 text(ctx, R.string.gboard_patches_custom_sounds_title),
-                                Arrays.asList(enableRow, packRow, volumeRow)),
+                                Arrays.asList(enableRow, packRow, volumeRow, previewRow)),
                         new GboardPatchesSettingsContract.Section(
                                 text(ctx, R.string.gboard_patches_custom_sounds_import_title),
                                 importRows),
                         new GboardPatchesSettingsContract.Section(
                                 text(ctx, R.string.gboard_patches_custom_sounds_delete_hold_section),
-                                Arrays.asList(deleteSoundRow, deleteHapticRow))));
+                                Collections.singletonList(deleteSoundRow))));
     }
 
     private static String text(Context context, int resId) {

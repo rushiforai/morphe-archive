@@ -31,13 +31,15 @@ import semicoloncolonel.mobilestream.patches.shared.misc.HermesBundle
 // holds undefined, so ad sections are dropped and leave no blank, padded
 // container behind.
 //
+// 2026.12.0 can place ads between the vertical videos (VerticalVideoAdSlot),
+// behind the remote flag isVerticalVideoAdsEnabled. useVerticalVideoFeed now
+// reads that flag as false, so the feed has no ad pages.
+//
 // The app has no over-the-air JavaScript updates, so the patched bundle stays
 // in use.
 // ─────────────────────────────────────────────────────────────────────────────
 
 private const val VERSION = 98
-
-private fun bytes(vararg values: Int) = ByteArray(values.size) { values[it].toByte() }
 
 private val AD_COMPONENTS = listOf(
     "ArticleAdSlot", "NativeAdView", "SponsorAd", "CollectionSponsorAd", "AdvertisementStory",
@@ -61,14 +63,27 @@ val skipAdsPatch = rawResourcePatch(
         bundle.returnAtStart("BannerAd", "preferredWidth", HermesBundle.Value.NULL)
         AD_COMPONENTS.forEach { bundle.returnAtStart(it, HermesBundle.Value.NULL) }
 
+        // GetById r8, r3, "verticalVideoAdCadence"
+        // GetById r10, r3, "isVerticalVideoAdsEnabled"  ->  LoadConstFalse r10, three times
+        if (bundle.hasFunction("VerticalVideoAdSlot")) {
+            bundle.replaceMaskedInstructions(
+                "useVerticalVideoFeed",
+                listOf("verticalVideoAdCadence", "isVerticalVideoAdsEnabled"),
+                VERSION,
+                intArrayOf(0x45, 0x08, 0x03, -1, -1, -1, 0x45, 0x0A, 0x03, -1, -1, -1),
+                intArrayOf(-1, -1, -1, -1, -1, -1, 0x96, 0x0A, 0x96, 0x0A, 0x96, 0x0A),
+            )
+        }
+
         // In the module that builds COLLECTION_DICTIONARY:
         //   GetByIdShort r33, r33, "default"; PutOwnBySlotIdx r1, r33, 19
         // becomes
         //   LoadConstUndefined r33; Mov r33, r33; PutOwnBySlotIdx r1, r33, 19
-        bundle.replaceInstructions(
+        // The cache slot and the id of "default" (-1) change between versions.
+        bundle.replaceMaskedInstructions(
             "", listOf("COLLECTION_DICTIONARY", "radioSchedulePageSections"), VERSION,
-            bytes(0x44, 0x21, 0x21, 0x02, 0x73, 0x52, 0x01, 0x21, 0x13),
-            bytes(0x93, 0x21, 0x10, 0x21, 0x21, 0x52, 0x01, 0x21, 0x13),
+            intArrayOf(0x44, 0x21, 0x21, -1, -1, 0x52, 0x01, 0x21, 0x13),
+            intArrayOf(0x93, 0x21, 0x10, 0x21, 0x21, 0x52, 0x01, 0x21, 0x13),
         )
 
         file.writeBytes(bundle.toByteArray())

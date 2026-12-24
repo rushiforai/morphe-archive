@@ -7,7 +7,6 @@ package app.bliola.extension.discord.servers
 
 import app.bliola.extension.discord.chat.IMAGE
 import app.bliola.extension.discord.chat.OpenServer
-import app.bliola.extension.discord.chat.ServerItem
 import app.bliola.extension.discord.chat.TEXT
 import app.bliola.extension.discord.layout.ROW
 import app.bliola.extension.discord.layout.icon
@@ -20,9 +19,11 @@ import app.reseam.discord.phoenix.gateway.Ready
 import app.reseam.discord.phoenix.ui.Views
 import app.reseam.discord.phoenix.ui.accessibilityId
 import app.reseam.discord.phoenix.ui.accessibilityLabel
+import app.reseam.discord.phoenix.ui.record
 import app.reseam.discord.phoenix.ui.text
 import app.reseam.discord.phoenix.ui.uri
 import app.reseam.discord.phoenix.ui.view
+import app.reseam.discord.phoenix.wire
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -35,7 +36,7 @@ private const val ACK_SPACING_MS = 500L
 
 // The menu a long press on a server in the rail opens. Discord may leave out its Mark As Read, or show it disabled,
 // for a server with nothing unread, but always shows More Options, its last row.
-private val RAIL = view { kind("list"); contains(ServerItem.match) }
+private val RAIL = view { kind("list"); contains(view { offers(MARK_AS_READ) }) }
 private val RAIL_MENU = view { kind("popover"); contains(icon("ic_mana_settings")); contains(view { accessibilityIdStartingWith("menu-row") }) }
 internal val RAIL_MORE_OPTIONS = view { matching(ROW); child(icon("ic_mana_settings")); within(RAIL_MENU) }
 
@@ -44,7 +45,8 @@ private val acks by lazy {
 }
 
 // Every server and folder in the rail runs Discord's own Mark As Read, the action its screen reader menu offers.
-// One pass runs at a time, and stops once the switch is off.
+// One pass runs at a time, and stops once the switch is off. It looks at the rail anew before each mark, as Discord
+// takes rows away again when the user scrolls.
 fun markAllServersRead(switch: Switch) = switch.gated {
     val marking = AtomicBoolean()
     Views.clone(RAIL_MORE_OPTIONS) { row ->
@@ -60,13 +62,16 @@ fun markAllServersRead(switch: Switch) = switch.gated {
     Views.edit(RAIL_MORE_OPTIONS) { previous?.let { innerRow(it) } }
     Views.on(view { accessibilityId(MARK_ALL) }, "press") { _, _ ->
         if (marking.compareAndSet(false, true)) {
-            val items = Views.all(view { offers(MARK_AS_READ); within(RAIL) })
             // Submitted, not executed, so a throw ends in the pass's future instead of ending the app.
             acks.submit {
                 try {
-                    for ((index, item) in items.withIndex()) {
-                        if (index > 0) Thread.sleep(ACK_SPACING_MS)
+                    val marked = mutableSetOf<Any>()
+                    while (true) {
+                        drawWholeRail()
+                        Thread.sleep(ACK_SPACING_MS)
                         if (!switch.enabled) break
+                        val item = Views.all(view { offers(MARK_AS_READ); within(RAIL) })
+                            .firstOrNull { marked.add(it.accessibilityId ?: it.id) } ?: break
                         Views.perform(item, MARK_AS_READ)
                     }
                 } finally {
@@ -77,6 +82,13 @@ fun markAllServersRead(switch: Switch) = switch.gated {
         Views.all(RAIL_MENU).forEach { Views.send(it, "dismiss") }
         false
     }
+}
+
+/** Discord draws only the rows near the range that Android reports as visible, so this reports all of them. */
+private fun drawWholeRail() = Views.all(RAIL).forEach { rail ->
+    val count = rail.props["count"] ?: return@forEach
+    val epoch = rail.props["epoch"] ?: wire(0)
+    Views.send(rail, "range", record("start" to wire(0), "end" to count, "epoch" to epoch, "scrolling" to wire(false)))
 }
 
 fun serverDetails(switch: Switch) {

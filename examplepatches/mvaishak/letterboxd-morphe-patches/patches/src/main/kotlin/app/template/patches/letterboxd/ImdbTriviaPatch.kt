@@ -41,8 +41,8 @@ private val triviaSelectTab = Fingerprint(
 
 @Suppress("unused")
 val imdbTriviaPatch = bytecodePatch(
-    name = "IMDb trivia (personal)",
-    description = "Shows categorized IMDb trivia for the current film. Enable only for authorized personal use.",
+    name = "IMDb film details",
+    description = "Adds Trivia, Parents Guide, Technical Specs, and Soundtrack tabs to film pages.",
     default = false,
 ) {
     compatibleWith(
@@ -51,14 +51,14 @@ val imdbTriviaPatch = bytecodePatch(
             packageName = "com.letterboxd.letterboxd",
             apkFileType = ApkFileType.APK,
             appIconColor = 0xFF8000,
-            targets = listOf(AppTarget(version = "3.6.7"), AppTarget(version = "3.6.9")),
+            targets = listOf(AppTarget(version = "3.6.7"), AppTarget(version = "3.6.9"), AppTarget(version = "3.6.14"), AppTarget(version = "3.6.15")),
         ),
     )
     dependsOn(modSettingsPatch)
     execute {
         LetterboxdApplicationOnCreateFingerprint.method.addInstruction(0, "invoke-static {}, $TRIVIA->markAvailable()V")
 
-        // After process recreation the restored child, rather than the new ViewModel, remembers Trivia.
+        // After process recreation the restored child identifies the selected IMDb tab.
         triviaDetailsView.method.addInstructionsWithLabels(0, """
             invoke-static { p0, p2 }, $TRIVIA->shouldRestoreTab(Landroidx/fragment/app/Fragment;Landroid/os/Bundle;)Z
             move-result v0
@@ -88,7 +88,8 @@ val imdbTriviaPatch = bytecodePatch(
             move-result-object v1
             invoke-virtual { v1 }, $MODEL->getExtraDetailsTabPosition()I
             move-result v1
-            invoke-static { v0, v1 }, $TRIVIA->appendTab(${TABS}I)V
+            iget-object v2, p0, $TRIM_TABS->this${'$'}0:$DETAILS
+            invoke-static { v0, v1, v2 }, $TRIVIA->appendTabs(${TABS}ILandroidx/fragment/app/Fragment;)V
             iget-object v0, p0, $TRIM_TABS->this${'$'}0:$DETAILS
             invoke-static { v0 }, $DETAILS->access${'$'}getModel($DETAILS)$MODEL
             move-result-object v1
@@ -104,9 +105,9 @@ val imdbTriviaPatch = bytecodePatch(
             (it as? ReferenceInstruction)?.reference?.toString() == "$TAB->getTag()Ljava/lang/Object;"
         }
         check(readTag >= 0)
-        // Let Letterboxd record the selection and clear native decorations before handling Trivia.
+        // Let Letterboxd record the selection and clear native decorations before handling an IMDb tab.
         select.addInstructionsWithLabels(readTag + 2, """
-            invoke-static { p1 }, $TRIVIA->isTriviaTag(Ljava/lang/Object;)Z
+            invoke-static { p1 }, $TRIVIA->isImdbTabTag(Ljava/lang/Object;)Z
             move-result v0
             if-eqz v0, :native_tab
             invoke-direct { p0 }, $DETAILS->getModel()$MODEL
@@ -117,7 +118,7 @@ val imdbTriviaPatch = bytecodePatch(
             move-result-object v0
             invoke-interface { v0 }, Lkotlinx/coroutines/flow/StateFlow;->getValue()Ljava/lang/Object;
             move-result-object v0
-            invoke-static { p0, v0 }, $TRIVIA->select(Landroidx/fragment/app/Fragment;Ljava/lang/Object;)V
+            invoke-static { p0, v0, p1 }, $TRIVIA->select(Landroidx/fragment/app/Fragment;Ljava/lang/Object;Ljava/lang/Object;)V
             return-void
             :native_tab
             nop

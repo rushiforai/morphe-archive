@@ -182,6 +182,11 @@ public final class GboardFrostedGlassSettings {
         boolean committed = editor(context).putBoolean(PREF_KEY_ENABLED, enabled).commit();
         if (committed && enabled) {
             GboardLiquidGlassSettings.writeEnabledInternal(context, false);
+            writeAmoledBlackEnabledInternal(context, false);
+        }
+        if (committed) {
+            dev.jason.gboardpatches.extension.diagnostics.GboardLogManager.log(
+                    "Mode", "frostedGlass=" + enabled + (enabled ? " (disabled liquid & amoled)" : ""));
         }
         return committed;
     }
@@ -254,6 +259,23 @@ public final class GboardFrostedGlassSettings {
     }
 
     public static boolean writeAmoledBlackEnabled(Context context, boolean enabled) {
+        if (context == null) {
+            return false;
+        }
+        boolean committed = editor(context)
+                .putBoolean(PREF_KEY_AMOLED_BLACK_ENABLED, enabled).commit();
+        if (committed && enabled) {
+            writeEnabledInternal(context, false);
+            GboardLiquidGlassSettings.writeEnabledInternal(context, false);
+        }
+        if (committed) {
+            dev.jason.gboardpatches.extension.diagnostics.GboardLogManager.log(
+                    "Mode", "amoledBlack=" + enabled + (enabled ? " (disabled frosted & liquid)" : ""));
+        }
+        return committed;
+    }
+
+    public static boolean writeAmoledBlackEnabledInternal(Context context, boolean enabled) {
         if (context == null) {
             return false;
         }

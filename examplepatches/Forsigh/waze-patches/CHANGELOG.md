@@ -1,3 +1,49 @@
+## [0.30.80](https://github.com/Forsigh/waze-patches/releases/tag/v0.30.80) (2026-12-23)
+
+- **Waze stable 0.30.80 for Waze 5.30.0.0 only.** Promotes the 0.30.80-dev series (including PR #65 and PR #67's device-verified fixes) to stable. Waze 5.30.0.0 is now the single unflagged target and Waze 5.29.5.0 is no longer supported.
+- **Waze: Average speed zone bar fixes (PR #67 by Raitofod).** Average speed is measured from distance and time in the zone, survives route changes, and refreshes on Android Auto even without the phone screen open; car bar keeps Waze's margin and follows panel language and gives way to section control cards.
+- **Waze: switches restore server values and respect your alerts (PR #67).** Turning a row off restores Waze's prior value instead of its built-in default; Speed cameras everywhere writes 2 keys instead of 12 and no longer re-enables disabled camera alerts or changes speedometer design; Speed cameras can stop the feed; Google Maps traffic keeps stock traffic available offline.
+- **Waze: stop-sign downloads and translations fixed (PR #67).** Fixed the SQLite PRAGMA crash before download, replaced unresponsive Overpass mirrors, faster failure fallback, localized place hints and 19 panel texts in 34 languages.
+- **Waze: No Google Assistant, No AI reporting, Average speed zone bar and Speed cameras everywhere.** New rows with switches in Forsigh Patches (Privacy, Driving and Alerts sections).
+- **Waze: fuel planner, E85, background alerts and convoy changes (PR #65 by Raitofod).** One-tap map fuel planner with E85, background camera alerts during navigation, 30-minute Keep Waze alive phone default, 60-bit PBKDF2 convoy codes with directional member arrows (incompatible with older convoy codes), and refuel-within-30-min counts as break.
+
+## [0.30.80-dev.6](https://github.com/Forsigh/waze-patches/releases/tag/v0.30.80-dev.6) (2026-12-22)
+
+- **Waze: one-tap fuel planner on the map and E85.** The fuel planner opens straight over the map with one range control, a "Refuel earlier if cheaper" switch and a landscape half-panel, and E85 joins the fuel types (PR #65 by Raitofod).
+- **Waze: background camera alerts and a steadier Keep Waze alive.** Camera alerts and beeps keep running in the background while navigating and time out after navigation ends; Keep Waze alive defaults to 30 minutes on the phone and holds the process more reliably (PR #65).
+- **Waze: safer convoys and directional member arrows.** Convoy codes move to 60-bit PBKDF2-protected codes across several brokers, so everyone in a convoy must use a build with this update; convoy members draw as coloured directional arrows and refuelling within 30 minutes of the 2-hour mark counts as the long-trip break (PR #65).
+- **Waze: No Google Assistant and No AI reporting.** Two new rows add switches under Forsigh Patches > Privacy for Google Assistant surfaces and Waze's AI reporting prompts; both start off and apply after restarting Waze (ideas cross-checked against bearinmindcat's bundle).
+- **Waze: Average speed zone bar on phone and Android Auto.** New `Average speed zone bar` row adds a live zone bar to Waze's banner area and a car pill with a 6 km/h margin, with a switch under Forsigh Patches > Driving and patch options for tolerance.
+- **Waze: Speed cameras everywhere.** New opt-in row under Forsigh Patches > Alerts turns on Waze's extra camera and danger-zone flags and our external Radarbot camera feed together.
+
+## [0.30.80-dev.5](https://github.com/Forsigh/waze-patches/releases/tag/v0.30.80-dev.5) (2026-12-22)
+
+- **Waze: multi-stop and fuel planning move into the ETA drawer.** Stops and fuel suggestions sit inside Waze's own drawer, and long trips plan refuels on real detours with an optional earlier-and-cheaper choice (PR #63 by Raitofod).
+- **Waze: Radarbot map signs load without the Radarbot app or a GPS lock.** Addresses issue #62 (PR #63).
+- **Waze: 5.30 camera alerts, Picture-in-picture and alert sounds are fixed.** Includes camera card conflicts, PiP sizing, radar banner spacing and `MODE_STATIC` AudioTrack playback.
+
+## [0.30.80-dev.4](https://github.com/Forsigh/waze-patches/releases/tag/v0.30.80-dev.4) (2026-12-21)
+
+- **Waze: Google Maps traffic now covers the whole map.** Free-flowing traffic shows in green again, and the overlay no longer stops after a small part of the map.
+- **Waze: Google Maps traffic paints wide over the road.** Traffic lines now use Waze's wide road style, so they sit on the road instead of looking thin.
+
+## [0.30.80-dev.3](https://github.com/Forsigh/waze-patches/releases/tag/v0.30.80-dev.3) (2026-12-20)
+
+- **Waze: Radarbot camera signs are back on wide city and metro maps.** The zoom limit for map signs is restored to the earlier range, so cameras no longer disappear when the map is zoomed out; stop signs keep their closer range.
+
+## [0.30.80-dev.2](https://github.com/Forsigh/waze-patches/releases/tag/v0.30.80-dev.2) (2026-12-19)
+
+- **Waze: Forsigh Patches menu redesign.** Patch categories are grouped into separate cards with coloured icons, counts and clearer spacing. Audio apps stays on top and expanded, and the list follows Waze's light or AMOLED dark theme.
+
+## [0.30.80-dev.1](https://github.com/Forsigh/waze-patches/releases/tag/v0.30.80-dev.1) (2026-12-19)
+
+- **Waze: Hide car info button.** New opt-in row under Android Auto hides the blue Car info button on the car map (issue #59).
+- **Waze: Google Maps traffic.** New opt-in row for Waze 5.30 adds Google Maps live traffic to the map, with a switch in Forsigh Patches > Map to turn it on or off.
+- **Waze: Stop signs on the map now stay visible across the wider Android Auto car map.** Signs show up to the full camera range and pick the nearest 60 for the current view; fetching a city or country streams straight into the local pack with a progress dialog, and the area check no longer skews south.
+- **Waze: Radar alerts stand out more on the road.** The Radarbot card keeps its corner in landscape, flashes red and white over the limit, and beeps through navigation audio so they are heard over car Bluetooth; cameras only Waze knows now flash and beep too.
+- **Waze: Police controls and a readable Picture-in-picture window.** Police checks follow Waze's own alerts on free drives and routes; Picture-in-picture floats Waze in a small window with the page kept readable (touch does not work yet), and the radar card, beeps and Driving assistant keep running.
+- **Waze: Picture-in-picture, mood memory and app rename are updated for 5.30.** The Picture-in-picture window hides Waze's extra buttons while floating and brings them back in full screen.
+
 ## [0.30.79](https://github.com/Forsigh/waze-patches/releases/tag/v0.30.79) (2026-12-19)
 
 Promotes 0.30.79-dev.2 to the stable channel. Waze 5.29.5.0 is the stable target; Waze 5.30.0.0 stays experimental.

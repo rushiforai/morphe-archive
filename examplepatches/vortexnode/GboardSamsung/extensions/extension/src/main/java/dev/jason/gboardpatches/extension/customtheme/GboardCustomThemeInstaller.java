@@ -60,16 +60,40 @@ public final class GboardCustomThemeInstaller {
         }
     }
 
+    private static SharedPreferences targetPreferences(Context context) {
+        Context storage = context.createDeviceProtectedStorageContext();
+        return storage.getSharedPreferences(
+                context.getPackageName() + "_preferences", Context.MODE_PRIVATE);
+    }
+
     private static void activate(Context context, File committed, boolean keyBorder)
             throws IOException {
-        Context storage = context.createDeviceProtectedStorageContext();
-        SharedPreferences preferences = storage.getSharedPreferences(
-                context.getPackageName() + "_preferences", Context.MODE_PRIVATE);
+        SharedPreferences preferences = targetPreferences(context);
         if (!preferences.edit()
                 .putString("additional_keyboard_theme", "files:" + committed.getName())
                 .putBoolean("enable_key_border", keyBorder)
                 .commit()) {
             throw new IOException("Theme preference commit failed");
+        }
+    }
+
+    /** Restores Gboard's stock theme by clearing any active imported custom theme reference. */
+    public static boolean deactivateCustomTheme(Context context) {
+        if (context == null) {
+            return false;
+        }
+        try {
+            SharedPreferences preferences = targetPreferences(context);
+            String current = preferences.getString("additional_keyboard_theme", null);
+            if (current == null || current.isEmpty()) {
+                return false;
+            }
+            if (current.startsWith("files:")) {
+                return preferences.edit().remove("additional_keyboard_theme").commit();
+            }
+            return false;
+        } catch (Throwable ignored) {
+            return false;
         }
     }
 

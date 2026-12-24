@@ -34,7 +34,7 @@ import org.xml.sax.InputSource;
  * Refused (the next row opens): encrypted (a key not NONE, SAMPLE-AES, ContentProtection), live,
  * more than one init segment or Period, Dolby only on a stereo row, segments it can't read, and a
  * link or redirect off https or to this machine. Requests: the row's headers, 30 s each, 4 at a time,
- * one byte and time budget for the whole stream (the extension's stream-assemble.js, 3dce391).
+ * one byte and time budget for the whole stream (the extension's stream-assemble.js, 911b117).
  * Pure Java: the parsers run in JVM tests.
  */
 public final class StreamManifest {

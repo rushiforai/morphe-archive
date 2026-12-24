@@ -6,14 +6,12 @@
 package app.hushmessenger.patches.coexist
 
 import app.hushmessenger.patches.MessengerTarget
-import app.hushmessenger.patches.controls.BASE_PROFILE
 import app.hushmessenger.patches.controls.DEFAULT_STRINGS
 import app.hushmessenger.patches.controls.MANIFEST_STRINGS
 import app.hushmessenger.patches.controls.SETTINGS_LABEL
 import app.hushmessenger.patches.controls.SETTINGS_LABEL_NAME
 import app.hushmessenger.patches.controls.SHORTCUTS_DIRECTORIES
 import app.hushmessenger.patches.controls.addStrings
-import app.hushmessenger.patches.controls.controlProfileFor
 import app.hushmessenger.patches.controls.hookId
 import app.hushmessenger.patches.controls.resolveShortcutsPath
 import app.hushmessenger.patches.controls.setString
@@ -344,21 +342,57 @@ internal fun findCloneSites(classes: Iterable<ClassDef>, pools: Set<String> = ow
 
 internal const val ATTACHMENT_CHECK = "->A00(Ljava/lang/String;)Z"
 private const val BROADCAST = "->A00(Landroid/content/Intent;Landroid/content/Context;)V"
-private const val NOTIFICATION = "(Landroid/os/Bundle;)"
 private const val CLICK = "->onClick(Landroid/view/View;)V"
 
+/** The sites one build family has: [notification] is the push notification method, and the numbers are each setPackage call's index. */
+private fun cloneSites(
+    lookup: String, check: String, sender: String,
+    notification: String, click: Int, link: Int,
+    bulkDelete: String, bulkDeleteCall: Int, storyLink: String, storyLinkCall: Int,
+) = setOf(
+    "$lookup-><init>()V", "$check$ATTACHMENT_CHECK", "$sender$BROADCAST@1", "$notification@$click", "$notification@$link",
+    "$bulkDelete$CLICK@$bulkDeleteCall", "$storyLink$CLICK@$storyLinkCall",
+)
+
+/** Each supported build's sites, by version code. Builds that share a mapping share a family. */
+private val cloneSitesByBuild: Map<Int, Set<String>> = listOf(
+    listOf(348119500) to cloneSites(
+        "LX/acC;", "LX/4X8;", "LX/3IB;", "LX/4y6;->A04(Landroid/os/Bundle;)LX/57A;", 230, 328,
+        "LX/Lwd;", 68, "LX/Lwt;", 67,
+    ),
+    listOf(348119478, 348119511, 348119547, 348119568, 348119580) to cloneSites(
+        "LX/eDi;", "LX/4Ze;", "LX/3Ik;", "LX/50c;->A05(Landroid/os/Bundle;)LX/59M;", 189, 287,
+        "LX/LXs;", 105, "LX/bH3;", 100,
+    ),
+    listOf(
+        348119480, 348119483, 348119484, 348119513, 348119515, 348119517,
+        348119550, 348119552, 348119553, 348119570, 348119571, 348119572,
+    ) to cloneSites(
+        "LX/acx;", "LX/4Yn;", "LX/3ID;", "LX/4zl;->A04(Landroid/os/Bundle;)LX/58n;", 230, 328,
+        "LX/Lyd;", 68, "LX/Lyt;", 67,
+    ),
+    listOf(348119485, 348119518, 348119575) to cloneSites(
+        "LX/acx;", "LX/4Yl;", "LX/3ID;", "LX/4zj;->A04(Landroid/os/Bundle;)LX/58m;", 230, 328,
+        "LX/Lyj;", 68, "LX/Lyz;", 67,
+    ),
+    listOf(348119494) to cloneSites(
+        "LX/eDB;", "LX/4Xm;", "LX/3Ig;", "LX/4yk;->A05(Landroid/os/Bundle;)LX/57W;", 189, 287,
+        "LX/LVQ;", 105, "LX/bGE;", 100,
+    ),
+    listOf(348119501) to cloneSites(
+        "LX/acF;", "LX/4X6;", "LX/3IB;", "LX/4y4;->A04(Landroid/os/Bundle;)LX/57A;", 230, 328,
+        "LX/Lwd;", 68, "LX/Lwt;", 67,
+    ),
+).flatMap { (codes, sites) -> codes.map { it to sites } }.toMap()
+
 /**
- * Each build family's backup lookup and attachment check, then every setPackage call that sends Messenger to itself:
- * the in-app broadcast sender, the push notification's click and link intents, the bulk delete link in the inbox and
- * the story link button. 590's four arm64 builds share one family. The native test checks them on every supported build.
+ * Each build's backup lookup and attachment check, then every setPackage call that sends Messenger to itself: the in-app
+ * broadcast sender, the push notification's click and link intents, the bulk delete link in the inbox and the story link
+ * button. The native test checks them on the stock builds.
  */
 internal fun expectedCloneSitesFor(versionCode: String): Set<String> {
     validateVersionCode(versionCode)
-    return when (controlProfileFor(versionCode)) {
-        BASE_PROFILE -> setOf("LX/hx4;-><init>()V", "LX/4XA;$ATTACHMENT_CHECK", "LX/3Ih;$BROADCAST@1",
-            "LX/50X;->A04${NOTIFICATION}LX/5Bn;@230", "LX/50X;->A04${NOTIFICATION}LX/5Bn;@326", "LX/G7N;$CLICK@72", "LX/Ung;$CLICK@69")
-        else -> fail("version code $versionCode has no checked clone sites")
-    }
+    return cloneSitesByBuild[versionCode.toInt()] ?: fail("version code $versionCode has no checked clone sites")
 }
 
 internal fun Method.register(index: Int, what: String): Int {

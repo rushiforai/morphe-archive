@@ -4,7 +4,6 @@ import app.morphe.patcher.patch.bytecodePatch
 import semicoloncolonel.mobilestream.patches.hinge.shared.Constants
 import semicoloncolonel.mobilestream.patches.shared.privacy.analyticsKillSwitchesPatch
 import semicoloncolonel.mobilestream.patches.shared.privacy.blockTrackers
-import semicoloncolonel.mobilestream.patches.shared.privacy.killAppsFlyer
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Block analytics & tracking (OPT-IN, default OFF).
@@ -40,7 +39,7 @@ import semicoloncolonel.mobilestream.patches.shared.privacy.killAppsFlyer
 
 @Suppress("unused")
 val blockAnalyticsPatch = bytecodePatch(
-    name = "Block analytics & tracking",
+    name = "Block Hinge analytics & tracking",
     description = "Stops the app's analytics, ad measurement, and marketing services.",
     default = false,
 ) {
@@ -52,9 +51,6 @@ val blockAnalyticsPatch = bytecodePatch(
     extendWith("extensions/extension.mpe")
 
     execute {
-        // AppsFlyer never starts collecting/uploading (host list also blocks it).
-        killAppsFlyer()
-
         blockTrackers()
     }
 }

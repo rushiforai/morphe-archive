@@ -90,6 +90,7 @@ public final class CallRecorder {
     }
 
     public static void onIncomingCall() {
+        app.zaxor.extension.zalo.settings.DeviceTools.incoming();
         trackCallScreen();
         nextOutgoing = false;
         newCallStarting();
@@ -98,6 +99,7 @@ public final class CallRecorder {
 
     /** Hook at the start of vsv.onCallState(int). 6 = call ended. */
     public static void onCallState(int state) {
+        app.zaxor.extension.zalo.settings.DeviceTools.callState(state);
         trackCallScreen();
         if (state == 6 || state == 5) {
             SmartCallShield.onCallTerminatedOrAnswered();
@@ -165,6 +167,7 @@ public final class CallRecorder {
 
     /** Safety net from CallService.onDestroy; also ends a group recording. */
     public static void onCallEnded() {
+        app.zaxor.extension.zalo.settings.DeviceTools.end();
         SmartCallShield.onCallTerminatedOrAnswered();
         stop();
         resetAuto();

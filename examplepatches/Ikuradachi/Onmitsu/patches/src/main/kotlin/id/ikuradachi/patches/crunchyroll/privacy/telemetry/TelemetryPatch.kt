@@ -143,7 +143,11 @@ val disableTelemetryPatch = bytecodePatch(
             val register = condition.getInstruction<OneRegisterInstruction>().registerA
             val branch = instructions[match.instructionMatches[2].index] as BuilderInstruction21t
             val target = branch.target.location.index
-            val validBranch = instructions.drop(target).take(4).map { it.opcode } == listOf(
+            val validBranch = instructions
+                .drop(target)
+                .dropWhile { it.opcode == Opcode.CONST_4 }
+                .take(4)
+                .map { it.opcode } == listOf(
                 Opcode.NEW_INSTANCE, Opcode.INVOKE_DIRECT,
                 Opcode.MOVE_OBJECT, Opcode.SPUT_OBJECT,
             )

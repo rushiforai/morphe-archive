@@ -1,0 +1,24 @@
+--- a/jni/ignite_inline_patch.cpp
++++ b/jni/ignite_inline_patch.cpp
+@@ -85,9 +85,18 @@
+     // bias+0xdc00c0 there could land outside any mapping and crash the app, and
+     // the prologue guard cannot help because the guard itself does the read. So
+     // refuse before touching memory. Finding the equivalent arm64 parser offset
+-    // is separate work; until then a 64-bit install keeps its mid-roll ads.
+-    LOGW("inline: adbreak patch is armeabi-v7a only — skipped on this ABI");
+-    return false;
++    // is separate work; the GOT SGAI strip already removes the ads on arm64, so
++    // this secondary mid-roll inline patch is simply not applicable here.
++    //
++    // (semicoloncolonel change, GPL-3.0) Return "done" and log once instead of
++    // warning false forever: the worker loop waits on adbreak_patched, so a
++    // perpetual false span the full kMaxAttempts window logging every 500ms.
++    static bool logged = false;
++    if (!logged) {
++        LOGI("inline: adbreak inline patch not applicable on arm64 — GOT SGAI strip handles ads");
++        logged = true;
++    }
++    return true;
+ #else
+     Ctx ctx{0, false};
+     dl_iterate_phdr(iter_cb, &ctx);

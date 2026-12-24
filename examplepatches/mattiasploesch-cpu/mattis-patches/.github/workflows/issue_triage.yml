@@ -1,0 +1,29 @@
+name: Issue triage
+
+# AI issue triage using OpenRouter. See the "AI issue triage" section of the README.
+# To turn it off: Actions tab > Issue triage > "..." menu > Disable workflow.
+# Die Schritte liegen zentral in mattiasploesch-cpu/buildscripts.
+
+on:
+  issues:
+    types: [opened, edited]
+  issue_comment:
+    types: [created]
+  workflow_dispatch:
+    inputs:
+      issue_number:
+        description: Issue number to triage
+        required: true
+        type: number
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  triage:
+    name: Triage issue
+    uses: mattiasploesch-cpu/buildscripts/.github/workflows/issue_triage.yml@main
+    with:
+      issue_number: ${{ inputs.issue_number || 0 }}
+    secrets: inherit

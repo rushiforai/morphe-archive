@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * One song's analysis, field for field the extension's (BitChord web's TrackAnalysis plus
+ * One song's analysis, field for field the extension's (upstream web's TrackAnalysis plus
  * contentEndSec and musicVideo), with the same JSON names so a saved analysis reads the same
  * on both. A missing value is NaN ("null" in the JSON).
  */

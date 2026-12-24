@@ -9,6 +9,7 @@ import app.morphe.patcher.string
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.tweakbox.patches.reddit.signedout.replaceSignedOutBridge
+import app.tweakbox.patches.shared.body
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
@@ -54,7 +55,7 @@ internal fun wireHistoryPinnedScreen() {
         returnType = "V",
     ).match()
     val historyClass = historyCtorMatch.classDef
-    val origImpl = historyCtorMatch.method.implementation!!
+    val origImpl = historyCtorMatch.method.body
 
     // Add <init>(Bundle) cloning native field initializers with p1 passed to super(Bundle).
     if (historyClass.methods.none { it.name == "<init>" && it.parameterTypes.map { p -> p.toString() } == listOf(BUNDLE) }) {
@@ -111,7 +112,7 @@ internal fun wireHistoryPinnedScreen() {
     // Discover HistoryFeedPagingDataSource and the history sort state class via "history_sort_header".
     val dataMatch = HistorySortHeaderFingerprint.match()
     val dataMethod = dataMatch.method
-    val dataInsns = dataMethod.implementation!!.instructions
+    val dataInsns = dataMethod.body.instructions
     val dataSourceType = dataMatch.classDef.type
     val sortHeaderIndex = dataInsns.indexOfFirst {
         it.opcode == Opcode.CONST_STRING &&
@@ -180,8 +181,8 @@ internal fun wireHistoryPinnedScreen() {
         ),
     ).match()
     val factoryMethod = factoryMatch.method
-    val factoryInsns = factoryMethod.implementation!!.instructions
-    val factoryThisReg = factoryMethod.implementation!!.registerCount - 1
+    val factoryInsns = factoryMethod.body.instructions
+    val factoryThisReg = factoryMethod.body.registerCount - 1
     val factoryField = factoryInsns
         .first {
             it.opcode == Opcode.IGET_OBJECT &&
@@ -312,7 +313,7 @@ internal fun wireHistoryPinnedScreen() {
 private fun wireHistoryScreenChrome() {
     val screenMatch = HistoryScreenComposeFingerprint.match()
     val method = screenMatch.method
-    val insns = method.implementation!!.instructions
+    val insns = method.body.instructions
 
     val toolbarCallIndex = insns.indexOfFirst {
         it.opcode == Opcode.INVOKE_VIRTUAL_RANGE &&
@@ -451,7 +452,7 @@ private fun wirePinnedTitle(call: MethodReference) {
         parameters = call.parameterTypes.map { it.toString() },
         returnType = "V",
     ).match().method
-    val instructions = toolbar.implementation!!.instructions
+    val instructions = toolbar.body.instructions
     val index = instructions.indices.single { i ->
         instructions[i].opcode == Opcode.INVOKE_STATIC_RANGE &&
             ((instructions[i] as ReferenceInstruction).reference as MethodReference).let { ref ->
@@ -479,7 +480,7 @@ private fun wirePinnedTitle(call: MethodReference) {
         """.trimIndent(),
     )
     val title = Fingerprint(filters = listOf(string("history_feed_title"))).match()
-    val text = title.method.implementation!!.instructions.drop(title.instructionMatches.first().index)
+    val text = title.method.body.instructions.drop(title.instructionMatches.first().index)
         .first { it.opcode == Opcode.INVOKE_STATIC_RANGE }
         .let { (it as ReferenceInstruction).reference as MethodReference }
     check(text.parameterTypes.size == 21 && text.parameterTypes.first().toString() == "Ljava/lang/String;")

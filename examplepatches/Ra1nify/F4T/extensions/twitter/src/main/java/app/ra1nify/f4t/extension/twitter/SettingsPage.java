@@ -2641,42 +2641,6 @@ final class SettingsPage implements HarpyPage {
         return row;
     }
 
-    private View buildActionNavRow(HarpyIcons.Icon iconKind, String labelText,
-                                   View.OnClickListener onClick) {
-        LinearLayout row = new LinearLayout(activity);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(16), dp(14), dp(16), dp(14));
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(theme.card);
-        bg.setCornerRadius(dp(12));
-        row.setBackground(bg);
-        row.setOnClickListener(onClick);
-        HarpyA11y.button(row, labelText);
-        if (iconKind != null) {
-            ImageView icon = HarpyIcons.create(activity, iconKind, dp(20), theme.text);
-            icon.setPadding(dp(6), dp(6), dp(6), dp(6));
-            icon.setLayoutParams(new LinearLayout.LayoutParams(dp(32), dp(32)));
-            row.addView(icon);
-        }
-        TextView label = new TextView(activity);
-        label.setText(labelText);
-        label.setTextSize(16);
-        label.setTypeface(Fonts.comfortaa(activity, false));
-        label.setTextColor(theme.text);
-        LinearLayout.LayoutParams labelParams =
-                new LinearLayout.LayoutParams(0, -2, 1f);
-        if (iconKind != null) labelParams.leftMargin = dp(12);
-        row.addView(label, labelParams);
-        ImageView chevron = HarpyIcons.create(activity,
-                HarpyIcons.Icon.BACK_CHEVRON, dp(18), theme.subtext);
-        chevron.setScaleX(-1f);
-        chevron.setPadding(dp(6), dp(6), dp(6), dp(6));
-        chevron.setLayoutParams(new LinearLayout.LayoutParams(dp(30), dp(30)));
-        row.addView(chevron);
-        return row;
-    }
-
     // ---- Radio dialog & sheet helpers ----
 
     private interface RadioListener {

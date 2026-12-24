@@ -111,6 +111,8 @@ export interface ComposerDeps {
   /** The room's prepared view, or undefined while it is not in memory. */
   view(chatId: string): RoomView | undefined;
   context(chatId: string): ChatContext;
+  /** The note a message's reminders start with. */
+  note(): string;
   /** Runs `run` after `ms`. Returns the undo. */
   later(run: () => void, ms: number): () => void;
   /** Whether the room's linked reminders wait for the decision model. */
@@ -247,7 +249,13 @@ export function createComposer(deps: ComposerDeps): Composer {
     held.state = {
       search: view && found ? { query: found.query, results: view.find(found.query) } : null,
       preview: view
-        ? preview(view, held.draft, held.picks, held.draft.trim() ? held.automatic : [])
+        ? preview(
+            view,
+            held.draft,
+            held.picks,
+            held.draft.trim() ? held.automatic : [],
+            deps.note(),
+          )
         : null,
       editing: held.editing,
     };
@@ -566,6 +574,7 @@ export function createComposer(deps: ComposerDeps): Composer {
           held.draft,
           held.picks,
           settled && held.draft.trim() ? held.automatic : [],
+          deps.note(),
         ),
         excluded: held.excluded.map((entry) => entry.nodeId),
       };
@@ -665,11 +674,11 @@ export function createComposer(deps: ComposerDeps): Composer {
       const chosen = held.chosen?.text === message ? held.chosen : null;
       held.chosen = null;
       if (chosen) {
-        return view ? preview(view, message, [], chosen.automatic) : null;
+        return view ? preview(view, message, [], chosen.automatic, deps.note()) : null;
       }
       const settled = held.settled !== null && held.settled.trim() === asDrafted(message).trim();
       const sending = view
-        ? preview(view, message, held.picks, settled ? held.automatic : [])
+        ? preview(view, message, held.picks, settled ? held.automatic : [], deps.note())
         : null;
       held.leaving = { picks: held.picks, excluded: held.excluded };
       held.picks = [];
@@ -692,7 +701,7 @@ export function createComposer(deps: ComposerDeps): Composer {
       const recalled = vetted(chatId, rooms.get(chatId), drafted, found).filter(
         (each) => !repaired.includes(each.entry.nodeId),
       );
-      return preview(view, text, picks, asked.concat(recalled));
+      return preview(view, text, picks, asked.concat(recalled), deps.note());
     },
 
     delivered(chatId) {

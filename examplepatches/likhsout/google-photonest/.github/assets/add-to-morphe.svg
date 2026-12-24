@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 96" width="520" height="96">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1B5244"/>
+      <stop offset="1" stop-color="#0B211C"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#FFC65C"/>
+      <stop offset="1" stop-color="#D9562B"/>
+    </linearGradient>
+    <linearGradient id="disc" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFC65C"/>
+      <stop offset="1" stop-color="#E26A2E"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="516" height="92" rx="46" fill="url(#bg)" stroke="url(#rim)" stroke-width="3"/>
+  <circle cx="50" cy="48" r="32" fill="url(#disc)"/>
+  <path d="M50 33 V63 M35 48 H65" stroke="#0B211C" stroke-width="7" stroke-linecap="round" fill="none"/>
+  <text x="100" y="45" font-family="DejaVu Sans, Roboto, sans-serif" font-size="26" font-weight="700" fill="#FFF1D2">Add to Morphe</text>
+  <text x="100" y="71" font-family="DejaVu Sans, Roboto, sans-serif" font-size="17" fill="#FFB84D">likhsout/google-photonest</text>
+</svg>

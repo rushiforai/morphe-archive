@@ -1458,6 +1458,9 @@
     <string name="gboard_patches_app_suggestions_summary">在你選擇的應用程式中關閉建議列與自動更正。</string>
     <string name="gboard_patches_app_suggestions_apps_title">不顯示建議的應用程式</string>
     <string name="gboard_patches_app_suggestions_apps_off">尚未選擇</string>
+    <string name="gboard_patches_app_correction_title">依應用程式關閉自動更正</string>
+    <string name="gboard_patches_app_correction_summary">在你選擇的應用程式中關閉自動更正，建議仍會顯示。</string>
+    <string name="gboard_patches_app_correction_apps_title">不自動更正的應用程式</string>
     <string name="gboard_patches_suggestion_slots_title">建議列字數</string>
     <string name="gboard_patches_suggestion_slots_summary">鍵盤上方最多顯示 5 個字詞，而不是 3 個。</string>
     <string name="gboard_patches_suggestion_slots_five_title">顯示 5 個字詞</string>
@@ -1466,4 +1469,15 @@
     <string name="gboard_patches_space_swipe_language_summary">向右滑動切換到下一個語言，向左滑動回到上一個，而不是移動游標。</string>
     <string name="gboard_patches_app_suggestions_apps_empty">先在想要的應用程式中開啟一次鍵盤，它就會出現在這裡。</string>
     <string name="gboard_patches_app_suggestions_apps_save">儲存</string>
+    <string name="gboard_patches_show_all_emoji_title">顯示所有表情符號</string>
+    <string name="gboard_patches_show_all_emoji_summary">在表情符號面板中保留系統字型無法顯示的表情符號。</string>
+    <string name="gboard_patches_show_all_emoji_help">Gboard 會隱藏系統字型無法顯示的表情符號。開啟後，這些表情符號會留在面板中，通常顯示為方框；對方的裝置仍可能正常顯示。</string>
+    <string name="gboard_patches_show_all_emoji_missing_title">系統字型缺少的表情符號</string>
+    <string name="gboard_patches_show_all_emoji_missing_count">缺少 %1$d 個，共 %2$d 個</string>
+    <string name="gboard_patches_show_all_emoji_missing_variants">包含膚色等變體：%1$d 個</string>
+    <string name="gboard_patches_show_all_emoji_neighbors">中間是缺少的表情符號，兩側是它在面板中的左右相鄰表情符號。</string>
+    <string name="gboard_patches_show_all_emoji_none_missing">系統字型可以顯示 Gboard 的所有表情符號。</string>
+    <string name="gboard_patches_show_all_emoji_checking">正在檢查系統字型…</string>
+    <string name="gboard_patches_show_all_emoji_unavailable">無法讀取 Gboard 的表情符號清單。</string>
+    <string name="gboard_patches_show_all_emoji_image_source">圖片來源：Google Noto Emoji。</string>
 </resources>

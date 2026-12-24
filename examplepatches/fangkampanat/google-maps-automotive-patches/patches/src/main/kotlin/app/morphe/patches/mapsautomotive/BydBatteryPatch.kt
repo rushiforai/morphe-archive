@@ -34,7 +34,8 @@ import java.util.logging.Logger
 // returns the original value unless BYD battery is turned on in Settings on a BYD car and its feature
 // switch is on. All hooks are required: a missing anchor, an ambiguity or an unknown layout fails the patch.
 // The battery on arrival at charging stops and at the destination is part of this patch (ArrivalBatteryHooks.kt),
-// and so are the battery on the phone (PhoneBatteryHooks.kt) and Maps' battery percentages (DisplayCurveHooks.kt).
+// and so are the battery on the phone (PhoneBatteryHooks.kt), Maps' battery percentages (DisplayCurveHooks.kt) and the
+// first question about a route after a restart (RouteUpdateHooks.kt).
 
 internal const val BYD_BATTERY_CLASS = "Lapp/morphe/extension/mapsautomotive/patches/BydBatteryPatch;"
 private const val ENERGY_PROVIDER_CLASS = "app.morphe.extension.mapsautomotive.patches.BydEnergyModelProvider"
@@ -162,6 +163,8 @@ val bydBatteryPatch = bytecodePatch(
         useChargingStops()
         usePhoneBattery()
         useDisplayCurve()
+        holdFirstRouteUpdate()
+        followMapsUnits()
         IncludedFeatures.settingsRows += BYD_BATTERY_CLASS
         IncludedFeatures.features += "byd_battery"
         IncludedFeatures.features += "dc_charging"

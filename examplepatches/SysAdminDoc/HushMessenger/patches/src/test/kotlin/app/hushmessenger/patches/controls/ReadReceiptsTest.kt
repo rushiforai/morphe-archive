@@ -1,12 +1,11 @@
 package app.hushmessenger.patches.controls
 
+import app.hushmessenger.patches.stockApksByProfile
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.DexFileFactory
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -18,14 +17,13 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableField
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction
-import java.nio.file.Files
-import java.nio.file.Path
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
+import app.hushmessenger.patches.StockFixtureCache
 
 private const val SEEN_HANDLER = "LX/4lQ;"
 internal const val SYNTHETIC_CHAT_SEEN = "$SEEN_HANDLER->A00($FB_USER_SESSION${SEEN_HANDLER}Ljava/lang/String;)V"
@@ -39,8 +37,8 @@ private const val DISPATCH = "LX/Dispatch;->send(${FB_USER_SESSION}LX/Enum;LX/Me
 private fun copy(to: Int, from: Int) = if (to < 16 && from < 16) "move-object v$to, v$from" else "move-object/from16 v$to, v$from"
 
 /**
- * Keep the native instruction positions while omitting unrelated composer logic. The default is 590's body, where one
- * of Messenger's own branches lands on the composer's staging, the first String is staged before the composer, the
+ * Keep the native instruction positions while omitting unrelated composer logic. The default is 591's body, where one
+ * of Messenger's own branches lands on the composer's staging, the first String is staged after the account, the
  * Meta AI path reuses the thread's register for a String just before the dispatch, and that register is read again after it.
  */
 private fun sendBody(changes: Map<Int, String> = emptyMap(), shape: ReplyReadShape = REPLY_READ_SHAPE, size: Int = shape.sizes.max()): String {
@@ -58,7 +56,7 @@ private fun sendBody(changes: Map<Int, String> = emptyMap(), shape: ReplyReadSha
         n + 4 to ":thread_ready\nnop", n + 5 to "goto/16 :send_stage", shape.absent - 1 to "goto :thread_ready",
         shape.absent to ":null_thread\n${copy(shape.threadReg, shape.nullReg)}", shape.absent + 1 to "goto :thread_ready",
         s - 3 to ":send_stage\nnop", s - 1 to "if-eqz v0, :staging", s to ":staging\n${copy(first, shape.composerReg)}",
-        s - 2 to copy(first + 4, shape.stringReg), s + 1 to copy(first + 1, shape.sessionReg),
+        s + 1 to copy(first + 1, shape.sessionReg), s + 3 to copy(first + 4, shape.stringReg),
         d - 1 to "const-string v${shape.threadReg}, \"messenger_inbox:meta_ai_invocation\"",
         d to "invoke-interface/range {v$first .. v${first + 5}}, $DISPATCH", d + 1 to "if-eqz v${shape.threadReg}, :sent",
         d + 2 to "invoke-static {v${shape.threadReg}}, LX/H;->use(Ljava/lang/Object;)V", d + 33 to ":sent\nreturn-void",
@@ -194,17 +192,21 @@ class ReadReceiptsTest {
     }
 
     /**
-     * 589's dispatcher was 537 instructions in a 42-register frame and 587's 398 in 36 (587 staged the account over its
-     * thread, v12, just before the dispatch). Neither is patched, and nor is 590's body with its provider used again.
+     * 590's dispatcher was 440 instructions in a 39-register frame, 589's 537 in 42 and 587's 398 in 36 (587 staged the
+     * account over its thread, v12, just before the dispatch). None is patched, and nor is 591's body with its provider
+     * used again.
      */
     @Test fun olderDispatchersOrABodyOfAnotherSizeAreRefused() {
         val shape587 = ReplyReadShape(sizes = setOf(398), registers = 36, event = 4, eventReg = 7, composer = 10, composerReg = 20, session = 20,
             sessionReg = 10, nullThread = 26, nullReg = 5, threadReg = 12, absent = 71, dispatch = 238, dispatchStart = 11, stage = 5, stringReg = 18)
         val shape589 = ReplyReadShape(sizes = setOf(537), registers = 42, event = 4, eventReg = 5, composer = 10, composerReg = 26, session = 20,
             sessionReg = 4, nullThread = 27, nullReg = 18, threadReg = 2, absent = 153, dispatch = 342, dispatchStart = 12, stage = 5, stringReg = 23)
+        val shape590 = ReplyReadShape(sizes = setOf(440), registers = 39, event = 4, eventReg = 3, composer = 10, composerReg = 23, session = 20,
+            sessionReg = 6, nullThread = 26, nullReg = 18, threadReg = 8, absent = 85, dispatch = 266, dispatchStart = 12, stage = 3, stringReg = 22)
         val registers = REPLY_READ_SHAPE.registers
         val d = REPLY_READ_SHAPE.dispatch
         for ((label, method) in listOf(
+            "590 send dispatcher" to send(shape = shape590),
             "587 send dispatcher" to send(shape = shape587),
             "589 send dispatcher" to send(shape = shape589),
             "589's frame size" to fixtureMethod(SYNTHETIC_SEND_EVENT, sendBody(), 42, STATIC),
@@ -212,7 +214,7 @@ class ReadReceiptsTest {
             "589's size" to fixtureMethod(SYNTHETIC_SEND_EVENT, sendBody(size = 537), registers, STATIC),
             "the provider read again" to send(mapOf(d - 1 to "move-object/from16 v0, p7")),
             "the provider overwritten" to send(mapOf(d - 1 to "move-object/from16 p7, v0")),
-            "the String from another register" to send(mapOf(d - REPLY_READ_SHAPE.stage - 2 to "move-object/from16 v16, v19")),
+            "the String from another register" to send(mapOf(d - REPLY_READ_SHAPE.stage + 3 to "move-object/from16 v16, v19")),
         )) {
             val before = method.code()
             assertFailsWith<PatchException>(label) { method.injectReplyRead() }
@@ -336,16 +338,12 @@ class ReadReceiptsTest {
         assertStockCode(before, method.code(), emptySet(), "locked try")
     }
 
-    @Test fun everySupportedBuildHasTheSameTypedContractAndPreservesStockInstructions() {
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        assertEquals(controlProfiles.size, apks.size)
+    @Tag("native") @Test fun everySupportedBuildHasTheSameTypedContractAndPreservesStockInstructions() {
+        val apks = stockApksByProfile()
         for (apk in apks) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
             activeProfile = controlProfileFor(code)
-            val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val classes = dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes }
+            val classes = StockFixtureCache.classes(apk)
             readReceiptThreadFields = resolveReadReceiptThreadFields(classes)
             val seens = findChatSeen(classes)
             val sends = findReplyRead(classes)

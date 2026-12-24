@@ -3895,7 +3895,7 @@
    }
   },
   {
-   "name": "songs at a speed (BUDGET #5, Stay x0.97057 -> Cold Water x1.03228, BitChord's BPMs): 10% apart raw, 3.4% as they play, so it beat-matches; B at A's played tempo",
+   "name": "songs at a speed (BUDGET #5, Stay x0.97057 -> Cold Water x1.03228): 10% apart raw, 3.4% as they play, so it beat-matches; B at A's played tempo",
    "out": {
     "bpm": 102.3,
     "sec": 220,

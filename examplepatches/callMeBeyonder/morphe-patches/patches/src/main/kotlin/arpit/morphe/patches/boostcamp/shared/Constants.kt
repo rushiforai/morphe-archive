@@ -16,6 +16,10 @@ object Constants {
         targets = listOf(
             AppTarget(
                 // Version as reported by the XAPK manifest.json.
+                version = "273"
+            ),
+            AppTarget(
+                // Version as reported by the XAPK manifest.json.
                 version = "267"
             )
         )

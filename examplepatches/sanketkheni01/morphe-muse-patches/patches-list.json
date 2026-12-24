@@ -1,0 +1,60 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
+  "version": "1.0.0",
+  "patches": [
+    {
+      "name": "Force country as US",
+      "description": "Replaces the SIM/network country resolver with \"us\" so region-gated features do not see an unsupported country.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.aura",
+          "name": "Meta AI",
+          "description": "Meta AI app (Muse).",
+          "apkFileType": "APKM",
+          "appIconColor": "#0082FB",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Force glasses connect as offered",
+      "description": "Makes the glasses feature report NOT_SET_UP instead of hidden or unavailable, so the setup flow can be started outside the US beta.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.aura",
+          "name": "Meta AI",
+          "description": "Meta AI app (Muse).",
+          "apkFileType": "APKM",
+          "appIconColor": "#0082FB",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    }
+  ]
+}

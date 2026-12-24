@@ -7,6 +7,7 @@ import app.bliola.extension.discord.phoenix.OwnCalls
 import app.bliola.extension.discord.phoenix.ViewBatch
 import app.bliola.extension.discord.phoenix.node
 import app.bliola.extension.discord.phoenix.render
+import app.bliola.extension.discord.servers.GuildData
 import app.bliola.extension.discord.settings.Applies
 import app.bliola.extension.discord.settings.Switch
 import app.bliola.extension.discord.settings.SwitchBoard
@@ -14,16 +15,20 @@ import app.reseam.discord.phoenix.Phoenix
 import app.reseam.discord.phoenix.WireValue
 import app.reseam.discord.phoenix.host.Host
 import app.reseam.discord.phoenix.host.Networking
+import app.reseam.discord.phoenix.host.WebSocket
 import app.reseam.discord.phoenix.host.event.Http
 import app.reseam.discord.phoenix.opaque
 import app.reseam.discord.phoenix.ui.ViewProps
 import app.reseam.discord.phoenix.ui.Views
 import app.reseam.discord.phoenix.wire
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.TimeUnit
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import org.json.JSONObject
 import org.junit.BeforeClass
 
 // Colored names and Moderator badges in a rendered chat of server 50, whose role 1 is blue, 3 green and 5 an
@@ -105,6 +110,29 @@ class RoleMarksTest {
         assertEquals(listOf(null, opaque(255).toDouble(), null, null), chat.spanColors())
     }
 
+    // A restarted Discord takes the membership from its own cache, so the message here names the user alone. The frames
+    // are made before the calls are collected, since making one connects the fake's own collector.
+    @Test
+    fun `asks for a mentioned member not seen yet and colors their nickname`() {
+        val opening = FakeDiscord.phoenixCall(WebSocket.SendText, WebSocket.SendText(3, """{"op":2,"d":{}}""".toByteArray()))
+        val closing = FakeDiscord.phoenixCall(WebSocket.Close, WebSocket.Close(3, 1000))
+        FakeDiscord.received(
+            "MESSAGE_CREATE",
+            """{"id":"60","channel_id":"9","guild_id":"$SERVER","author":{"id":"7"},"member":{"roles":["5"]},
+            "mentions":[{"id":"8","username":"eight"}]}"""
+        )
+        renderChat("@Ocho")
+        answer()
+        val calls = LinkedBlockingQueue<ByteArray>()
+        Phoenix.connect(enqueue = { }, call = { calls += it })
+        Host.invoke(opening)
+        val asked = calls.poll(3, TimeUnit.SECONDS)?.let(OwnCalls::sendText)
+        Host.invoke(closing)
+        assertEquals("""["8"]""", asked?.let { JSONObject(it.payload.decodeToString()).getJSONObject("d").getJSONArray("user_ids").toString() })
+        FakeDiscord.received("GUILD_MEMBERS_CHUNK", """{"guild_id":"$SERVER","members":[{"user":{"id":"8"},"nick":"Ocho","roles":["1"]}]}""")
+        assertEquals(listOf(opaque(255).toDouble()), renderChat("@Ocho").spanColors())
+    }
+
     @Test
     fun `colors a mention again when the member's roles change`() {
         message()
@@ -124,6 +152,60 @@ class RoleMarksTest {
         assertEquals(1, chat.badges().size)
         assertEquals(listOf(wire(StaffTag.ADMIN.name)), chat.badges().map { it["text"] })
         assertEquals(1, chat.withProp("accessibilityId") { it == wire("message.timestamp:60") }.size)
+    }
+
+    // Role 5 trades administrator for managing the server, 32.
+    @Test
+    fun `relabels a badge when its role's permissions change`() {
+        message()
+        renderChat()
+        answer()
+        renderChat()
+        FakeDiscord.received("GUILD_ROLE_UPDATE", """{"guild_id":"$SERVER","role":{"id":"5","position":3,"permissions":"32"}}""")
+        assertEquals(listOf(wire(StaffTag.MANAGER.name)), renderNothing().badges().map { it["text"] })
+    }
+
+    @Test
+    fun `marks a member with a role created after the server's roles were fetched`() {
+        message()
+        renderChat()
+        answer()
+        renderChat()
+        FakeDiscord.received("GUILD_ROLE_CREATE", """{"guild_id":"$SERVER","role":{"id":"6","position":4,"permissions":"32"}}""")
+        FakeDiscord.received("GUILD_MEMBER_UPDATE", """{"guild_id":"$SERVER","user":{"id":"7"},"roles":["6"]}""")
+        assertEquals(listOf(wire(StaffTag.MANAGER.name)), renderNothing().badges().map { it["text"] })
+    }
+
+    // Server details fetched the server before its roles changed.
+    @Test
+    fun `fetches a server again when its roles change before the badges read them`() {
+        Phoenix.connect(enqueue = { queued += it }, call = { requests += OwnCalls.request(it) })
+        GuildData.guild(SERVER)
+        answer()
+        FakeDiscord.received("GUILD_ROLE_UPDATE", """{"guild_id":"$SERVER","role":{"id":"5","position":3,"permissions":"0"}}""")
+        message()
+        renderChat()
+        assertEquals(listOf("/guilds/$SERVER"), requests.map { it.url.substringAfter("/v9").substringBefore("?") })
+    }
+
+    @Test
+    fun `drops a badge when its role is deleted`() {
+        message()
+        renderChat()
+        answer()
+        renderChat()
+        FakeDiscord.received("GUILD_ROLE_DELETE", """{"guild_id":"$SERVER","role_id":"5"}""")
+        assertTrue(renderChat().badges().isEmpty())
+    }
+
+    @Test
+    fun `marks the new owner when the server changes hands`() {
+        message()
+        renderChat()
+        answer()
+        renderChat()
+        FakeDiscord.received("GUILD_UPDATE", """{"id":"$SERVER","owner_id":"7"}""")
+        assertEquals(listOf(wire(StaffTag.OWNER.name)), renderNothing().badges().map { it["text"] })
     }
 
     @Test

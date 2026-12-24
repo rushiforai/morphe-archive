@@ -5,7 +5,7 @@ Third-party patch source for Morphe (never use "Morphe" in project branding). Fo
 ## Invariants
 
 - **No vendor code or secrets in Git:** Never commit APKs, decompiled sources, smali, obfuscated names, `.mpp` bundles, `morphe-signing.key`, or tokens. Raw RE goes only in git-ignored `analysis/` and `artifacts/`.
-- **Git & releases:** Inspect status and stage explicit paths. Keep exploratory changes on `poc/<slug>` until the spec and plan are agreed. Patch work goes to `dev`. Safe docs/tooling changes may go to `main`. Get authorization before pushing, rewriting history or discarding work. Promote with `git switch main && git merge --no-ff dev`. Commits: `feat:`, `fix:`, `chore:`. Never edit generated release files (`patches-*.json`, `PATCHES.md`, `CHANGELOG.md`, README `PATCHES_START..END`).
+- **Git & releases:** Inspect status and stage explicit paths. Keep exploratory changes on `poc/<slug>` until the spec and plan are agreed. Patch work goes to `dev`. Safe docs/tooling changes may go to `main`. Get authorization before pushing (except to `dev` under [Release testing](docs/guides/release-testing.md)), rewriting history or discarding work. Promote with `git switch main && git merge --no-ff dev`. Commits: `feat:`, `fix:`, `chore:`. Never edit generated release files (`patches-*.json`, `PATCHES.md`, `CHANGELOG.md`, README `PATCHES_START..END`).
 - **Device testing:** User's emulator/device only, read-only (no credentials, CAPTCHAs, posting, or account changes).
 - **Behaviour before code:** For any user-facing change, write the spec's `## Interaction contract` first, then check it on the device. A reported surprise means a rule was missing: add a general rule and a checked contract row, not just a fix.
 - **Controls must work end to end.** For each exposed choice trace creation, binding, action, state, request or local operation, rendered result and reset. Include host defaults, restored state and omitted or unsupported backend options. Test the actual effect with distinguishing inputs, including a negative control. Never count compilation, a visible button or an accepted request alone as verification. See the [control checklist](.agents/skills/interaction-contract/references/invariants.md#11-functional-coverage).
@@ -35,6 +35,7 @@ Use [.agents/skills](.agents/skills) for shared workflows. Read the relevant `SK
 | Active backlog | `docs/TODO.md` |
 | Architecture decisions (ADRs) | `docs/decisions/README.md` |
 | Port an app version | [Port an app](.agents/skills/port-app/SKILL.md) |
+| Test, push and release (standard procedure) | [Release testing](docs/guides/release-testing.md) |
 | Build & verify workflow | [Verify loop](.agents/skills/verify-loop/SKILL.md) · [Full guide](docs/guides/verify-loop.md) |
 | Plan UI behaviour before coding | [Interaction contract](.agents/skills/interaction-contract/SKILL.md) |
 | Spec a Reddit Tweaks feature | [Reddit feature spec](.agents/skills/reddit-feature-spec/SKILL.md) |

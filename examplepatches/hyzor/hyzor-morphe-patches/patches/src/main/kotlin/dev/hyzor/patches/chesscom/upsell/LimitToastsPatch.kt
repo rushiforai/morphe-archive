@@ -1,6 +1,6 @@
 package dev.hyzor.patches.chesscom.upsell
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -24,7 +24,7 @@ val limitToastsPatch = patch(
 
         // show(router, direction, fragmentManager): p1 = direction, p2 = fragmentManager.
         ShowDialogDirectionFingerprint.method.apply {
-            addInstructionsWithLabels(
+            addInstructions(
                 0,
                 """
                     invoke-static { p1, p2 }, ${Constants.UPSELLS}->interceptDialog(Ljava/lang/Object;Ljava/lang/Object;)Z
@@ -38,7 +38,7 @@ val limitToastsPatch = patch(
 
         // navigate(activity, directions): p1 = activity, p2 = directions.
         NavigateFingerprint.method.apply {
-            addInstructionsWithLabels(
+            addInstructions(
                 0,
                 """
                     invoke-static { p1, p2 }, ${Constants.UPSELLS}->interceptScreen(Ljava/lang/Object;Ljava/lang/Object;)Z

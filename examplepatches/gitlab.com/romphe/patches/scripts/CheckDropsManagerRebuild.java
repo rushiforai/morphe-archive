@@ -85,7 +85,8 @@ public class CheckDropsManagerRebuild {
                 System.out.println("Output Hermes SHA256: " + digest);
                 if (!Set.of(
                     "bfec4f514e8847482907465b2a1eb373c68b60cf843758975325fd80f323c943", // 39.18
-                    "b5d4f89e5f5d866d1f83e71ddc7e260908973ba0b580d26ad9679fa940834da9" // 39.23
+                    "b5d4f89e5f5d866d1f83e71ddc7e260908973ba0b580d26ad9679fa940834da9", // 39.23
+                    "8463c6426dc75a4560dd06a5bdad072c0a81ab4cde806f7c5b758437371e460f" // 41.0
                 ).contains(digest)) {
                     throw new IllegalStateException("Manager-style rebuild lost the asset mutation");
                 }

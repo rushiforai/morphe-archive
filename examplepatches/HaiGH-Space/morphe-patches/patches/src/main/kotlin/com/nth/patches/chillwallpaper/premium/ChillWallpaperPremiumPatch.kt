@@ -3,7 +3,7 @@ package com.nth.patches.chillwallpaper.premium
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.returnEarly
 import com.nth.patches.chillwallpaper.shared.ChillWallpaperConstants.COMPATIBILITY_CHILL_WALLPAPER
-import com.nth.patches.shared.misc.pairip.removePairipProtectionPatch
+import com.nth.patches.shared.misc.pairip.licensecheck.removePairipProtectionPatch
 
 @Suppress("unused")
 val chillWallpaperPremiumPatch = patch(

@@ -456,5 +456,23 @@ val unlockCompactLayoutPatch = bytecodePatch(
                 return v0
             """.trimIndent(),
         )
+
+        // 19. Fix monochrome Translate icon inheriting More Menu Material You tint in CustomizeToolsMenuAdapter
+        val toolsAdapterClass =
+            "Lcom/sec/android/app/sbrowser/settings/customize_toolbar/ui/view/CustomizeToolsMenuAdapter;"
+        val bindMethod = findMethodOrThrow(
+            classType = toolsAdapterClass,
+            methodName = "onBindViewHolder",
+            parameterTypes = listOf("Landroidx/recyclerview/widget/p1;", "I"),
+            returnType = "V",
+        )
+        val bindInsns = bindMethod.implementation?.instructions
+            ?: error("Missing instructions in CustomizeToolsMenuAdapter.onBindViewHolder")
+        bindMethod.addInstructions(
+            bindInsns.count() - 1,
+            """
+                invoke-static {p1}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->fixCustomizeToolsExtensionIcon(Ljava/lang/Object;)V
+            """.trimIndent(),
+        )
     }
 }

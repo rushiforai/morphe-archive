@@ -58,7 +58,7 @@ internal object FoxKitAnalyticsUploadFingerprint : Fingerprint(
 
 @Suppress("unused")
 val blockAnalyticsPatch: BytecodePatch = bytecodePatch(
-    name = "Block analytics & tracking",
+    name = "Block Fox Local analytics & tracking",
     description = "Blocks the tracking you choose in the patch options.",
 ) {
     category("Privacy")

@@ -37,11 +37,11 @@ internal object SendDevLogFingerprint : Fingerprint(
 )
 
 /**
- * `LogTree.log(I, String)V` (R8: `kl/a.d`, the unused Throwable parameter is stripped) —
- * the Timber tree that fills that buffer with "ERROR:" / "INFO:" … prefixed lines.
+ * `LogTree.log` — the Timber tree that fills that buffer with "ERROR:" / "INFO:" … prefixed
+ * lines. Its parameters drift with R8 (`kl/a.d(I, String)V` in 5.28.1, `kl/c.f(I, String,
+ * String, Throwable)V` in 5.33.1), so only the strings anchor it.
  */
 internal object LogTreeLogFingerprint : Fingerprint(
     returnType = "V",
-    parameters = listOf("I", "Ljava/lang/String;"),
     strings = listOf("ERROR:", "INFO:"),
 )

@@ -14,6 +14,11 @@ runs is never added twice and never notified twice. When the site marks a
 request fulfilled (its guid gains a "-done" twin in the feed), the matching
 row moves to the resolved section instead of being deleted.
 
+A request that has been tried and cannot be done is marked by hand: set its
+record's "not_doable" field in the issue's state block to the reason. The row
+then moves to the not doable section, keeps its place across runs, and is
+never announced again.
+
     python3 .github/scripts/request_check.py --repo . --issues
 
 Without --issues the script prints the matches it found and makes no change,
@@ -182,20 +187,35 @@ def merge(state, open_matches, done_guids, now):
             record["resolved"] = True
             record["resolved_at"] = now
 
-    records = sorted(by_guid.values(), key=lambda r: (r["resolved"], -r["votes"], r["guid"]))
+    records = sorted(by_guid.values(), key=lambda r: (section_of(r), -r["votes"], r["guid"]))
     return records, new
+
+
+def section_of(record):
+    """0 for an open request, 1 for one marked not doable, 2 for a resolved one."""
+    if record["resolved"]:
+        return 2
+    if record.get("not_doable"):
+        return 1
+    return 0
 
 
 def render_body(records, now):
     """The issue body Markdown for the current records."""
     kind_label = {"app": "App request", "patch": "Patch request"}
-    open_rows, done_rows = [], []
+    open_rows, not_doable_rows, done_rows = [], [], []
     for record in records:
         app = f"[{record['package']}]({record['link']})" if record["link"] else record["package"]
         wanted = record["title"].split(":", 1)[1].strip() if ":" in record["title"] else record["title"]
         row = (f"| {app} | {kind_label[record['kind']]} | {wanted} | {record['votes']} |"
                f" <!-- {record['guid']} -->")
-        (done_rows if record["resolved"] else open_rows).append(row)
+        section = section_of(record)
+        if section == 1:
+            reason = str(record["not_doable"]) if record["not_doable"] is not True else ""
+            not_doable_rows.append(row.replace(" |" + f" <!-- {record['guid']} -->",
+                                               f" | {reason} | <!-- {record['guid']} -->"))
+        else:
+            (done_rows if section == 2 else open_rows).append(row)
 
     lines = [
         f"# {ISSUE_TITLE}",
@@ -205,7 +225,8 @@ def render_body(records, now):
         "patches. A new row means someone has asked for an app or a patch that fits",
         "an app we support, so it is a candidate worth a look. The check never",
         "reopens or duplicates a row, and it moves a request to the resolved section",
-        "once the site marks it fulfilled.",
+        "once the site marks it fulfilled. A request that cannot be done is marked",
+        "by hand and moves to the not doable section.",
         "",
         "## Open requests",
         "",
@@ -214,6 +235,17 @@ def render_body(records, now):
         lines += ["| App | Request | What was asked for | Votes |", "|-----|---------|--------------------|-------|", *open_rows]
     else:
         lines.append("None right now.")
+    if not_doable_rows:
+        lines += [
+            "",
+            "## Not doable",
+            "",
+            "These were tried and cannot be done with a patch.",
+            "",
+            "| App | Request | What was asked for | Votes | Why |",
+            "|-----|---------|--------------------|-------|-----|",
+            *not_doable_rows,
+        ]
     if done_rows:
         lines += [
             "",
@@ -331,7 +363,7 @@ def main():
     # than lost. This can repeat a comment if the process dies between the
     # comment and the body save, but a repeated alert is better than a dropped
     # one.
-    to_notify = [r for r in records if not r["resolved"] and not r.get("notified")]
+    to_notify = [r for r in records if section_of(r) == 0 and not r.get("notified")]
 
     if issue:
         number = issue["number"]

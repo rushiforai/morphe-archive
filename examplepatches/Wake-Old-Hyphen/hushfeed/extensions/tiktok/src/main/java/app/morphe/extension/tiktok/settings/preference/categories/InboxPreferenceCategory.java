@@ -128,8 +128,8 @@ public final class InboxPreferenceCategory extends ConditionalPreferenceCategory
             }
             if (SettingsStatus.seenTimesEnabled) {
                 addPreference(new TogglePreference(context, "Show when messages were seen",
-                        "Seen in the Inbox shows the time your message was read, instead of counting "
-                                + "from when you sent it. Seen by 3:40 PM means it was read some time "
+                        "Seen shows the time your message was read, in the Inbox and inside a one-on-one "
+                                + "chat, instead of counting from when you sent it. Seen by 3:40 PM means it was read some time "
                                 + "before then, while TikTok was closed or in the background. Messages "
                                 + "read before you turn this on only say Seen. The times stay on this phone.",
                         Settings.SHOW_SEEN_TIMES));
@@ -318,8 +318,8 @@ public final class InboxPreferenceCategory extends ConditionalPreferenceCategory
         if (SettingsStatus.followingStoryOrderEnabled) {
             addPreference(new TogglePreference(
                     context,
-                    "Newest stories first in Following",
-                    "Sort the circles by each account's latest story. Your circle and LIVEs stay in place.",
+                    "Newest stories first",
+                    "Sort the circles in the Inbox and the Following feed by each account's latest story. Your circle and LIVEs stay in place.",
                     Settings.SHOW_NEWEST_FOLLOWING_STORIES
             ));
         }
@@ -584,9 +584,11 @@ public final class InboxPreferenceCategory extends ConditionalPreferenceCategory
             addPreference(new TogglePreference(
                     context,
                     "Say when someone blocks you",
-                    "When someone you follow or chat with blocks or unblocks you, a short note says so. "
-                            + "It uses what TikTok already loads for your chats and profiles, so the note "
-                            + "can come later than the block. Account facts shows it too.",
+                    "When someone blocks or unblocks you, a short note says so. It covers people you "
+                            + "follow or chat with, and anyone else TikTok has shown you before, like "
+                            + "commenters, followers and profiles you opened. It only uses what TikTok "
+                            + "loads anyway, so a note can come late, and some blocks never show. "
+                            + "Account facts shows it too.",
                     Settings.SAY_WHEN_BLOCKED
             ));
             addPreference(new ShowBlocksPreference(context));

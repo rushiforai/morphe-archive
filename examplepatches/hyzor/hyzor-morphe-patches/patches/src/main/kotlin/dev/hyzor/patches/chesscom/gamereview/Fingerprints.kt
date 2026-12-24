@@ -51,9 +51,9 @@ internal object GameAnalysisPermissionsGetCanViewCoachCommentaryFingerprint : Fi
  * `a` to `b`; the parameters, not the name, identify it.
  */
 internal object GameAnalysisRepositoryGetGameAnalysisFingerprint : Fingerprint(
-    custom = { method, classDef ->
-        classDef.type == "Lcom/chess/gamereview/repository/GameAnalysisRepositoryImpl;" &&
-            method.parameterTypes.size == 9 &&
+    definingClass = "Lcom/chess/gamereview/repository/GameAnalysisRepositoryImpl;",
+    custom = { method, _ ->
+        method.parameterTypes.size == 9 &&
             method.parameterTypes[0] == "Lcom/chess/entities/ComputerAnalysisConfiguration;" &&
             method.parameterTypes.contains("Lcom/chess/entities/AnalysisDepth;") &&
             method.parameterTypes.contains("Lcom/chess/entities/AnalysisEngine;")
@@ -62,37 +62,34 @@ internal object GameAnalysisRepositoryGetGameAnalysisFingerprint : Fingerprint(
 
 /** Builds the engine-line preview for a review position: (variants.d, AnalyzedPosition$Eval) -> api type. */
 internal object GameReviewV2V0DFingerprint : Fingerprint(
-    custom = { method, classDef ->
-        classDef.type.startsWith("Lcom/chess/gamereview/v2/") &&
-            method.parameterTypes.size == 2 &&
-            method.parameterTypes[0].toString().startsWith("Lcom/chess/chessboard/variants/") &&
-            method.parameterTypes[1].endsWith("/AnalyzedGameData\$AnalyzedPosition\$Eval;") &&
-            method.returnType.startsWith("Lcom/chess/gamereview/api/")
-    },
+    definingClass = "Lcom/chess/gamereview/v2/",
+    parameters = listOf(
+        "Lcom/chess/chessboard/variants/",
+        "/AnalyzedGameData\$AnalyzedPosition\$Eval;",
+    ),
+    returnType = "Lcom/chess/gamereview/api/",
 )
 
 /** Builds the per-move review item: (AnalyzedPosition, history.i, GameAnalysisPermissions, Z) -> api type. */
 internal object GameReviewV2V0JFingerprint : Fingerprint(
-    custom = { method, classDef ->
-        classDef.type.startsWith("Lcom/chess/gamereview/v2/") &&
-            method.parameterTypes.size == 4 &&
-            method.parameterTypes[0].endsWith("/AnalyzedGameData\$AnalyzedPosition;") &&
-            method.parameterTypes[1].toString().startsWith("Lcom/chess/chessboard/history/") &&
-            method.parameterTypes[2] == "Lcom/chess/entities/GameAnalysisPermissions;" &&
-            method.parameterTypes[3] == "Z" &&
-            method.returnType.startsWith("Lcom/chess/gamereview/api/")
-    },
+    definingClass = "Lcom/chess/gamereview/v2/",
+    parameters = listOf(
+        "/AnalyzedGameData\$AnalyzedPosition;",
+        "Lcom/chess/chessboard/history/",
+        "Lcom/chess/entities/GameAnalysisPermissions;",
+        "Z",
+    ),
+    returnType = "Lcom/chess/gamereview/api/",
 )
 
 /** GameAnalysisServiceImpl.a(CompatGameIdAndType, continuation): fetches the permissions object. */
 internal object GameAnalysisServiceImplGetPermissionsFingerprint : Fingerprint(
+    definingClass = "Lcom/chess/net/v1/analysis/",
+    name = "a",
+    parameters = listOf("Lcom/chess/entities/CompatGameIdAndType;", "L"),
+    returnType = "Ljava/lang/Object;",
     custom = { method, classDef ->
-        classDef.type.startsWith("Lcom/chess/net/v1/analysis/") &&
-            method.name == "a" &&
-            method.parameterTypes.size == 2 &&
-            method.parameterTypes[0] == "Lcom/chess/entities/CompatGameIdAndType;" &&
-            method.returnType == "Ljava/lang/Object;" &&
-            method.implementation != null &&
+        method.implementation != null &&
             !AccessFlags.INTERFACE.isSet(classDef.accessFlags)
     },
 )

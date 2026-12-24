@@ -46,6 +46,11 @@ public final class ScreenLockHelper {
     private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
     private static final Map<ViewGroup, LockState> LOCK_STATES = new WeakHashMap<>();
     private static volatile boolean anyPlayerLocked = false;
+    private static volatile Class<?> cachedVisibilityRootClass;
+    private static volatile Field cachedPresenterField;
+    private static volatile Field cachedVmField;
+    private static volatile Method cachedV3Method;
+    private static volatile Method cachedT3Method;
 
     private ScreenLockHelper() {
     }
@@ -240,6 +245,7 @@ public final class ScreenLockHelper {
                     MAIN_HANDLER.removeCallbacks(state.hidePillRunnable);
                 }
                 if (state.unlockPill != null) {
+                    state.unlockPill.animate().cancel();
                     state.unlockPill.setVisibility(View.GONE);
                 }
             }
@@ -367,6 +373,20 @@ public final class ScreenLockHelper {
 
     private static boolean invokeVisibilityPresenter(ViewGroup playerRoot, String vmMethodName) {
         try {
+            if (cachedVisibilityRootClass == playerRoot.getClass()
+                    && cachedPresenterField != null
+                    && cachedVmField != null
+                    && cachedV3Method != null
+                    && cachedT3Method != null) {
+                Object presenter = cachedPresenterField.get(playerRoot);
+                if (presenter != null) {
+                    Object vm = cachedVmField.get(presenter);
+                    if (vm != null) {
+                        (vmMethodName.equals("V3") ? cachedV3Method : cachedT3Method).invoke(vm);
+                        return true;
+                    }
+                }
+            }
             for (Field f : playerRoot.getClass().getDeclaredFields()) {
                 f.setAccessible(true);
                 Object presenter = f.get(playerRoot);
@@ -379,6 +399,11 @@ public final class ScreenLockHelper {
                         Method v3 = vm.getClass().getMethod("V3");
                         Method t3 = vm.getClass().getMethod("T3");
                         if (v3.getReturnType() == void.class && t3.getReturnType() == void.class) {
+                            cachedPresenterField = f;
+                            cachedVmField = pf;
+                            cachedV3Method = v3;
+                            cachedT3Method = t3;
+                            cachedVisibilityRootClass = playerRoot.getClass();
                             (vmMethodName.equals("V3") ? v3 : t3).invoke(vm);
                             return true;
                         }

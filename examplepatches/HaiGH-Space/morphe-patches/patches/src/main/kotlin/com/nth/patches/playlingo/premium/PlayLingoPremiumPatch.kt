@@ -3,7 +3,7 @@ package com.nth.patches.playlingo.premium
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.patch
 import com.nth.patches.playlingo.shared.PlayLingoConstants.COMPATIBILITY_PLAYLINGO
-import com.nth.patches.shared.misc.pairip.removePairipProtectionPatch
+import com.nth.patches.shared.misc.pairip.licensecheck.removePairipProtectionPatch
 
 @Suppress("unused")
 val playLingoPremiumPatch = patch(

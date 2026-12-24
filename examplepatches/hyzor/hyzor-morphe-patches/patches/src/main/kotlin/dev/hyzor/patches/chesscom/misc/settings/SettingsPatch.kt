@@ -1,7 +1,6 @@
 package dev.hyzor.patches.chesscom.misc.settings
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
@@ -95,7 +94,7 @@ val settingsPatch = patch(
         val clickMethod = mutableClassDefBy(HomeMoreMenuClickFingerprint.originalClassDef).methods.single {
             it.returnType == "V" && it.parameterTypes.map { type -> type.toString() } == listOf(MORE_KEY)
         }
-        clickMethod.addInstructionsWithLabels(
+        clickMethod.addInstructions(
             0,
             """
                 invoke-static/range { p1 .. p1 }, $MORE_ENTRY->onClick(Ljava/lang/Object;)Z

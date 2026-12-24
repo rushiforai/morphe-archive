@@ -46,7 +46,7 @@ public final class TrackDownloadHelper {
     private static volatile Object userProfileOperations;
 
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
-    private static final ExecutorService EXECUTOR = Executors.newCachedThreadPool();
+    private static final ExecutorService EXECUTOR = Executors.newFixedThreadPool(2);
     private static final ConcurrentHashMap<String, ScreenState> STATES = new ConcurrentHashMap<>();
 
     private static final WeakHashMap<View, Object> USER_TRACKS_VIEW_URNS = new WeakHashMap<>();
@@ -113,9 +113,6 @@ public final class TrackDownloadHelper {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // 1. Топ-треки артиста (Compose StartActionsRowScope после "...")
-    // -------------------------------------------------------------------------
     public static void renderTopTracksDownloadButton(Object userHeaderItem, Object composer) {
         if (userHeaderItem == null || composer == null) return;
         List<?> tracks = TrackDownloadBridge.userHeaderTracks(userHeaderItem);
@@ -130,15 +127,12 @@ public final class TrackDownloadHelper {
 
         final View localView = asView(TrackDownloadBridge.composeLocalView(composer));
         Function0<Object> onClick = new ClickFunction0(() -> {
-            Context ctx = appContext(localView, null);
+            Context ctx = uiContext(localView, null);
             startTopTracksDownload(key, snapshotTracks, ctx);
         });
         TrackDownloadBridge.renderComposeDownloadButton(enumVal, onClick, composer);
     }
 
-    // -------------------------------------------------------------------------
-    // 4. Профиль артиста (Compose TopAppBar ActionRowScope)
-    // -------------------------------------------------------------------------
     public static void renderProfileDownloadButton(Object composer) {
         if (composer == null) return;
         final View localView = asView(TrackDownloadBridge.composeLocalView(composer));
@@ -150,15 +144,12 @@ public final class TrackDownloadHelper {
         Object enumVal = TrackDownloadBridge.readMutableState(composeState);
 
         Function0<Object> onClick = new ClickFunction0(() -> {
-            Context ctx = appContext(localView, null);
+            Context ctx = uiContext(localView, null);
             startPagedDownload(key, Mode.ARTIST_PROFILE, userUrn, ctx);
         });
         TrackDownloadBridge.renderComposeDownloadButton(enumVal, onClick, composer);
     }
 
-    // -------------------------------------------------------------------------
-    // 2. Лайки и репосты другого пользователя (правый край Toolbar)
-    // -------------------------------------------------------------------------
     public static void onPlayableFragmentViewCreated(Object fragment, Object rootViewObj) {
         if (fragment == null || !(rootViewObj instanceof View)) return;
         String cls = fragment.getClass().getName();
@@ -188,14 +179,11 @@ public final class TrackDownloadHelper {
         int padPx = dp(ctx, 12);
 
         ImageButton btn = createXmlDownloadButton(ctx, padPx, key);
-        btn.setOnClickListener(v -> startPagedDownload(key, mode, userUrn, appContext(v, fragment)));
+        btn.setOnClickListener(v -> startPagedDownload(key, mode, userUrn, uiContext(v, fragment)));
         TrackDownloadBridge.addToolbarEndButton(toolbar, btn, sizePx, dp(ctx, 4));
         registerXmlButton(key, btn);
     }
 
-    // -------------------------------------------------------------------------
-    // 3. Все треки артиста (UserTracksFragment + UserHeaderRenderer)
-    // -------------------------------------------------------------------------
     public static void onUserTracksFragmentViewCreated(Object fragment, Object rootViewObj) {
         if (fragment == null || !(rootViewObj instanceof View)) return;
         Object userUrn = TrackDownloadBridge.userUrnFromArgs(fragment);
@@ -235,7 +223,7 @@ public final class TrackDownloadHelper {
         int padPx = dp(ctx, 10);
 
         final ImageButton btn = createXmlDownloadButton(ctx, padPx, key);
-        btn.setOnClickListener(v -> startPagedDownload(key, Mode.USER_TRACKS, userUrn, appContext(v, null)));
+        btn.setOnClickListener(v -> startPagedDownload(key, Mode.USER_TRACKS, userUrn, uiContext(v, null)));
 
         if (actionBar instanceof LinearLayout) {
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(sizePx, sizePx);
@@ -264,9 +252,6 @@ public final class TrackDownloadHelper {
         registerXmlButton(key, btn);
     }
 
-    // -------------------------------------------------------------------------
-    // Логика скачивания, пагинации и отмены
-    // -------------------------------------------------------------------------
     private static void startTopTracksDownload(final String key, final List<Object> trackItems, final Context ctx) {
         final long myRunId = beginOrCancelDownload(key, ctx);
         if (myRunId < 0) return;
@@ -286,7 +271,7 @@ public final class TrackDownloadHelper {
                 Log.e(TAG, "Top tracks download failed", t);
                 if (!isCancelled(key, myRunId)) {
                     updateState(key, "INITIAL");
-                    toast(ctx, str("Ошибка скачивания: ", "Download failed: ") + errText(t));
+                    toast(ctx, PatchStrings.fmt(ctx, "morphe_dl_failed_fmt", "Download failed: %1$s", errText(t)));
                 }
             }
         });
@@ -300,7 +285,7 @@ public final class TrackDownloadHelper {
             Object profileOps = userProfileOperations;
             if (profileOps == null) {
                 updateState(key, "INITIAL");
-                toast(ctx, str("Сервис профиля ещё не готов", "Profile service not ready"));
+                toast(ctx, PatchStrings.get(ctx, "morphe_dl_profile_not_ready", "Profile service not ready"));
                 return;
             }
             try {
@@ -341,7 +326,7 @@ public final class TrackDownloadHelper {
                 Log.e(TAG, "Paged download failed for " + mode, t);
                 if (!isCancelled(key, myRunId)) {
                     updateState(key, "INITIAL");
-                    toast(ctx, str("Ошибка загрузки: ", "Load failed: ") + errText(t));
+                    toast(ctx, PatchStrings.fmt(ctx, "morphe_dl_load_failed_fmt", "Load failed: %1$s", errText(t)));
                 }
             }
         });
@@ -351,17 +336,17 @@ public final class TrackDownloadHelper {
         switch (mode) {
             case USER_LIKES:
                 return nextLink == null
-                    ? TrackDownloadBridge.userLikesFirst(ops, userUrn)
-                    : TrackDownloadBridge.userLikesNext(ops, nextLink);
+                        ? TrackDownloadBridge.userLikesFirst(ops, userUrn)
+                        : TrackDownloadBridge.userLikesNext(ops, nextLink);
             case USER_REPOSTS:
                 return nextLink == null
-                    ? TrackDownloadBridge.userRepostsFirst(ops, userUrn)
-                    : TrackDownloadBridge.userRepostsNext(ops, nextLink);
+                        ? TrackDownloadBridge.userRepostsFirst(ops, userUrn)
+                        : TrackDownloadBridge.userRepostsNext(ops, nextLink);
             case USER_TRACKS:
             case ARTIST_PROFILE:
                 return nextLink == null
-                    ? TrackDownloadBridge.userTracksLargePage(ops, userUrn)
-                    : TrackDownloadBridge.userTracksNext(ops, nextLink);
+                        ? TrackDownloadBridge.userTracksLargePage(ops, userUrn)
+                        : TrackDownloadBridge.userTracksNext(ops, nextLink);
         }
         return null;
     }
@@ -371,7 +356,7 @@ public final class TrackDownloadHelper {
         Object engagements = trackEngagements;
         if (engagements == null) {
             updateState(key, "INITIAL");
-            toast(ctx, str("Оффлайн-сервис ещё не готов", "Offline service not ready"));
+            toast(ctx, PatchStrings.get(ctx, "morphe_dl_offline_not_ready", "Offline service not ready"));
             return;
         }
         Object offlineOps = TrackDownloadBridge.getOfflineContentOperations(engagements);
@@ -381,7 +366,7 @@ public final class TrackDownloadHelper {
         }
         if (urns.isEmpty()) {
             updateState(key, "INITIAL");
-            toast(ctx, str("Нет доступных треков для скачивания", "No downloadable tracks found"));
+            toast(ctx, PatchStrings.get(ctx, "morphe_dl_none_found", "No downloadable tracks found"));
             return;
         }
 
@@ -392,7 +377,7 @@ public final class TrackDownloadHelper {
         }
 
         updateState(key, "DOWNLOADING");
-        toast(ctx, str("Скачивание треков: " + urns.size(), "Downloading tracks: " + urns.size()));
+        toast(ctx, PatchStrings.fmt(ctx, "morphe_dl_downloading_fmt", "Downloading tracks: %1$d", urns.size()));
 
         int queued = 0;
         for (Object urn : urns) {
@@ -415,17 +400,15 @@ public final class TrackDownloadHelper {
 
         if (queued == 0) {
             updateState(key, "INITIAL");
-            toast(ctx, str("Не удалось поставить треки в очередь", "Failed to queue tracks"));
+            toast(ctx, PatchStrings.get(ctx, "morphe_dl_queue_failed", "Failed to queue tracks"));
             return;
         }
 
-        // Ждём фактического завершения фоновой загрузки файлов, чтобы кнопка оставалась в DOWNLOADING
-        // (её можно нажать для остановки) и перешла в DOWNLOADED только после скачивания.
         waitUntilOfflineDownloadsFinish(key, myRunId, offlineOps, urns);
 
         if (!isCancelled(key, myRunId)) {
             updateState(key, "DOWNLOADED");
-            toast(ctx, str("Скачано в оффлайн: " + queued, "Downloaded offline: " + queued));
+            toast(ctx, PatchStrings.fmt(ctx, "morphe_dl_completed_fmt", "Downloaded offline: %1$d", queued));
         }
     }
 
@@ -490,7 +473,7 @@ public final class TrackDownloadHelper {
                 urnsToCancel = new ArrayList<>(st.activeUrns);
                 st.activeUrns.clear();
                 updateState(key, "INITIAL");
-                toast(ctx, str("Скачивание остановлено", "Download stopped"));
+                toast(ctx, PatchStrings.get(ctx, "morphe_dl_stopped", "Download stopped"));
                 if (!urnsToCancel.isEmpty()) {
                     EXECUTOR.execute(() -> cancelOfflineUrns(urnsToCancel));
                 }
@@ -526,9 +509,6 @@ public final class TrackDownloadHelper {
         return st == null || st.cancelled || st.runId != myRunId;
     }
 
-    // -------------------------------------------------------------------------
-    // Управление состоянием кнопок и UI-утилиты
-    // -------------------------------------------------------------------------
     private static ScreenState getOrCreateState(String key) {
         ScreenState st = STATES.get(key);
         if (st == null) {
@@ -545,7 +525,7 @@ public final class TrackDownloadHelper {
             synchronized (st) {
                 if (st.composeState == null) {
                     st.composeState = TrackDownloadBridge.createMutableState(
-                        TrackDownloadBridge.downloadStateEnum(st.name)
+                            TrackDownloadBridge.downloadStateEnum(st.name)
                     );
                 }
             }
@@ -568,8 +548,8 @@ public final class TrackDownloadHelper {
             Object composeState = st.composeState;
             if (composeState != null) {
                 TrackDownloadBridge.writeMutableState(
-                    composeState,
-                    TrackDownloadBridge.downloadStateEnum(stateName)
+                        composeState,
+                        TrackDownloadBridge.downloadStateEnum(stateName)
                 );
             }
             synchronized (st.xmlButtons) {
@@ -603,7 +583,7 @@ public final class TrackDownloadHelper {
 
         TypedValue bg = new TypedValue();
         if (ctx.getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, bg, true)
-            && bg.resourceId != 0) {
+                && bg.resourceId != 0) {
             btn.setBackgroundResource(bg.resourceId);
         } else {
             btn.setBackgroundColor(Color.TRANSPARENT);
@@ -678,13 +658,13 @@ public final class TrackDownloadHelper {
         return obj instanceof View ? (View) obj : null;
     }
 
-    private static Context appContext(View view, Object fragment) {
+    private static Context uiContext(View view, Object fragment) {
         if (view != null && view.getContext() != null) {
-            return view.getContext().getApplicationContext();
+            return view.getContext();
         }
         if (fragment != null) {
             Context c = TrackDownloadBridge.fragmentContext(fragment);
-            if (c != null) return c.getApplicationContext();
+            if (c != null) return c;
         }
         return null;
     }
@@ -698,12 +678,9 @@ public final class TrackDownloadHelper {
         return msg != null && !msg.isEmpty() ? t.getClass().getSimpleName() + ": " + msg : t.getClass().getSimpleName();
     }
 
-    private static String str(String ru, String en) {
-        return "ru".equalsIgnoreCase(Locale.getDefault().getLanguage()) ? ru : en;
-    }
-
     private static void toast(final Context ctx, final String text) {
         if (ctx == null) return;
-        MAIN.post(() -> Toast.makeText(ctx, text, Toast.LENGTH_SHORT).show());
+        final Context appCtx = ctx.getApplicationContext();
+        MAIN.post(() -> Toast.makeText(appCtx, text, Toast.LENGTH_SHORT).show());
     }
 }

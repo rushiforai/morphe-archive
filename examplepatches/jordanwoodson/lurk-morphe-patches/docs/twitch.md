@@ -9,10 +9,15 @@ In December 2026 Twitch put the same break into that feed too in every break mea
 breaks to play. Lurk tries again every 15 seconds during a break.
 If the break plays, **Mute live ads** can mute and cover it until the stream returns.
 With both on, Mute live ads leaves the ad-free feed alone and ends its mute when the feed starts or the stream returns.
+A feed that starts without ads can still get them a few seconds later. The player then stays on it, and Mute live ads mutes and
+covers those ads until the stream is back.
 This is kept per channel: one player moving to its ad-free feed leaves a break on another channel's player muted.
 **Block client ads** and **Block display ads** handle ads requested by the app.
 
 **Use native player** opens live channels in Twitch’s native player. Several chat and playback options only work there.
+On one phone (POCO F1, Android 15) Twitch crashed in that player and not in the other (issue 142). So when Twitch crashes
+twice in a row within a minute of opening a stream there, Lurk turns this switch off, says so at the next start and leaves
+everything else on. It only counts where the switch changed the player: guests always get the native one.
 **Force ExoPlayer** changes the playback engine for supported videos and streams. Options tied to Amazon IVS,
 including live ad muting and video stats, apply only when IVS is playing. Left alone, ExoPlayer plays Twitch's live
 streams three target durations (18 seconds) before the playlist's end, about 20 seconds behind the broadcast. Lurk
@@ -130,11 +135,13 @@ chat's header. A channel's profile keeps its buttons. Follow was checked signed 
 only exist for a followed channel and are covered by `bin/test-twitch-channel-buttons`, which runs Twitch's own
 button states.
 
-Twitch has its own switch for the floating window it opens when you leave the app: **Pop Out** in the player's
-options (the gear, under External Playback Options), also as **Automatically Pop-out Player** in Twitch's settings
-under Preferences. With it off, leaving Twitch opens no window and Background Audio decides whether the sound goes
-on, so Lurk has no patch for it. Checked signed out in the native player; the React Native theatre is given the same
-setting.
+**No automatic picture-in-picture** (`no_auto_pip`) keeps Twitch from opening the floating window when you leave the app, as
+the switch of the same name does in Kick. Twitch has a switch of its own: **Pop Out** in the player's options (the gear, under
+External Playback Options), also as **Automatically Pop-out Player** in Twitch's settings under Preferences. Lurk's answers
+"off" wherever Twitch reads that one, so while it's on, Twitch's shows off and changing it does nothing until Lurk's is off
+again. When no window opens, **Background audio** decides whether the sound goes on; at Twitch's default, leaving the app stops the
+stream. Checked signed out on Android 17 in the emulator, in the native player and, with the test build described above, in the React
+Native theatre.
 
 **Audio button in picture-in-picture** puts a headphones button beside pause or play in the native player's
 picture-in-picture window. It closes the window and the stream keeps playing as audio with Twitch's playback
@@ -177,6 +184,17 @@ from another tab, so it loads then as before. Checked signed out: Browse, a cate
 on the inner display. React Native Home needs an account, so its hook is run by `tests/twitch/FeedRefreshProbe.kt`.
 
 **Use the camera cutout area** (`ignore_cutout`) shares its hooks and `TwitchFillScreen` with Fill screen. Twitch pads the native theatre by the cutout; while the player touches the cutout's strip in landscape, that padding goes and everything but the video is padded instead. Without Fill screen nothing is cropped. Chat on the camera's side keeps Twitch's layout. Turning the phone half way round doesn't size the player again, so the insets listener checks again too: test both landscape directions, with chat beside the video and in full screen. The React Native theatre already uses the strip in full screen. Beside chat it keeps clear of the camera, and the switch doesn't change that.
+
+## App font
+
+**App font** draws the whole app in the phone's own font or in a TTF or OTF file of yours, in place of Twitch's font. Bold and
+italic text stays so: a variable font gets the weight set, any other font is thickened or slanted by Android.
+**Emojis** does the same for emojis with a font file that has them. Chat uses both.
+
+Both files can be up to 64 MB, and Lurk copies them into the app. Android can't load WOFF files. Icons, pictures of text and
+the app's web pages keep their look. The fonts need Android 10; an emoji font together with Twitch's own font needs Android 12.
+Emojis that Twitch draws as pictures, such as emotes, don't change. Settings exports don't hold the files, and a root mount
+install can't pick one.
 
 ## Foldables
 

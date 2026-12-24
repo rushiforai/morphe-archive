@@ -1,3 +1,46 @@
+## [1.5.0](https://github.com/XXLC/grok-morphe-patches/compare/v1.4.0...v1.5.0) (2026-12-23)
+
+### ✨ New Features
+
+* enable Auto retry busy generations by default after 1.2.66 device verification ([db64d4e](https://github.com/XXLC/grok-morphe-patches/commit/db64d4ef95fe1a5ee0f267521438c37bc735f077))
+* hỗ trợ Grok 1.2.66 và thêm 4 patch giao diện Imagine ([e4f1a6c](https://github.com/XXLC/grok-morphe-patches/commit/e4f1a6c5f4d17fcc6775ae1589504d6831d43735))
+
+### 🐛 Bug Fixes
+
+* address overflow menu, video swipe speed, and sibling image selection edge cases ([737d5a4](https://github.com/XXLC/grok-morphe-patches/commit/737d5a4699cdadd5248c47173745cb91284d70a3))
+* keep passive media viewer prompt collapsed and unlock single-media video modes ([ce26962](https://github.com/XXLC/grok-morphe-patches/commit/ce2696254f0d9ee76539b036cfcf9d65ea023ae3))
+* order PostPromptFacetFingerprint filters sequentially and use invoke-interface on MediaId ([8d5a50e](https://github.com/XXLC/grok-morphe-patches/commit/8d5a50e2db0618e32dad399d69903d8f871c075b))
+
+## [1.5.0-dev.5](https://github.com/XXLC/grok-morphe-patches/compare/v1.5.0-dev.4...v1.5.0-dev.5) (2026-12-23)
+
+### ✨ New Features
+
+* enable Auto retry busy generations by default after 1.2.66 device verification ([db64d4e](https://github.com/XXLC/grok-morphe-patches/commit/db64d4ef95fe1a5ee0f267521438c37bc735f077))
+
+## [1.5.0-dev.4](https://github.com/XXLC/grok-morphe-patches/compare/v1.5.0-dev.3...v1.5.0-dev.4) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* order PostPromptFacetFingerprint filters sequentially and use invoke-interface on MediaId ([8d5a50e](https://github.com/XXLC/grok-morphe-patches/commit/8d5a50e2db0618e32dad399d69903d8f871c075b))
+
+## [1.5.0-dev.3](https://github.com/XXLC/grok-morphe-patches/compare/v1.5.0-dev.2...v1.5.0-dev.3) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* address overflow menu, video swipe speed, and sibling image selection edge cases ([737d5a4](https://github.com/XXLC/grok-morphe-patches/commit/737d5a4699cdadd5248c47173745cb91284d70a3))
+
+## [1.5.0-dev.2](https://github.com/XXLC/grok-morphe-patches/compare/v1.5.0-dev.1...v1.5.0-dev.2) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* keep passive media viewer prompt collapsed and unlock single-media video modes ([ce26962](https://github.com/XXLC/grok-morphe-patches/commit/ce2696254f0d9ee76539b036cfcf9d65ea023ae3))
+
+## [1.5.0-dev.1](https://github.com/XXLC/grok-morphe-patches/compare/v1.4.0...v1.5.0-dev.1) (2026-12-23)
+
+### ✨ New Features
+
+* hỗ trợ Grok 1.2.66 và thêm 4 patch giao diện Imagine ([e4f1a6c](https://github.com/XXLC/grok-morphe-patches/commit/e4f1a6c5f4d17fcc6775ae1589504d6831d43735))
+
 ## [1.4.0](https://github.com/XXLC/grok-morphe-patches/compare/v1.3.0...v1.4.0) (2026-12-18)
 
 ### ✨ New Features

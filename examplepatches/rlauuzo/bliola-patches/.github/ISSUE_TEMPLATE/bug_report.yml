@@ -23,7 +23,7 @@ body:
   - type: input
     attributes:
       label: Discord version
-      placeholder: "359.20 - Stable"
+      placeholder: "359.24 - Stable"
     validations:
       required: true
   - type: input

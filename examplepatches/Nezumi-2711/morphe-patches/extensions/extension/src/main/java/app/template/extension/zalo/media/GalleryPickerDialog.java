@@ -37,7 +37,7 @@ import app.template.extension.zalo.ui.ZaloUi;
  * picker's GET_CONTENT intent (Google Photos included, Zalo itself left out) with its icon and name, the
  * current choice marked. Tapping an app hands its package to the caller and closes the dialog.
  */
-public final class GalleryPickerDialog {
+final class GalleryPickerDialog {
     private GalleryPickerDialog() { }
 
     private static final class Choice {
@@ -73,13 +73,10 @@ public final class GalleryPickerDialog {
     }
 
     /** Shows the chooser over {@code activity}; {@code onPicked} gets the package of the tapped app. */
-    /** Tag of the list of app rows in {@link #content}. */
-    public static final String ROWS_TAG = "gallery_choices";
-
     static void show(Activity activity, String selected, Consumer<String> onPicked) {
         Dialog dialog = new Dialog(activity);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        dialog.setContentView(content(activity, selected, 0, packageName -> {
+        dialog.setContentView(content(activity, selected, packageName -> {
             dialog.dismiss();
             onPicked.accept(packageName);
         }));
@@ -90,11 +87,8 @@ public final class GalleryPickerDialog {
         window.setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT);
     }
 
-    /**
-     * The chooser's card: heading, note, one row per gallery app. {@code onPicked} null draws a still
-     * preview (What's new) of at most {@code maxRows} rows (0 for all), the {@code selected} app first.
-     */
-    public static LinearLayout content(Context context, String selected, int maxRows, Consumer<String> onPicked) {
+    /** The chooser's card: heading, note, one row per gallery app. */
+    private static LinearLayout content(Context context, String selected, Consumer<String> onPicked) {
         boolean dark = ZaloUi.isDarkMode(context);
         boolean vietnamese = ZaloEnv.isVietnamese(Patch.CUSTOM_GALLERY_PICKER, context);
         int accent = ZaloUi.accentColor(dark);
@@ -122,18 +116,11 @@ public final class GalleryPickerDialog {
 
         LinearLayout rows = new LinearLayout(context);
         rows.setOrientation(LinearLayout.VERTICAL);
-        rows.setTag(ROWS_TAG);
         ScrollView scroll = new ScrollView(context);
         scroll.addView(rows, matchWrap());
         box.addView(scroll, matchWrap());
 
         List<Choice> choices = installedChoices(context);
-        if (maxRows > 0) {
-            for (int i = 0; i < choices.size(); i++) {
-                if (choices.get(i).packageName.equals(selected)) choices.add(0, choices.remove(i));
-            }
-            if (choices.size() > maxRows) choices = new ArrayList<>(choices.subList(0, maxRows));
-        }
         if (choices.isEmpty()) {
             TextView empty = ZaloUi.text(context, vietnamese
                 ? "Không tìm thấy ứng dụng nào để mở ảnh." : "No app found to open media.", dark);
@@ -155,7 +142,7 @@ public final class GalleryPickerDialog {
         row.setMinimumHeight(dp(context, 48));
         row.setPadding(dp(context, 14), dp(context, 4), dp(context, 20), dp(context, 4));
         TypedValue ripple = new TypedValue();
-        if (onPicked != null && context.getTheme().resolveAttribute(android.R.attr.selectableItemBackground, ripple, true)) {
+        if (context.getTheme().resolveAttribute(android.R.attr.selectableItemBackground, ripple, true)) {
             row.setBackgroundResource(ripple.resourceId);
         }
         RadioButton radio = new RadioButton(context);
@@ -183,7 +170,7 @@ public final class GalleryPickerDialog {
         LinearLayout.LayoutParams textParams = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
         textParams.leftMargin = dp(context, 10);
         row.addView(text, textParams);
-        if (onPicked != null) row.setOnClickListener(view -> onPicked.accept(packageName));
+        row.setOnClickListener(view -> onPicked.accept(packageName));
         return row;
     }
 

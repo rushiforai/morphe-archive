@@ -1,11 +1,11 @@
 package app.ayham.extension.music.features;
 
 /**
- * BitChord's landscape player, turned into pixel rectangles for YT's views.
+ * Upstream's landscape player, turned into pixel rectangles for YT's views.
  *
  * Pure arithmetic, no Android calls, so it runs in plain JUnit. Every rule
- * names the BitChord line it copies. Paths are short for
- * sharedUi/src/jvmSharedMain/kotlin/com/music/bitchord/ui/player/.
+ * names the upstream line it copies. Paths are short for
+ * sharedUi/src/jvmSharedMain/kotlin/.../ui/player/.
  */
 final class LandscapeLayout {
 
@@ -108,7 +108,7 @@ final class LandscapeLayout {
         // LandscapePlayer.kt:183 the left column's padding(horizontal = gutter).
         int leftCL = s.leftL + s.gutter;
         int leftCW = Math.max(0, s.leftR - s.gutter - leftCL);
-        // LandscapePlayer.kt:191-197 a square of min(width, height), centred in its box. BitChord's
+        // LandscapePlayer.kt:191-197 a square of min(width, height), centred in its box. upstream's
         // actions row under it (LandscapePlayer.kt:199-200) is left out: YT's chips go in its top
         // bar, so the box is the whole row.
         s.artSize = Math.min(leftCW, rowH);
@@ -136,7 +136,7 @@ final class LandscapeLayout {
         int[] offsets = new int[heights.length];
         int total = stack(heights, offsets, gapCredits, gapTransport, gapVolume);
         // Ours: a stack taller than the room down to [stackLimit] (a short phone on its side: YT's
-        // views are taller than BitChord's) would run into the Up next sheet's handle. Our own
+        // views are taller than upstream's) would run into the Up next sheet's handle. Our own
         // pieces give way, YT's can't: the volume row shrinks (down to its icons) or goes, then the
         // lyric line goes. A stack that only runs past the row's bottom keeps everything.
         int room = stackLimit > 0 ? Math.max(rowH, stackLimit - rowT) : rowH;
@@ -177,7 +177,7 @@ final class LandscapeLayout {
 
     /** The stack's offsets from its top for these heights (0: not shown); its total height. */
     private static int stack(int[] heights, int[] offsets, int gapCredits, int gapTransport, int gapVolume) {
-        // BitChord's credits spacer sits before the lyric strip, which is
+        // Upstream's credits spacer sits before the lyric strip, which is
         // optional, so with no lyric it lands before the scrubber instead.
         int[] gaps = {0, gapCredits, heights[1] > 0 ? 0 : gapCredits, gapTransport, gapVolume};
         int y = 0;

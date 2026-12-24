@@ -107,6 +107,68 @@ class EditAttachmentsTest {
     }
 
     @Test
+    fun `adds the files to the message Discord saves when no menu started its edit`() {
+        messageBox(editing = true, waitingFiles = 1)
+        assertTrue(savesEdit("2001"), "Discord must get its own save")
+        assertFilesJoin("2001")
+    }
+
+    @Test
+    fun `adds the files to the message Discord saves when a swipe moved the edit there`() {
+        startEditing("2002")
+        messageBox(editing = true, waitingFiles = 1)
+        fire(send(), "press")
+        savesEdit("2001")
+        // The press armed 2002 before Discord's save corrected it.
+        runNextTask()
+        assertFilesJoin("2001")
+    }
+
+    @Test
+    fun `adds no files to a message whose edit a swipe replaced without changing the text`() {
+        startEditing("2002")
+        messageBox(editing = true, waitingFiles = 0, textSet = 1)
+        now += 5_000
+        messageBox(editing = true, waitingFiles = 1, textSet = 2)
+        fire(send(), "press")
+        assertTrue(tasks.isEmpty())
+    }
+
+    @Test
+    fun `adds no files to a message once another chat's text with the same number is in the box`() {
+        startEditing("2002")
+        messageBox(editing = true, waitingFiles = 0, text = "first", textSet = 1)
+        now += 5_000
+        messageBox(editing = true, waitingFiles = 1, text = "second", textSet = 1)
+        fire(send(), "press")
+        assertTrue(tasks.isEmpty())
+    }
+
+    @Test
+    fun `adds the files when Discord draws the text it set for the edit again`() {
+        startEditing("2001")
+        messageBox(editing = true, waitingFiles = 0, textSet = 1)
+        now += 5_000
+        messageBox(editing = true, waitingFiles = 1, textSet = 1)
+        fire(send(), "press")
+        assertFilesJoin("2001")
+    }
+
+    @Test
+    fun `leaves waiting files alone when Discord hides a message's embeds`() {
+        messageBox(editing = true, waitingFiles = 1)
+        assertTrue(savesEdit("2001", """{"flags":4}"""))
+        assertTrue(tasks.isEmpty())
+    }
+
+    @Test
+    fun `leaves files for a new message alone when Discord saves an edit after it closed`() {
+        messageBox(editing = false, waitingFiles = 1)
+        assertTrue(savesEdit("2001"))
+        assertTrue(tasks.isEmpty())
+    }
+
+    @Test
     fun `presses Copy Message Link along with Edit Message and keeps the link it copies off the clipboard`() {
         assertEquals(listOf(COPY_LINK_NODE, EDIT_NODE), startEditing("2001"))
         assertEquals(emptyList(), clipboard)
@@ -343,6 +405,19 @@ class EditAttachmentsTest {
 
         assertTrue(sendFiles(content = "").first)
         assertEquals(emptyList(), requests)
+    }
+
+    @Test
+    fun `adds files to an edit that is saved from the photo grid without a change of its text`() {
+        startEditing("2001")
+        messageBox(editing = true, waitingFiles = 1, photoGrid = true)
+        fire(Views.all(view { accessibilityId("mk-send-fab") }).single(), "press")
+        messageBox(editing = false, waitingFiles = 1)
+        val pressedAt = now
+        runNextTask()
+
+        assertFalse(sendFiles(content = "", pressedAt = pressedAt).first)
+        assertEquals("PATCH" to "$MESSAGES/2001", requests.last().let { it.method to it.url })
     }
 
     @Test
@@ -754,6 +829,23 @@ class EditAttachmentsTest {
         fire(send(), "press")
     }
 
+    /** Whether Discord's server gets the PATCH that Phoenix saves an edit of [messageId] with. */
+    private fun savesEdit(messageId: String, body: String = """{"content":"new text"}"""): Boolean {
+        val request = Networking.Request(8, "PATCH", "$MESSAGES/$messageId", listOf("Authorization" to "token"), payload = body.toByteArray())
+        return Host.invoke(FakeDiscord.phoenixCall(Networking.Request, request)) != null
+    }
+
+    /** Edit mode closes, and the waiting file goes to [messageId]. */
+    private fun assertFilesJoin(messageId: String) {
+        messageOnServer = """{"id":"$messageId","attachments":[]}"""
+        messageBox(editing = false, waitingFiles = 1)
+        val presses = pressesSent()
+        runNextTask()
+        assertEquals(listOf(SEND_NODE), presses())
+        assertFalse(sendFiles(content = "").first)
+        assertEquals("PATCH" to "$MESSAGES/$messageId", requests.last().let { it.method to it.url })
+    }
+
     /** Saves an edit of 2001 with a file waiting, and lets the patch press Send once edit mode closes. */
     private fun saveAndLetPatchSend() {
         save()
@@ -801,12 +893,15 @@ class EditAttachmentsTest {
         return ViewBatch.props(Views.render(bytes, bytes.size))[content]?.get("hidden") == wire(true)
     }
 
-    /** The message box as Discord draws it, with [waitingFiles] staged files and, while [editing], the banner's cancel. */
-    private fun messageBox(editing: Boolean, waitingFiles: Int, text: String = "", photoGrid: Boolean = false) {
+    /**
+     * The message box as Discord draws it, with [waitingFiles] staged files and, while [editing], the banner's cancel.
+     * Discord numbers the texts it puts there itself, and [textSet] is the number of [text].
+     */
+    private fun messageBox(editing: Boolean, waitingFiles: Int, text: String = "", photoGrid: Boolean = false, textSet: Int = 0) {
         Views.reset()
         val batch = ViewBatch()
             .create(1, "view", mapOf("accessibilityId" to wire("chat-input-container")))
-            .create(4, "input", mapOf("accessibilityId" to wire("composer"), "value" to wire(text)))
+            .create(4, "input", mapOf("accessibilityId" to wire("composer"), "value" to wire(text), "forceValue" to record("seq" to wire(textSet), "text" to wire(text))))
             .create(SEND_NODE, "view", mapOf("accessibilityId" to wire(if (photoGrid) "mk-send-fab" else "send"), "on" to presses))
             .create(PLUS_NODE, "stack", mapOf("accessibilityId" to wire("composer.attachments"), "on" to presses))
         // Staged images as Discord draws them: a preview of each picked file that offers Remove Attachment.

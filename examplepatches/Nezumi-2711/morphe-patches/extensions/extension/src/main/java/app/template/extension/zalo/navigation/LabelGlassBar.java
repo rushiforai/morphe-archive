@@ -69,6 +69,7 @@ public final class LabelGlassBar {
     private final boolean dark;
     private final List<String> tabs = new ArrayList<>();
     private String signature;
+    private boolean leavingFocused;
     private static final int DOT_DP = 8;
 
     private LabelGlassBar(Object messagesView, LinearLayout container, View list) {
@@ -183,6 +184,8 @@ public final class LabelGlassBar {
                 bar.install();
                 BARS.put(messagesView, bar);
                 bar.alignFirstTab();
+            } else {
+                bar.leaveFocusedUnlessPicked();
             }
             bar.hideNative();
             bar.render();
@@ -200,7 +203,7 @@ public final class LabelGlassBar {
             if (!field.getName().equals(name) || !type.isAssignableFrom(field.getType())) continue;
             return field.get(owner);
         }
-        throw new NoSuchFieldException(name + " (" + type.getName() + ")");
+        throw new NoSuchFieldException(name + " (" + type.getName() + ") in " + owner.getClass().getName());
     }
 
     /** The list for {@code tab} was built: show or hide the empty hint right away. */
@@ -233,6 +236,8 @@ public final class LabelGlassBar {
         for (LabelGlassBar bar : new ArrayList<>(BARS.values())) {
             bar.container.post(() -> {
                 try {
+                    // The Focused tab may just have been hidden while it was open.
+                    bar.leaveFocusedUnlessPicked();
                     bar.render();
                 } catch (RuntimeException | LinkageError failure) {
                     NezumiLog.swallowedOnce(PATCH, TAG, "bar refresh failed", failure);
@@ -255,6 +260,34 @@ public final class LabelGlassBar {
         String tab = LabelTabs.selected(context, LabelTabs.load(context).visibleTabs(LabelTags.ids(labels)));
         int wanted = LabelTabs.labelIndexOf(tab);
         if (LabelTabs.labelIndex(view) != wanted) container.post(() -> LabelTabs.selectLabelIndex(view, wanted));
+    }
+
+    /**
+     * Zalo goes back to its first tab (index 0, Focused) by itself, e.g. on Back or a second tap on
+     * Messages. Our first tab is "All", so go there, unless Focused is the tab the user picked. Only while
+     * the bar shows: when it is hidden Zalo does not record a new index.
+     */
+    private void leaveFocusedUnlessPicked() {
+        Object view = messagesView.get();
+        if (view == null || leavingFocused || container.getVisibility() != View.VISIBLE
+            || LabelTabs.labelIndex(view) != 0 || focusedPicked()) return;
+        leavingFocused = true;
+        container.post(() -> {
+            try {
+                // The user may have picked a tab in the meantime.
+                if (LabelTabs.labelIndex(view) == 0 && !focusedPicked()) {
+                    LabelTabs.selectTab(container.getContext(), view, LabelTabStore.ALL);
+                }
+            } finally {
+                leavingFocused = false;
+            }
+        });
+    }
+
+    private boolean focusedPicked() {
+        Context context = container.getContext();
+        List<String> visible = LabelTabs.load(context).visibleTabs(LabelTags.ids(LabelTags.all()));
+        return LabelTabStore.FOCUSED.equals(LabelTabs.selected(context, visible));
     }
 
     private String currentTab(List<String> visible) {
@@ -440,6 +473,7 @@ public final class LabelGlassBar {
     public static String label(Context context, String id, Map<String, LabelTag> labels, boolean vi) {
         switch (id) {
             case LabelTabStore.ALL: return vi ? "Tất cả" : "All";
+            case LabelTabStore.FOCUSED: return zaloString(context, "str_focused_tab", vi ? "Ưu tiên" : "Focused");
             case LabelTabStore.OTHER: return zaloString(context, "str_others_tab", vi ? "Khác" : "Other");
             case LabelTabStore.UNREAD: return vi ? "Chưa đọc" : "Unread";
             case LabelTabStore.PERSONAL: return vi ? "Cá nhân" : "Personal";

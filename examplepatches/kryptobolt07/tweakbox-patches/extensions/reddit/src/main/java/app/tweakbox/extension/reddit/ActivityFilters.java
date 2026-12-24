@@ -627,24 +627,9 @@ public final class ActivityFilters {
         return newItem(id, null, title, iconLambda(rowIcon(icon, on)), submenuId, false, on, subtitle);
     }
 
-    static String rowIcon(String icon, boolean on) { return on ? icon + "_fill" : icon; }
+    static String rowIcon(String icon, boolean on) { return ActivityText.rowIcon(icon, on); }
 
-    static String choiceIcon(int id, int parent) {
-        if (parent == ITEM_FLAIR) return "icon_tag";
-        switch (id) {
-            case TYPE_TEXT: return "icon_text_post";
-            case TYPE_IMAGE: return "icon_image";
-            case TYPE_VIDEO: return "icon_video";
-            case TYPE_GALLERY: return "icon_gallery";
-            case TYPE_LINK: return "icon_link";
-            case TYPE_CROSSPOST: return "icon_crosspost";
-            case ACT_HIDDEN: return "icon_hide";
-            case ACT_ARCHIVE: return "icon_archive";
-            case DATE_CUSTOM: return "icon_calendar";
-            case ACT_ALL: case TYPE_ALL: return "icon_all";
-            default: return "icon_radio_button";
-        }
-    }
+    static String choiceIcon(int id, int parent) { return ActivityText.choiceIcon(id, parent); }
 
     /**
      * Corrects the row of Reddit's own sort. A reload of ours makes the sheet forget the time range that is still in
@@ -715,64 +700,19 @@ public final class ActivityFilters {
         }
     }
 
-    static String activityLabel(ActivityMode mode) {
-        switch (mode) {
-            case HIDDEN: return str("filter_activity_hidden", "Hidden only");
-            case ARCHIVE: return str("filter_activity_archive", "Archived only");
-            default: return str("filter_activity_all", "All posts");
-        }
-    }
+    static String activityLabel(ActivityMode mode) { return ActivityText.activity(mode); }
 
-    static String dateLabel(DateRange range) {
-        switch (range) {
-            case DAY: return str("filter_date_day", "Past 24 hours");
-            case WEEK: return str("filter_date_week", "Past week");
-            case MONTH: return str("filter_date_month", "Past month");
-            case YEAR: return str("filter_date_year", "Past year");
-            default: return str("filter_date_any", "Any time");
-        }
-    }
+    static String dateLabel(DateRange range) { return ActivityText.date(range); }
 
-    static String postTypeLabel(PostType type) {
-        switch (type) {
-            case TEXT: return str("filter_type_text", "Text");
-            case IMAGE: return str("filter_type_image", "Image");
-            case VIDEO: return str("filter_type_video", "Video");
-            case GALLERY: return str("filter_type_gallery", "Gallery");
-            case CROSSPOST: return str("filter_type_crosspost", "Crosspost");
-            case LINK: return str("filter_type_link", "Link");
-            default: return str("filter_type_all", "All types");
-        }
-    }
+    static String postTypeLabel(PostType type) { return ActivityText.postType(type); }
 
-    static int stringId(String key, int fallback) {
-        Context context = SignedOutSession.appContext();
-        if (context == null) return fallback;
-        int id = context.getResources().getIdentifier("tweakbox_reddit_" + key, "string", context.getPackageName());
-        return id != 0 ? id : fallback;
-    }
+    static int stringId(String key, int fallback) { return ActivityText.stringId(key, fallback); }
 
-    static int redditStringId(String name, int fallback) {
-        Context context = AppContext.get();
-        int id = context == null ? 0 : context.getResources().getIdentifier(name, "string", context.getPackageName());
-        return id != 0 ? id : fallback;
-    }
+    static int redditStringId(String name, int fallback) { return ActivityText.redditStringId(name, fallback); }
 
-    static String redditStr(String name, String fallback) {
-        Context context = AppContext.get();
-        if (context == null) return fallback;
-        Resources res = context.getResources();
-        int id = res.getIdentifier(name, "string", context.getPackageName());
-        return id != 0 ? res.getString(id) : fallback;
-    }
+    static String redditStr(String name, String fallback) { return ActivityText.redditStr(name, fallback); }
 
-    static String str(String key, String fallback) {
-        Context context = AppContext.get();
-        if (context == null) return fallback;
-        Resources res = context.getResources();
-        int id = res.getIdentifier("tweakbox_reddit_" + key, "string", context.getPackageName());
-        return id != 0 ? res.getString(id) : fallback;
-    }
+    static String str(String key, String fallback) { return ActivityText.str(key, fallback); }
 
     // ---- Patch-replaced bridges (FeedOptionsPatch.kt) ------------------------------------------
 

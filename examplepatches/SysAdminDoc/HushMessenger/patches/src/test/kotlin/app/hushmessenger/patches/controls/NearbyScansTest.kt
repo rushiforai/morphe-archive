@@ -1,12 +1,11 @@
 package app.hushmessenger.patches.controls
 
+import app.hushmessenger.patches.stockApksByProfile
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.DexFileFactory
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.MethodImplementation
@@ -18,14 +17,13 @@ import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstructio
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.Reference
 import com.android.tools.smali.dexlib2.immutable.ImmutableField
-import java.nio.file.Files
-import java.nio.file.Path
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
+import app.hushmessenger.patches.StockFixtureCache
 
 internal const val SYNTHETIC_NEARBY_SCAN_SCHEDULER =
     "$FOREGROUND_LOCATION->A04(Landroid/content/Context;$FB_USER_SESSION${FOREGROUND_LOCATION}J)V"
@@ -352,16 +350,12 @@ class NearbyScansTest {
         }
     }
 
-    @Test fun everySupportedBuildFiltersEachOfItsConnectedNetworkReads() {
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        assertEquals(controlProfiles.size, apks.size)
+    @Tag("native") @Test fun everySupportedBuildFiltersEachOfItsConnectedNetworkReads() {
+        val apks = stockApksByProfile()
         for (apk in apks) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
             activeProfile = controlProfileFor(code)
-            val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val hooks = findWifiIdentityReads(dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes })
+            val hooks = findWifiIdentityReads(StockFixtureCache.classes(apk))
             assertEquals(activeProfile.hooks.getValue(WIFI_IDENTITY), hooks.map { it.hookId() }.toSet(), code)
             validateControls(mapOf(WIFI_IDENTITY to hooks), setOf(WIFI_IDENTITY))
             assertEquals(6, hooks.size, code)
@@ -383,16 +377,12 @@ class NearbyScansTest {
         }
     }
 
-    @Test fun everySupportedBuildKeepsItsScansAndReadsBehindTheTwoHooks() {
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        assertEquals(controlProfiles.size, apks.size)
+    @Tag("native") @Test fun everySupportedBuildKeepsItsScansAndReadsBehindTheTwoHooks() {
+        val apks = stockApksByProfile()
         for (apk in apks) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
             activeProfile = controlProfileFor(code)
-            val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val hooks = findNearbyScans(dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes })
+            val hooks = findNearbyScans(StockFixtureCache.classes(apk))
             assertEquals(activeProfile.hooks.getValue(NEARBY_SCANS), hooks.map { it.hookId() }.toSet(), code)
             validateControls(mapOf(NEARBY_SCANS to hooks), setOf(NEARBY_SCANS))
             assertEquals(2, hooks.size, code)

@@ -120,15 +120,18 @@ class AppearOfflineTest {
     }
 
     /**
-     * Every supported build reports our status three ways (#243): the self-report and the write request under the same
-     * names everywhere, and the updateAppState dispatcher under each build's own. Each build has both publishers too.
+     * Every supported build reports our status three ways (#243): the presence manager's self-report, the write request
+     * under the same name everywhere, and the updateAppState dispatcher. Each build has both publishers too.
      */
     @Test fun everySupportedBuildReportsTheSameThreeWays() {
         for ((code, profile) in controlProfiles) {
             val reports = profile.hooks.getValue(APPEAR_OFFLINE)
             assertEquals(3, reports.size, "$code")
-            assertTrue(reports.containsAll(setOf(SYNTHETIC_PRESENCE_REPORT, SYNTHETIC_PRESENCE_WRITE)), "$code")
-            assertTrue((reports - setOf(SYNTHETIC_PRESENCE_REPORT, SYNTHETIC_PRESENCE_WRITE)).single().endsWith("(Z)V"), "$code")
+            // 591 renamed the self-report's method, so only its class and shape are the same everywhere.
+            val selfReport = reports.single { it.startsWith(SYNTHETIC_PRESENCE_REPORT.substringBefore("->") + "->") }
+            assertTrue(selfReport.endsWith("(Z)V"), "$code")
+            assertTrue(SYNTHETIC_PRESENCE_WRITE in reports, "$code")
+            assertTrue((reports - setOf(selfReport, SYNTHETIC_PRESENCE_WRITE)).single().endsWith("(Z)V"), "$code")
             val publishers = profile.hooks.getValue(AVAILABILITY_SETTING)
             assertEquals(2, publishers.size, "$code")
             assertTrue(publishers.all { it.contains("->onSharedPreferenceChanged($FB_SHARED_PREFERENCES") && it.endsWith(")V") }, "$code")

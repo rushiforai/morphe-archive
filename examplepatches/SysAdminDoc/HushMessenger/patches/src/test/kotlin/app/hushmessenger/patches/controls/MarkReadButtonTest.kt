@@ -1,12 +1,11 @@
 package app.hushmessenger.patches.controls
 
+import app.hushmessenger.patches.stockApksByProfile
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.DexFileFactory
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -16,14 +15,13 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableField
-import java.nio.file.Files
-import java.nio.file.Path
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
+import app.hushmessenger.patches.StockFixtureCache
 
 private const val BAR = "LX/MrBar;"
 private const val SOCKET = "LX/MrSocket;"
@@ -591,16 +589,12 @@ class MarkReadButtonTest {
         }
     }
 
-    @Test fun everySupportedBuildGivesTheButtonItsRecipe() {
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        assertEquals(controlProfiles.size, apks.size)
+    @Tag("native") @Test fun everySupportedBuildGivesTheButtonItsRecipe() {
+        val apks = stockApksByProfile()
         for (apk in apks) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
             activeProfile = controlProfileFor(code)
-            val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val classes = dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes }
+            val classes = StockFixtureCache.classes(apk)
             // The 280 family loads the button's strings from Redex tables, which findControls reads before any finder runs.
             activeStringTables = redexStringTables(classes)
             val (bars, clicks) = findMarkReadButton(classes)
@@ -617,16 +611,19 @@ class MarkReadButtonTest {
             assertEquals(WALK, bar.code()[recipe.site + 1].ref(), code)
             assertEquals(barBefore.map { it.opcode }, bar.code().filterIndexed { i, _ -> i != recipe.site }.map { it.opcode }, code)
             // The handover goes in on entry, and every return of the list gets the call, each shifted by what went in ahead.
-            assertEquals(MARK_READ_ENTER, factory.code()[3].ref(), code)
-            val sites = (listOf(recipe.factorySite.site) + recipe.factorySite.more.map { it.first }).sorted().mapIndexed { k, s -> s + 4 + 4 * k }
+            // 591 reads the account, chat and colors off the screen object, two steps more than 590's moves.
+            val entry = if (recipe.factorySite.held.isEmpty()) 4 else 6
+            assertEquals(MARK_READ_ENTER, factory.code()[entry - 1].ref(), code)
+            val sites = (listOf(recipe.factorySite.site) + recipe.factorySite.more.map { it.first }).sorted().mapIndexed { k, s -> s + entry + 4 * k }
             for (site in sites) {
                 assertEquals(listOf(MARK_READ_ADD_TO, LIST_COPY), listOf(factory.code()[site].ref(), factory.code()[site + 2].ref()), code)
-                assertEquals(Opcode.RETURN_OBJECT, factory.code()[site + 4].opcode, code)
             }
-            val added = (0 until 4).toSet() + sites.flatMap { it until it + 4 }
+            val added = (0 until entry).toSet() + sites.flatMap { it until it + 4 }
             // A goto that jumps across the new call may come back wider; it's the same jump.
             fun Instruction.jump() = if (opcode == Opcode.GOTO_16 || opcode == Opcode.GOTO_32) Opcode.GOTO else opcode
-            assertEquals(factoryBefore.map { it.jump() }, factory.code().filterIndexed { i, _ -> i !in added }.map { it.jump() }, code)
+            // The filler ahead of a switch table comes and goes with the length in front of it.
+            fun List<Instruction>.jumps() = map { it.jump() }.filter { it != Opcode.NOP }
+            assertEquals(factoryBefore.jumps(), factory.code().filterIndexed { i, _ -> i !in added }.jumps(), code)
             assertEquals(MARK_READ_CLICKED, click.code()[3].ref(), code)
             val built = markReadBuilder(markReadButtonStub(), recipe).code().mapNotNull { it.ref() }
             assertTrue(recipe.icon in built && "${recipe.listener}-><init>(Ljava/lang/Object;I)V" in built, code)

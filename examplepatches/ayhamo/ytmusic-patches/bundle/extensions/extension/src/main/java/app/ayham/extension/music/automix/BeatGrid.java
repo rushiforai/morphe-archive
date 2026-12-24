@@ -7,7 +7,7 @@ import java.util.Map;
 import java.util.HashMap;
 
 /**
- * The analysis maths the extension runs in its host page, from BitChord web (models.ts pickPeaks /
+ * The analysis maths the extension runs in its host page, from upstream web (models.ts pickPeaks /
  * tempoFromBeats / gridConfidence, beatgrid.ts fitGrid / normalizeTempo, analysis.worker.ts
  * localGrid, energy.ts, camelot.ts) and the extension's host.js contentEnd. Pure Java.
  */
@@ -268,7 +268,7 @@ public final class BeatGrid {
     }
 
     /**
-     * host.js contentEnd (BitChord phone audio_analysis.cpp): where the music ends, from RMS in 0.25 s
+     * host.js contentEnd (upstream phone audio_analysis.cpp): where the music ends, from RMS in 0.25 s
      * windows; NaN when unmeasurable.
      */
     public static double contentEnd(Samples mono, double sr) {

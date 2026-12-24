@@ -24,6 +24,8 @@ public final class GigaAmVoiceConfig {
 
     private GigaAmVoiceConfig() {}
 
+    public static boolean hasUkrainian() { return false; }
+
     public static void init(Context context) {
         if (context != null && appContext == null) {
             appContext = context.getApplicationContext();
@@ -47,7 +49,8 @@ public final class GigaAmVoiceConfig {
         Context ctx = context != null ? context.getApplicationContext() : getAppContext();
         if (ctx == null) return ENGINE_GIGAAM;
         SharedPreferences prefs = ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-        return prefs.getString(KEY_ENGINE, ENGINE_GIGAAM);
+        String engine = prefs.getString(KEY_ENGINE, ENGINE_GIGAAM);
+        return !hasUkrainian() && ENGINE_UKRAINIAN.equals(engine) ? ENGINE_GIGAAM : engine;
     }
 
     public static boolean isSelectedModelReady(Context context) {
@@ -143,6 +146,7 @@ public final class GigaAmVoiceConfig {
     }
 
     public static boolean isAutoUkByLayout(Context context) {
+        if (!hasUkrainian()) return false;
         Context ctx = context != null ? context.getApplicationContext() : getAppContext();
         if (ctx == null) return true;
         SharedPreferences prefs = ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
@@ -204,6 +208,7 @@ public final class GigaAmVoiceConfig {
     }
 
     public static File findUkrainianModelDirectory(Context context) {
+        if (!hasUkrainian()) return null;
         File ext = Environment.getExternalStorageDirectory();
         File[] candidates = new File[] {
                 context != null ? new File(context.getExternalFilesDir(null), "gigaam_uk") : null,

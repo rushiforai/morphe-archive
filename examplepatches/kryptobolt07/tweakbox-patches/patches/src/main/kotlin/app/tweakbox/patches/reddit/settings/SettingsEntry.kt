@@ -4,6 +4,7 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.tweakbox.patches.shared.body
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
@@ -33,12 +34,14 @@ private object SettingsRowsFingerprint : Fingerprint(
  */
 internal fun installSettingsEntry() {
     val rows = SettingsRowsFingerprint.match()
-    val row = rows.method.implementation!!.instructions.firstNotNullOf { instruction ->
+    val row = rows.method.body.instructions.firstNotNullOf { instruction ->
         if (instruction.opcode != Opcode.INVOKE_INTERFACE) return@firstNotNullOf null
         val call = (instruction as ReferenceInstruction).reference as MethodReference
         call.definingClass.takeIf { call.returnType == "Ljava/lang/String;" && call.parameterTypes.isEmpty() }
     }
-    val contract = Fingerprint(definingClass = row, name = "e").match().classDef
+    // The row interface's one no-argument String method (its key) is how the registry code found the interface.
+    val contract = Fingerprint(definingClass = row, returnType = "Ljava/lang/String;", parameters = emptyList())
+        .match().classDef
     rows.method.addInstructions(
         0,
         """

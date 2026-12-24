@@ -72,7 +72,14 @@ final class CommentEnrichment {
                 if (!missingSubIds.isEmpty() && System.nanoTime() < deadline) {
                     AuthorIcons.forRequest(chain, request).prefetchCommunityIds(missingSubIds);
                 }
+                Set<String> owners = new LinkedHashSet<>();
                 for (Entry entry : merged.values()) {
+                    String owner = ArchiveModel.profileOwner(entry.subreddit);
+                    if (owner != null) owners.add(owner);
+                }
+                if (!owners.isEmpty() && System.nanoTime() < deadline) AuthorIcons.forRequest(chain, request).prefetch(owners);
+                for (Entry entry : merged.values()) {
+                    CommentCommunities.remember(entry.commentId, entry.subreddit);
                     if (entry.subreddit != null && !entry.subreddit.isEmpty()
                             && entry.subredditIcon != null && !entry.subredditIcon.isEmpty()) {
                         AuthorIcons.rememberIcon(entry.subreddit, entry.subredditIcon);
@@ -86,13 +93,28 @@ final class CommentEnrichment {
         }
     }
 
+    /** Reddit's own records of these comments, or null when they do not arrive in time. */
+    static JSONObject comments(AuthorIcons lookups, List<String> ids) {
+        Future<JSONObject> read = submit(ENRICH_POOL, () -> lookups.query("LiveCommentsByIds",
+                ProfileSearch.personalCommentsQuery(), liveComments(ids)));
+        try {
+            return await(read, System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(ENRICH_TIMEOUT_MS));
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            return null;
+        }
+    }
+
     private static JSONObject fetchLiveComments(Interceptor.Chain chain, Request request, List<String> ids)
             throws Exception {
-        JSONObject vars = new JSONObject()
+        return SavedPages.query(chain, request, "LiveCommentsByIds", ProfileSearch.personalCommentsQuery(), liveComments(ids));
+    }
+
+    private static JSONObject liveComments(List<String> ids) throws org.json.JSONException {
+        return new JSONObject()
                 .put("ids", new JSONArray(ids))
                 .put("includePremiumAvatarTreatment", false)
                 .put("commentAnnotationTypes", new JSONArray());
-        return SavedPages.query(chain, request, "LiveCommentsByIds", ProfileSearch.personalCommentsQuery(), vars);
     }
 
     private static JSONObject fetchPosts(Interceptor.Chain chain, Request request, Set<String> ids)

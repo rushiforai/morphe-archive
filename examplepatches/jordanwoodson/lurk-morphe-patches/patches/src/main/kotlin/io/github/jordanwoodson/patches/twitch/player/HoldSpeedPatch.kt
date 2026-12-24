@@ -1,14 +1,10 @@
 package io.github.jordanwoodson.patches.twitch.player
 
-import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
-import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
-import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
-import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
+import io.github.jordanwoodson.patches.shared.Dispatch
 import io.github.jordanwoodson.patches.shared.Locators
 import io.github.jordanwoodson.patches.shared.addInstructions
+import io.github.jordanwoodson.patches.shared.askBefore
 import io.github.jordanwoodson.patches.shared.invokeStatic
 import io.github.jordanwoodson.patches.shared.ivs.IvsPlayFingerprint
 import io.github.jordanwoodson.patches.shared.ivs.IvsReleaseFingerprint
@@ -22,7 +18,6 @@ import io.github.jordanwoodson.patches.twitch.shared.Constants.COMPATIBILITY_TWI
 import io.github.jordanwoodson.patches.twitch.shared.twitchMatch
 
 private const val HOLD_SPEED = "Lio/github/jordanwoodson/extension/shared/twitch/TwitchHoldSpeed;"
-private const val MOTION_EVENT = "Landroid/view/MotionEvent;"
 
 @Suppress("unused")
 val holdSpeedPatch = bytecodePatch(
@@ -45,37 +40,7 @@ val holdSpeedPatch = bytecodePatch(
         // which take the touch first, can be told to drop it: the main activity gets a dispatchTouchEvent that
         // asks the extension and otherwise dispatches as its superclass does.
         val activity = MainScreenCreateFingerprint.twitchMatch("main screen onCreate").classDef
-        if (activity.methods.any { it.name == "dispatchTouchEvent" }) {
-            throw PatchException("Twitch: the main activity has its own dispatchTouchEvent now; hook it instead")
-        }
-        val superclass = activity.superclass ?: throw PatchException("Twitch: the main activity has no superclass")
-        activity.methods.add(
-            ImmutableMethod(
-                activity.type,
-                "dispatchTouchEvent",
-                listOf(ImmutableMethodParameter(MOTION_EVENT, null, null)),
-                "Z",
-                AccessFlags.PUBLIC.value,
-                null,
-                null,
-                MutableMethodImplementation(3),
-            ).toMutable().apply {
-                // Three registers: v0, then this (v1) and the event (v2).
-                addInstructions(
-                    0,
-                    """
-                        ${invokeStatic("$HOLD_SPEED->dispatch(Landroid/app/Activity;$MOTION_EVENT)Z", 1, 2)}
-                        move-result v0
-                        if-eqz v0, :dispatch
-                        return v0
-                        :dispatch
-                        invoke-super { p0, p1 }, $superclass->dispatchTouchEvent($MOTION_EVENT)Z
-                        move-result v0
-                        return v0
-                    """,
-                )
-            },
-        )
+        activity.askBefore(Dispatch.TOUCH, HOLD_SPEED, "Twitch")
         Locators.record("twitch.hold_speed.activity", activity.type)
 
         twitchSettings.add(SwitchSetting("hold_speed", "Hold for 2x speed",

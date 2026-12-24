@@ -25,6 +25,8 @@ import app.morphe.patcher.literal
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.opcode
 import app.morphe.patcher.string
+import app.morphe.patches.shared.mapping.ResourceType
+import app.morphe.patches.shared.mapping.resourceLiteral
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -183,6 +185,34 @@ internal object BuildMediaItemFingerprint : Fingerprint(
     )
 )
 
+/** Returns the message for a media session error code, such as the Premium account requirement. */
+internal object SessionErrorMessageFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    returnType = "Ljava/lang/String;",
+    parameters = listOf("Landroid/content/Context;", "I"),
+    filters = listOf(
+        resourceLiteral(ResourceType.STRING, "free_user_media_browse")
+    )
+)
+
+/**
+ * Sets a media session error from its code. The last call sets the error code and message,
+ * and is also called directly for errors with a server message.
+ */
+internal fun setSessionErrorFingerprint(message: MethodReference) = Fingerprint(
+    returnType = "V",
+    parameters = listOf("I"),
+    filters = listOf(
+        methodCall(reference = message),
+        opcode(Opcode.MOVE_RESULT_OBJECT, MatchAfterImmediately()),
+        methodCall(
+            definingClass = "this",
+            parameters = listOf("I", "Ljava/lang/String;"),
+            returnType = "V",
+            location = MatchAfterWithin(5)
+        )
+    )
+)
 /** Returns an empty list when YTM does not recognize the page Android Auto requested. */
 internal object SendEmptyMediaItemsFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),

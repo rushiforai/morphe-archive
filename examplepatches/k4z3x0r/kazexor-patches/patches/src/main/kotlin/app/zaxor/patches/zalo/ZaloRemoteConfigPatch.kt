@@ -21,7 +21,11 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMuta
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
@@ -409,9 +413,43 @@ internal val zaloRemoteConfigPatch = patch {
     }
 }
 
-/**
- * Internal module for Package 1 — Hidden Zalo Client Features Lab (40 verified flags across 7 live toggles).
- */
+private object AboutVersionClick : Fingerprint(
+    returnType = "V",
+    parameters = listOf("Landroid/view/View;"),
+    filters = listOf(string("CONFIG_DEBUG_ENABLE_DEV_TOOLS")),
+    custom = { method, cls -> method.name == "onClick" && cls.type.endsWith("/AboutView;") },
+)
+
+/** Match the final counter comparison, leaving unrelated developer controls untouched. */
+private fun patchBuildInfoTap() {
+    val method = AboutVersionClick.matchAll(1..1).single().method
+    val code = checkNotNull(method.implementation).instructions.toList()
+    val target = code.indices.single { i ->
+        code[i].opcode == Opcode.CONST_CLASS &&
+            ((code[i] as? ReferenceInstruction)?.reference as? TypeReference)?.type?.endsWith("/BuildInfoView;") == true
+    }
+    val compare = (maxOf(1, target - 12) until target).single { i ->
+        code[i].opcode == Opcode.IF_NE && code[i - 1].opcode == Opcode.IGET
+    }
+    val branch = code[compare] as TwoRegisterInstruction
+    val count = branch.registerA
+    val limit = branch.registerB
+    val read = code[compare - 1] as ReferenceInstruction
+    val field = read.reference as FieldReference
+    check(field.type == "I" && (read as TwoRegisterInstruction).registerA == count && count != limit)
+    check((maxOf(1, compare - 40) until compare - 1).count { i ->
+        code[i].opcode == Opcode.CONST_16 && (code[i] as NarrowLiteralInstruction).narrowLiteral == 10 &&
+            (code[i] as OneRegisterInstruction).registerA == limit && code[i + 1].opcode == Opcode.IF_LT &&
+            (code[i + 1] as TwoRegisterInstruction).registerB == limit &&
+            (code[i - 1] as? ReferenceInstruction)?.reference == field
+    } == 1) { "Unsupported About version counter" }
+    method.addInstructions(compare, """
+        invoke-static {v$count, v$limit}, $ZALO_REMOTE_CONFIG->buildInfoCount(II)I
+        move-result v$count
+    """.trimIndent())
+    registerTouched(PatchId.HIDDEN_ZALO_FEATURES, method)
+}
+
 internal val hiddenZaloFeaturesPatch = patch {
     compatibleWith(ZALO_COMPATIBILITY)
 
@@ -420,6 +458,7 @@ internal val hiddenZaloFeaturesPatch = patch {
 
     execute {
         registerApplied(PatchId.HIDDEN_ZALO_FEATURES, selfReportedHook = true)
+        patchBuildInfoTap()
         registerRemoteConfigCapability(RemoteConfigCap.HIDDEN_LAB)
         attachZaxorSettings("attachHiddenZaloFeatures")
     }

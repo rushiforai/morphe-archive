@@ -1,3 +1,9 @@
+## [2.10.0](https://github.com/BIRDY141/Birdy-Patches/compare/v2.9.0...v2.10.0) (2026-12-23)
+
+### ✨ New Features
+
+* add Sidebar tab order setting to rearrange Search, Home, Subscriptions, Library, Shorts, and topic tabs ([95d4691](https://github.com/BIRDY141/Birdy-Patches/commit/95d4691b4fb73964f98a44760340a8677f165294))
+
 ## [2.9.0](https://github.com/BIRDY141/Birdy-Patches/compare/v2.8.0...v2.9.0) (2026-12-19)
 
 ### ✨ New Features

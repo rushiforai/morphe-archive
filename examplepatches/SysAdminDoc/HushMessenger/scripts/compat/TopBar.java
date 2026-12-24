@@ -58,6 +58,13 @@ final class TopBar {
     static final String QR_BUTTON = "Lcom/facebook/messaging/payments/plugins/core/qrscannerbutton/ThreadViewTitleBarQRScannerButtonImplementation;";
     static final String QR_BUTTON_NAME = "messaging.payments.core.qrscannerbutton.ThreadViewTitleBarQRScannerButtonImplementation";
     static final String QR_BUTTON_TAG = "thread_view_title_bar_qr_scanner_button";
+    static final String CALL_REQUEST_BUTTON = "Lcom/facebook/messaging/rtc/plugins/threadviewbutton/callrequest/implementation/BICCallRequestButton;";
+    static final String CALL_REQUEST_BUTTON_NAME = "messaging.rtc.threadviewbutton.callrequest.implementation.BICCallRequestButton";
+    static final String CALL_REQUEST_BUTTON_TAG = "call_request_button";
+    /** The plugin block the generated button copies: QR scanner through 590, the call request button once 591 dropped it. */
+    record MarkTemplate(String type, String name, String tag) {}
+    static final List<MarkTemplate> MARK_TEMPLATES = List.of(new MarkTemplate(QR_BUTTON, QR_BUTTON_NAME, QR_BUTTON_TAG),
+        new MarkTemplate(CALL_REQUEST_BUTTON, CALL_REQUEST_BUTTON_NAME, CALL_REQUEST_BUTTON_TAG));
     static final String THREAD_SCHEME = "Lcom/facebook/messaging/threadview/scheme/interfaces/ThreadViewColorScheme;";
     static final String MIG_SCHEME = "Lcom/facebook/mig/scheme/interfaces/MigColorScheme;";
     static final String COLLECTION_ITERATOR = "Ljava/util/AbstractCollection;->iterator()Ljava/util/Iterator;";
@@ -223,6 +230,28 @@ final class TopBar {
     }
 
     /**
+     * The bar cuts the list itself, or (591) has no cut of its own and hands the list to one static helper of its own
+     * class that cuts it the way topBarCapMatches reads. Mirrors markReadCapHelper.
+     */
+    static boolean topBarCapped(Method bar, Map<String, ClassDef> byType) {
+        if (topBarCapMatches(bar)) return true;
+        String id = null;
+        int calls = 0;
+        for (var i : instructions(bar)) {
+            if (TOP_BAR_CUT.equals(ref(i))) return false;
+            if (i.getOpcode() == Opcode.INVOKE_STATIC && i instanceof ReferenceInstruction ri && ri.getReference() instanceof MethodReference m &&
+                m.getDefiningClass().equals(bar.getDefiningClass()) && refParams(m).equals(List.of(IMMUTABLE_LIST)) &&
+                IMMUTABLE_LIST.equals(m.getReturnType())) { id = m.toString(); calls++; }
+        }
+        if (calls != 1) return false;
+        var owner = byType.get(bar.getDefiningClass());
+        if (owner == null) return false;
+        Method helper = null;
+        for (var m : owner.getMethods()) if (hookId(m).equals(id)) helper = m;
+        return helper != null && AccessFlags.STATIC.isSet(helper.getAccessFlags()) && helper.getImplementation() != null && topBarCapMatches(helper);
+    }
+
+    /**
      * The narrow constant a register holds at {@code target}, following plain moves to the register they copy. A bar
      * can hoist the listener case into a high register and move it down at the call. Returns null unless one
      * definition reaches each step.
@@ -242,37 +271,47 @@ final class TopBar {
     }
 
     /**
-     * mark_read_bar and mark_read_click: the chat top bar's builder (the one method naming the QR scanner plugin and
-     * reading it from the socket) and its shared listener's onClick, taken only when every value the generated button
-     * copies from the QR block resolves, the classes and helpers it names are public, the list walk seam and the
+     * mark_read_bar and mark_read_click: the chat top bar's builder (the one method naming the template plugin, QR
+     * scanner first, then the call request button, and reading it from the socket) and its shared listener's onClick,
+     * taken only when every value the generated button copies from the template block resolves, the classes and helpers it names are public, the list walk seam and the
      * three-button limit hold, and the listener's onClick has two locals. The newer top bar's factory, the one other
      * caller of the details button's builder, joins mark_read_bar when its return seam holds. Returns bar, click,
      * factory. Mirrors MarkReadButton.kt.
      */
+    static boolean namesMarkTemplate(Method method, MarkTemplate template) {
+        boolean names = false, reads = false;
+        for (var i : instructions(method)) {
+            if (i instanceof ReferenceInstruction ri && ri.getReference() instanceof StringReference s && template.name().equals(s.getString())) names = true;
+            if (i.getOpcode() == Opcode.IGET_OBJECT && i instanceof ReferenceInstruction ri && ri.getReference() instanceof FieldReference f && template.type().equals(f.getType())) reads = true;
+        }
+        return names && reads;
+    }
+
     static List<Method> markReadButton(List<ClassDef> classes) {
         var byType = new HashMap<String, ClassDef>();
         for (var c : classes) byType.put(c.getType(), c);
+        // The first template any method names and reads decides, and then it has to be one method.
         Method bar = null;
-        for (var cls : classes) for (var method : cls.getMethods()) {
-            boolean names = false, reads = false;
-            for (var i : instructions(method)) {
-                if (i instanceof ReferenceInstruction ri && ri.getReference() instanceof StringReference s && QR_BUTTON_NAME.equals(s.getString())) names = true;
-                if (i.getOpcode() == Opcode.IGET_OBJECT && i instanceof ReferenceInstruction ri && ri.getReference() instanceof FieldReference f && QR_BUTTON.equals(f.getType())) reads = true;
+        MarkTemplate template = null;
+        for (var t : MARK_TEMPLATES) {
+            for (var cls : classes) for (var method : cls.getMethods()) {
+                if (!namesMarkTemplate(method, t)) continue;
+                if (bar != null) return List.of();
+                bar = method;
             }
-            if (!names || !reads) continue;
-            if (bar != null) return List.of();
-            bar = method;
+            if (bar != null) { template = t; break; }
         }
         if (bar == null) return List.of();
+        final var tpl = template;
         var c = instructions(bar);
         int name = -1;
-        for (int i = 0; i < c.size(); i++) if (c.get(i) instanceof ReferenceInstruction ri && ri.getReference() instanceof StringReference s && QR_BUTTON_NAME.equals(s.getString())) {
+        for (int i = 0; i < c.size(); i++) if (c.get(i) instanceof ReferenceInstruction ri && ri.getReference() instanceof StringReference s && tpl.name().equals(s.getString())) {
             if (name >= 0) return List.of();
             name = i;
         }
         int plugin = -1;
         for (int i = name; i < c.size() && plugin < 0; i++)
-            if (c.get(i).getOpcode() == Opcode.IGET_OBJECT && c.get(i) instanceof ReferenceInstruction ri && ri.getReference() instanceof FieldReference f && QR_BUTTON.equals(f.getType())) plugin = i;
+            if (c.get(i).getOpcode() == Opcode.IGET_OBJECT && c.get(i) instanceof ReferenceInstruction ri && ri.getReference() instanceof FieldReference f && tpl.type().equals(f.getType())) plugin = i;
         if (plugin < 0) return List.of();
         var pluginRead = (TwoRegisterInstruction) c.get(plugin);
         String socketType = ((FieldReference) ((ReferenceInstruction) c.get(plugin)).getReference()).getDefiningClass();
@@ -280,7 +319,7 @@ final class TopBar {
         for (int i = plugin; i < c.size() && add < 0; i++) if (COLLECTION_ADD.equals(ref(c.get(i)))) add = i;
         if (add < 0) return List.of();
         int list = callArgs(c.get(add)).get(0);
-        var qr = byType.get(QR_BUTTON);
+        var qr = byType.get(tpl.type());
         if (qr == null) return List.of();
         String builder = null, mig = null, builderScheme = null, tagField = null, listenerField = null, iconProvider = null, listener = null, spec = null, iconCast = null;
         FieldReference iconRead = null;
@@ -300,7 +339,7 @@ final class TopBar {
             if (r instanceof StringReference s && insn instanceof OneRegisterInstruction o) strings.put(o.getRegisterA(), s.getString());
             else if (insn.getOpcode() == Opcode.IGET_OBJECT && r instanceof FieldReference f) {
                 if (THREAD_SCHEME.equals(f.getDefiningClass()) && MIG_SCHEME.equals(f.getType())) mig = f.toString();
-                if (QR_BUTTON.equals(f.getDefiningClass()) && !THREAD_SCHEME.equals(f.getType()) && !"Landroid/content/Context;".equals(f.getType())) iconRead = f;
+                if (tpl.type().equals(f.getDefiningClass()) && !THREAD_SCHEME.equals(f.getType()) && !"Landroid/content/Context;".equals(f.getType())) iconRead = f;
             } else if (insn.getOpcode() == Opcode.INVOKE_STATIC && r instanceof MethodReference m && iconRead != null && iconProvider == null &&
                 refParams(m).size() == 1 && m.getReturnType().startsWith("L")) {
                 // 590's provider takes the field's interface and returns an Object the block casts right after. Mirrors MarkBlockScan.
@@ -316,7 +355,7 @@ final class TopBar {
             } else if (insn.getOpcode() == Opcode.IPUT_OBJECT && r instanceof FieldReference f && builder.equals(f.getDefiningClass())) {
                 int value = ((TwoRegisterInstruction) insn).getRegisterA();
                 if (MIG_SCHEME.equals(f.getType())) builderScheme = f.toString();
-                else if ("Ljava/lang/String;".equals(f.getType()) && QR_BUTTON_TAG.equals(strings.get(value))) tagField = f.toString();
+                else if ("Ljava/lang/String;".equals(f.getType()) && tpl.tag().equals(strings.get(value))) tagField = f.toString();
                 else if (value == listenerRegister) listenerField = f.toString();
             } else if (insn.getOpcode() == Opcode.INVOKE_DIRECT && r instanceof MethodReference m && "<init>".equals(m.getName())) {
                 var args = callArgs(insn);
@@ -335,12 +374,20 @@ final class TopBar {
         for (var f : qr.getFields())
             if (!AccessFlags.STATIC.isSet(f.getAccessFlags()) && f.getType().equals(iconRead.getType()) && f.getName().equals(iconRead.getName())) iconField = f;
         if (iconField == null) return List.of();
+        // The plugin's constructor fills the icon field. 591's plugins have no constructor of their own: a static
+        // factory on the socket makes each one and fills its fields, so then the methods that make one are read.
+        var makers = new ArrayList<Method>();
+        for (var ctor : qr.getMethods()) if ("<init>".equals(ctor.getName())) makers.add(ctor);
+        if (makers.isEmpty()) for (var cls : classes) for (var m : cls.getMethods()) {
+            for (var i : instructions(m))
+                if (i.getOpcode() == Opcode.NEW_INSTANCE && tpl.type().equals(typeOf(i))) { makers.add(m); break; }
+        }
         var sources = new LinkedHashSet<String>();
-        for (var ctor : qr.getMethods()) if ("<init>".equals(ctor.getName())) {
+        for (var ctor : makers) {
             var ic = instructions(ctor);
             for (int k = 2; k < ic.size(); k++) {
                 if (ic.get(k).getOpcode() == Opcode.IPUT_OBJECT && ic.get(k) instanceof ReferenceInstruction store && store.getReference() instanceof FieldReference f &&
-                    f.getName().equals(iconField.getName()) && ic.get(k - 1).getOpcode() == Opcode.MOVE_RESULT_OBJECT && ic.get(k - 2).getOpcode() == Opcode.INVOKE_STATIC &&
+                    f.getName().equals(iconField.getName()) && tpl.type().equals(f.getDefiningClass()) && ic.get(k - 1).getOpcode() == Opcode.MOVE_RESULT_OBJECT && ic.get(k - 2).getOpcode() == Opcode.INVOKE_STATIC &&
                     ic.get(k - 2) instanceof ReferenceInstruction src && src.getReference() instanceof MethodReference m && m.getParameterTypes().isEmpty() &&
                     m.getReturnType().startsWith("L")) sources.add(m.toString()); // 590 returns a subtype of the field's lazy
             }
@@ -438,7 +485,7 @@ final class TopBar {
             for (var m : owner.getMethods()) if (hookId(m).equals(helper)) found = m;
             if (found == null || !AccessFlags.PUBLIC.isSet(found.getAccessFlags()) || !AccessFlags.STATIC.isSet(found.getAccessFlags())) return List.of();
         }
-        if (markReadSite(bar, list, pluginRead.getRegisterB(), socketType) < 0 || !topBarCapMatches(bar)) return List.of();
+        if (markReadSite(bar, list, pluginRead.getRegisterB(), socketType) < 0 || !topBarCapped(bar, byType)) return List.of();
         // The details button's builder: the bar's one call that takes the chat colors last and returns a button.
         var detailsRefs = new LinkedHashSet<String>();
         for (var insn : c)
@@ -784,9 +831,38 @@ final class TopBar {
             var afterReturns = new TreeSet<Integer>();
             for (int i : after) if (code.get(i).getOpcode() == Opcode.RETURN_OBJECT) afterReturns.add(i);
             if (!afterReturns.equals(returns)) return false;
-            for (var e : edges) if (after.contains(e[1]) && !after.contains(e[0])) return false;
             for (int i : after) if (i != build + 1 && writesRegister(code.get(i), list)) return false;
-            for (int r : returns) {
+            boolean entered = false;
+            for (var e : edges) if (after.contains(e[1]) && !after.contains(e[0])) entered = true;
+            for (int i = 0; i < code.size(); i++) if (!after.contains(i) && code.get(i).getOpcode().canContinue() && after.contains(i + 1)) entered = true;
+            if (entered) {
+                // 591 inlines the factory into its caller, whose other lists share its returns, so the hook takes the built
+                // list right after the build. Each return is that list or a call's cut of it. Mirrors markReadFactorySite.
+                for (var e : edges) if ((e[0] == -1 && after.contains(e[1])) || e[1] == build + 1 || e[1] == build + 2) return false;
+                if (build + 2 >= code.size()) return false;
+                var into = new HashMap<Integer, Set<Integer>>();
+                for (int i : after) into.put(i, new HashSet<>());
+                for (int i : after) for (int next : step(factory, i)) if (into.containsKey(next)) into.get(next).add(i);
+                for (int r : returns) {
+                    int out = ((OneRegisterInstruction) code.get(r)).getRegisterA();
+                    if (out == list) continue;
+                    var writers = new HashSet<Integer>();
+                    var seen = new HashSet<Integer>();
+                    var pending = new ArrayDeque<Integer>(into.get(r));
+                    while (!pending.isEmpty()) {
+                        int i = pending.poll();
+                        if (!seen.add(i)) continue;
+                        if (writesRegister(code.get(i), out)) writers.add(i); else pending.addAll(into.get(i));
+                    }
+                    if (writers.size() != 1) return false;
+                    int cut = writers.iterator().next();
+                    if (code.get(cut).getOpcode() != Opcode.MOVE_RESULT_OBJECT || !after.contains(cut - 1) ||
+                        code.get(cut - 1).getOpcode() != Opcode.INVOKE_VIRTUAL || !(code.get(cut - 1) instanceof ReferenceInstruction ci) ||
+                        !(ci.getReference() instanceof MethodReference cutRef) || !IMMUTABLE_LIST.equals(cutRef.getReturnType()) ||
+                        callArgs(code.get(cut - 1)).isEmpty() || callArgs(code.get(cut - 1)).get(0) != list) return false;
+                }
+                outs.add(list);
+            } else for (int r : returns) {
                 int out = ((OneRegisterInstruction) code.get(r)).getRegisterA();
                 if (out != list) {
                     int cut = -1;
@@ -806,8 +882,11 @@ final class TopBar {
         int words = self;
         for (var t : types) words += "J".equals(t) || "D".equals(t) ? 2 : 1;
         int first = factory.getImplementation().getRegisterCount() - words;
-        var registers = new ArrayList<Integer>();
-        for (var type : List.of("Lcom/facebook/auth/usersession/FbUserSession;", THREAD_KEY, MIG_SCHEME)) {
+        var chat = List.of("Lcom/facebook/auth/usersession/FbUserSession;", THREAD_KEY, MIG_SCHEME);
+        if (chat.stream().noneMatch(types::contains)) {
+            // 591: a lambda's invoke() that reads them off the screen object its receiver holds. Mirrors markHeldChat.
+            if (self == 0 || markHeldChat(factory, code) == null) return false;
+        } else for (var type : chat) {
             int at = -1, offset = self;
             for (var t : types) {
                 if (t.equals(type)) {
@@ -817,13 +896,66 @@ final class TopBar {
                 offset += "J".equals(t) || "D".equals(t) ? 2 : 1;
             }
             if (at < 0) return false;
-            registers.add(at);
         }
         // The hook hands the parameters over on entry, since 590 reuses their registers before it builds the list.
         int scratch = 0;
         for (int r = 0; r < Math.min(16, first); r++) if (!outs.contains(r)) scratch++;
         for (int out : outs) if (out > 15) return false;
         return scratch >= 3;
+    }
+
+    /**
+     * The one field of the factory's own class whose type the code reads exactly one session, thread key and colors
+     * field from, as that field then those three, or null. Mirrors markHeldChat in MarkReadButton.kt.
+     */
+    static List<String> markHeldChat(Method factory, List<Instruction> code) {
+        var reads = new LinkedHashMap<String, FieldReference>();
+        for (var i : code) if (i.getOpcode() == Opcode.IGET_OBJECT && i instanceof ReferenceInstruction ri && ri.getReference() instanceof FieldReference f)
+            reads.putIfAbsent(f.getDefiningClass() + "->" + f.getName() + ":" + f.getType(), f);
+        var chat = List.of("Lcom/facebook/auth/usersession/FbUserSession;", THREAD_KEY, MIG_SCHEME);
+        List<String> found = null;
+        for (var holder : reads.values()) {
+            if (!holder.getDefiningClass().equals(factory.getDefiningClass())) continue;
+            var held = new ArrayList<String>(List.of(holder.getDefiningClass() + "->" + holder.getName() + ":" + holder.getType()));
+            for (var type : chat) {
+                var fields = reads.entrySet().stream().filter(e -> e.getValue().getDefiningClass().equals(holder.getType()) &&
+                    e.getValue().getType().equals(type)).map(Map.Entry::getKey).toList();
+                if (fields.size() != 1) { held = null; break; }
+                held.add(fields.get(0));
+            }
+            if (held == null) continue;
+            if (found != null) return null;
+            found = held;
+        }
+        return found;
+    }
+
+    /** Where control goes next from one instruction, catch handlers included. Mirrors ReadFlow.successors. */
+    static List<Integer> step(Method method, int i) {
+        var code = instructions(method);
+        int[] address = new int[code.size() + 1];
+        var indexAt = new HashMap<Integer, Integer>();
+        for (int k = 0; k < code.size(); k++) { indexAt.put(address[k], k); address[k + 1] = address[k] + code.get(k).getCodeUnits(); }
+        var next = new ArrayList<Integer>();
+        var insn = code.get(i);
+        if (insn instanceof OffsetInstruction jump && insn.getOpcode() != Opcode.FILL_ARRAY_DATA) {
+            Integer landing = indexAt.get(address[i] + jump.getCodeOffset());
+            if (landing != null && code.get(landing) instanceof SwitchPayload payload) {
+                for (var element : payload.getSwitchElements()) {
+                    Integer to = indexAt.get(address[i] + element.getOffset());
+                    if (to != null) next.add(to);
+                }
+            } else if (landing != null) next.add(landing);
+        }
+        if (insn.getOpcode().canContinue() && i + 1 < code.size()) next.add(i + 1);
+        if (insn.getOpcode().canThrow()) for (var block : method.getImplementation().getTryBlocks()) {
+            if (address[i] < block.getStartCodeAddress() || address[i] >= block.getStartCodeAddress() + block.getCodeUnitCount()) continue;
+            for (var handler : block.getExceptionHandlers()) {
+                Integer to = indexAt.get(handler.getHandlerCodeAddress());
+                if (to != null) next.add(to);
+            }
+        }
+        return next;
     }
 
     /**

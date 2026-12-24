@@ -13,7 +13,7 @@ import org.w3c.dom.Element
  * Firebase and Google Analytics initialisation flags. Keys ending in `_deactivated` use
  * inverted semantics (true = off); the rest are direct (false = off).
  *
- * 6.52.0 ships only `firebase_crashlytics_collection_enabled`; the rest are added. Without them
+ * 6.53.0 ships only `firebase_crashlytics_collection_enabled`; the rest are added. Without them
  * Google Analytics for Firebase still reports `first_open`, `session_start`, `user_engagement`
  * and screen views by itself, and Firebase Performance and Sessions start their own collectors.
  *
@@ -36,7 +36,7 @@ private val FORCE_OFF_KEYS = listOf(
 /**
  * Permissions that exist only for advertising-ID access or install attribution.
  *
- * 6.52.0 bundles Google Mobile Ads and Amazon Ads, and reads the advertising ID through Google
+ * 6.53.0 bundles Google Mobile Ads and Amazon Ads, and reads the advertising ID through Google
  * Play services, so all five are present. `INTERNET`, `ACCESS_NETWORK_STATE`, `BILLING`, `C2DM`
  * (push) and the rest stay.
  */
@@ -195,11 +195,11 @@ internal val trackingManifestPatch = patch(
 }
 
 /**
- * Stops the third-party tracking in NYT Games 6.52.0: AppsFlyer attribution, Datadog RUM/logs/
+ * Stops the third-party tracking in NYT Games 6.53.0: AppsFlyer attribution, Datadog RUM/logs/
  * tracing, Google Analytics for Firebase, Crashlytics and Firebase Performance/Sessions, plus
  * the Google Mobile Ads SDK that collects the advertising ID.
  *
- * ### What 6.52.0 actually ships
+ * ### What 6.53.0 actually ships
  *
  * The third-party SDKs in the APK are Google Mobile Ads, Amazon Ads, AppsFlyer, Datadog,
  * Statsig and DataDome. Everything else in `com.nytimes.*` is the app's own code:

@@ -66,7 +66,7 @@ public final class SpeedBoost {
 
     /**
      * Hold time the bundle gives this gesture so the native side can tell its handler apart. No
-     * other gesture in the 3.124.0 bundle uses it; if the native side missed it, a hold of 497 ms
+     * other gesture in the 3.124.0 and 3.126.0 bundles uses it; if the native side missed it, a hold of 497 ms
      * instead of 500 ms is harmless.
      */
     static final int MARKER_MS = 497;

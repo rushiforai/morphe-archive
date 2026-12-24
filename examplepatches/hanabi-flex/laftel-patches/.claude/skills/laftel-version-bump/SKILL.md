@@ -5,7 +5,7 @@ description: Add support for a new Laftel app version - prepare the new .apks, d
 
 # 새 라프텔 버전 지원 (bump)
 
-기본 정책은 **검증된 최신 버전 1개만** Compatibility에 두는 것입니다.
+기본 정책은 **검증된 최신 버전 1개만** Compatibility에 두는 것입니다. 단, 3.124.0은 계속 지원합니다 (사용자 지정, 2026-12-24).
 이전 버전을 계속 지원해야 하는지는 사용자에게 확인합니다. 계속 지원한다면 버전 게이트와 `...LegacyFingerprint`를 씁니다.
 
 ## 1. 입력 준비
@@ -14,7 +14,7 @@ description: Add support for a new Laftel app version - prepare the new .apks, d
 - `python -I scripts/analysis/apkinfo.py apks/laftel.net.laftel-<new>.apks`로 다음을 확인합니다:
   - 패키지명, versionName, versionCode
   - 서명 인증서 SHA-256. `Constants.kt`의 `signatures`와 같아야 합니다. 다르면 중단하고 보고합니다.
-  - Hermes bytecode 버전. 98이 아니면 Hermes 도구와 패턴 전략을 재검토합니다.
+  - Hermes bytecode 버전. `tools/tools.lock.json`의 `hermesc*` 항목(`hbc`)에 없는 버전이면 그 버전의 `hermesc`를 추가하고, opcode 번호가 바뀌었는지 확인한 뒤 패턴을 다시 뽑습니다 (3.126.0에서 98 → 99, `docs/analysis/laftel-3.126.0.md`).
 - `pwsh scripts/prepare-apk.ps1 -Version <new>`을 실행합니다. jadx 단계는 백그라운드로 실행합니다.
 
 ## 2. 변경 범위 파악
@@ -51,6 +51,7 @@ pwsh scripts/patch.ps1 -Version <new> -Validate
   - 메서드 이름만 보지 말고 old와 new의 **메서드 본문을 비교**합니다.
   - `dependsOn` 체인에 걸린 내부 패치도 같이 확인합니다.
 - Hermes 패턴은 문자열 ID가 릴리스마다 바뀝니다.
+  - 목록과 앵커는 `docs/analysis/findings/2026-12-24-3.126.0-support.md` §2에 있습니다. 함수 단위 비교는 `scripts/analysis/hbcfn.py`로 합니다.
   - 각 패턴이 새 번들에서 정확히 1번만 나오는지 확인합니다.
   - 같은 길이로 교체하는지 다시 확인합니다. `hermes-bundle-patch` 스킬을 참고하세요.
 - CodePush 고정 패치가 있다면 그 앵커가 유지됐는지 꼭 확인합니다.

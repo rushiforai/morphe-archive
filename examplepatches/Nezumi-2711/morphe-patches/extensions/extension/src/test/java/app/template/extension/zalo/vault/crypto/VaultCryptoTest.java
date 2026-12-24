@@ -67,6 +67,9 @@ public class VaultCryptoTest {
             ByteArrayOutputStream opened = new ByteArrayOutputStream();
             StreamingAead.decrypt(key, aad, new ByteArrayInputStream(sealed.toByteArray()), opened);
             assertArrayEquals(plain, opened.toByteArray());
+            byte[] start = Arrays.copyOf(sealed.toByteArray(), Math.min(sealed.size(), StreamingAead.CIPHERTEXT_SEGMENT));
+            assertArrayEquals(Arrays.copyOf(plain, Math.min(size, first)),
+                StreamingAead.decryptStart(key, aad, start, sealed.size() <= StreamingAead.CIPHERTEXT_SEGMENT));
         }
     }
 

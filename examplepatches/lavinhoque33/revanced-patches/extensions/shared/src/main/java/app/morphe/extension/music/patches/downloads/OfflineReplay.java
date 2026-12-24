@@ -256,9 +256,8 @@ public final class OfflineReplay {
      * display can show with no network ({@link VideoCopyAnswer#withSongArtwork}).
      */
     @Nullable
-    private static byte[] storedResponseOf(String videoId) throws IOException {
-        // An official video row can have both the raw song commit and the adaptive pair under this exact ID.
-        VideoCopyStore.Playable pair = VideoCopyStore.playable(videoId);
+    static byte[] storedResponseOf(String videoId) throws IOException {
+        VideoCopyStore.Playable pair = VideoCopyStore.playableFor(videoId);
         if (pair == null) {
             byte[] exact = OfflineCopyStore.response(videoId);
             if (exact != null) return exact;
@@ -275,21 +274,15 @@ public final class OfflineReplay {
                     .setVideoId(videoId)).build().toByteArray();
         }
 
-        byte[] saved = pair.response();
+        String copyId = pair.copy().videoId();
+        byte[] live = VideoCopyStore.live(copyId);
+        VideoCopyAnswer.Answer answer = VideoCopyAnswer.of(pair.response(), live, LiveTemplate::get);
+        byte[] song = OfflineCopyStore.response(pair.copy().songId());
+        Logger.printDebug(() -> "OfflineReplay: video copy v=" + videoId + " copy=" + copyId
+                + " base=" + answer.base() + " saved=" + pair.response().length + "B live=" + sizeOf(live));
 
-        byte[] live = VideoCopyStore.live(videoId);
-        VideoCopyAnswer.Answer answer = VideoCopyAnswer.of(saved, live, LiveTemplate::get);
-        byte[] artwork = withSongArtwork(videoId, answer.bytes());
-        Logger.printDebug(() -> "OfflineReplay: video copy v=" + videoId + " base=" + answer.base() + " saved="
-                + saved.length + "B live=" + sizeOf(live) + " songArtwork=" + (artwork != answer.bytes()));
-        return artwork;
-    }
-
-    /** The answer with the thumbnails of the song the video copy belongs to, or as it is when the song has none. */
-    private static byte[] withSongArtwork(String videoId, byte[] answer) {
-        String songId = VideoCopyStore.songOf(videoId);
-        byte[] song = songId == null ? null : OfflineCopyStore.response(songId);
-        return song == null ? answer : VideoCopyAnswer.withSongArtwork(answer, song);
+        if (!videoId.equals(copyId)) return VideoCopyAnswer.forSong(answer.bytes(), videoId, song);
+        return song == null ? answer.bytes() : VideoCopyAnswer.withSongArtwork(answer.bytes(), song);
     }
 
     private static String sizeOf(@Nullable byte[] bytes) {

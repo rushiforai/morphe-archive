@@ -3,7 +3,7 @@ package app.edbfi.patches.rifisfun.ads.disableads
 
 import app.edbfi.patches.shared.hasFlags
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.newInstance
+import app.morphe.patcher.methodCall
 import app.morphe.patcher.util.getReference
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -12,7 +12,9 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 // R8 kept the names of the app's ads package, classes and methods both.
 private const val ADS = "Lcom/andrewshu/android/reddit/ads"
-internal const val NATIVE_AD_THING = "Lcom/andrewshu/android/reddit/things/objects/NativeAdThreadThing;"
+private const val NATIVE_AD_THING = "Lcom/andrewshu/android/reddit/things/objects/NativeAdThreadThing;"
+private const val THEME = "Lcom/andrewshu/android/reddit/theme"
+private const val THEME_MANIFEST = "$THEME/manifest/ThemeManifest;"
 private const val MAIN_ACTIVITY = "Lcom/andrewshu/android/reddit/MainActivity;"
 
 /**
@@ -47,12 +49,17 @@ internal object AdHelpersFingerprint : Fingerprint(
 )
 
 /**
- * The thread list loader adds a placeholder row for a feed ad when a check, true only with ads on, allows it. R8 renamed
- * the loader and the check; the row's type keeps its name.
+ * Whether the thread list loader adds a placeholder row for a feed ad: ads on, unless hidden for a Reddit Premium
+ * account or placed at the bottom by the theme. R8 renamed the loader and the method.
  */
-internal object FeedAdRowFingerprint : Fingerprint(
-    filters = listOf(newInstance(NATIVE_AD_THING)),
-    custom = { method, _ -> !method.definingClass.startsWith(NATIVE_AD_THING.removeSuffix(";")) },
+internal object FeedAdCheckFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PROTECTED),
+    returnType = "Z",
+    parameters = listOf(),
+    filters = listOf(
+        methodCall(definingClass = "$THEME/BaseThemedActivity;", parameters = listOf(), returnType = THEME_MANIFEST),
+        methodCall(definingClass = THEME_MANIFEST, parameters = listOf(), returnType = "Z"),
+    ),
 )
 
 /**

@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Google Photonest | Unofficial Morphe patches for Google Photos</title>
+  <meta name="description" content="Unofficial Morphe patch bundle for the Google Photos Android app (8.0.0–8.4.0). 22 patches, stock by default, source and .mpp bundles only." />
+  <meta name="theme-color" content="#0B1F1A" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://likhsout.github.io/google-photonest/" />
+  <meta property="og:title" content="Google Photonest | 22 Modular Patches for Google Photos" />
+  <meta property="og:description" content="Unofficial Morphe patch bundle for the Google Photos app. 22 patches, stock by default, source and .mpp bundles only." />
+  <meta property="og:image" content="https://likhsout.github.io/google-photonest/assets/brand/poster-dark.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/svg+xml" href="assets/brand/logo.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" />
+  <style>
+    :root {
+      --bg: #0B1F1A; --bg-elev: #102A23; --surface: rgba(20, 52, 43, 0.62); --surface-strong: rgba(14, 38, 32, 0.94);
+      --code: rgba(6, 18, 15, 0.88); --border: rgba(191, 224, 212, 0.16); --border-hi: rgba(255, 184, 77, 0.45);
+      --text: #FFF6E3; --text-2: #D5E5DE; --muted: #9DB8AE; --accent: #FFB84D; --accent-hi: #FFD08A;
+      --accent-ink: #2A1703; --accent-soft: rgba(255, 184, 77, 0.13); --violet: #4CC3A2; --violet-soft: rgba(61, 184, 150, 0.15);
+      --amber: #F58A45; --amber-soft: rgba(245, 138, 69, 0.15); --rose: #FB7185; --rose-soft: rgba(251, 113, 133, 0.14);
+      --font: 'Inter', system-ui, -apple-system, sans-serif; --mono: 'JetBrains Mono', ui-monospace, monospace;
+      --max: 1180px; --hdr: 66px; --r-lg: 20px; --r-md: 14px; --r-sm: 10px;
+    }
+    html[data-theme="light"] {
+      --bg: #FAF5EA; --bg-elev: #FFFFFF; --surface: rgba(255, 255, 255, 0.86); --surface-strong: #FFFFFF;
+      --code: #10302A; --border: rgba(16, 48, 42, 0.14); --border-hi: rgba(201, 86, 31, 0.45);
+      --text: #10302A; --text-2: #36504A; --muted: #5B6F69; --accent: #B84A17; --accent-hi: #9A3C10;
+      --accent-ink: #FFFFFF; --accent-soft: rgba(201, 86, 31, 0.10); --violet: #1F7A62; --violet-soft: rgba(31, 122, 98, 0.10);
+      --amber: #92400E; --amber-soft: rgba(217, 119, 6, 0.10); --rose: #BE123C; --rose-soft: rgba(225, 29, 72, 0.10);
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 84px; background: var(--bg); color: var(--text); font: 16px/1.6 var(--font); -webkit-font-smoothing: antialiased; overflow-x: clip; }
+    body { margin: 0; min-height: 100dvh; background: radial-gradient(900px 420px at 12% -5%, rgba(255, 184, 77, 0.13), transparent 65%), radial-gradient(820px 400px at 90% 8%, rgba(61, 184, 150, 0.14), transparent 65%), var(--bg); color: var(--text); overflow-x: clip; }
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    img { display: block; max-width: 100%; height: auto; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+    .container { width: 100%; max-width: var(--max); margin: 0 auto; padding: 0 20px; }
+    .skip-link { position: fixed; top: -120px; inset-inline-start: 16px; z-index: 999; background: var(--accent); color: var(--accent-ink); padding: 8px 14px; border-radius: 8px; font-weight: 700; }
+    .skip-link:focus { top: 16px; }
+
+    header.site-header { position: sticky; top: 0; z-index: 60; height: var(--hdr); background: rgba(11, 31, 26, 0.72); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border); }
+    html[data-theme="light"] header.site-header { background: rgba(250, 245, 234, 0.84); }
+    .nav-bar { display: flex; align-items: center; justify-content: space-between; height: 100%; gap: 16px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; letter-spacing: -0.02em; }
+    .brand img { width: 32px; height: 32px; border-radius: 8px; }
+    .nav-links { display: flex; align-items: center; gap: 20px; color: var(--text-2); font-size: 0.92rem; font-weight: 500; }
+    .nav-links a { display: inline-flex; align-items: center; min-height: 32px; }
+    .nav-links a:hover { color: var(--accent); }
+    .nav-actions { display: flex; align-items: center; gap: 10px; }
+    .icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border); }
+    .icon-btn:hover { border-color: var(--border-hi); }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 18px; border-radius: 999px; font-weight: 650; font-size: 0.92rem; border: 1px solid var(--border); transition: transform .15s ease, border-color .15s ease, background .15s ease; }
+    .btn:hover { transform: translateY(-1px); }
+    .btn--primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+    .btn--primary:hover { background: var(--accent-hi); }
+    .btn--secondary { background: var(--surface); color: var(--text); }
+    .btn--secondary:hover { border-color: var(--border-hi); }
+    .btn--sm { padding: 7px 14px; font-size: 0.84rem; min-height: 32px; }
+    .mobile-only { display: none; }
+    .drawer { display: none; padding: 14px 20px 20px; background: var(--bg-elev); border-bottom: 1px solid var(--border); }
+    .drawer.is-open { display: grid; gap: 10px; }
+    .drawer a { padding: 8px 4px; font-weight: 600; color: var(--text-2); border-bottom: 1px solid var(--border); }
+
+    main section { padding: 68px 0; }
+    .eyebrow { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 999px; font: 600 0.78rem/1.2 var(--mono); letter-spacing: 0.04em; background: var(--accent-soft); color: var(--accent); border: 1px solid var(--border-hi); text-transform: uppercase; }
+    h1 { font-size: clamp(2.15rem, 4.5vw, 3.55rem); line-height: 1.07; letter-spacing: -0.03em; margin: 16px 0 18px; font-weight: 800; }
+    h2 { font-size: clamp(1.65rem, 3vw, 2.35rem); line-height: 1.15; letter-spacing: -0.025em; margin: 12px 0 10px; font-weight: 800; }
+    h3 { font-size: 1.08rem; line-height: 1.3; margin: 0 0 6px; font-weight: 700; }
+    .lead { font-size: 1.06rem; color: var(--text-2); max-width: 62ch; margin: 0 0 24px; }
+    .section-head { max-width: 68ch; margin-bottom: 30px; }
+    .muted { color: var(--muted); }
+    .mono { font-family: var(--mono); }
+
+    .hero { padding: 28px 0 64px !important; }
+    .hero-poster { margin: 0 0 40px; display: block; }
+    .hero-poster img { width: 100%; height: auto; }
+    .hero-grid { display: grid; grid-template-columns: minmax(0, 1.18fr) minmax(260px, 0.82fr); gap: 36px; align-items: center; }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; }
+    .release-pill { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 7px 14px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); font-size: 0.85rem; margin-bottom: 24px; }
+    .release-pill a { display: inline-flex; align-items: center; min-height: 28px; padding: 2px 4px; font-family: var(--mono); font-weight: 700; color: var(--accent); }
+    .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); padding: 14px; }
+    .kpi strong { display: block; font: 800 1.38rem/1.15 var(--font); color: var(--text); }
+    .kpi span { display: block; font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+
+    .phone-frame { position: relative; max-width: 340px; margin: 0 auto; padding: 12px; border-radius: 30px; background: linear-gradient(155deg, rgba(255, 184, 77, 0.28), rgba(61, 184, 150, 0.25)); box-shadow: 0 26px 70px rgba(0, 0, 0, 0.45); border: 1px solid var(--border-hi); }
+    .phone-frame button { width: 100%; border: 0; padding: 0; background: #000; border-radius: 20px; overflow: hidden; display: block; }
+    .phone-caption { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 4px 2px; font-size: 0.8rem; color: var(--text-2); }
+
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 20px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--surface); }
+    table { width: 100%; border-collapse: collapse; min-width: 680px; font-size: 0.91rem; }
+    th, td { padding: 12px 14px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); background: rgba(148, 163, 184, 0.06); }
+    tr:last-child td { border-bottom: 0; }
+    .col-win { background: var(--accent-soft); font-weight: 600; }
+    .tag { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px; font: 600 0.74rem/1.2 var(--mono); }
+    .tag--on { background: var(--accent-soft); color: var(--accent); border: 1px solid var(--border-hi); }
+    .tag--opt { background: var(--violet-soft); color: var(--violet); border: 1px solid rgba(61, 184, 150, 0.35); }
+    .tag--cat { background: rgba(148, 163, 184, 0.12); color: var(--text-2); }
+
+    .filter-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+    .filter-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+    .tab-btn { padding: 7px 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); font-size: 0.85rem; font-weight: 600; color: var(--text-2); }
+    .tab-btn.is-active { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+    .search-box { padding: 8px 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-strong); color: var(--text); font: 0.88rem var(--font); min-width: 230px; }
+    .patch-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .patch-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+    .patch-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .patch-card p { margin: 0; font-size: 0.87rem; color: var(--text-2); }
+    .patch-opts { font: 500 0.76rem/1.4 var(--mono); color: var(--muted); }
+
+    .sim-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    .ctrl-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 0.91rem; }
+    .ctrl-row:last-child { border-bottom: 0; }
+    .ctrl-row input[type="time"], .ctrl-row input[type="range"] { accent-color: var(--accent); }
+    .ctrl-row input[type="checkbox"] { width: 24px; height: 24px; min-width: 24px; min-height: 24px; accent-color: var(--accent); cursor: pointer; vertical-align: middle; }
+    .ctrl-row input[type="time"] { background: var(--bg-elev); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 4px 8px; font-family: var(--mono); }
+    .timeline-track { position: relative; height: 28px; border-radius: 10px; background: rgba(148, 163, 184, 0.14); border: 1px solid var(--border); overflow: hidden; margin: 12px 0 8px; cursor: ew-resize; }
+    .timeline-win { position: absolute; top: 0; bottom: 0; background: rgba(255, 184, 77, 0.34); }
+    .timeline-needle { position: absolute; top: 0; bottom: 0; width: 3px; background: #FFF; box-shadow: 0 0 8px var(--accent); }
+    .state-pill { display: inline-flex; padding: 5px 12px; border-radius: 999px; font: 700 0.8rem/1.2 var(--mono); }
+    .state-on { background: var(--accent-soft); color: var(--accent); }
+    .state-wait { background: var(--amber-soft); color: var(--amber); }
+    .state-hot { background: var(--rose-soft); color: var(--rose); }
+    .state-off { background: rgba(148, 163, 184, 0.16); color: var(--text-2); }
+    .kv-list { display: grid; gap: 8px; margin-top: 14px; font-size: 0.87rem; }
+    .kv-row { display: flex; justify-content: space-between; gap: 12px; padding: 7px 10px; border-radius: 10px; background: var(--bg-elev); border: 1px solid var(--border); }
+
+    .poster-btn { width: 100%; border: 1px solid var(--border); border-radius: var(--r-lg); overflow: hidden; padding: 0; background: var(--bg-elev); margin-top: 22px; }
+    .shots-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+    .shot-card { border: 1px solid var(--border); border-radius: var(--r-md); overflow: hidden; background: var(--surface); padding: 0; text-align: left; display: flex; flex-direction: column; }
+    .shot-card:hover { border-color: var(--border-hi); transform: translateY(-2px); transition: transform .15s ease; }
+    .shot-card img { aspect-ratio: 9 / 19; object-fit: cover; object-position: top; width: 100%; background: #000; }
+    .shot-body { padding: 12px; }
+    .shot-body p { margin: 4px 0 0; font-size: 0.81rem; color: var(--muted); line-height: 1.45; }
+
+    .code-box { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: var(--r-md); background: var(--code); color: #E2E8F0; border: 1px solid var(--border); font: 0.82rem/1.5 var(--mono); overflow-x: auto; }
+    .code-box pre { margin: 0; white-space: pre-wrap; word-break: break-all; }
+
+    .lightbox { position: fixed; inset: 0; z-index: 200; display: none; align-items: center; justify-content: center; background: rgba(3, 7, 15, 0.92); backdrop-filter: blur(8px); padding: 20px; }
+    .lightbox.is-open { display: flex; }
+    .lb-panel { max-width: 980px; width: 100%; max-height: calc(100dvh - 40px); display: grid; gap: 12px; justify-items: center; }
+    .lb-img { max-height: 70vh; max-width: 100%; width: auto; object-fit: contain; border-radius: 16px; border: 1px solid var(--border-hi); }
+    .lb-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; color: #F1F5F9; }
+    .lb-bar .muted { color: #CBD5E1; }
+    .lb-bar .btn--secondary { background: rgba(17, 28, 51, 0.85); color: #F1F5F9; border-color: rgba(148, 163, 184, 0.35); }
+    footer { padding: 38px 0 48px; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.88rem; }
+    .footer-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; }
+    .footer-links { display: flex; flex-wrap: wrap; gap: 16px; }
+    .footer-links a { display: inline-flex; align-items: center; min-height: 32px; padding: 4px 2px; }
+    .footer-links a:hover { color: var(--accent); }
+    .repo-badges-bar a { display: inline-flex; align-items: center; min-height: 28px; }
+
+    @media (max-width: 960px) {
+      .hero-grid, .sim-grid, .grid-2, .grid-3, .patch-grid { grid-template-columns: 1fr; }
+      .kpis, .grid-4, .shots-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .nav-links, .desktop-only { display: none; }
+      .mobile-only { display: inline-flex; }
+    }
+    @media (max-width: 540px) { .kpis, .grid-4, .shots-grid { grid-template-columns: 1fr; } }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; scroll-behavior: auto !important; } }
+  </style>
+  <script>
+    (() => {
+      try {
+        const saved = localStorage.getItem('gphotos-theme');
+        const mode = (saved === 'light' || saved === 'dark')
+          ? saved
+          : (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+        document.documentElement.setAttribute('data-theme', mode);
+      } catch (_) {}
+    })();
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="container nav-bar">
+      <a class="brand" href="#top"><img src="assets/brand/logo.svg" alt="" width="32" height="32" /><span>Google Photonest</span></a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#why">Compare</a>
+        <a href="#patches">22 Patches</a>
+        <a href="#engine">Engine Lab</a>
+        <a href="#architecture">Architecture</a>
+        <a href="#evidence">Verification</a>
+        <a href="#install">Install</a>
+      </nav>
+      <div class="nav-actions">
+        <button id="theme-toggle" class="icon-btn" type="button" aria-label="Toggle color theme" title="Toggle light or dark theme">☀</button>
+        <a class="btn btn--primary btn--sm desktop-only" href="https://morphe.software/add-source?github=likhsout/google-photonest&amp;name=Google%20Photonest" target="_blank" rel="noopener noreferrer">Add Source</a>
+        <button id="nav-toggle" class="icon-btn mobile-only" type="button" aria-expanded="false" aria-controls="mobile-drawer" aria-label="Open menu">☰</button>
+      </div>
+    </div>
+    <div id="mobile-drawer" class="drawer container" aria-label="Mobile menu">
+      <a href="#why">Compare vs Alternatives</a>
+      <a href="#patches">All 22 Modular Patches</a>
+      <a href="#engine">Full-Speed Engine Lab</a>
+      <a href="#architecture">&gt;50% Code Optimization &amp; Architecture</a>
+      <a href="#evidence">Verification &amp; Screenshots</a>
+      <a href="#install">Install &amp; SHA256 Verify</a>
+    </div>
+  </header>
+
+  <main id="main">
+    <section id="top" class="hero">
+      <div class="container">
+        <button id="poster-trigger" class="poster-btn hero-poster" type="button" aria-label="Expand Google Photonest poster">
+          <img src="assets/brand/poster-dark.png" alt="Google Photonest poster: Google Photos, patched your way" width="1600" height="920" />
+        </button>
+      </div>
+      <div class="container hero-grid">
+        <div>
+          <span class="eyebrow">Morphe 2.x · Photos 8.0.0 – 8.4.0 · Non-Root · GPL-3.0</span>
+          <h1>Stock by default. Every extra is a switch.</h1>
+          <p class="lead">
+            Google Photonest ships <strong>22 modular patches</strong> on top of Morphe Google Photos with strict
+            <strong>stock-first defaults</strong>: unlimited Pixel backup works automatically, while Full-Speed Network v2,
+            Backup Health, Storage Rescue, Library Power, Comfort Declutter, and Flag Snapshots activate cleanly on demand.
+          </p>
+          <div class="cta-row">
+            <a class="btn btn--primary" href="https://morphe.software/add-source?github=likhsout/google-photonest&amp;name=Google%20Photonest" target="_blank" rel="noopener noreferrer">One-Click Add to Morphe Manager</a>
+            <a id="download-mpp-btn" class="btn btn--secondary" href="https://github.com/likhsout/google-photonest/releases/latest">Download latest .mpp</a>
+            <a class="btn btn--secondary" href="https://github.com/likhsout/google-photonest" target="_blank" rel="noopener noreferrer">GitHub Source</a>
+          </div>
+          <div class="release-pill">
+            <span>Latest release:</span>
+            <a id="release-version-link" href="https://github.com/likhsout/google-photonest/releases/latest" target="_blank" rel="noopener noreferrer">latest</a>
+            <span id="release-date" class="muted">Automated suites only · not yet device-matrix tested</span>
+            <span class="muted">· Signed provenance + SHA256SUMS</span>
+          </div>
+          <div class="kpis">
+            <div class="kpi"><strong>22 Patches</strong><span>16 core + 6 opt-in add-on suites</span></div>
+            <div class="kpi"><strong>8.0 – 8.4</strong><span>Google Photos versions supported</span></div>
+            <div class="kpi"><strong>Off by default</strong><span>Add-on engines do nothing until enabled</span></div>
+            <div class="kpi"><strong>GPL-3.0</strong><span>Source and .mpp bundles only, no APKs</span></div>
+          </div>
+        </div>
+        <aside class="phone-frame" aria-label="Live emulator preview">
+          <button type="button" data-shot-index="0" aria-label="Open Morphe Settings live screenshot">
+            <img src="assets/screenshots/emu-02-settings-top.png" alt="Morphe Settings Material 3 hub captured live on Android 10 emulator" width="1080" height="2280" />
+          </button>
+          <div class="phone-caption"><span>Android 10 emulator capture, GPhotos Ultimate v1.2.1</span><span class="mono">Tap to zoom</span></div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="why">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">At a glance</span>
+          <h2>How it compares</h2>
+          <p class="lead">What this bundle adds on top of stock Google Photos and of Morphe Google Photos, the 16-patch base it builds on. Everything in the last column that says "optional" is off until you switch it on.</p>
+        </div>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Feature comparison table">
+          <table>
+            <thead>
+              <tr><th>Capability</th><th>Stock Photos</th><th>Morphe Google Photos</th><th class="col-win">Google Photonest</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Device spoofing for backup behaviour</td><td>—</td><td>Included</td><td class="col-win">Included, automatic or per-mode profile</td></tr>
+              <tr><td>Selectable patches (8.0.0 – 8.4.0)</td><td>—</td><td>16</td><td class="col-win">22: the same 16 plus 6 opt-in add-ons from GPhotos Ultimate</td></tr>
+              <tr><td>Background transfer boost</td><td>System-managed</td><td>—</td><td class="col-win">Optional: 1h / 3h boost, schedule window, Wi-Fi, charging and thermal guards</td></tr>
+              <tr><td>Backup health ledger and not-backed-up list</td><td>—</td><td>—</td><td class="col-win">Optional; the list is read-only, retry asks Photos to back up</td></tr>
+              <tr><td>Storage Rescue planner</td><td>—</td><td>—</td><td class="col-win">Optional, read-only, estimates only</td></tr>
+              <tr><td>Library Power views, date-drift preview, export</td><td>—</td><td>—</td><td class="col-win">Optional, read-only</td></tr>
+              <tr><td>Declutter switches and flag snapshots</td><td>—</td><td>Flag manager</td><td class="col-win">7 switches, snapshot, diff and restore</td></tr>
+              <tr><td>Morphe Settings layout</td><td>—</td><td>Included</td><td class="col-win">Regrouped and searchable, Storage &amp; Library card, dynamic color switch</td></tr>
+              <tr><td>Testing</td><td>First-party</td><td>Build CI</td><td class="col-win">Offline suites and JUnit in CI on every push; emulator run last done upstream (GPhotos Ultimate v1.2.1)</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="patches">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">Patches</span>
+          <h2>All 22 patches</h2>
+          <p class="lead">The 16 Morphe Google Photos patches plus six opt-in add-ons. The six add-ons are off by default and do nothing until you enable them.</p>
+        </div>
+        <div class="filter-bar">
+          <div class="filter-tabs" role="tablist" aria-label="Filter patches by group">
+            <button class="tab-btn is-active" type="button" role="tab" aria-selected="true" data-filter="all">All (22)</button>
+            <button class="tab-btn" type="button" role="tab" aria-selected="false" data-filter="ultimate">Ultimate Opt-In (6)</button>
+            <button class="tab-btn" type="button" role="tab" aria-selected="false" data-filter="core">Backup &amp; Core (6)</button>
+            <button class="tab-btn" type="button" role="tab" aria-selected="false" data-filter="toolkit">Toolkit &amp; AI (5)</button>
+            <button class="tab-btn" type="button" role="tab" aria-selected="false" data-filter="ui">Privacy &amp; UI (5)</button>
+          </div>
+          <input id="patch-search" class="search-box" type="search" placeholder="Search patch name or capability..." aria-label="Filter patches" />
+        </div>
+        <div id="patch-grid" class="patch-grid"></div>
+      </div>
+    </section>
+
+    <section id="engine">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">Full-speed network</span>
+          <h2>Try the schedule and thermal rules</h2>
+          <p class="lead">A browser model of the schedule and thermal rules in <code>FullSpeedSchedule.java</code> and <code>ThermalGovernor</code>. It shows how the logic decides; it does not measure a real device.</p>
+        </div>
+        <div class="sim-grid">
+          <div class="card">
+            <h3>Policy &amp; Environment Controls</h3>
+            <div class="ctrl-row"><label for="sim-enabled">Enable Full-Speed Background Network</label><input id="sim-enabled" type="checkbox" checked /></div>
+            <div class="ctrl-row"><label for="sim-sched">Scheduled Window (overnight wrap supported)</label><input id="sim-sched" type="checkbox" checked /></div>
+            <div class="ctrl-row"><label for="sim-start">Window Start / End</label><span><input id="sim-start" type="time" value="23:00" /> → <input id="sim-end" type="time" value="07:00" aria-label="Window end time" /></span></div>
+            <div class="ctrl-row"><label for="sim-wifi-guard">Wi-Fi Only Guard / On Wi-Fi Now</label><span><input id="sim-wifi-guard" type="checkbox" checked /> / <input id="sim-wifi-now" type="checkbox" checked aria-label="On Wi-Fi now" /></span></div>
+            <div class="ctrl-row"><label for="sim-chg-guard">Charging Guard / On Charger</label><span><input id="sim-chg-guard" type="checkbox" /> / <input id="sim-chg-now" type="checkbox" aria-label="On charger now" /></span></div>
+            <div class="ctrl-row"><label for="sim-clock">Clock (<span id="sim-clock-lbl" class="mono">01:30</span>)</label><input id="sim-clock" type="range" min="0" max="1435" step="5" value="90" /></div>
+            <div class="ctrl-row"><label for="sim-temp">Battery Temp (<span id="sim-temp-lbl" class="mono">36.5°C</span>)</label><input id="sim-temp" type="range" min="32" max="48" step="0.5" value="36.5" /></div>
+          </div>
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+              <h3 style="margin:0">Live Runtime State</h3>
+              <span id="sim-state" class="state-pill state-on">Full Active</span>
+            </div>
+            <div id="sim-track" class="timeline-track" title="Drag across 24h clock">
+              <div id="sim-win-a" class="timeline-win"></div>
+              <div id="sim-win-b" class="timeline-win"></div>
+              <div id="sim-needle" class="timeline-needle"></div>
+            </div>
+            <div class="kv-list">
+              <div class="kv-row"><span class="muted">Settings Chip</span><strong id="sim-chip" class="mono">Speed: 23:00-07:00</strong></div>
+              <div class="kv-row"><span class="muted">Foreground Service</span><strong id="sim-fgs" class="mono">dataSync FGS (#49102)</strong></div>
+              <div class="kv-row"><span class="muted">Locks</span><strong id="sim-locks" class="mono">Wi-Fi Low-Latency + WakeLock</strong></div>
+              <div class="kv-row"><span class="muted">Thermal Governor</span><strong id="sim-thermal" class="mono">Cool (36.5°C)</strong></div>
+              <div class="kv-row"><span class="muted">Next AlarmManager Tick</span><strong id="sim-alarm" class="mono">Window closes in 5h 30m</strong></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="architecture">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">Architecture</span>
+          <h2>How the bundle is built</h2>
+          <p class="lead">Three layers: Kotlin patches that bind symbols at patch time, a Java runtime extension for the in-app screens, and the toolkit. The size figures below were measured by GPhotos Ultimate against its baseline <code>c68bdb0</code>; they describe that refactor, not work done in this repository.</p>
+        </div>
+        <div class="grid-4" style="margin-bottom:18px">
+          <div class="kpi"><strong id="opt-src-lines">39,606 L</strong><span id="opt-src-lines-sub">Source lines (-54.9% from 87,855)</span></div>
+          <div class="kpi"><strong id="opt-src-sloc">34,711 S</strong><span id="opt-src-sloc-sub">Source SLOC (-52.6% from 73,158)</span></div>
+          <div class="kpi"><strong id="opt-all-lines">42,211 L</strong><span id="opt-all-lines-sub">Source + XML lines (-54.6% from 93,040)</span></div>
+          <div class="kpi"><strong id="opt-all-sloc">37,308 S</strong><span id="opt-all-sloc-sub">Source + XML SLOC (-52.4% from 78,335)</span></div>
+        </div>
+        <div class="grid-3">
+          <article class="card"><h3>L1 · Unified Kotlin Helpers</h3><p class="muted">Consolidated repetitive fingerprint matching, binding getters, and register rewrites into shared helpers across all 50 Kotlin files with <code>51/51</code> getters verified bound.</p></article>
+          <article class="card"><h3>L2 · Shared Extension Runtime</h3><p class="muted">Unified Material 3 UI construction (<code>MorpheUiPrimitives</code>), MediaStore/SQLite scans (<code>LocalLibraryIndex</code>), and R8-shrunk DEX runtime with strict <code>START_NOT_STICKY</code> FGS guards.</p></article>
+          <article class="card"><h3>L3 · 4-Step Symbol Resolver</h3><p class="muted">Zero runtime reflection for bound symbols: Patch-Time Binding → <code>ToolkitMappings</code> → Structural Resolver → Reflection fallback + native Thermal Governor.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section id="evidence">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">Verification</span>
+          <h2>What has been checked, and what has not</h2>
+          <p class="lead">Google Photonest releases are covered by the automated suites below. The binding check, emulator run and screenshots on this page were produced by GPhotos Ultimate for its <code>v1.2.1</code> and have <strong>not</strong> been re-run for this repository.</p>
+        </div>
+        <div class="grid-4" style="margin-bottom:22px">
+          <div class="card"><h3>Offline suites</h3><p class="muted">Security, fix-regression, SQLite timeline and add-on contract checks. Run in CI on every push.</p></div>
+          <div class="card"><h3>Gradle + JUnit</h3><p class="muted">Unit tests, R8 and the AnimalSniffer API 23 check. Run in CI on every push.</p></div>
+          <div class="card"><h3>Stock APK bindings</h3><p class="muted">The <code>v1.4.2</code> build passed on one stock APK, <code>8.4.0.1038368332</code>. <code>8.0.0</code> and <code>8.3.0</code> were last checked by GPhotos Ultimate <code>v1.2.1</code>.</p></div>
+          <div class="card"><h3>Emulator end-to-end</h3><p class="muted">Not re-run here. Last passed for GPhotos Ultimate <code>v1.2.1</code> (Android 10, 48 checks).</p></div>
+        </div>
+        <div id="shots-grid" class="shots-grid"></div>
+      </div>
+    </section>
+
+    <section id="install">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">Setup</span>
+          <h2>Install, then verify the download</h2>
+        </div>
+        <div class="grid-2" style="margin-bottom:18px">
+          <div class="card">
+            <h3>Quick Install via Morphe Manager</h3>
+            <p class="muted">1. Tap <strong>Add Source</strong> or paste our bundle manifest URL into Morphe Manager.<br />2. Pick stock Google Photos (<code>8.0.0.1011730683</code>–<code>8.4.0</code>) and choose your patches.<br />3. Install non-root with MicroG-RE 7.5.0, then open Photos → Settings → Morphe Settings.</p>
+            <div class="code-box" style="margin-top:12px">
+              <pre id="bundle-url">https://likhsout.github.io/google-photonest/patches-bundle.json</pre>
+              <button id="copy-bundle-btn" class="btn btn--secondary btn--sm" type="button">Copy URL</button>
+            </div>
+          </div>
+          <div class="card">
+            <h3>Verify release checksums</h3>
+            <p class="muted">Every release publishes <code>SHA256SUMS</code> and a GitHub build provenance attestation.</p>
+            <div class="code-box" style="margin-top:12px">
+              <pre id="sha256-snippet">$ gh release download --repo likhsout/google-photonest --pattern 'patches-*.mpp' --pattern SHA256SUMS &amp;&amp; sha256sum -c SHA256SUMS</pre>
+              <button id="copy-sha-btn" class="btn btn--secondary btn--sm" type="button">Copy Cmd</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-row">
+      <div><strong>Google Photonest</strong> · GPL-3.0 open-source derivative of MGP / De-Vanced / Morphe · unofficial, not affiliated with Google or Morphe · continues <a href="https://github.com/mjyoke1111/gphotos-ultimate" target="_blank" rel="noopener noreferrer">GPhotos Ultimate</a></div>
+      <div class="footer-links">
+        <a href="https://github.com/likhsout/google-photonest" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://github.com/likhsout/google-photonest/blob/main/ARCHITECTURE.md" target="_blank" rel="noopener noreferrer">Architecture</a>
+        <a href="https://github.com/likhsout/google-photonest/blob/main/docs/TESTING.md" target="_blank" rel="noopener noreferrer">Testing</a>
+        <a href="https://github.com/likhsout/google-photonest/blob/main/docs/STATUS.md" target="_blank" rel="noopener noreferrer">Status Ledger</a>
+        <a href="https://github.com/likhsout/google-photonest/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">Security</a>
+        <a href="https://github.com/mjyoke1111/gphotos-ultimate" target="_blank" rel="noopener noreferrer">GPhotos Ultimate (source project)</a>
+        <a href="https://github.com/Akash-Sriram/morphe-google-photos" target="_blank" rel="noopener noreferrer">Morphe Google Photos (MGP)</a>
+      </div>
+    </div>
+  <!-- REPO_BADGES_BAR:START -->
+<div class="repo-badges-bar" style="display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;margin:14px auto 8px;width:100%">
+  <a href="https://github.com/likhsout/google-photonest/releases" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/github/downloads/likhsout/google-photonest/total?style=for-the-badge&color=22C55E&label=Total%20Downloads" alt="Total Downloads" style="height:26px"></a>
+  <a href="https://github.com/likhsout/google-photonest/releases/latest" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/github/v/release/likhsout/google-photonest?style=for-the-badge&color=F6B13E&label=Release" alt="Latest Release" style="height:26px"></a>
+  <a href="https://github.com/likhsout/google-photonest/stargazers" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/github/stars/likhsout/google-photonest?style=for-the-badge&color=FBBF24&label=Stars" alt="GitHub Stars" style="height:26px"></a>
+  <a href="https://github.com/likhsout/google-photonest/network/members" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/github/forks/likhsout/google-photonest?style=for-the-badge&color=38BDF8&label=Forks" alt="GitHub Forks" style="height:26px"></a>
+  <a href="https://github.com/likhsout/google-photonest/blob/main/LICENSE" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/github/license/likhsout/google-photonest?style=for-the-badge&color=A78BFA&label=License" alt="License" style="height:26px"></a>
+</div>
+<!-- REPO_BADGES_BAR:END -->
+</footer>
+
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-hidden="true" aria-label="Screenshot viewer">
+    <div class="lb-panel">
+      <img id="lightbox-img" class="lb-img" src="" alt="" />
+      <div class="lb-bar">
+        <div><strong id="lightbox-title"></strong> <span id="lightbox-counter" class="mono muted" style="margin-left:8px"></span><div id="lightbox-desc" class="muted" style="font-size:0.86rem"></div></div>
+        <div style="display:flex;gap:8px">
+          <button id="lightbox-prev" class="btn btn--secondary btn--sm" type="button">← Prev</button>
+          <button id="lightbox-next" class="btn btn--secondary btn--sm" type="button">Next →</button>
+          <button id="lightbox-close" class="btn btn--primary btn--sm" type="button">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+      const PATCHES = [
+        { name: 'Spoof features', def: true, grp: 'core', opts: ['default-profile'], desc: 'Spoofs Pixel XL / Pixel 5 device identity for unlimited Google Photos backup plus Exynos encoder fixes.' },
+        { name: 'GmsCore support', def: true, grp: 'core', opts: ['package-name', 'custom-package-name'], desc: 'Non-root GmsCore / MicroG compatibility and package rename.' },
+        { name: 'Morphe settings', def: true, grp: 'core', opts: [], desc: 'Injects Material 3 Morphe Settings hub inside Google Photos Settings with Diagnostics viewer.' },
+        { name: 'Phenotype flag manager', def: true, grp: 'core', opts: ['apply-curated-presets'], desc: 'Live Phenotype Flag Manager, curated presets (Ultra Pixel, Modern UI, Editor), and startup overrides.' },
+        { name: 'DCIM & backup folder control', def: true, grp: 'core', opts: ['decouple-dcim', 'photos-only-backup'], desc: 'Decouples Camera/DCIM auto-backup, restores per-folder controls, and adds photos-only upload.' },
+        { name: 'Timeline folder filter', def: true, grp: 'core', opts: [], desc: 'Per-folder allowlist / blocklist filtering to customize local device folders shown in the timeline.' },
+        { name: 'Full-Speed Background Network', def: false, grp: 'ultimate', opts: ['Opt-in'], desc: 'DataSync FGS + Wi-Fi Low-Latency + WakeLock, Timed Boost (1h/3h), Window Scheduler & Thermal Guard.' },
+        { name: 'Backup Health & Pipeline Ledger', def: false, grp: 'ultimate', opts: ['Opt-in'], desc: 'Backup failure classifier, a list of items with no cloud copy with retry through Photos, plus SQLite, spoof, GmsCore & Doze ledger self-check.' },
+        { name: 'Storage Rescue Planner', def: false, grp: 'ultimate', opts: ['Opt-in'], desc: 'Read-only dry-run quota and verified space audit with keep-recent-days & RAW/video rules.' },
+        { name: 'Library Power', def: false, grp: 'ultimate', opts: ['Opt-in'], desc: 'Smart Views, >24h filename/Takeout date-drift audit & atomic v1 JSON manifest export.' },
+        { name: 'Comfort & Cleanup', def: false, grp: 'ultimate', opts: ['Opt-in'], desc: '7 reversible declutter toggles for promos, hero banners, photo puzzles & Google One rings.' },
+        { name: 'Flag Snapshots & Diff', def: false, grp: 'ultimate', opts: ['Opt-in'], desc: 'Save up to 15 flag snapshots, diff risk tiers, import/export clipboard JSON & roll back.' },
+        { name: 'Google Photos toolkit', def: true, grp: 'toolkit', opts: [], desc: 'Native Media Toolkit, Safe Offload, Storage Cleaner & resumable Batch Export Queue.' },
+        { name: 'External storage & USB media scanner', def: true, grp: 'toolkit', opts: ['bypass200MbLimit', 'alwaysMirrorMediaStore', 'customScanRoots'], desc: '2-phase USB/external scanner with SAF picker, LRU SAF cache, and >200MB video support.' },
+        { name: 'Restore Made for You & creation downloads', def: true, grp: 'toolkit', opts: [], desc: 'Restores Made for You in Create tab and saves Creations & Stories locally without upload.' },
+        { name: 'Auto-download AI models', def: false, grp: 'toolkit', opts: ['bypass-auto-download'], desc: 'Seeds Gemini Nano, Magic Eraser & MDD models with GPU compatibility filtering.' },
+        { name: 'Story fonts & Memory carousel', def: true, grp: 'toolkit', opts: [], desc: 'Fetches Google Sans story fonts for Skottie rendering and scrapbook Memory styling.' },
+        { name: 'Remove telemetry & analytics', def: true, grp: 'ui', opts: [], desc: 'Strips AD_ID permission, Primes/Install receivers & Firebase analytics metadata.' },
+        { name: 'Share privacy & EXIF scrubber', def: true, grp: 'ui', opts: [], desc: 'Strips tracking query params and losslessly scrubs GPS, EXIF, XMP, IPTC & motion trailers.' },
+        { name: 'AMOLED dark theme', def: true, grp: 'ui', opts: [], desc: 'True #000000 AMOLED dark surfaces while leaving light mode untouched.' },
+        { name: 'Floating tab bar', def: true, grp: 'ui', opts: ['default-mode'], desc: 'Stock / Compact / Minimal floating bottom bar modes switchable live in Morphe Settings.' },
+        { name: 'Custom branding', def: false, grp: 'ui', opts: ['app-name', 'change-icon', 'icon-style'], desc: 'Custom app label and two pinwheel icon styles: Photonest Original or Morphe classic.' }
+      ];
+
+      const SHOTS = [
+        { src: 'assets/screenshots/emu-02-settings-top.png', title: 'Morphe Settings Hub', desc: 'Live status chips, Backup, Full-Speed Network & Backup Health.' },
+        { src: 'assets/screenshots/emu-03-schedule-dialog.png', title: 'Speed Schedule & Guards', desc: 'Window pickers, Timed Boost 1h/3h chips, Wi-Fi/power & thermal guards.' },
+        { src: 'assets/screenshots/emu-04-settings-active.png', title: 'Full-Speed Active', desc: 'Live Boost 1h chip & foreground DataSync priority active.' },
+        { src: 'assets/screenshots/emu-05-pipeline-ledger.png', title: 'Pipeline & Storage Ledger', desc: 'Pixel spoof, GmsCore, bindings & SQLite self-check.' },
+        { src: 'assets/screenshots/emu-06-comfort.png', title: 'Comfort & Cleanup', desc: 'Seven reversible Phenotype declutter switches + Reset All.' },
+        { src: 'assets/screenshots/emu-07-flag-snapshots.png', title: 'Flag Snapshots & Diff', desc: 'Validated clipboard JSON import/export, diff & rollback.' },
+        { src: 'assets/screenshots/emu-08-storage-rescue.png', title: 'Storage Rescue v1', desc: 'Dry-run quota & space estimate with keep-recent & RAW/video rules.' },
+        { src: 'assets/screenshots/emu-09-library-power.png', title: 'Library Power v1', desc: 'Smart Views, >24h date-drift audit & v1 JSON manifest export.' }
+      ];
+      const POSTER = { src: 'assets/brand/poster.png', title: 'Google Photonest', desc: 'Unofficial Morphe patch bundle for Google Photos. 22 patches, stock by default.' };
+
+      const rootEl = document.documentElement;
+      const themeBtn = document.getElementById('theme-toggle');
+      const themeMeta = document.querySelector('meta[name="theme-color"]');
+      const setTheme = (t, persist) => {
+        rootEl.setAttribute('data-theme', t);
+        themeBtn.textContent = t === 'light' ? '☾' : '☀';
+        themeBtn.setAttribute('aria-pressed', String(t === 'light'));
+        if (themeMeta) themeMeta.setAttribute('content', t === 'light' ? '#FAF5EA' : '#0B1F1A');
+        POSTER.src = t === 'light' ? 'assets/brand/poster.png' : 'assets/brand/poster-dark.png';
+        const posterImg = document.querySelector('#poster-trigger img');
+        if (posterImg) posterImg.setAttribute('src', POSTER.src);
+        if (persist) {
+          try { localStorage.setItem('gphotos-theme', t); } catch (_) {}
+        }
+      };
+      setTheme(rootEl.getAttribute('data-theme') || 'dark', false);
+      themeBtn.addEventListener('click', () => setTheme(rootEl.getAttribute('data-theme') === 'light' ? 'dark' : 'light', true));
+      if (window.matchMedia) {
+        const mq = window.matchMedia('(prefers-color-scheme: light)');
+        const onScheme = (e) => {
+          try { if (localStorage.getItem('gphotos-theme')) return; } catch (_) {}
+          setTheme(e.matches ? 'light' : 'dark', false);
+        };
+        if (typeof mq.addEventListener === 'function') mq.addEventListener('change', onScheme);
+      }
+
+      const navBtn = document.getElementById('nav-toggle');
+      const drawer = document.getElementById('mobile-drawer');
+      navBtn.addEventListener('click', () => {
+        const open = drawer.classList.toggle('is-open');
+        navBtn.setAttribute('aria-expanded', String(open));
+      });
+      drawer.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => { drawer.classList.remove('is-open'); navBtn.setAttribute('aria-expanded', 'false'); }));
+
+      const patchGrid = document.getElementById('patch-grid');
+      const searchEl = document.getElementById('patch-search');
+      let curFilter = 'all';
+      function renderPatches() {
+        const q = searchEl.value.trim().toLowerCase();
+        const items = PATCHES.filter((p) => (curFilter === 'all' || p.grp === curFilter) && (!q || p.name.toLowerCase().includes(q) || p.desc.toLowerCase().includes(q)));
+        patchGrid.innerHTML = items.map((p) => `<article class="patch-card"><div class="patch-meta"><h3>${p.name}</h3><span class="tag ${p.def ? 'tag--on' : 'tag--opt'}">${p.def ? 'Default ON' : 'Opt-In'}</span></div><p>${p.desc}</p><div class="patch-opts">${p.opts.length ? 'Options: ' + p.opts.join(', ') : 'Plug-and-play · zero required options'}</div></article>`).join('') || '<p class="muted">No matching patches.</p>';
+      }
+      document.querySelectorAll('[data-filter]').forEach((b) => b.addEventListener('click', () => {
+        document.querySelectorAll('[data-filter]').forEach((x) => { x.classList.remove('is-active'); x.setAttribute('aria-selected', 'false'); });
+        b.classList.add('is-active'); b.setAttribute('aria-selected', 'true'); curFilter = b.dataset.filter; renderPatches();
+      }));
+      document.querySelectorAll('[role="tablist"]').forEach((tablist) => {
+        tablist.addEventListener('keydown', (e) => {
+          const tabs = Array.from(tablist.querySelectorAll('[role="tab"]'));
+          const idx = tabs.indexOf(document.activeElement);
+          if (idx === -1 || !tabs.length) return;
+          let next = -1;
+          if (e.key === 'ArrowRight') next = (idx + 1) % tabs.length;
+          else if (e.key === 'ArrowLeft') next = (idx - 1 + tabs.length) % tabs.length;
+          else if (e.key === 'Home') next = 0;
+          else if (e.key === 'End') next = tabs.length - 1;
+          if (next !== -1) {
+            e.preventDefault();
+            tabs[next].focus();
+            tabs[next].click();
+          }
+        });
+      });
+      searchEl.addEventListener('input', renderPatches);
+      renderPatches();
+
+      const norm = (m) => ((m % 1440) + 1440) % 1440;
+      const inWin = (n, s, e) => s === e ? true : (s < e ? n >= s && n < e : n >= s || n < e);
+      const parseMin = (v, fb) => { const p = (v || '').split(':'); return p.length === 2 ? norm((+p[0]) * 60 + (+p[1])) : fb; };
+      const fmtT = (m) => String(Math.floor(norm(m) / 60)).padStart(2, '0') + ':' + String(norm(m) % 60).padStart(2, '0');
+      const fmtD = (m) => (m >= 60 ? Math.floor(m / 60) + 'h ' : '') + (m % 60) + 'm';
+      const el = (id) => document.getElementById(id);
+
+      function renderSim() {
+        const en = el('sim-enabled').checked, sched = el('sim-sched').checked;
+        const s = parseMin(el('sim-start').value, 1380), e = parseMin(el('sim-end').value, 420);
+        const wGuard = el('sim-wifi-guard').checked, wNow = el('sim-wifi-now').checked;
+        const cGuard = el('sim-chg-guard').checked, cNow = el('sim-chg-now').checked;
+        const now = +el('sim-clock').value, temp = +el('sim-temp').value;
+        el('sim-clock-lbl').textContent = fmtT(now);
+        el('sim-temp-lbl').textContent = temp.toFixed(1) + '°C';
+        el('sim-needle').style.left = ((now / 1440) * 100) + '%';
+        const wA = el('sim-win-a'), wB = el('sim-win-b');
+        if (!en || !sched) { wA.style.width = '0%'; wB.style.width = '0%'; }
+        else if (s === e) { wA.style.left = '0%'; wA.style.width = '100%'; wB.style.width = '0%'; }
+        else if (s < e) { wA.style.left = (s / 14.4) + '%'; wA.style.width = ((e - s) / 14.4) + '%'; wB.style.width = '0%'; }
+        else { wA.style.left = (s / 14.4) + '%'; wA.style.width = ((1440 - s) / 14.4) + '%'; wB.style.left = '0%'; wB.style.width = (e / 14.4) + '%'; }
+
+        const allowed = en && (!wGuard || wNow) && (!cGuard || cNow) && (!sched || inWin(now, s, e));
+        const hot = temp >= 43.0;
+        const sp = el('sim-state');
+        if (!en) {
+          sp.textContent = 'Off (Stock-First)'; sp.className = 'state-pill state-off';
+          el('sim-chip').textContent = 'Speed: Stock'; el('sim-fgs').textContent = 'Stopped (zero overhead)'; el('sim-locks').textContent = 'None released';
+          el('sim-thermal').textContent = `${temp.toFixed(1)}°C · idle`; el('sim-alarm').textContent = 'Not armed';
+        } else if (!allowed) {
+          sp.textContent = 'Standby'; sp.className = 'state-pill state-wait';
+          el('sim-chip').textContent = sched ? `Speed: ${fmtT(s)}-${fmtT(e)}` : 'Speed: Standby';
+          el('sim-fgs').textContent = 'Stopped (guard/window unmet)'; el('sim-locks').textContent = 'Released cleanly';
+          el('sim-thermal').textContent = `${temp.toFixed(1)}°C · ready`;
+          const diff = sched && s !== e ? norm((inWin(now, s, e) ? e : s) - now) : 0;
+          el('sim-alarm').textContent = diff ? `Window opens in ${fmtD(diff)}` : 'Guard-driven';
+        } else if (hot) {
+          sp.textContent = 'Thermal Pause'; sp.className = 'state-pill state-hot';
+          el('sim-chip').textContent = 'Speed: Thermal Pause'; el('sim-fgs').textContent = 'Running (#49102, paused)'; el('sim-locks').textContent = 'Released (<42.0°C resumes)';
+          el('sim-thermal').textContent = `Cut-out at ${temp.toFixed(1)}°C`; el('sim-alarm').textContent = 'Thermal cooldown polling';
+        } else {
+          sp.textContent = 'Full Active'; sp.className = 'state-pill state-on';
+          el('sim-chip').textContent = sched ? `Speed: ${fmtT(s)}-${fmtT(e)}` : 'Speed: Full Active';
+          el('sim-fgs').textContent = 'dataSync FGS (#49102)'; el('sim-locks').textContent = 'WIFI_LOW_LATENCY + WakeLock';
+          el('sim-thermal').textContent = `${temp >= 40.5 ? 'Warm' : 'Cool'} (${temp.toFixed(1)}°C) · active`;
+          const diff = sched && s !== e ? norm(e - now) : 0;
+          el('sim-alarm').textContent = diff ? `Closes at ${fmtT(e)} (${fmtD(diff)})` : 'Continuous until disabled';
+        }
+      }
+      ['sim-enabled', 'sim-sched', 'sim-start', 'sim-end', 'sim-wifi-guard', 'sim-wifi-now', 'sim-chg-guard', 'sim-chg-now', 'sim-clock', 'sim-temp'].forEach((id) => {
+        el(id).addEventListener('input', renderSim); el(id).addEventListener('change', renderSim);
+      });
+      el('sim-track').addEventListener('pointerdown', (ev) => {
+        const r = ev.currentTarget.getBoundingClientRect();
+        el('sim-clock').value = String(Math.min(1435, Math.max(0, Math.round((((ev.clientX - r.left) / r.width) * 1440) / 5) * 5)));
+        renderSim();
+      });
+      renderSim();
+
+      const shotsEl = el('shots-grid');
+      shotsEl.innerHTML = SHOTS.map((s, i) => `<button class="shot-card" type="button" data-shot-index="${i}"><img src="${s.src}" alt="${s.title}" width="1080" height="2280" loading="lazy" /><div class="shot-body"><h3>${s.title}</h3><p>${s.desc}</p></div></button>`).join('');
+
+      const lb = el('lightbox'), lbImg = el('lightbox-img'), lbTitle = el('lightbox-title'), lbDesc = el('lightbox-desc'), lbCnt = el('lightbox-counter'), lbCloseBtn = el('lightbox-close');
+      let lbItems = SHOTS, lbIdx = 0, lastLbTrigger = null;
+      const drawLb = () => {
+        const it = lbItems[lbIdx]; if (!it) return;
+        lbImg.src = it.src; lbImg.alt = it.title; lbTitle.textContent = it.title; lbDesc.textContent = it.desc;
+        lbCnt.textContent = lbItems.length > 1 ? `${lbIdx + 1} / ${lbItems.length}` : 'Architecture';
+        el('lightbox-prev').hidden = lbItems.length <= 1; el('lightbox-next').hidden = lbItems.length <= 1;
+      };
+      const openLb = (items, idx) => {
+        lastLbTrigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        lbItems = items; lbIdx = idx; drawLb();
+        lb.classList.add('is-open'); lb.setAttribute('aria-hidden', 'false');
+        lbCloseBtn.focus();
+      };
+      const closeLb = () => {
+        if (!lb.classList.contains('is-open')) return;
+        lb.classList.remove('is-open'); lb.setAttribute('aria-hidden', 'true');
+        if (lastLbTrigger && lastLbTrigger.isConnected) lastLbTrigger.focus();
+        lastLbTrigger = null;
+      };
+      document.querySelectorAll('[data-shot-index]').forEach((b) => b.addEventListener('click', () => openLb(SHOTS, +b.dataset.shotIndex || 0)));
+      el('poster-trigger').addEventListener('click', () => openLb([POSTER], 0));
+      el('lightbox-prev').addEventListener('click', () => { lbIdx = (lbIdx - 1 + lbItems.length) % lbItems.length; drawLb(); });
+      el('lightbox-next').addEventListener('click', () => { lbIdx = (lbIdx + 1) % lbItems.length; drawLb(); });
+      lbCloseBtn.addEventListener('click', closeLb);
+      lb.addEventListener('click', (e) => { if (e.target === lb) closeLb(); });
+      document.addEventListener('keydown', (e) => {
+        if (!lb.classList.contains('is-open')) return;
+        if (e.key === 'Escape') { e.preventDefault(); closeLb(); }
+        else if (e.key === 'ArrowLeft') { lbIdx = (lbIdx - 1 + lbItems.length) % lbItems.length; drawLb(); }
+        else if (e.key === 'ArrowRight') { lbIdx = (lbIdx + 1) % lbItems.length; drawLb(); }
+        else if (e.key === 'Tab') {
+          const focusables = Array.from(lb.querySelectorAll('button:not([disabled]):not([hidden]), a[href], [tabindex]:not([tabindex="-1"])'))
+            .filter((node) => !node.hidden && node.offsetParent !== null);
+          if (!focusables.length) return;
+          const first = focusables[0], last = focusables[focusables.length - 1];
+          if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+          else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+        }
+      });
+
+      const wireCopy = (btnId, getTxt) => el(btnId).addEventListener('click', async () => {
+        try { await navigator.clipboard.writeText(getTxt()); el(btnId).textContent = 'Copied ✓'; } catch (_) { el(btnId).textContent = 'Select & Copy'; }
+        setTimeout(() => { el(btnId).textContent = btnId === 'copy-bundle-btn' ? 'Copy URL' : 'Copy Cmd'; }, 1800);
+      });
+      wireCopy('copy-bundle-btn', () => el('bundle-url').textContent);
+      wireCopy('copy-sha-btn', () => el('sha256-snippet').textContent.replace(/^\$\s*/, ''));
+
+      const REPO = 'https://github.com/likhsout/google-photonest';
+      async function hydrate() {
+        for (const u of [`https://raw.githubusercontent.com/likhsout/google-photonest/main/patches-bundle.json`, './patches-bundle.json']) {
+          try {
+            const res = await fetch(u); if (!res.ok) continue;
+            const d = await res.json(); if (!d || !d.version || !d.download_url) continue;
+            const v = String(d.version).replace(/^v/, ''), fn = d.download_url.split('/').pop() || `patches-${v}.mpp`;
+            el('download-mpp-btn').href = d.download_url; el('download-mpp-btn').textContent = `Download ${fn}`;
+            el('release-version-link').href = `${REPO}/releases/tag/v${encodeURIComponent(v)}`; el('release-version-link').textContent = `v${v}`;
+            if (d.created_at) el('release-date').textContent = `Released ${String(d.created_at).slice(0, 10)}`;
+            el('sha256-snippet').textContent = `$ curl -fsSLO ${REPO}/releases/download/v${v}/${fn} && curl -fsSLO ${REPO}/releases/download/v${v}/SHA256SUMS && sha256sum -c SHA256SUMS`;
+            return;
+          } catch (_) {}
+        }
+      }
+      hydrate();
+    })();
+  </script>
+</body>
+</html>

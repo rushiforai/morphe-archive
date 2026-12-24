@@ -38,12 +38,15 @@ final class PersonalListCapture {
                 || result.optJSONArray("errors") != null && result.optJSONArray("errors").length() == 0;
     }
 
-    static String unsavedId(String op, JSONObject vars, JSONObject data) {
+    static String unsavedId(String op, JSONObject vars, JSONObject data) { return saveChange(op, vars, data, "NONE"); }
+
+    /** The post or comment whose save state Reddit confirmed as {@code state} (SAVED or NONE), or null. */
+    static String saveChange(String op, JSONObject vars, JSONObject data, String state) {
         boolean comment = "UpdateCommentSaveState".equals(op);
         if (!comment && !"UpdatePostSaveState".equals(op)) return null;
         JSONObject input = vars.optJSONObject("input");
         JSONObject result = data.optJSONObject(comment ? "updateCommentSaveState" : "updatePostSaveState");
-        if (input == null || !"NONE".equals(input.optString("saveState")) || result == null
+        if (input == null || !state.equals(input.optString("saveState")) || result == null
                 || !result.optBoolean("ok") || !noErrors(result)) return null;
         String id = input.optString(comment ? "commentId" : "postId");
         return id.matches(comment ? "t1_[a-z0-9]{1,13}" : "t3_[a-z0-9]{1,13}") ? id : null;
@@ -90,6 +93,8 @@ final class PersonalListCapture {
                 } else {
                     String id = unsavedId(op, vars, data);
                     if (id != null) PersonalLists.unsaved(owner, id);
+                    // The pages already read end before the new item, so the next search starts from the top.
+                    else if (saveChange(op, vars, data, "SAVED") != null) SavedPages.reset();
                 }
                 return;
             }

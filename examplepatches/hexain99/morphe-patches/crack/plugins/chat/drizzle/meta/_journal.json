@@ -8,6 +8,13 @@
       "when": 1797950311418,
       "tag": "0000_lush_firebird",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1798022854933,
+      "tag": "0001_room_scoped_messages",
+      "breakpoints": true
     }
   ]
 }

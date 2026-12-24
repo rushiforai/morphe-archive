@@ -92,7 +92,7 @@ public final class TextCopy {
         return value;
     }
 
-    /** The on/off setting. On by default (the patch itself is opt-in). */
+    /** The on/off setting. On by default. */
     public static boolean isOn() {
         SharedPreferences prefs = PatchSettings.prefs();
         return prefs == null || prefs.getBoolean(PREF_ON, true);

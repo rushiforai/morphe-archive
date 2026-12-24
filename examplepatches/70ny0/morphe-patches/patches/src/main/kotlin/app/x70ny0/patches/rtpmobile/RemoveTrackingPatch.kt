@@ -3,6 +3,9 @@ package app.x70ny0.patches.rtpmobile
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.returnEarly
+import app.x70ny0.patches.rtpcommon.convivaProcessLaunchProvider
+import app.x70ny0.patches.rtpcommon.noOpConvivaInit
+import app.x70ny0.patches.rtpcommon.noOpGemiusInit
 
 // Stops every always-on tracker in the mobile app: Gemius (both the SDK and the Audience event
 // path), Conviva and Chartbeat. None is initialised or sent.
@@ -20,12 +23,9 @@ import app.morphe.patcher.util.returnEarly
 // The app wrappers q and c are obfuscated, pinned to 2.0.75. The app's SSO telemetry and Firebase
 // are handled elsewhere: Firebase by the collection flags in the Remove Firebase patch, and SSO
 // telemetry only runs for a signed-in account, which a guest never is.
-private const val CONVIVA = "Lcom/conviva/sdk/ConvivaAnalytics;"
-private const val SYSTEM_INTERFACE = "Lcom/conviva/api/system/SystemInterface;"
-
 @Suppress("unused")
 val removeTrackingPatch = patch(
-    name = "Remove tracking SDKs",
+    name = "Remove tracking",
     description = "Stops the Gemius, Conviva and Chartbeat analytics from initialising or sending, " +
         "so no audience, playback or usage tracking leaves the device.",
     default = true,
@@ -42,29 +42,13 @@ val removeTrackingPatch = patch(
             ).method.returnEarly()
 
         // Gemius never initialises.
-        noOpVoid("Lcom/gemius/sdk/GemiusSdk;", "init", listOf("Landroid/content/Context;"))
-        noOpVoid(
-            "Lcom/gemius/sdk/Config;",
-            "setDataProcessingConsentSource",
-            listOf("Lcom/gemius/sdk/usertracking/DataProcessingConsentSource;"),
-        )
+        noOpGemiusInit()
 
         // Conviva never initialises, across all three init overloads.
-        noOpVoid(CONVIVA, "init", listOf("Landroid/content/Context;", "Ljava/lang/String;"))
-        noOpVoid(CONVIVA, "init", listOf("Landroid/content/Context;", "Ljava/lang/String;", "Ljava/util/Map;"))
-        noOpVoid(
-            CONVIVA,
-            "init",
-            listOf("Landroid/content/Context;", "Ljava/lang/String;", "Ljava/util/Map;", SYSTEM_INTERFACE),
-        )
+        noOpConvivaInit()
 
         // Conviva's process-observer provider reports started without registering the observer.
-        Fingerprint(
-            definingClass = "Lcom/conviva/platforms/android/ProcessLaunchProvider;",
-            name = "onCreate",
-            returnType = "Z",
-            parameters = listOf(),
-        ).method.returnEarly(true)
+        convivaProcessLaunchProvider()
 
         // Gemius Audience: the app's only AudienceEvent builder and sender does nothing.
         noOpVoid("Lpt/rtp/play/utils/q;", "a", listOf())

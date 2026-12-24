@@ -1,4 +1,4 @@
-group = "app.morphe"
+group = "semicoloncolonel.mobilestream"
 
 // Patches kept in the tree but excluded from the public bundle, so Morphe
 // Manager never offers them to an unrooted user.
@@ -42,12 +42,12 @@ tasks.register<JavaExec>("generatePatchesList") {
 
 patches {
     about {
-        name = "Mobile Morphe Patches"
+        name = "Mobile Enhancement Patches"
         description = "Ad-blocking and anti-tracking patches for phone streaming apps"
-        source = "https://github.com/semicoloncolonel/mobile-morphe-patches"
+        source = "https://github.com/semicoloncolonel/mobile-enhancement-patches"
         author = "semicoloncolonel"
         contact = "https://github.com/semicoloncolonel"
-        website = "https://github.com/semicoloncolonel/mobile-morphe-patches"
+        website = "https://github.com/semicoloncolonel/mobile-enhancement-patches"
         license = "GPLv3"
     }
 }
@@ -75,3 +75,10 @@ val generateReleaseChannel by tasks.registering {
     }
 }
 kotlin.sourceSets.named("main") { kotlin.srcDir(generateReleaseChannel) }
+
+// Ship NOTICE and LICENSE inside the patch bundle, as the GPLv3 section 7 terms
+// of this project and of the code it builds on require for binaries.
+tasks.named<ProcessResources>("processResources") {
+    from(rootProject.file("NOTICE"))
+    from(rootProject.file("LICENSE"))
+}

@@ -1,6 +1,9 @@
 package semicoloncolonel.mobilestream.patches.paramount.misc
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.bytecodePatch
 import semicoloncolonel.mobilestream.patches.paramount.shared.Constants
 import semicoloncolonel.mobilestream.patches.shared.misc.returnEarly
@@ -29,10 +32,29 @@ import semicoloncolonel.mobilestream.patches.shared.misc.returnEarly
 // and maxVideoSizeSd (never maxBitrate), and shouldInclude still honours those,
 // so they keep working. Entitlement, DRM level, and HDCP are untouched; this
 // only stops the client throttling renditions the server already delivers.
+//
+// 3. The server's filters (option "Remove the server's limits", off by
+//    default). Paramount+ 17.5.0. The session-token response
+//    (irdeto-control/session-token.json) matches the device model against
+//    server rules and returns filters for the stream. On a Galaxy S25 Ultra they
+//    were dai-excl "resolution:2560x1440,resolution:3840x2160" and dai-sr
+//    ":6000000" (the DAI ad parameters), and the same filters as b(0,6000000)
+//    and r(...) segments of the non-DAI stream URL. The app passes them on, so
+//    every stream, Top Gun: Maverick included, topped out at 1080p and 6 Mbps.
+//    The option routes DaiParamsDto.daiExclude, DaiParamsDto.daiSr, and
+//    DrmSessionNetworkResponse.streamingUrl through ParamountServerQuality,
+//    which drops the resolution and bitrate filters and keeps the language
+//    filters. The manifest then listed 1440p and 2160p HEVC and Dolby Vision
+//    up to 16 Mbps, and the S25 decoded 2560x1440. It did not reach 2160p:
+//    the log showed "Retry enabled for HDCP failure", and the screen reports
+//    HDCP level 1, the same limit HBO Max hit on this phone.
 
 private const val AVIA_TRACK =
     "Lcom/paramount/android/avia/player/player/core/network/AviaAdaptiveTrackSelection;"
 
+private const val SERVER_QUALITY =
+    "Lsemicoloncolonel/mobilestream/extension/paramount/misc/ParamountServerQuality;"
+private const val DRM_REMOTE = "Lcom/paramount/android/pplus/data/drm/impl/internal/remote/"
 private const val AVIA_CONFIG =
     "Lcom/paramount/android/avia/player/player/core/AbstractAviaPlayer\$Config;"
 
@@ -65,6 +87,15 @@ val highestQualityPatch = bytecodePatch(
 ) {
     category("Playback")
     compatibleWith(Constants.COMPATIBILITY, Constants.INTERNATIONAL_COMPATIBILITY)
+    extendWith("extensions/extension.mpe")
+
+    val serverLimits by booleanOption(
+        key = "serverLimits",
+        default = false,
+        title = "Remove the server's limits",
+        description = "Experimental. Removes the resolution and bitrate limits that Paramount+ sets for " +
+            "each phone model, so titles can play above 1080p where your plan and screen allow.",
+    )
 
     execute {
         val format = ShouldIncludeFingerprint.method.parameterTypes.single()
@@ -84,5 +115,31 @@ val highestQualityPatch = bytecodePatch(
                 return-wide v0
             """,
         )
+
+        if (serverLimits == true) {
+            // Each getter has one register, so the field is read into p0.
+            fun route(cls: String, field: String, names: Set<String>, helper: String) {
+                val type = DRM_REMOTE + cls
+                val getters = (mutableClassDefByOrNull(type) ?: throw PatchException("${cls.trimEnd(';')} not found"))
+                    .methods.filter {
+                        it.name in names && it.parameterTypes.isEmpty() && it.returnType == "Ljava/lang/String;"
+                    }
+                if (getters.isEmpty()) throw PatchException("${cls.trimEnd(';')} getters not found")
+                getters.forEach {
+                    it.addInstructions(
+                        0,
+                        """
+                            iget-object p0, p0, $type->$field:Ljava/lang/String;
+                            invoke-static { p0 }, $SERVER_QUALITY->$helper(Ljava/lang/String;)Ljava/lang/String;
+                            move-result-object p0
+                            return-object p0
+                        """,
+                    )
+                }
+            }
+            route("DaiParamsDto;", "daiExclude", setOf("getDaiExclude", "component2"), "exclude")
+            route("DaiParamsDto;", "daiSr", setOf("getDaiSr", "component4"), "bitrate")
+            route("DrmSessionNetworkResponse;", "streamingUrl", setOf("getStreamingUrl", "component6"), "url")
+        }
     }
 }

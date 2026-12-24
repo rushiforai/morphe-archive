@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.16.0",
+  "version": "1.17.0",
   "patches": [
     {
       "name": "AMOLED dark theme",
@@ -214,6 +214,43 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "AMOLED theme",
+      "description": "Makes the free Black theme pure black (#000000) everywhere: lists, cards, dialogs, menus, the navigation bar and the settings screens. Other themes don't change unless you turn on the option.",
+      "default": false,
+      "category": "Interface",
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "org.tasks",
+          "name": "Tasks.org",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#2196F3",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "15.14.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "applyToDark",
+          "title": "Also for Dark and System default",
+          "description": "Also make the Dark theme, and System default while the phone is in dark mode, pure black.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        }
+      ]
     },
     {
       "name": "Accent color",
@@ -1196,6 +1233,43 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "Change app name",
+      "description": "Shows a name you choose under the app icon, so the patched Tasks.org is easy to tell apart from another copy. Inside the app it still says Tasks.org.",
+      "default": false,
+      "category": null,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "org.tasks",
+          "name": "Tasks.org",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#2196F3",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "15.14.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "appName",
+          "title": "App name",
+          "description": "The name shown under the app icon, up to 50 characters.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "Tasks.org",
+          "values": null
+        }
+      ]
     },
     {
       "name": "Change app name",
@@ -2327,6 +2401,45 @@
       ]
     },
     {
+      "name": "Custom font",
+      "description": "Replaces the app font with your own .ttf or .otf file, in both the Compose screens and the older views. Compose text uses it on Android 9 and up.",
+      "default": false,
+      "category": null,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "org.tasks",
+          "name": "Tasks.org",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#2196F3",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "15.14.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "fontPath",
+          "title": "Font file",
+          "description": "A .ttf or .otf font. It is stored inside the app.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        }
+      ]
+    },
+    {
       "name": "Custom icons",
       "description": "Adds custom vector (.xml, .svg) and full-color image (.png, .webp) icons from Android/data/com.razeeman.util.simpletimetracker/files/custom_icons to the icon picker with filename search.",
       "default": true,
@@ -2359,6 +2472,43 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "Custom launcher icon",
+      "description": "Replaces the home screen icon with a square PNG of your own. Every icon color Tasks.org offers in its settings shows the same picture.",
+      "default": false,
+      "category": null,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "org.tasks",
+          "name": "Tasks.org",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#2196F3",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "15.14.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "iconPicture",
+          "title": "Icon picture",
+          "description": "A square PNG, 192 to 1024 pixels on each side. Home screens trim icons to their own shape, so keep what matters in the middle two thirds.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        }
+      ]
     },
     {
       "name": "Custom launcher icon",
@@ -5858,6 +6008,33 @@
       "options": []
     },
     {
+      "name": "Hide upgrade entries",
+      "description": "Hides the Upgrade card at the top of Settings and the donate banner in the task list. Paid features stay locked; the account and subscription cards still show.",
+      "default": true,
+      "category": null,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "org.tasks",
+          "name": "Tasks.org",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#2196F3",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "15.14.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide video overlays",
       "description": "Lets you hide clutter over videos, like the caption, the music line, buttons on the right, surveys and location labels, so you see more of the video. It can also make the music disc spin again or keep it still. Each has its own switch. Starts off. Turn it on in Hushfeed settings > Feed screen.",
       "default": true,
@@ -5891,6 +6068,33 @@
             },
             {
               "version": "48.0.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide what's new",
+      "description": "Hides the \"What's new\" banner that the task list shows after an app update.",
+      "default": true,
+      "category": null,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "org.tasks",
+          "name": "Tasks.org",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#2196F3",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "15.14.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -7038,6 +7242,33 @@
             },
             {
               "version": "48.0.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Material 3 Expressive",
+      "description": "Turns on Material 3 Expressive: the expressive motion springs, and the expressive look of the components that already support it. Fonts and components that Tasks.org draws itself don't change.",
+      "default": false,
+      "category": "Interface",
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "org.tasks",
+          "name": "Tasks.org",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#2196F3",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "15.14.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -8705,6 +8936,45 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "Run beside the store app",
+      "description": "Renames the app's package so this copy installs beside the regular Tasks.org and keeps its own data. Google Tasks and Google Drive sign-in don't work in the copy; CalDAV, EteSync and the other accounts are not tied to the package.",
+      "default": false,
+      "category": null,
+      "dependencies": [
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "org.tasks",
+          "name": "Tasks.org",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#2196F3",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "15.14.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "packageName",
+          "title": "Package name",
+          "description": "The copy's package name, like org.tasks.czyeru. Letters, digits and _ in at least two dot-separated parts.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "org.tasks.czyeru",
+          "values": null
+        }
+      ]
     },
     {
       "name": "Run beside the store app",

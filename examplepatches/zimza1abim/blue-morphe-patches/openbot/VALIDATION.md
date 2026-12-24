@@ -255,3 +255,31 @@ back to the nearest sizes, which brings the overlay back to deltas.
 
 The 1.4.13 adapter stays installed, so the set holds 1.4.13, 1.4.14 and 1.4.15.
 On-device checks for the new bundle are still open.
+
+## 1.4.18 delta adapter
+
+Recorded on 2026-12-23 (Asia/Seoul).
+
+- Official release: `android-v1.4.18`, package `run.openbot.mobile`. The upstream
+  repository is now `openbot-hub/openbot`.
+- Original APK SHA-256:
+  `b9ef693659424fdfa2f135b79cd7e236322f42123284af880c22e6db2e74a19f`.
+- Original embedded Hermes SHA-256:
+  `1c67bed5c690588c26467f5f6a1199d4a8eca78425d04c302fa0775a91356063`.
+- Patched Hermes SHA-256:
+  `1273a144d0e743b9d1abeec12df6fda0e5c3c64eeb47f8c00d2b33be2d20b4ce`.
+- Original and patched Hermes bytecode version: **99**.
+- Exact adapter and asset checksums are in `resources/openbot/adapters/1.4.18.properties`.
+- Signing certificate (APK and source stamp) unchanged from 1.4.15:
+  APK `5a25924e83aa4a66eb6ae89be317064727e9d1a124c2602c4063a3b843ec5029`,
+  source stamp `3257d599a49d2c961a471ca9843f59d341a405884583fc087df4237b733bbd6d`.
+
+| Check | Result |
+| --- | --- |
+| Source transform (`prepare-source.cjs`) | 4 transformation tests passed on a pristine 1.4.18 tree. 1.4.18 dropped bundled lucide icons, so the font screen imports `Check` from the app's own `@/shared/ui/icons` |
+| Official APK patch application | `PATCH OpenBot custom font: OK` |
+| Rewritten DEX verification | `SMOKE_OK` |
+| Adapter size | `1.4.18.bdelta` 3.90 MB, `1.4.18.assets.zip` 112 KB |
+
+The 1.4.18 set holds 1.4.14, 1.4.15 and 1.4.18; the 1.4.13 adapter was pruned.
+On-device checks for the new bundle are still open.

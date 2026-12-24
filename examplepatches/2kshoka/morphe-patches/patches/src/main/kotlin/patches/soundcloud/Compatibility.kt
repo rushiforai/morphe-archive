@@ -18,3 +18,4 @@ internal val originalInput = patches.shared.originalInput(soundcloud)
 internal const val INTERFACE = "Interface"
 internal const val PLAYBACK = "Playback & Features"
 internal const val PRIVACY = "Ads & Privacy"
+internal const val LANG = "Languages"

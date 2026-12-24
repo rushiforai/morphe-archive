@@ -3,7 +3,7 @@ package com.nth.patches.snaptranslate.premium
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.patch
-import com.nth.patches.shared.misc.pairip.removePairipProtectionPatch
+import com.nth.patches.shared.misc.pairip.licensecheck.removePairipProtectionPatch
 import com.nth.patches.snaptranslate.shared.SnapTranslateConstants.COMPATIBILITY_SNAP_TRANSLATE
 
 @Suppress("unused")

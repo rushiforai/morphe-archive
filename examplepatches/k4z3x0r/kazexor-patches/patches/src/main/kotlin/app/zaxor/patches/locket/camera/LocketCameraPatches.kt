@@ -34,8 +34,8 @@ val locketInstantShutterPatch = bytecodePatch(
 
 @Suppress("unused")
 val locketSilentCapturePatch = bytecodePatch(
-    name = "Locket Silent Capture & Shutter Sounds",
-    description = "Intercepts MediaActionSound shutter tones so captures stay silent or use subtle click profiles.",
+    name = "Locket Mute Camera Sounds",
+    description = "Mute camera sounds played through Android media sound controls.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
@@ -91,8 +91,8 @@ val locketExposureFocusHudPatch = bytecodePatch(
 
 @Suppress("unused")
 val locketGridHorizonHudPatch = bytecodePatch(
-    name = "Locket Viewfinder Grid & Horizon Level",
-    description = "Overlays 3x3 / golden-ratio composition grids and a real-time tilt horizon indicator.",
+    name = "Locket Camera Grid and Level",
+    description = "Show a rule-of-thirds grid and a tilt indicator.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
@@ -104,23 +104,9 @@ val locketGridHorizonHudPatch = bytecodePatch(
 }
 
 @Suppress("unused")
-val locketTorchMicControlPatch = bytecodePatch(
-    name = "Locket Torch Hold & Viewfinder Mic Mute",
-    description = "Keeps the rear LED torch on while framing and provides a quick microphone mute switch for video.",
-    default = true,
-) {
-    compatibleWith(COMPATIBILITY_LOCKET)
-    category(CATEGORY_CAMERA)
-    dependsOn(locketAuroraHubPatch)
-    execute {
-        markLocketFeatureApplied(LocketFeatureId.TORCH_MIC)
-    }
-}
-
-@Suppress("unused")
 val locketSelfieFillLightPatch = bytecodePatch(
-    name = "Locket Selfie Screen Fill Light",
-    description = "Adds warm front-screen fill light for night selfies and boosts outdoor viewfinder brightness.",
+    name = "Locket Screen Fill Light",
+    description = "Draw a warm light around the edges of the screen.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
@@ -133,7 +119,7 @@ val locketSelfieFillLightPatch = bytecodePatch(
 
 @Suppress("unused")
 val locketVolumeShutterTimerPatch = bytecodePatch(
-    name = "Locket Volume Shutter & Self-Timer",
+    name = "Locket Volume Key Countdown",
     description = "Uses either volume key in Locket to display a 3-second countdown without taking a photo.",
     default = true,
 ) {
@@ -162,8 +148,8 @@ val locketLandscapePocketLockPatch = bytecodePatch(
 
 @Suppress("unused")
 val locketHighClarityJpegPatch = bytecodePatch(
-    name = "Locket High-Clarity 92% JPEG Pipeline",
-    description = "Raises capture photo clarity and preserves crisp 92% JPEG upload encoding.",
+    name = "Locket JPEG Quality",
+    description = "Use the JPEG compression quality selected in advanced settings.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)

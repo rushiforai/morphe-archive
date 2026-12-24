@@ -1,0 +1,93 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
+  "version": "1.3.0",
+  "patches": [
+    {
+      "name": "GeniusBoard LLM",
+      "description": "Injects LLM autocomplete and autocorrect (OpenAI browser OAuth sign-in, direct Gemini/Claude API keys, or optional Termux backend) into Gboard's native suggestion bar with a native settings row.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.inputmethod.latin",
+          "name": "Gboard",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1A73E8",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.5.4.993608717-release-arm64-v8a",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Install side-by-side (GeniusBoard)",
+      "description": "Renames Gboard's package, permissions, provider authorities, and app label so GeniusBoard installs alongside stock Gboard without root.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.inputmethod.latin",
+          "name": "Gboard",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1A73E8",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.5.4.993608717-release-arm64-v8a",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "packageName",
+          "title": "Package name",
+          "description": "New package name for side-by-side installation.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "com.google.android.inputmethod.latin.genius",
+          "values": null
+        },
+        {
+          "key": "appLabel",
+          "title": "App label",
+          "description": "Display name shown in Android keyboard settings.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "GeniusBoard",
+          "values": null
+        }
+      ]
+    }
+  ]
+}

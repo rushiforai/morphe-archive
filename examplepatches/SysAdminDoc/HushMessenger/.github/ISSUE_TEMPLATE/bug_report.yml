@@ -18,7 +18,7 @@ body:
     attributes:
       label: HushMessenger and Messenger versions
       description: HushMessenger's version is under **App > About** in its settings (long-press Messenger's icon and tap **Patch controls**). Messenger's is on its App info page in Android's settings.
-      placeholder: HushMessenger 0.33.0 on Messenger 590.0.0.61.199
+      placeholder: HushMessenger 0.34.0 on Messenger 591.1.0.72.94
     validations:
       required: true
   - type: dropdown

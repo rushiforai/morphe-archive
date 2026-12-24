@@ -6,25 +6,24 @@ import { INAPP, ext } from "./env.js";
 import { override } from "./hooks.js";
 import { $ } from "./dom.js";
 import { cssNum, motion } from "./motion.js";
-import { esc, GROUPS, grouped, openingTab, PREF, selected, section, changedPrefs, state, bulkPrefs, isCompanion,
-  loadPrefs, store, V, parentsOk, classicParentsOk } from "./core.js";
-import { SCENES } from "./scenes/shared.js";
+import { esc, grouped, groupOf, tabsOf, openingTab, PREF, selected, section, changedPrefs, state, bulkPrefs,
+  isCompanion, loadPrefs, store, V, parentsOk, classicParentsOk } from "./core.js";
 import { baseline } from "./scenes/sections.js";
 import { evalRule, ruleVal } from "./stories/version.js";
 import { playScenario, stopScenario } from "./stories/section-order.js";
-import { MEMBERS } from "./demos/more.js";
 import { sectionOf } from "./stories/members.js";
-import { listQuiet, growHeld, growWaitArm, growRelease, growPause, renderBar, pickDirty, paintPicker } from "./list.js";
-import { setPicker } from "./list-menu.js";
+import { growHeld, growWaitArm, growDrip, growRelease, growPause, renderBar, pickDirty, paintPicker } from "./list.js";
+import { orderedGroups, setPicker } from "./list-menu.js";
 import { choicesDialog } from "./list-dialogs.js";
-import { rowHTML } from "./list-render.js";
 import { GLIDE_REDUCED, afterGlides } from "./list-glide.js";
+import { readyRoom, readyNext } from "./ready.js";
 import { searching, resultsBack, backToResults, openResult, commit, commitAnswer } from "./list-search.js";
 import { pendingRestart, DLG_OPEN_MS, setDlgOnClose, openDialog, closeDialog, leaveHost, restartDialog,
   pendingDialog } from "./list-popups.js";
 import { placeSeg3, dialogBody, confirmedKeys, heldKeys, flushWarning } from "./list-changes.js";
 import { snack } from "./interactions.js";
-import { select, quickSection } from "./select.js";
+import { select, quickSection, switching } from "./select.js";
+import { kbComing } from "./press.js";
 import { glassTier, glassLowEnd, layoutPos, liquidSync } from "./layout.js";
 import { LIVE } from "./app-pre.js";
 import { nav } from "./nav.js";
@@ -269,14 +268,14 @@ if (INAPP) {
     }
     const c = nav.menu && e.target.closest && e.target.closest("#picker .pick");
     opened = c ? { rect: stillRect(c), radius: getComputedStyle(c).borderRadius, t: performance.now() } : null;
-    if (c) growWaitArm($("scroller").clientHeight || innerHeight, c); // (its screen is drawn as far as its first page: list.js growHold)
+    if (c) growWaitArm(readyRoom || $("scroller").clientHeight || innerHeight, c); // (its screen is drawn as far as its first page: list.js growHold)
   }, true);
   // src (opening): the button the menu grows from, null when it is already in place (after a Back swipe)
   // A comparison playing on the screen behind stops once the menu has covered it for a moment, and plays again when that
   // screen comes back (it went on drawing unseen for as long as the menu stood there)
   let rested = null, restT = 0;
   function menuRest(on) {
-    clearTimeout(restT);
+    clearTimeout(restT); getReady();
     if (on) { restT = setTimeout(() => { if (nav.is("menu") && $("canvas").classList.contains("show")) { rested = selected; stopScenario(); } }, 600); return; }
     const k = rested; rested = null;
     if (k && k === selected && section === sectionOf(k) && !$("canvas").classList.contains("show")) playScenario(k);
@@ -404,7 +403,7 @@ if (INAPP) {
     else for (let i = 0; i <= GROW_STEPS; i++) {
       const p = i / GROW_STEPS, q = Math.min(1, p / CUT_END), sx = s0 + (1 - s0) * p, t = Math.round(cut * h * (1 - q) * 10) / 10;
       kfEd.push({ offset: p, transform: `translate(${(dx * (1 - p)).toFixed(1)}px, ${(dy * (1 - p)).toFixed(1)}px) scale(${sx.toFixed(4)}) translateY(${-t}px)`,
-        opacity: Math.min(1, p / .22) });
+        opacity: Math.min(.999, p / .22) }); // (just under 1: a solid part in a screen at 1 counts as covering the menu, its round corners too, and they were black at full size)
       kfSc.push({ offset: p, transform: `translateY(${2 * t}px)` });
     }
     // The corners stay the card's own size for the whole growth, so they are drawn once (still not smooth;
@@ -511,31 +510,26 @@ if (INAPP) {
   // (WebEditorDialog.reveal calls morpheEnter), then grows in on the same clocks. An app that never calls it (older
   // build) gets it after 600 ms.
   if (!GLIDE_REDUCED.matches) { phone.style.transformOrigin = "50% 50%"; Object.assign(phone.style, AWAY); }
-  // The first time a card opened, the browser met its preview's and rows' fonts, symbols and icons in the tap itself,
-  // or in the frames after it (a heading's "⋮", in no font of the page, stopped Feed's list for 15 ms)
-  // (headless: the preview took 6 to 10 ms, 3 to 5 once they were known). While the menu rests after the entry, each
-  // card's preview and first rows are laid out once unseen and thrown away, one piece per idle moment.
-  const warmCards = () => {
-    if (!window.requestIdleCallback) return;
-    const lay = (box, html) => {
-      const h = document.createElement("div"); h.className = "warmcard"; h.innerHTML = html;
-      h.style.cssText = "position:absolute;left:0;top:0;width:100%;height:600px;visibility:hidden;contain:strict;pointer-events:none";
-      listQuiet(() => { box.appendChild(h); void h.offsetHeight; h.remove(); });
-    };
-    const steps = [glassLowEnd, ...(grouped ? GROUPS.map(openingTab) : []).filter(id => id && id !== section).flatMap(id => [
-      () => { if (SCENES[id]) lay($("stage"), SCENES[id]()); },
-      () => { const m = MEMBERS[id]; if (m) lay($("list"), `<div class="subhead band">⋮</div><div class="group">${[...m.live, ...m.misc].slice(0, 10).map(k => rowHTML(k, m.live.includes(k))).join("")}</div>`); },
-    ])];
-    let tries = 200;
-    const step = deadline => {
-      if (closing || !nav.is("menu") || searching || $("dlg").classList.contains("open") || document.hidden) return;
-      if (deadline.timeRemaining() >= 10) { try { steps.shift()(); } catch (e) { /* the card draws it when opened */ } }
-      if (steps.length && --tries) requestIdleCallback(step); // (a page that is never idle long enough is left alone)
-    };
-    requestIdleCallback(step);
-  };
+  // While the page rests, the screens the next tap can open are drawn ahead, unseen, one per idle moment (ready.js): on the
+  // menu the one behind each card, on a screen its group's other tabs (not while a setting is selected: its preview plays).
+  const READY_REST = 500; // ms since the last finger
+  const readyIds = () => (!grouped ? [] : nav.is("menu") ? orderedGroups().map(openingTab) : selected ? [] : tabsOf(groupOf(section)).map(([id]) => id)).filter(id => id && id !== section);
+  let readyT = 0;
+  function getReady() {
+    clearTimeout(readyT); if (!window.requestIdleCallback) return;
+    const mine = readyT = setTimeout(() => {
+      let tries = 100; // (a page that is never idle long enough is left alone)
+      const step = deadline => {
+        if (mine !== readyT || closing || searching || document.hidden || $("dlg").classList.contains("open") || !--tries) return;
+        if (!nav.is("menu", "screen") || document.querySelector(".editor")._grow || growDrip || switching) return getReady(); // (still moving)
+        if (deadline.timeRemaining() < 10 || readyNext(readyIds())) requestIdleCallback(step);
+      };
+      requestIdleCallback(step);
+    }, READY_REST);
+  }
+  ["pointerdown", "touchmove", "touchend", "scroll"].forEach(t => $("app").addEventListener(t, getReady, { capture: true, passive: true }));
   const settleEntry = () => {
-    warmCards();
+    glassLowEnd(); getReady();
     if (!closing) { try { MorpheApp.entered(); } catch (e) { /* older app: its own timer does it */ } }
   };
   window.morpheEnter = () => {
@@ -636,6 +630,8 @@ if (INAPP) {
   // Morphe closed its dialog itself: the editor's copy goes too
   window.morpheNativeDialogClosed = id => { if (nativeDlg !== id) return; nativeDlg = 0; setDlgOnClose(null); closeDialog(); };
   let actionRan = false;
+  // a keyboard on its way up will take this many px of the page (0: it is not coming after all)
+  window.morpheKeyboard = kbComing;
   window.morpheReloadValues = () => {
     let live; try { live = JSON.parse(MorpheApp.state()); } catch (e) { return; }
     const vals = (live && live.values) || {}, next = {};

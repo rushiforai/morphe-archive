@@ -4,6 +4,7 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Modified by lavinhoque33, 2026-11-24
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.patches.youtube.interaction.feedactions
@@ -14,6 +15,7 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.youtube.general.downloads.downloadActionsPatch
+import app.morphe.patches.youtube.utils.auth.authHookPatch
 import app.morphe.patches.youtube.utils.commandrouter.commandRouterHookPatch
 import app.morphe.patches.youtube.utils.extension.sharedExtensionPatch
 import app.morphe.patches.youtube.utils.feedcards.feedVideoCardsHookPatch
@@ -138,6 +140,7 @@ val feedVideoActionsPatch = bytecodePatch(
         // Finds the video id of the menu, to learn the description of the menu button.
         downloadActionsPatch,
         // Runs the commands of the Watch later button.
+        authHookPatch,
         commandRouterHookPatch,
         // Finds the video of each card, to hide the button while it plays in the feed.
         feedVideoCardsHookPatch,

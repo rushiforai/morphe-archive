@@ -24,6 +24,9 @@ Apply the [repository responsibility rule](../AGENTS.md#responsibilities-across-
 - `scripts/docs-find.mjs` (`npm run docs:find`) — sub-document search, `--stale` freshness audit, `--notes` pointer resolver.
 - `scripts/local-note.mjs` (`npm run analysis:note`) — scaffolds git-ignored `analysis/<pkg>/<ver>/notes/<topic>.md`.
 - `scripts/check-repo-health.mjs` (`npm run check`) — commit-time / CI L0 validator. Keep advisory checks in `scripts/review-boundaries.mjs`. Review prompts never fail strict mode.
+- `scripts/check-sources.mjs` (`npm run check:sources`) — patches with other patch sources in every order, using temporary downloads that it deletes.
+- `scripts/verify-classes.sh` — has Android's compiler verify every class of a patched APK on a rooted emulator, which catches `VerifyError` crashes before a screen is opened.
+- `scripts/device-ui.mjs` — reads or taps the connected device's screen as text.
 - `scripts/decompile.sh` / `scripts/patch-apk.sh` — APK unpack and inner-loop build/patch/validate helpers.
 
 ## Disk retention

@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.10.0",
+  "version": "1.11.0",
   "patches": [
     {
       "name": "Auto-lock home screen editing",
@@ -285,7 +285,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5 build 007 Unrestricted",
+              "version": "3.0 build 000 Unrestricted",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

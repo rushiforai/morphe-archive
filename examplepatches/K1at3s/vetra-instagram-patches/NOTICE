@@ -1,0 +1,51 @@
+Melo NOTICE
+===========
+
+This project is licensed under the GNU General Public License v3.0 (see LICENSE).
+Pursuant to Section 7(b) of the GPLv3, attribution notices from upstream projects
+and ported community pull requests are preserved below and must be retained in
+all source distributions and derivative works.
+
+Piko NOTICE
+-----------
+https://github.com/crimera/piko
+
+7b. Attribution Requirement:
+This NOTICE file must be preserved and retained in all distributions
+of the Source Code and any Derivative Works.
+
+Ported Community PR Attributions (crimera/piko)
+-----------------------------------------------
+- Deleted Messages Redesign (crimera/piko#2539): kuntal-devrat
+- Fix story position (crimera/piko#2438): SaintMusa
+- Rounded media corners in feed and story (crimera/piko#2432): vippium
+- Liquid Glass navigation bar, header blur, Reels frosted strip & glass sheets (southstar21dev/southstar21-patches): southstar21
+- AndroidLiquidGlass shader/lens adaptation (Kyant0/AndroidLiquidGlass, Copyright 2025 Kyant, Apache-2.0 — see LICENSES/AndroidLiquidGlass-Apache-2.0.txt): Kyant
+
+HushGram NOTICE
+---------------
+https://github.com/SysAdminDoc/HushGram
+
+HushGram is licensed under the GNU General Public License v3.0 and builds on
+Hushfacebook, HushPinterest, Hushfeed, icysymmetra/tiktok-patches-for-morphe,
+andrewliang25/morphe-patches, MorpheApp/morphe-patches, and ReVanced.
+Ported HushGram Features & PR Attributions:
+- Don't reply on comment tap: HushGram contributors
+- Keep a seek bar on Reels: HushGram contributors
+- Find the reel you came from (crimera/piko#2476): PrathxmOp & HushGram contributors
+- Save chat photos and videos (SysAdminDoc/HushGram#1040): jizzy002 & HushGram contributors
+All individual feature ports and community PR ports are credited in CREDITS.md,
+README.md, and per-file source headers.
+
+Morphe NOTICE
+-------------
+https://github.com/MorpheApp/morphe-patches
+https://github.com/MorpheApp/morphe-patches-library
+
+Hushfeed NOTICE
+---------------
+https://github.com/SysAdminDoc/hushfeed
+
+Copyright 2026 Hushfeed contributors
+The App lock patch (ported via crimera/piko#2245 and #2318) is derived from
+Hushfeed, licensed under the GNU General Public License v3.0.

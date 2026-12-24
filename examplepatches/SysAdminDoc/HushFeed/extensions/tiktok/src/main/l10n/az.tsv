@@ -696,7 +696,7 @@ Hide the points banner under the search box and the coin counter floating over s
 Show only the search bar on Discover	Kəşf et bölməsində yalnız axtarış zolağını göstər
 On the Discover tab, which TikTok shows in some regions, hide the trending hashtags, the banners and the tabs under the search box. The search box stays and works as before.	TikTok-un bəzi bölgələrdə göstərdiyi Kəşf et nişanında trend heşteqləri, bannerləri və axtarış qutusunun altındakı nişanları gizlədir. Axtarış qutusu qalır və əvvəlki kimi işləyir.
 Hide the purple rewards button beside Add friends on your profile.	Profilinizdə Add friends yanındakı bənövşəyi mükafat düyməsini gizlədin.
-Hide the question cards TikTok slides over a video near its end, and the buttons that ask if you're interested in it.	TikTok-un videonun sonuna yaxın üstünə sürüşdürdüyü sual kartlarını və videonun sizə maraqlı olub-olmadığını soruşan düymələri gizlədin.
+Hide the question cards TikTok slides over a video near its end, and the Not interested, Interested and Follow buttons it puts under some videos.	TikTok-un videonun sonuna yaxın üstünə sürüşdürdüyü sual kartlarını və bəzi videoların altına qoyduğu Maraqlı deyil, Maraqlıdır və İzlə düymələrini gizlədin.
 Hide the rewards shortcut	Mükafat qısayolunu gizlədin
 Hide the right column	Sağ sütunu gizlədin
 The row of story avatars across the top of the Inbox goes. Stories still play from the feed and from profiles.	Gələnlərin yuxarısındakı hekayə avatarları sətri yox olur. Hekayələr yenə də lentdən və profillərdən oynanır.
@@ -1035,7 +1035,15 @@ Lab settings put back	Lab ayarları qaytarıldı
 Restoring your settings	Ayarlarınız bərpa edilir
 Resume videos after scrolling	Sürüşdürdükdən sonra videoları davam etdirin
 Keep the For You list after a restart	Yenidən başladandan sonra Sizin üçün siyahısını saxla
-For You opens at the video you left, even after TikTok was closed. The videos around it come back too, and new ones follow below. Kept for two days.	TikTok bağlandıqdan sonra belə, Sizin üçün qaldığınız videoda açılır. Ətrafındakı videolar da qayıdır, yeniləri isə aşağıda davam edir. Siyahı iki gün saxlanılır.
+For You opens at the video you left, even after TikTok was closed. The videos around it come back too, and new ones follow below.	TikTok bağlandıqdan sonra belə, Sizin üçün qaldığınız videoda açılır. Ətrafındakı videolar da qayıdır, yeniləri isə aşağıda davam edir.
+12 hours	12 saat
+2 days	2 gün
+24 hours	24 saat
+3 days	3 gün
+6 hours	6 saat
+Counted from the last video you watched. After that, For You starts over.	Baxdığınız son videodan hesablanır. Ondan sonra Sizin üçün yenidən başlayır.
+How long the For You list is kept	Sizin üçün siyahısı nə qədər saxlanılsın
+Refresh For You	Sizin üçün lentini yenilə
 Retry	Yenidən cəhd edin
 Return a copy with the fields below changed	Aşağıdakı sahələri dəyişdirilmiş nüsxəni qaytarın
 Return after using a TikTok feature to see every gate read during the recording.	Qeyd zamanı oxunan hər qapını görmək üçün TikTok funksiyasından istifadə etdikdən sonra qayıdın.
@@ -1942,6 +1950,11 @@ A LIVE you swipe to comes back with its chat, gifts and buttons showing. This ke
 Hide LIVE chat	LIVE çatını gizlət
 # context: summary of Hide LIVE chat; the comment box is where you type a comment, the room's buttons are gifts, share and the rest (#525)
 Hides the chat messages that scroll over a LIVE's video. The comment box and the room's buttons stay.	LIVE videosunun üzərində axan çat mesajlarını gizlədir. Şərh qutusu və otağın düymələri qalır.
+# context: Settings > Playback, a switch under Hide LIVE chat, and its text. Moderators are the people who look after a LIVE's chat. Deleted is the word the next row puts in front of such a comment (#798)
+Keep comments moderators delete in LIVE	Moderatorların LIVE-da sildiyi şərhləri saxlayın
+When a moderator deletes a comment from a LIVE's chat, it stays in place, dimmed, with Deleted in front. Comments deleted before you joined can't come back.	Moderator LIVE çatından şərhi siləndə şərh yerində qalır, solğun görünür və qabağında Silinib yazılır. Siz qoşulmazdan əvvəl silinən şərhlər geri qayıtmır.
+# context: The word in front of a LIVE comment a moderator deleted: Deleted · Anna: hello (#798)
+Deleted	Silinib
 # context: LIVE settings row under Keep clear screen in the next LIVE; adds TikTok's full screen button (turns the phone sideways for a wide stream) to LIVE rooms that lack it (#57)
 Offer full screen in more LIVEs	Daha çox LIVE-da tam ekran təklif et
 # context: summary of Offer full screen in more LIVEs; streamed from a computer means TikTok LIVE Studio, a wide video is a landscape stream (#57)
@@ -2066,6 +2079,9 @@ Hide the LIVE bubble	LIVE qabarcığını gizlədin
 Stop the bubble TikTok floats at the top of the feed to point you to a LIVE.	TikTok-un sizi LIVE-a yönləndirmək üçün lentin yuxarısında göstərdiyi qabarcığı dayandırın.
 Auto-advance in search results	Axtarış nəticələrində avtomatik keçid
 Also turns on TikTok's own Auto scroll for videos opened from search. Restart TikTok to apply this.	Axtarışdan açılan videolar üçün TikTok-un öz avtomatik sürüşdürməsini də aktivləşdirir. Tətbiq etmək üçün TikTok-u yenidən başladın.
+# context: Settings > Playback, a slider with Off, 1.25x and on to 3x, and its text. It's how long the feed takes to settle on the next video after a swipe up or down (#799)
+Slower swipes in the feed	Lentdə daha yavaş sürüşdürmə
+After you swipe, the next video takes this much longer to slide in, with a softer stop. It still follows your finger, and you can swipe again while it moves. Off is TikTok's own speed.	Sürüşdürdükdən sonra növbəti video bu qədər uzun müddətə gəlir və daha yumşaq dayanır. O yenə barmağınızı izləyir və hərəkət edərkən yenidən sürüşdürə bilərsiniz. Qapalı TikTok-un öz sürətidir.
 Use system emoji	Sistem emojilərindən istifadə edin
 Shows every emoji in your phone's own emoji font. The newest emoji your phone doesn't have yet may show as a box or in pieces.	Bütün emojiləri telefonunuzun öz emoji şriftində göstərir. Telefonunuzda hələ olmayan ən yeni emojilər qutu kimi və ya parçalanmış görünə bilər.
 Open shared videos alone	Paylaşılan videoları ayrıca aç
@@ -4367,8 +4383,8 @@ Sticker blocked	Stiker bloklandı
 Sticker unblocked	Stiker blokdan çıxarıldı
 Replies per tap	Hər toxunuşda cavab sayı
 TikTok may show fewer replies.	TikTok daha az cavab göstərə bilər.
-Newest stories first in Following	İzlənilənlərdə ən yeni hekayələr əvvəl
-Sort the circles by each account's latest story. Your circle and LIVEs stay in place.	Dairələri hər hesabın son hekayəsinə görə sırala. Öz dairəniz və CANLI yayımlar yerində qalır.
+Newest stories first	Ən yeni hekayələr əvvəl
+Sort the circles in the Inbox and the Following feed by each account's latest story. Your circle and LIVEs stay in place.	Gələnlər qutusundakı və İzlənilənlər lentindəki dairələri hər hesabın son hekayəsinə görə sırala. Öz dairəniz və CANLI yayımlar yerində qalır.
 Classic comment emoji	Şərhlərdə klassik emojilər
 Hold the emoji button while writing a comment to pick a face. Codes like [proud] show as emoji on your phone. Other people may see the code.	Şərh yazarkən üz seçmək üçün emoji düyməsini basıb saxlayın. [proud] kimi kodlar telefonunuzda emoji kimi görünür. Başqaları kodu görə bilər.
 That emoji won't fit in this comment	Bu emoji şərhə sığmır
@@ -4418,7 +4434,7 @@ How many collections to show before More.	Daha çox düyməsindən əvvəl göst
 Collection order	Kolleksiyaların sırası
 Separate names with | to show them first in both lists. Other collections keep their order.	Hər iki siyahıda əvvəlcə göstəriləcək adları | işarəsi ilə ayır. Digər kolleksiyaların sırası dəyişmir.
 Hide Create new collection	Yeni kolleksiya yarat düyməsini gizlət
-Remove the create button from the full list.	Tam siyahıdan yaratma düyməsini sil.
+Remove the create button from the full list and from Collections on your profile.	Yaratma düyməsini tam siyahıdan və profilindəki Kolleksiyalardan sil.
 Glass feed tabs	Şüşə lent nişanları
 Show glass behind Following, For You and the other tabs at the top of the feed.	Lentin yuxarısında İzlənilənlər, Sizin üçün və digər nişanların fonunu şüşə kimi göstər.
 Choose streak friends	Seriya üçün dost seç
@@ -4635,10 +4651,12 @@ For OLED screens. Each landscape or square video sits a little higher or lower t
 # context: Playback page: a switch that fills the black space around a landscape or square video with a blurred still of it (#756)
 Blurred backdrop for wide videos	Enli videolar üçün bulanıq fon
 Fill the black space above and below a landscape or square video with a blurred, darkened picture of it. It's one tiny still per video, taken as the video starts, so it doesn't move and costs next to no battery.	Üfüqi və ya kvadrat videonun üstündəki və altındakı qara boşluğu onun bulanıq, tündləşdirilmiş şəkli ilə doldurur. Hər video üçün başlayanda götürülən bir kiçik kadrdır, ona görə tərpənmir və batareyanı demək olar ki, işlətmir.
+Center tall videos	Hündür videoları ortala
+TikTok moves most tall videos up to the top of their space, or down to the bottom on some phones, and leaves one black strip. Turn this on to put them in the middle, with the black split evenly above and below.	TikTok hündür videoların çoxunu yerlərinin yuxarısına, bəzi telefonlarda isə aşağısına çəkir və bir qara zolaq qoyur. Bunu yandırın ki, onlar ortada dursun və qara hissə yuxarıda və aşağıda bərabər bölünsün.
 # context: #754 Show when messages were seen, an Inbox switch; Seen is TikTok's own line under a chat whose last message was read, which counts from when the message was sent
 Show when messages were seen	Mesajların nə vaxt görüldüyünü göstər
 # context: Summary of the row above; Seen and Seen by read the same as the two lines below
-Seen in the Inbox shows the time your message was read, instead of counting from when you sent it. Seen by 3:40 PM means it was read some time before then, while TikTok was closed or in the background. Messages read before you turn this on only say Seen. The times stay on this phone.	Gələnlərdəki Görüldü sətri mesajın göndərildiyi vaxtdan saymaq əvəzinə oxunduğu vaxtı göstərir. Görüldü, ən gec 15:40 o deməkdir ki, mesaj TikTok bağlı və ya arxa fonda olarkən həmin vaxtdan əvvəl oxunub. Bunu yandırmazdan əvvəl oxunan mesajlarda yalnız Görüldü yazılır. Vaxtlar bu telefonda qalır.
+Seen shows the time your message was read, in the Inbox and inside a one-on-one chat, instead of counting from when you sent it. Seen by 3:40 PM means it was read some time before then, while TikTok was closed or in the background. Messages read before you turn this on only say Seen. The times stay on this phone.	Gələnlərdəki və təkbətək söhbətlərdəki Görüldü sətri mesajın göndərildiyi vaxtdan saymaq əvəzinə oxunduğu vaxtı göstərir. Görüldü, ən gec 15:40 o deməkdir ki, mesaj TikTok bağlı və ya arxa fonda olarkən həmin vaxtdan əvvəl oxunub. Bunu yandırmazdan əvvəl oxunan mesajlarda yalnız Görüldü yazılır. Vaxtlar bu telefonda qalır.
 # context: The Inbox line under a chat; %s is a time like 3:40 PM, or a date and time
 Seen %s	Görüldü: %s
 # context: The Inbox line under a chat when it was read some time before %s, a time like 3:40 PM, or a date and time
@@ -4668,11 +4686,11 @@ Blocks	Bloklamalar
 # context: Inbox settings, a switch. A short message pops up when another account blocks or unblocks yours
 Say when someone blocks you	Kimsə sizi blokladıqda bildirin
 # context: Inbox settings, under Say when someone blocks you. Account facts is Hushfeed's own sheet on a profile's share menu
-When someone you follow or chat with blocks or unblocks you, a short note says so. It uses what TikTok already loads for your chats and profiles, so the note can come later than the block. Account facts shows it too.	İzlədiyiniz və ya yazışdığınız biri sizi blokladıqda və ya blokdan çıxardıqda qısa bir qeyd göstərilir. TikTok-un söhbətləriniz və profillər üçün onsuz da yüklədiyi məlumatdan istifadə edir, ona görə qeyd blokdan sonra gələ bilər. Hesab faktları da bunu göstərir.
+When someone blocks or unblocks you, a short note says so. It covers people you follow or chat with, and anyone else TikTok has shown you before, like commenters, followers and profiles you opened. It only uses what TikTok loads anyway, so a note can come late, and some blocks never show. Account facts shows it too.	Kimsə sizi blokladıqda və ya blokdan çıxardıqda qısa bir qeyd göstərilir. Bu, izlədiyiniz və ya yazışdığınız insanlara, həmçinin TikTok-un sizə əvvəllər göstərdiyi hər kəsə aiddir, məsələn, şərh yazanlar, izləyicilər və açdığınız profillər. Yalnız TikTok-un onsuz da yüklədiyi məlumatdan istifadə edir, ona görə qeyd gec gələ bilər, bəzi bloklar isə heç görünmür. Hesab faktları da bunu göstərir.
 # context: Inbox settings, a row that opens a list of the people who blocked your account
 Show who blocked you	Sizi bloklayanları göstərin
 # context: Inbox settings, under Show who blocked you
-Lists people you follow or chat with who blocked or unblocked you, newest first.	İzlədiyiniz və ya yazışdığınız, sizi bloklayan və ya blokdan çıxaran insanları ən yenidən başlayaraq göstərir.
+Lists people who blocked or unblocked you, newest first.	Sizi bloklayan və ya blokdan çıxaran insanları ən yenidən başlayaraq göstərir.
 # context: A short message when the list of people who blocked you is empty
 No blocks noticed yet	Hələ heç bir bloklama görülməyib
 # context: The title of the list of people who blocked your account
@@ -4712,10 +4730,10 @@ Hide the loading line	Yükləmə xəttini gizlədin
 Hide the thin moving line along the bottom of a video while it loads. The progress bar stays.	Video yüklənərkən onun altında hərəkət edən nazik xətti gizlədin. Gedişat zolağı qalır.
 # context: Settings > Feed screen, a switch. The "Search ..." bar TikTok puts under a video, above the bottom tabs
 See-through search bar	Şəffaf axtarış çubuğu
-Take the dark band off the search bar below videos, so the video shows behind its words. You can still tap it to search.	Videoların altındakı axtarış çubuğunun tünd fonunu götürün ki, sözlərin arxasında video görünsün. Axtarmaq üçün yenə də ona toxuna bilərsiniz.
+Take the dark band off the search bar and the other links below videos, so the video shows behind the words. You can still tap them.	Videoların altındakı axtarış çubuğunun və digər keçidlərin tünd fonunu götürün ki, sözlərin arxasında video görünsün. Yenə də onlara toxuna bilərsiniz.
 # context: Feed screen page, a switch after the floating bar's rows (#766). Profile is TikTok's last bottom tab
 Collapse the bottom bar	Alt paneli yığın
-Tap a small arrow beside Profile to slide the bottom bar away on the main feed. The caption and buttons move down into its place, and the arrow brings the bar back.	Əsas lentdə alt paneli gizlətmək üçün Profilin yanındakı kiçik oxa toxunun. Başlıq və düymələr onun yerinə enir, eyni ox paneli geri qaytarır.
+Tap a small arrow beside Profile to slide the bottom bar away, on the feed and on every other tab. What's on the page moves down into the bar's place. The arrow brings the bar back.	Lentdə və hər bir digər bölmədə alt paneli gizlətmək üçün Profilin yanındakı kiçik oxa toxunun. Səhifədəkilər panelin yerinə enir. Eyni ox paneli geri qaytarır.
 # context: spoken label of the small arrow beside Profile (#766); a tap slides the bottom tab bar away or back
 Hide the bottom bar	Alt paneli gizlət
 Show the bottom bar	Alt paneli göstər
@@ -4727,3 +4745,36 @@ Hide film, show and game tags	Film, serial və oyun etiketlərini gizlədin
 Hide the tags above a video's description that name the film, series, anime, book, podcast or game it's about. Location labels and effect tags have their own switches.	Videonun təsvirinin üstündə onun haqqında olduğu filmin, serialın, animenin, kitabın, podkastın və ya oyunun adını göstərən etiketləri gizlədin. Məkan və effekt etiketləri üçün ayrıca açarlar var.
 # context: search words for the bottom bar's see-through switches, never shown
 transparent navigation bar transparent bottom bar translucent bar	şəffaf naviqasiya paneli şəffaf alt panel yarımşəffaf panel
+# context: Settings > App, a switch and its description. It holds the picture size, frame rate and bitrate of a LIVE you broadcast yourself
+Keep your LIVE's quality up	LIVE-ınızın keyfiyyətini yüksək saxla
+TikTok lowers your LIVE's picture size, frame rate and bitrate when your upload slows down or your phone works too hard. With this on, it stays at the quality it started with. Turn it on before you go LIVE. It needs a fast, steady upload. On a slow one your LIVE may stutter for viewers, and your phone may get warmer.	Yükləmə yavaşlayanda və ya telefonunuz çox yüklənəndə TikTok LIVE-ınızın görüntü ölçüsünü, kadr tezliyini və bitreytini aşağı salır. Bu açıq olanda LIVE başladığı keyfiyyətdə qalır. LIVE-a başlamazdan əvvəl yandırın. Sürətli və sabit yükləmə lazımdır. Yavaş yükləmədə LIVE izləyicilərdə dona bilər, telefonunuz isə daha çox qıza bilər.
+# context: Settings > Feed screen, a switch. A caption is the text under a video. TikTok links some of its words to a search
+Hide search words in captions	Başlıqlardakı axtarış sözlərini gizlədin
+TikTok puts a dotted line under some words in a caption, and tapping one opens a search. With this on they're plain text, and a tap on them does what it does on the rest of the caption.	TikTok başlıqdakı bəzi sözlərin altına nöqtəli xətt qoyur və birinə toxunanda axtarış açılır. Bu açıq olanda onlar adi mətndir və onlara toxunmaq başlığın qalan hissəsindəki kimi işləyir.
+# context: Settings > Feed screen, a switch. A caption is the text under a video or photo post
+Hide hashtags in captions	Başlıqlardakı heşteqləri gizlədin
+Leave the hashtags out of captions, on videos and photo posts. The rest of the text stays, and a caption with nothing but hashtags takes no room.	Videolarda və foto paylaşımlarında heşteqləri başlıqdan çıxarın. Mətnin qalanı yerində qalır, yalnız heşteqlərdən ibarət başlıq isə yer tutmur.
+# context: Settings > Feed screen, a switch. The bottom bar holds TikTok's tabs, Home to Profile
+Hide the line above the bottom bar	Alt panelin üstündəki xətti gizlədin
+Hide the thin light line along the top edge of the bottom bar, on the feed and on every other tab.	Lentdə və hər bir digər bölmədə alt panelin yuxarı kənarındakı nazik açıq rəngli xətti gizlədin.
+# context: Settings > Comments, a switch. First comment is the small label TikTok puts under a comment
+Hide the First comment label	“İlk şərh” yazısını gizlədin
+Hide the label TikTok puts under the first comment on a video. The comment stays.	TikTok-un videodakı ilk şərhin altına qoyduğu yazını gizlədin. Şərh yerində qalır.
+# context: Settings > Feed screen, a switch. See translation, Translating and See original are TikTok's own link texts under a caption
+Hide See translation under captions	Başlığın altındakı “Tərcüməyə bax” keçidini gizlədin
+Hide the See translation link under captions, on videos and photo posts, and the Translating and See original texts that take its place. A caption TikTok translates by itself still shows translated.	Videolarda və foto paylaşımlarında başlığın altındakı “Tərcüməyə bax” keçidini və onun yerinə çıxan “Tərcümə edilir” və “Orijinala baxın” yazılarını gizlədin. TikTok-un özü tərcümə etdiyi başlıq yenə tərcümədə görünür.
+# context: Settings > Comments, a slider from 0 to 100% under Comment sheet opacity, and its text
+Comment sheet blur	Şərh panelinin bulanıqlığı
+Blurs the video behind the comments, more as you raise it. It shows best with a lower Comment sheet opacity. If that's at 100, the sheet turns a little see-through while this is above 0. Needs Android 12 and up.	Şərhlərin arxasındakı videonu bulanıqlaşdırır, dəyər artdıqca daha çox. “Şərh panelinin qeyri-şəffaflığı” aşağı olduqda daha yaxşı görünür. O, 100 olduqda bu dəyər 0-dan yuxarı ikən panel bir az şəffaflaşır. Android 12 və yuxarı tələb olunur.
+# context: Settings > Feed screen, a switch. TikTok's small line under a caption, Contains AI-generated media
+Hide the AI label	Süni intellekt etiketini gizlədin
+# context: Help under that switch. Hide AI-generated videos is the title of another switch, keep it the same as that one's row
+Hide the line on a video that says it contains AI-generated media. The video stays. To skip those videos, use Hide AI-generated videos.	Videoda süni intellektlə yaradılmış media olduğunu bildirən sətri gizlədin. Video qalır. Belə videoları ötürmək üçün Süni intellektlə yaradılmış videoları gizlədin seçimindən istifadə edin.
+# context: A row in the menu on the held Home tab, and its box in the settings. Same words as in Hide Search this image prompts
+Search this image	Bu şəkli axtarın
+# context: A short message at the bottom of the screen after tapping Search this image
+Image search is off for this post	Bu paylaşımda şəkil axtarışı sönülüdür
+# context: Settings, a switch. The + is the round blue button at the corner of your own profile picture. Keep the + sign
+Hide the + on my profile photo	Profil şəklimdəki + işarəsini gizlət
+# context: Help under that switch
+Take the small blue plus button off your picture on your own profile.	Öz profilinizdə şəklinizin üstündəki kiçik mavi plyus düyməsini götürün.

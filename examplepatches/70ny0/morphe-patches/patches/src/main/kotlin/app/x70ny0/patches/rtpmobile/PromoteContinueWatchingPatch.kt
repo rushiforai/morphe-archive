@@ -28,7 +28,7 @@ val promoteContinueWatchingPatch = patch(
 ) {
     compatibleWith(COMPATIBILITY_RTP_MOBILE)
 
-    dependsOn(localGuestAccountPatch)
+    dependsOn(localProfilePatch)
 
     extendWith("extensions/extension.mpe")
 

@@ -2,6 +2,7 @@
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
  * Written by lavinhoque33, 2026-12-10.
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.extension.youtube.patches.overlaybutton;
@@ -13,13 +14,20 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The buttons of the bottom player overlay that the overlay button order setting can arrange.
+ * The buttons of both player overlay rows that the overlay button order setting can arrange.
  * <p>
  * The {@link #getKey() key} is what the setting stores, so a key never changes once released.
  * The declaration order is the order the layout of the patch has the buttons, which is the order
  * the overlay shows them without a custom order.
  */
 public enum OverlayButton {
+    DEARROW("dearrow", "morphe_dearrow_vote_button", "morphe_yt_dearrow_bold"),
+    SB_VOTE("sb_vote", "revanced_sb_voting_button", "revanced_sb_voting_bold"),
+    SB_CREATE("sb_create", "revanced_sb_create_segment_button", "revanced_sb_logo_bold"),
+    VIDEO_DELAY("video_delay", "morphe_video_delay_button", "morphe_video_delay_button_bold"),
+    WATCH_LATER("watch_later", "morphe_save_to_watch_later_button", "morphe_save_to_watch_later_button_bold"),
+    RELOAD("reload", "morphe_reload_video_button", "morphe_reload_video_bold"),
+    PIP("pip", "morphe_pip_button", "morphe_pip_button_bold"),
     GEMINI("gemini", "revanced_gemini_button", "revanced_gemini_button"),
     VOT("vot", "revanced_vot_button", "revanced_vot_button"),
     GOOGLE_VOT("google_vot", "revanced_google_vot_button", "revanced_google_vot_button"),
@@ -43,6 +51,10 @@ public enum OverlayButton {
             "revanced_fullscreen_video_scale_fit"),
     FULLSCREEN_VIDEO_ALIGNMENT("fullscreen_video_alignment", "fullscreen_video_alignment_button",
             "revanced_fullscreen_video_alignment_center");
+
+    public boolean startsOnTop() {
+        return ordinal() < GEMINI.ordinal();
+    }
 
     private static final String PLACEHOLDER_SUFFIX = "_placeholder";
 
@@ -72,7 +84,7 @@ public enum OverlayButton {
         return key;
     }
 
-    /** The name of the id of the button view in the bottom controls layout. */
+    /** The name of the id of the button view in the player controls layout. */
     public String getViewIdName() {
         return viewIdName;
     }

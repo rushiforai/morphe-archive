@@ -1,3 +1,203 @@
+## [1.12.0](https://github.com/2kshoka/morphe-patches/compare/v1.11.1...v1.12.0) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* ab loop ([d1d35d6](https://github.com/2kshoka/morphe-patches/commit/d1d35d60cffaa1be65c92781f18691b7b1dc1e42))
+* add "Dynamic cover theme", ([146f7bb](https://github.com/2kshoka/morphe-patches/commit/146f7bbdbd67c0aa06e19d835395976a7d62d667))
+* add ab loop and export track ([4b0d2ec](https://github.com/2kshoka/morphe-patches/commit/4b0d2ec0b5f4ea80bd3767d9dc0a313f5be80a19))
+* animations ([58c6f7f](https://github.com/2kshoka/morphe-patches/commit/58c6f7f62a494eace51ea5c38dcc2b5ddaac06b9))
+* apk search bug ([a43b8c8](https://github.com/2kshoka/morphe-patches/commit/a43b8c8f3f6d91a8fc56bf3aab63e0e52ce265b7))
+* bugs ([a720018](https://github.com/2kshoka/morphe-patches/commit/a720018cc2621910f2d083706d59b8d3fb465c38))
+* dinamic theme ([555c2b8](https://github.com/2kshoka/morphe-patches/commit/555c2b8dcbb8b41f4add9fee57b2c72dac5dc061))
+* dsp and mediasession ([49a8814](https://github.com/2kshoka/morphe-patches/commit/49a8814b5a66acb8afa546f1f55f22fb2d8d3290))
+* dsp processor ([b0ea287](https://github.com/2kshoka/morphe-patches/commit/b0ea287fefada7538a4bbd26f95f32b0680e9005))
+* dsp processor ([3812026](https://github.com/2kshoka/morphe-patches/commit/381202636023e170100dbba11ae7d59992283c98))
+* dynamiccolor ([68e341f](https://github.com/2kshoka/morphe-patches/commit/68e341fe1d154d0d8b2cb8b1e0dab0ce3fd821fd))
+* export ([6e80e89](https://github.com/2kshoka/morphe-patches/commit/6e80e895d78535144a3077f96ed0dc613e2804ab))
+* export offline tracks ([1af6ab1](https://github.com/2kshoka/morphe-patches/commit/1af6ab1550cf762da25e7d75f84b61f4ec3b68e7))
+* export, ab loop bug, tablet lyrics overlay ([39ad9d9](https://github.com/2kshoka/morphe-patches/commit/39ad9d9814371035892a36e3b4804a0fdb513f3c))
+* export, dynamic theme, RAV, +custom accent and material ([4e1fea4](https://github.com/2kshoka/morphe-patches/commit/4e1fea4284c450c5f4fa3bb727fb28e8e84cf039))
+* glass ([1c54735](https://github.com/2kshoka/morphe-patches/commit/1c54735db1f5376ff1eaffa03019630a6f1c2954))
+* glass 2 ([74c8fcc](https://github.com/2kshoka/morphe-patches/commit/74c8fcc0477333e5d54149b4955608866c25de77))
+* liqud glass ([ee48dec](https://github.com/2kshoka/morphe-patches/commit/ee48deca65f773b9788e3e1869bcf5aa798381b4))
+* liqud glass update new gestures ([6c0616f](https://github.com/2kshoka/morphe-patches/commit/6c0616ff5acb4fc5fb4f8c8fb8a1ae287fb8dddc))
+* liquid glass interface ([29912b9](https://github.com/2kshoka/morphe-patches/commit/29912b9ea9ba714b0e7bcc74718231eb707a2745))
+* liquidglass ([f08dc14](https://github.com/2kshoka/morphe-patches/commit/f08dc1483aa2a9fec5af78779e4690cff5a9b845))
+* morphe ([35e25de](https://github.com/2kshoka/morphe-patches/commit/35e25de6dcface25e98a6fe869de9dc83f7383da))
+* morphe error ([195c12e](https://github.com/2kshoka/morphe-patches/commit/195c12edc7d62e6c5ae52e55ab024bb50a5112c1))
+* morphe error ([664ce78](https://github.com/2kshoka/morphe-patches/commit/664ce78c192cf05da9f29881fa86fd25748d8511))
+* strings finding ([5ddd16b](https://github.com/2kshoka/morphe-patches/commit/5ddd16b1211d68acd4e9c3d9139edb96b30b80ad))
+* tablet layout, ab loop and export ([b0fedd6](https://github.com/2kshoka/morphe-patches/commit/b0fedd62c038e92679138b3c73290c4a06eff9ed))
+* tablet layout, ab loop and export ([ae3be5d](https://github.com/2kshoka/morphe-patches/commit/ae3be5db1502f942bc9a1f416182f0944f9fff69))
+* upd liqud glass and add hide plus icon ([3aaefed](https://github.com/2kshoka/morphe-patches/commit/3aaefed68dda5fcbbfec985786c47de7ad23c422))
+* update liquid glass and new gestures ([06c6fec](https://github.com/2kshoka/morphe-patches/commit/06c6fec94c3075d51881eeb6e1c9a12bae586825))
+* Update liquid glass interface ([6f71bc3](https://github.com/2kshoka/morphe-patches/commit/6f71bc34fcecd8a41162e921db1dd45a23a7d690))
+
+### ✨ New Features
+
+* 1.12.0 test ([4e65af1](https://github.com/2kshoka/morphe-patches/commit/4e65af17e926a5aecfee668f8488099b9f4c4ad6))
+* 1.12.0 test ([146b810](https://github.com/2kshoka/morphe-patches/commit/146b81004b32d26c11d92cdf146ca9af994dd238))
+* 1.12.0 test ([a07137b](https://github.com/2kshoka/morphe-patches/commit/a07137b7cf896e99087567a992d2e3c3c22ad82a))
+* Merge pull request [#16](https://github.com/2kshoka/morphe-patches/issues/16) from 2kshoka/dev ([1ed6774](https://github.com/2kshoka/morphe-patches/commit/1ed67746ec450adc11308978aa9f3b99ea199562))
+
+## [1.12.0-dev.25](https://github.com/2kshoka/morphe-patches/compare/v1.12.0-dev.24...v1.12.0-dev.25) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* apk search bug ([a43b8c8](https://github.com/2kshoka/morphe-patches/commit/a43b8c8f3f6d91a8fc56bf3aab63e0e52ce265b7))
+
+## [1.12.0-dev.24](https://github.com/2kshoka/morphe-patches/compare/v1.12.0-dev.23...v1.12.0-dev.24) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* export, dynamic theme, RAV, +custom accent and material ([4e1fea4](https://github.com/2kshoka/morphe-patches/commit/4e1fea4284c450c5f4fa3bb727fb28e8e84cf039))
+* liquidglass ([f08dc14](https://github.com/2kshoka/morphe-patches/commit/f08dc1483aa2a9fec5af78779e4690cff5a9b845))
+
+## [1.12.0-dev.23](https://github.com/2kshoka/morphe-patches/compare/v1.12.0-dev.22...v1.12.0-dev.23) (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* dinamic theme ([555c2b8](https://github.com/2kshoka/morphe-patches/commit/555c2b8dcbb8b41f4add9fee57b2c72dac5dc061))
+
+## [1.12.0-dev.22](https://github.com/2kshoka/morphe-patches/compare/v1.12.0-dev.21...v1.12.0-dev.22) (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* dynamiccolor ([68e341f](https://github.com/2kshoka/morphe-patches/commit/68e341fe1d154d0d8b2cb8b1e0dab0ce3fd821fd))
+
+## [1.12.0-dev.21](https://github.com/2kshoka/morphe-patches/compare/v1.12.0-dev.20...v1.12.0-dev.21) (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* export ([6e80e89](https://github.com/2kshoka/morphe-patches/commit/6e80e895d78535144a3077f96ed0dc613e2804ab))
+* export offline tracks ([1af6ab1](https://github.com/2kshoka/morphe-patches/commit/1af6ab1550cf762da25e7d75f84b61f4ec3b68e7))
+
+## [1.12.0-dev.20](https://github.com/2kshoka/morphe-patches/compare/v1.12.0-dev.19...v1.12.0-dev.20) (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* add "Dynamic cover theme", ([146f7bb](https://github.com/2kshoka/morphe-patches/commit/146f7bbdbd67c0aa06e19d835395976a7d62d667))
+
+## [1.12.0-dev.19](https://github.com/2kshoka/morphe-patches/compare/v1.12.0-dev.18...v1.12.0-dev.19) (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* export, ab loop bug, tablet lyrics overlay ([39ad9d9](https://github.com/2kshoka/morphe-patches/commit/39ad9d9814371035892a36e3b4804a0fdb513f3c))
+* tablet layout, ab loop and export ([b0fedd6](https://github.com/2kshoka/morphe-patches/commit/b0fedd62c038e92679138b3c73290c4a06eff9ed))
+* tablet layout, ab loop and export ([ae3be5d](https://github.com/2kshoka/morphe-patches/commit/ae3be5db1502f942bc9a1f416182f0944f9fff69))
+
+## [1.12.0-dev.18](https://github.com/2kshoka/morphe-patches/compare/v1.12.0-dev.17...v1.12.0-dev.18) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* morphe ([35e25de](https://github.com/2kshoka/morphe-patches/commit/35e25de6dcface25e98a6fe869de9dc83f7383da))
+
+## [1.12.0-dev.17](https://github.com/2kshoka/morphe-patches/compare/v1.12.0-dev.16...v1.12.0-dev.17) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* bugs ([a720018](https://github.com/2kshoka/morphe-patches/commit/a720018cc2621910f2d083706d59b8d3fb465c38))
+
+## [1.12.0-dev.16](https://github.com/2kshoka/morphe-patches/compare/v1.12.0-dev.15...v1.12.0-dev.16) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* ab loop ([d1d35d6](https://github.com/2kshoka/morphe-patches/commit/d1d35d60cffaa1be65c92781f18691b7b1dc1e42))
+
+## [1.12.0-dev.15](https://github.com/2kshoka/morphe-patches/compare/v1.12.0-dev.14...v1.12.0-dev.15) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* morphe error ([195c12e](https://github.com/2kshoka/morphe-patches/commit/195c12edc7d62e6c5ae52e55ab024bb50a5112c1))
+
+## [1.12.0-dev.14](https://github.com/2kshoka/morphe-patches/compare/v1.12.0-dev.13...v1.12.0-dev.14) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* add ab loop and export track ([4b0d2ec](https://github.com/2kshoka/morphe-patches/commit/4b0d2ec0b5f4ea80bd3767d9dc0a313f5be80a19))
+
+## [1.12.0-dev.13](https://github.com/2kshoka/morphe-patches/compare/v1.12.0-dev.12...v1.12.0-dev.13) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* animations ([58c6f7f](https://github.com/2kshoka/morphe-patches/commit/58c6f7f62a494eace51ea5c38dcc2b5ddaac06b9))
+
+## [1.12.0-dev.12](https://github.com/2kshoka/morphe-patches/compare/v1.12.0-dev.11...v1.12.0-dev.12) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* liqud glass update new gestures ([6c0616f](https://github.com/2kshoka/morphe-patches/commit/6c0616ff5acb4fc5fb4f8c8fb8a1ae287fb8dddc))
+* update liquid glass and new gestures ([06c6fec](https://github.com/2kshoka/morphe-patches/commit/06c6fec94c3075d51881eeb6e1c9a12bae586825))
+
+## [1.12.0-dev.11](https://github.com/2kshoka/morphe-patches/compare/v1.12.0-dev.10...v1.12.0-dev.11) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* glass 2 ([74c8fcc](https://github.com/2kshoka/morphe-patches/commit/74c8fcc0477333e5d54149b4955608866c25de77))
+
+## [1.12.0-dev.10](https://github.com/2kshoka/morphe-patches/compare/v1.12.0-dev.9...v1.12.0-dev.10) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* glass ([1c54735](https://github.com/2kshoka/morphe-patches/commit/1c54735db1f5376ff1eaffa03019630a6f1c2954))
+
+## [1.12.0-dev.9](https://github.com/2kshoka/morphe-patches/compare/v1.12.0-dev.8...v1.12.0-dev.9) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* liqud glass ([ee48dec](https://github.com/2kshoka/morphe-patches/commit/ee48deca65f773b9788e3e1869bcf5aa798381b4))
+
+## [1.12.0-dev.8](https://github.com/2kshoka/morphe-patches/compare/v1.12.0-dev.7...v1.12.0-dev.8) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* liquid glass interface ([29912b9](https://github.com/2kshoka/morphe-patches/commit/29912b9ea9ba714b0e7bcc74718231eb707a2745))
+
+## [1.12.0-dev.7](https://github.com/2kshoka/morphe-patches/compare/v1.12.0-dev.6...v1.12.0-dev.7) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* dsp and mediasession ([49a8814](https://github.com/2kshoka/morphe-patches/commit/49a8814b5a66acb8afa546f1f55f22fb2d8d3290))
+
+## [1.12.0-dev.6](https://github.com/2kshoka/morphe-patches/compare/v1.12.0-dev.5...v1.12.0-dev.6) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* dsp processor ([b0ea287](https://github.com/2kshoka/morphe-patches/commit/b0ea287fefada7538a4bbd26f95f32b0680e9005))
+* dsp processor ([3812026](https://github.com/2kshoka/morphe-patches/commit/381202636023e170100dbba11ae7d59992283c98))
+
+## [1.12.0-dev.5](https://github.com/2kshoka/morphe-patches/compare/v1.12.0-dev.4...v1.12.0-dev.5) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* Update liquid glass interface ([6f71bc3](https://github.com/2kshoka/morphe-patches/commit/6f71bc34fcecd8a41162e921db1dd45a23a7d690))
+
+## [1.12.0-dev.4](https://github.com/2kshoka/morphe-patches/compare/v1.12.0-dev.3...v1.12.0-dev.4) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* morphe error ([664ce78](https://github.com/2kshoka/morphe-patches/commit/664ce78c192cf05da9f29881fa86fd25748d8511))
+
+## [1.12.0-dev.3](https://github.com/2kshoka/morphe-patches/compare/v1.12.0-dev.2...v1.12.0-dev.3) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* upd liqud glass and add hide plus icon ([3aaefed](https://github.com/2kshoka/morphe-patches/commit/3aaefed68dda5fcbbfec985786c47de7ad23c422))
+
+## [1.12.0-dev.2](https://github.com/2kshoka/morphe-patches/compare/v1.12.0-dev.1...v1.12.0-dev.2) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* strings finding ([5ddd16b](https://github.com/2kshoka/morphe-patches/commit/5ddd16b1211d68acd4e9c3d9139edb96b30b80ad))
+
+## [1.12.0-dev.1](https://github.com/2kshoka/morphe-patches/compare/v1.11.1...v1.12.0-dev.1) (2026-12-19)
+
+### ✨ New Features
+
+* 1.12.0 test ([4e65af1](https://github.com/2kshoka/morphe-patches/commit/4e65af17e926a5aecfee668f8488099b9f4c4ad6))
+* 1.12.0 test ([146b810](https://github.com/2kshoka/morphe-patches/commit/146b81004b32d26c11d92cdf146ca9af994dd238))
+* 1.12.0 test ([a07137b](https://github.com/2kshoka/morphe-patches/commit/a07137b7cf896e99087567a992d2e3c3c22ad82a))
+
 ## [1.11.1](https://github.com/2kshoka/morphe-patches/compare/v1.11.0...v1.11.1) (2026-12-17)
 
 ### 🐛 Bug Fixes

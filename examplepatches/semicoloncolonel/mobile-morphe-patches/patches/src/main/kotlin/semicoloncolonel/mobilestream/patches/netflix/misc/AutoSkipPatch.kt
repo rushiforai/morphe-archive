@@ -35,8 +35,10 @@ import semicoloncolonel.mobilestream.patches.shared.misc.returnEarly
 //
 // The SKIP INTRO / SKIP RECAP string-resource IDs shift when Netflix adds or
 // removes resources (0x7f140902 / 0x7f140903 on 9.92.0 and 9.93.0, 0x7f140905 /
-// 0x7f140906 on 9.94.0, 0x7f140904 / 0x7f140905 on 9.95.0), and Netflix strips
-// resource names, so there is no name to resolve them by. The pairs overlap
+// 0x7f140906 on 9.94.0, 0x7f140904 / 0x7f140905 on 9.95.0, 0x7f1408fc /
+// 0x7f1408fe on 9.96.0, where a short "SKIP" label 0x7f1408fd sits between
+// them), and Netflix strips resource names, so there is no name to resolve them
+// by. The pairs overlap
 // (0x7f140905 is SKIP INTRO on 9.94.0 and SKIP RECAP on 9.95.0), so a build's
 // pair is the one whose two IDs both appear in the skip button method. Add the
 // new pair here when a build shifts them again.
@@ -48,6 +50,7 @@ private val SKIP_LABEL_PAIRS = listOf(
     0x7f140902L to 0x7f140903L,
     0x7f140905L to 0x7f140906L,
     0x7f140904L to 0x7f140905L,
+    0x7f1408fcL to 0x7f1408feL,
 )
 
 internal object SkipButtonFingerprint : Fingerprint(

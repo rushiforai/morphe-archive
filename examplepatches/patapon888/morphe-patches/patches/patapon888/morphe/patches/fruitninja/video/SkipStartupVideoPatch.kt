@@ -20,12 +20,12 @@ val skipStartupVideoPatch = resourcePatch(
         patchGameLibrary(
             listOf(
                 // loadingScreen.Awake: the video object is never activated (SetActive(true) -> SetActive(false)).
-                LibraryEdit(0x2D877B4, "21008052", "01008052"),
+                LibraryEdit(0x2D87890, "21008052", "01008052"),
                 // loadingScreen.Update: the "skip video" branch is always taken, so loading goes on at once
                 // (the tbz checks of IsRegistrationApp, VideoPlayer.isPlaying and Input.anyKeyDown -> nop).
-                LibraryEdit(0x2D8863C, "e0010036", NOP),
-                LibraryEdit(0x2D88650, "40010036", NOP),
-                LibraryEdit(0x2D8865C, "e0000036", NOP),
+                LibraryEdit(0x2D88718, "e0010036", NOP),
+                LibraryEdit(0x2D8872C, "40010036", NOP),
+                LibraryEdit(0x2D88738, "e0000036", NOP),
             )
         )
     }

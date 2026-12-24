@@ -29,12 +29,10 @@ public final class GoInstructionTest {
         kind(GoInstruction.Kind.OTHER, null);
         kind(GoInstruction.Kind.OTHER, "");
         eq(4, GoInstruction.classify("Stay onboard! Get off the bus in 4 stops").stops, "stops");
-        eq("bus", GoInstruction.classify("Stay onboard! Get off the bus in 4 stops").vehicle, "vehicle");
-        eq(null, GoInstruction.classify("Get off in 3 stops").vehicle, "no vehicle");
+        kind(GoInstruction.Kind.STOPS, "Get off the light rail in 12 stops");
+        eq(12, GoInstruction.classify("Get off the light rail in 12 stops").stops, "stops after a vehicle name");
         eq(true, GoInstruction.classify("Your stop is next!").aboard(), "aboard");
         eq(false, GoInstruction.classify("Walk to Main St").aboard(), "not aboard");
-        eq("OTHER", GoInstruction.shape("Walk to Main St"), "shape hides stop names");
-        eq("STOPS:bus", GoInstruction.shape("Stay onboard! Get off the bus in 4 stops"), "shape");
         eq("Get bike in 4 stops", ReminderFormatter.render(true, ReminderFormatter.Event.STOPS, 4, null, "x"), "bike render");
         System.out.println("PASS GoInstructionTest " + checks + " checks");
     }

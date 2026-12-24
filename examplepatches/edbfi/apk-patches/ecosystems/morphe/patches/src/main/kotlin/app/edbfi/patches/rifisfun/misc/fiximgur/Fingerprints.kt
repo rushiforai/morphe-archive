@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.patches.rifisfun.misc.fiximgur
 
-import app.edbfi.patches.rifisfun.misc.extension.EXTENSION
 import app.edbfi.patches.shared.hasFlags
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.methodCall
@@ -37,6 +36,18 @@ internal object ProxyAlbumUrlFingerprint : Fingerprint(
     strings = listOf("api", "imgur", "3", "gallery", "album"),
 )
 
+/**
+ * The send method of the app's Reddit request engine, which every Reddit API request runs through: it moves Reddit URLs
+ * to oauth.reddit.com when it adds a token, builds the OkHttp request, sends it and parses the reply. R8 renamed the
+ * engine and its methods.
+ */
+internal object SendFingerprint : Fingerprint(
+    returnType = "Ljava/lang/Object;",
+    parameters = listOf(),
+    strings = listOf("oauth.reddit.com", "https"),
+    custom = { method, _ -> method.hasFlags(AccessFlags.PRIVATE) },
+)
+
 /** The request engine's background method, which every request task runs: it calls the engine's send method. */
 internal class BackgroundFingerprint(
     engine: String,
@@ -60,15 +71,6 @@ internal class RequestUriFingerprint(engine: String) :
         custom = { method, _ -> method.hasFlags(AccessFlags.FINAL) },
     )
 
-/** The engine's abstract parser, which each task implements and the engine calls with a reply's body. */
-internal class EngineParserFingerprint(engine: String) :
-    Fingerprint(
-        definingClass = engine,
-        returnType = "Ljava/lang/Object;",
-        parameters = listOf("Ljava/io/InputStream;"),
-        custom = { method, _ -> method.hasFlags(AccessFlags.ABSTRACT) },
-    )
-
 /**
  * The album thumbnail loader's two lookups of an album's cover on the proxy, for `/a/` links and for gallery links:
  * each takes the link and returns the cover's thumbnail URL, or null.
@@ -78,11 +80,4 @@ internal object CoverFingerprint : Fingerprint(
     returnType = "Ljava/lang/String;",
     parameters = listOf("Landroid/net/Uri;"),
     strings = listOf("Could not parse Imgur album JSON", "cover"),
-)
-
-/** The extension method the "Imgur client ID" option goes in. */
-internal object ClientIdOptionFingerprint : Fingerprint(
-    definingClass = "$EXTENSION/Imgur;",
-    name = "clientId",
-    returnType = "Ljava/lang/String;",
 )

@@ -11,6 +11,7 @@ import app.morphe.patcher.methodCall
 import app.morphe.patcher.string
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.tweakbox.patches.reddit.signedout.replaceSignedOutBridge
+import app.tweakbox.patches.shared.body
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
@@ -32,7 +33,15 @@ private const val PROFILE_PAGER_FLOW =
     "Lcom/reddit/profile/viewmodel/ProfileDetailsViewModel\$subscribeGenerateLoadedState\$profilePagerFlow\$1;"
 private const val PROFILE_PAGER_SCREEN_FACTORY =
     "Lcom/reddit/profile/viewmodel/ProfileDetailsViewModel\$generateProfilePagerUiModel\$1;"
-private const val COMPOSE_PAGER = "Lcom/reddit/ui/compose/pager/a;"
+/**
+ * Reddit's pager composable (its class and name are renamed per build): pager state, a layout, the page key lambda,
+ * three flags, the beyond-bounds page count, three more flags, the page content, a callback, the composer and the
+ * Compose changed flags.
+ */
+private val COMPOSE_PAGER_PARAMETERS = listOf(
+    "L", "L", "Lkotlin/jvm/functions/Function1;", "Z", "Z", "I", "Z", "Z", "Z",
+    "Lkotlin/jvm/functions/Function2;", "Lkotlin/jvm/functions/Function1;", "L", "I", "I",
+)
 internal const val BASE_SCREEN = "Lcom/reddit/screen/BaseScreen;"
 internal const val HISTORY_STRING = "Ljava/lang/String;"
 internal const val PAGER_OBJECT = "Ljava/lang/Object;"
@@ -94,7 +103,7 @@ internal fun installOwnProfileTabs() {
 private fun wireTabConstructorAndEquality(): ProfileTabClasses {
     val entitiesMatch = EntitiesTabInitFingerprint.match()
     val entitiesClass = entitiesMatch.classDef
-    val entitiesInsns = entitiesMatch.method.implementation!!.instructions
+    val entitiesInsns = entitiesMatch.method.body.instructions
 
     val textWrapperType = entitiesInsns
         .first { it.opcode == Opcode.NEW_INSTANCE }
@@ -122,7 +131,7 @@ private fun wireTabConstructorAndEquality(): ProfileTabClasses {
         parameters = baseInit.parameterTypes.map { it.toString() },
         returnType = "V",
     ).match()
-    val paneNameField = baseInitMatch.method.implementation!!.instructions
+    val paneNameField = baseInitMatch.method.body.instructions
         .first {
             it.opcode == Opcode.IPUT_OBJECT &&
                 ((it as ReferenceInstruction).reference as FieldReference).type == HISTORY_STRING
@@ -172,14 +181,14 @@ private fun wireTabConstructorAndEquality(): ProfileTabClasses {
         returnType = "Z",
     ).match()
     val equalsMethod = equalsMatch.method
-    val equalsInsns = equalsMethod.implementation!!.instructions
+    val equalsInsns = equalsMethod.body.instructions
     val checkCastIndex = equalsInsns.indexOfFirst {
         it.opcode == Opcode.CHECK_CAST &&
             ((it as ReferenceInstruction).reference as TypeReference).type == entitiesClass.type
     }
     check(checkCastIndex >= 0) { "Missing check-cast in ${entitiesClass.type}->equals" }
     val otherReg = (equalsInsns[checkCastIndex] as OneRegisterInstruction).registerA
-    val selfReg = equalsMethod.implementation!!.registerCount - 2
+    val selfReg = equalsMethod.body.registerCount - 2
     check(selfReg < 16 && otherReg < 16)
     equalsMethod.addInstructions(
         checkCastIndex + 1,
@@ -282,7 +291,7 @@ private fun wirePagerKeyAndBeyondBounds(tabs: ProfileTabClasses) {
         ),
     ).match()
     val keyMethod = keyMatch.method
-    val keyInsns = keyMethod.implementation!!.instructions
+    val keyInsns = keyMethod.body.instructions
     val kotlinClassIndex = keyMatch.instructionMatches[2].index
     val getClassIndex = (kotlinClassIndex - 1 downTo 0).first {
         keyInsns[it].opcode == Opcode.INVOKE_VIRTUAL &&
@@ -313,11 +322,11 @@ private fun wirePagerKeyAndBeyondBounds(tabs: ProfileTabClasses) {
     val pagerMatch = Fingerprint(
         filters = listOf(
             methodCall(definingClass = keyMatch.classDef.type, name = "<init>"),
-            methodCall(definingClass = COMPOSE_PAGER, name = "a"),
+            methodCall(parameters = COMPOSE_PAGER_PARAMETERS, returnType = "V"),
         ),
     ).match()
     val pagerMethod = pagerMatch.method
-    val pagerInsns = pagerMethod.implementation!!.instructions
+    val pagerInsns = pagerMethod.body.instructions
     val keyInitIndex = pagerMatch.instructionMatches[0].index
     val addIndex = (keyInitIndex - 1 downTo 0).first { index ->
         val insn = pagerInsns[index]
@@ -400,7 +409,7 @@ private fun wireProfilePagerFlow(tabs: ProfileTabClasses) {
         ),
     ).match()
     val method = match.method
-    val insns = method.implementation!!.instructions
+    val insns = method.body.instructions
     val isOwnRef = match.instructionMatches[0].getMethodCalled()
     val aboutSgetIndex = match.instructionMatches[1].index
 
@@ -450,7 +459,7 @@ private fun wirePagerScreenFactory(tabs: ProfileTabClasses) {
         returnType = BASE_SCREEN,
     ).match()
     val method = match.method
-    val tabReg = method.implementation!!.registerCount - 1 // p3 (tab)
+    val tabReg = method.body.registerCount - 1 // p3 (tab)
     val scratch = 1 // v1 is unused at entry before instance-of check
     check(tabReg < 16)
     method.addInstructions(

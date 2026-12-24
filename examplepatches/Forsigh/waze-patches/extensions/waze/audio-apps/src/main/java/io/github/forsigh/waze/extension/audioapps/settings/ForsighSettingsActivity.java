@@ -5,7 +5,10 @@ import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.content.res.Configuration;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.util.TypedValue;
@@ -49,6 +52,17 @@ public final class ForsighSettingsActivity extends Activity {
     private ScrollView scroll;
     /** Resting bottom padding of the list: the bar must not hide the last rows. */
     private int basePadBottom;
+
+    /** Section buckets, filled while rows are built and laid out as collapsed cards afterwards. */
+    private final java.util.LinkedHashMap<String, LinearLayout> rowsBy = new java.util.LinkedHashMap<>();
+    private final java.util.HashMap<String, Integer> rowCounts = new java.util.HashMap<>();
+    private final java.util.HashMap<String, LinearLayout> openRows = new java.util.HashMap<>();
+    private final java.util.HashMap<String, TextView> openArrows = new java.util.HashMap<>();
+    private View runtimeRow;
+
+    private static final String[] SECTION_ORDER = {
+            "audio", "alerts", "map", "driving", "android", "custom", "privacy", "tweaks"
+    };
 
     private int dp(float value) {
         return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value,
@@ -140,17 +154,21 @@ public final class ForsighSettingsActivity extends Activity {
         page.setBackgroundColor(panelColor());
 
         page.addView(header());
+        View headerRule = new View(this);
+        headerRule.setBackgroundColor(dividerColor());
+        page.addView(headerRule, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(1)));
         scroll = new ScrollView(this);
         scroll.setClipToPadding(false);
         LinearLayout list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
 
-        // Audio apps: the picker is the list, this row is the door. The picker activity is declared by
-        // the audio-apps patch, so section and row only exist in a build that carries it - otherwise
-        // the tap is an ActivityNotFoundException inside Waze, and an empty heading above nothing.
+        initSections();
+
+        // Audio apps stays at the very top, outside the collapsible cards. The picker activity is
+        // declared by the audio-apps patch, so the row only exists in a build that carries it.
         if (feature("audio_apps")) {
-            list.addView(section(Tr.t("Audio")));
-            list.addView(linkRow(Tr.t("Audio apps"), Tr.t("Pick the apps Waze offers in its audio player."),
+            addRow("audio", linkRow(Tr.t("Audio apps"), Tr.t("Pick the apps Waze offers in its audio player."),
                     new Runnable() {
                         @Override
                         public void run() {
@@ -160,13 +178,10 @@ public final class ForsighSettingsActivity extends Activity {
                     }));
         }
 
-        boolean alertsSection = false;
         // The sheet exists from 5.29 (its patch says so); on 5.28 the same row stays a fixed switch
         // in the catalogue below, and a tap here would open an activity whose hooks were never filled.
-        if (feature("alert_distances") && wazeVersion().startsWith("5.29")) {
-            list.addView(section(Tr.t("Alerts")));
-            alertsSection = true;
-            list.addView(linkRow(Tr.t("Alert distances"),
+        if (feature("alert_distances") && isAtLeast529(wazeVersion())) {
+            addRow("alerts", linkRow(Tr.t("Alert distances"),
                     Tr.t("How early each alert sounds, per alert type. Waze restarts to apply."),
                     new Runnable() {
                         @Override
@@ -176,27 +191,19 @@ public final class ForsighSettingsActivity extends Activity {
                     }));
         }
         if (presentIds().contains("radars")) {
-            if (!alertsSection) {
-                list.addView(section(Tr.t("Alerts")));
-                alertsSection = true;
-            }
-            list.addView(switchRow(Tr.t("Speed cameras"),
+            addRow("alerts", switchRow(Tr.t("Speed cameras"),
                     Tr.t("Radarbot's fixed cameras, about a kilometre ahead: phone card and Android Auto."),
-                    "radars_on", false, false));
-            list.addView(switchRow(Tr.t("Camera icons on the map"),
+                    "radars_on", io.github.forsigh.waze.extension.audioapps.radars.Radars.enabled(this), false));
+            addRow("alerts", switchRow(Tr.t("Camera icons on the map"),
                     Tr.t("A limit sign on the map, phone and Android Auto, for each camera Waze does not show itself. Tap one for its type."),
                     "radars_map_icons", true, false));
-            list.addView(unitsRow());
+            addRow("alerts", unitsRow());
         }
         if (presentIds().contains("stop-signs")) {
-            if (!alertsSection) {
-                list.addView(section(Tr.t("Alerts")));
-                alertsSection = true;
-            }
-            list.addView(switchRow(Tr.t("Stop signs on the map"),
+            addRow("alerts", switchRow(Tr.t("Stop signs on the map"),
                     Tr.t("OpenStreetMap stop signs from an offline pack, shown at junctions on the map."),
                     "stop_signs_on", false, false));
-            list.addView(linkRow(Tr.t("Stop signs database"),
+            addRow("alerts", linkRow(Tr.t("Stop signs database"),
                     Tr.f("%1$s. Tap to import an offline SQLite pack (stop_signs: lat_e6, lon_e6).",
                             io.github.forsigh.waze.extension.audioapps.radars.StopSigns.packLabel(this)),
                     new Runnable() {
@@ -205,7 +212,7 @@ public final class ForsighSettingsActivity extends Activity {
                             openStopSignsImport();
                         }
                     }));
-            list.addView(linkRow(Tr.t("Fetch stop signs for a city or country"),
+            addRow("alerts", linkRow(Tr.t("Fetch stop signs for a city or country"),
                     Tr.t("Downloads OpenStreetMap stop signs over the internet, then keeps them offline."),
                     new Runnable() {
                         @Override
@@ -215,18 +222,20 @@ public final class ForsighSettingsActivity extends Activity {
                     }));
         }
         if (hasCarAlertCard) {
-            if (!alertsSection) {
-                list.addView(section(Tr.t("Alerts")));
-            }
-            list.addView(switchRow(Tr.t("No duplicate car alerts"),
+            addRow("alerts", switchRow(Tr.t("No duplicate car alerts"),
                     Tr.t("Stops the second, car-side alert card. The map alert stays."),
                     ForsighSettings.KEY_NO_CAR_ALERT_CARD, false, false));
         }
 
+        if (presentIds().contains("average-speed-zone-bar")) {
+            addRow("driving", switchRow(Tr.t("Average speed zone bar"),
+                    Tr.t("Live average speed, limit and progress inside average-speed zones, phone and Android Auto."),
+                    "avg_zone_bar_on", false, false));
+        }
+
         // The driving assistant has its own screen (declared by its patch): one clean door here.
         if (presentIds().contains("driving-assistant")) {
-            list.addView(section(io.github.forsigh.waze.extension.audioapps.drive.T.t("Driving assistant")));
-            list.addView(linkRow(io.github.forsigh.waze.extension.audioapps.drive.T.t("Driving assistant"),
+            addRow("driving", linkRow(io.github.forsigh.waze.extension.audioapps.drive.T.t("Driving assistant"),
                     io.github.forsigh.waze.extension.audioapps.drive.T.t(
                             "Camera distance by speed, sections, overspeed, weather, routes, fuel, convoy and more."),
                     new Runnable() {
@@ -240,41 +249,45 @@ public final class ForsighSettingsActivity extends Activity {
         // Map skins and UI chrome share the section: the driver thinks of both as "how it looks".
         // UI Themes has no feature flag of its own - presence in the build is the honest test.
         boolean uiThemes = presentIds().contains("ui-themes");
-        if (feature("map_theme") || uiThemes) {
-            list.addView(section(Tr.t("Customization")));
-            if (feature("map_theme")) {
-                list.addView(themeRow(Tr.t("Day map"), MapThemeHook.KEY_DAY));
-                list.addView(themeRow(Tr.t("Night map"), MapThemeHook.KEY_NIGHT));
-            }
-            if (uiThemes) {
-                // Colours are compiled into the APK's resources, so these say what the build carries
-                // instead of pretending to be pickers.
-                list.addView(infoRow(Tr.t("Day UI theme"), metaText("io.github.forsigh.ui_day")));
-                list.addView(infoRow(Tr.t("Night UI theme"), metaText("io.github.forsigh.ui_night")));
-            }
+        if (feature("map_theme")) {
+            addRow("custom", themeRow(Tr.t("Day map"), MapThemeHook.KEY_DAY));
+            addRow("custom", themeRow(Tr.t("Night map"), MapThemeHook.KEY_NIGHT));
+        }
+        if (uiThemes) {
+            // Colours are compiled into the APK's resources, so these say what the build carries
+            // instead of pretending to be pickers.
+            addRow("custom", infoRow(Tr.t("Day UI theme"), metaText("io.github.forsigh.ui_day")));
+            addRow("custom", infoRow(Tr.t("Night UI theme"), metaText("io.github.forsigh.ui_night")));
+        }
+
+        if (presentIds().contains("google-traffic")) {
+            addRow("map", switchRow(Tr.t("Google Maps traffic"),
+                    Tr.t("Shows Google Maps live traffic on the map, phone and Android Auto. Off brings Waze's own traffic back."),
+                    ForsighSettings.KEY_GOOGLE_TRAFFIC, true, false));
         }
 
         boolean showResume = feature("resume_drive_prompt");
         boolean showHideRecents = presentIds().contains("hide-recent-destinations");
-        if (showResume || showHideRecents) {
-            list.addView(section(Tr.t("Driving")));
-        }
         if (showResume) {
-            list.addView(switchRow(Tr.t("Resume drive prompt"),
+            addRow("driving", switchRow(Tr.t("Resume drive prompt"),
                     Tr.t("Offer your last trip when Waze starts. Off keeps the map clean."),
                     ForsighSettings.KEY_RESUME_DRIVE_PROMPT, true, true));
         }
         if (showHideRecents) {
-            list.addView(switchRow(Tr.t("Hide recent destinations"),
+            addRow("driving", switchRow(Tr.t("Hide recent destinations"),
                     Tr.t("Past destinations stay out of the recent lists. Waze still stores them. Off shows them as Waze does."),
                     ForsighSettings.KEY_HIDE_RECENTS, false, false));
         }
 
-        addCatalogueRows(list);
+        addCatalogueRows();
+        renderSections(list);
+        if (runtimeRow != null) {
+            list.addView(wrapStandalone(runtimeRow));
+        }
 
-        list.addView(section(Tr.t("About")));
-        list.addView(infoRow(Tr.t("Version"), bundleVersion() + " · Waze " + wazeVersion()));
-        list.addView(linkRow(Tr.t("Logs"),
+        // About stays as a plain card at the bottom; a complaint should never need exploring cards.
+        addRow("about", infoRow(Tr.t("Version"), bundleVersion() + " · Waze " + wazeVersion()));
+        addRow("about", linkRow(Tr.t("Logs"),
                 Tr.t("What the mod did lately, to share or save when you report a problem. No positions."),
                 new Runnable() {
                     @Override
@@ -282,8 +295,7 @@ public final class ForsighSettingsActivity extends Activity {
                         openLogs();
                     }
                 }));
-        // A complaint should never need scrolling past a wall of switches.
-        list.addView(linkRow(Tr.t("Report an issue"),
+        addRow("about", linkRow(Tr.t("Report an issue"),
                 Tr.t("Browse existing issues before opening a new one."),
                 new Runnable() {
                     @Override
@@ -292,9 +304,9 @@ public final class ForsighSettingsActivity extends Activity {
                     }
                 }));
         // The panel's own language switch lives at the foot of the menu.
-        list.addView(languageRow());
+        addRow("about", languageRow());
         // Quiet, optional support link at the very bottom; never shown anywhere else.
-        list.addView(linkRow(Tr.t("Support Forsigh Patches"),
+        addRow("about", linkRow(Tr.t("Support Forsigh Patches"),
                 Tr.t("Optional — buy me a coffee if these patches help you."),
                 new Runnable() {
                     @Override
@@ -302,6 +314,10 @@ public final class ForsighSettingsActivity extends Activity {
                         openUrl(SUPPORT);
                     }
                 }));
+        list.addView(sectionCard("about", Tr.t("About"), false, true));
+        View bottomSpace = new View(this);
+        list.addView(bottomSpace, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(16)));
 
         scroll.addView(list);
         page.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
@@ -411,7 +427,7 @@ public final class ForsighSettingsActivity extends Activity {
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setPadding(dp(8), dp(10), dp(16), dp(10));
+        header.setPadding(dp(8), dp(9), dp(16), dp(9));
 
         TextView back = text("\u2039", 30, textColor(), false);
         back.setGravity(Gravity.CENTER);
@@ -431,28 +447,357 @@ public final class ForsighSettingsActivity extends Activity {
         markParams.leftMargin = dp(8);
         header.addView(mark, markParams);
 
-        TextView title = text(Brand.NAME, 20, textColor(), true);
+        LinearLayout titleBox = new LinearLayout(this);
+        titleBox.setOrientation(LinearLayout.VERTICAL);
+        TextView title = text(Brand.NAME, 19, textColor(), true);
+        titleBox.addView(title);
+        TextView subtitle = text(bundleVersion() + " · Waze " + wazeVersion(), 11, mutedColor(), false);
+        subtitle.setPadding(0, dp(1), 0, 0);
+        subtitle.setSingleLine(true);
+        subtitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        titleBox.addView(subtitle);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         params.leftMargin = dp(10);
-        header.addView(title, params);
+        header.addView(titleBox, params);
         return header;
     }
 
-    private View section(String label) {
-        TextView view = text(Tr.upper(label), 12, mutedColor(), false);
-        view.setLetterSpacing(0.08f);
-        view.setPadding(dp(20), dp(18), dp(20), dp(6));
-        return view;
+    /** One visual home for a set of rows; the caller builds the rows before asking for the card. */
+    private void initSections() {
+        rowsBy.clear();
+        rowCounts.clear();
+        openRows.clear();
+        openArrows.clear();
+        runtimeRow = null;
+        for (String key : SECTION_ORDER) {
+            LinearLayout rows = new LinearLayout(this);
+            rows.setOrientation(LinearLayout.VERTICAL);
+            rowsBy.put(key, rows);
+        }
+    }
+
+    private String sectionTitle(String key) {
+        if ("audio".equals(key)) return Tr.t("Audio");
+        if ("alerts".equals(key)) return Tr.t("Alerts");
+        if ("map".equals(key)) return Tr.t("Map");
+        if ("driving".equals(key)) return Tr.t("Driving");
+        if ("android".equals(key)) return Tr.t("Android Auto");
+        if ("custom".equals(key)) return Tr.t("Customization");
+        if ("privacy".equals(key)) return Tr.t("Privacy");
+        if ("tweaks".equals(key)) return Tr.t("Waze tweaks");
+        return Tr.t("About");
+    }
+
+    private String sectionFor(String id) {
+        if ("youtube-music-as-a-waze-audio-partner".equals(id)) return "audio";
+        if ("alert-distances".equals(id) || "bigger-alert-pins".equals(id)
+                || "cameras-hazards".equals(id) || "enable-police-enforcement-alerts".equals(id)
+                || "new-alert-icons".equals(id) || "speed-cameras-everywhere".equals(id)) return "alerts";
+        if ("auto-zoom".equals(id) || "extra-map-info".equals(id)
+                || "extra-map-info-tolls".equals(id)) return "map";
+        if ("brief-voice-guidance".equals(id) || "lane-guidance".equals(id)
+                || "live-drive-sharing".equals(id) || "speed-limits".equals(id)) return "driving";
+        if ("accept-aare-as-car-host".equals(id) || "car-alerts-as-notifications".equals(id)
+                || "car-map-zoom".equals(id) || "car-trip-screen-text".equals(id)
+                || "instrument-cluster-support".equals(id) || "smoother-android-auto-map".equals(id)
+                || "traffic-meter".equals(id)) return "android";
+        if ("allow-high-refresh-rate".equals(id) || "change-waze-icon".equals(id)
+                || "launch-screen-background-colour".equals(id) || "picture-in-picture".equals(id)
+                || "rename-app".equals(id) || "speedometer-limit-sign".equals(id)
+                || "ui-themes".equals(id) || "unlock-driver-moods".equals(id)) return "custom";
+        if ("disable-play-store-updates".equals(id) || "no-usage-stats".equals(id)
+                || "no-google-assistant".equals(id) || "no-ai-reporting".equals(id)
+                || "remove-ads".equals(id) || "remove-telemetry".equals(id)
+                || "skip-sign-in".equals(id)) return "privacy";
+        return "tweaks";
+    }
+
+    /** Adds a row to a section bucket; later the whole bucket becomes one card. */
+    private void addRow(String section, View row) {
+        LinearLayout rows = rowsBy.get(section);
+        if (rows == null) {
+            rows = new LinearLayout(this);
+            rows.setOrientation(LinearLayout.VERTICAL);
+            rowsBy.put(section, rows);
+        }
+        if (rows.getChildCount() > 0) {
+            rows.addView(rule());
+        }
+        rows.addView(row);
+        Integer count = rowCounts.get(section);
+        rowCounts.put(section, count == null ? 1 : count + 1);
+    }
+
+    private View rule() {
+        View line = new View(this);
+        line.setBackgroundColor(dividerColor());
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(1));
+        lp.leftMargin = dp(16);
+        lp.rightMargin = dp(16);
+        line.setLayoutParams(lp);
+        return line;
+    }
+
+    private int cardColor() {
+        return Brand.blend(textColor(), panelColor(), night ? 0.14f : 0.07f);
+    }
+
+    private GradientDrawable dockBackground() {
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(cardColor());
+        bg.setCornerRadius(dp(16));
+        return bg;
+    }
+
+    private LinearLayout.LayoutParams cardParams() {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.leftMargin = dp(12);
+        lp.rightMargin = dp(12);
+        lp.topMargin = dp(12);
+        return lp;
+    }
+
+    private View wrapStandalone(View row) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setLayoutParams(cardParams());
+        box.addView(rule());
+        box.addView(row);
+        box.addView(rule());
+        return box;
+    }
+
+    private View sectionCard(final String key, String title, boolean collapsible, boolean expanded) {
+        LinearLayout bucket = rowsBy.get(key);
+        if (bucket == null) {
+            bucket = new LinearLayout(this);
+            bucket.setOrientation(LinearLayout.VERTICAL);
+            rowsBy.put(key, bucket);
+        }
+        final LinearLayout rows = bucket;
+        final LinearLayout block = new LinearLayout(this);
+        block.setOrientation(LinearLayout.VERTICAL);
+        block.setLayoutParams(cardParams());
+
+        final LinearLayout head = new LinearLayout(this);
+        head.setOrientation(LinearLayout.HORIZONTAL);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        head.setMinimumHeight(dp(56));
+        head.setPadding(dp(14), dp(12), dp(16), dp(12));
+        head.setBackground(dockBackground());
+
+        FrameLayout tile = new FrameLayout(this);
+        GradientDrawable tileBg = new GradientDrawable();
+        tileBg.setColor(sectionTile(key));
+        tileBg.setCornerRadius(dp(10));
+        tile.setBackground(tileBg);
+        FrameLayout iconWrap = new FrameLayout(this);
+        SectionGlyph glyph = new SectionGlyph(this, key, sectionInk(key));
+        iconWrap.addView(glyph, new FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER));
+        tile.addView(iconWrap, new FrameLayout.LayoutParams(dp(32), dp(32), Gravity.CENTER));
+        LinearLayout.LayoutParams tileParams = new LinearLayout.LayoutParams(dp(32), dp(32));
+        tileParams.rightMargin = dp(10);
+        head.addView(tile, tileParams);
+
+        TextView label = text(title, 16, textColor(), true);
+        label.setContentDescription(title);
+        head.addView(label, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        final int count = rowCounts.get(key) == null ? 0 : rowCounts.get(key);
+        TextView countView = text(String.valueOf(count), 14, mutedColor(), false);
+        countView.setPadding(0, 0, collapsible ? dp(10) : 0, 0);
+        head.addView(countView);
+        if (collapsible) {
+            final TextView arrow = text(expanded ? "\u25BE" : "\u25B8", 20, expanded ? accent() : mutedColor(), false);
+            arrow.setGravity(Gravity.CENTER);
+            head.addView(arrow, new LinearLayout.LayoutParams(dp(20), dp(24)));
+            openRows.put(key, rows);
+            openArrows.put(key, arrow);
+            head.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    boolean isOpen = rows.getVisibility() == View.VISIBLE;
+                    for (java.util.Map.Entry<String, LinearLayout> entry : openRows.entrySet()) {
+                        entry.getValue().setVisibility(View.GONE);
+                        TextView other = openArrows.get(entry.getKey());
+                        if (other != null) {
+                            other.setText("\u25B8");
+                            other.setTextColor(mutedColor());
+                        }
+                    }
+                    if (!isOpen) {
+                        rows.setVisibility(View.VISIBLE);
+                        arrow.setText("\u25BE");
+                        arrow.setTextColor(accent());
+                    }
+                }
+            });
+        } else {
+            View gap = new View(this);
+            head.addView(gap, new LinearLayout.LayoutParams(dp(30), dp(24)));
+        }
+        block.addView(head);
+        rows.setPadding(dp(40), dp(4), 0, 0);
+        rows.setVisibility(expanded ? View.VISIBLE : View.GONE);
+        block.addView(rows);
+        return block;
+    }
+
+    private int sectionColor(String key) {
+        if ("audio".equals(key)) return Color.parseColor("#F4511E");
+        if ("alerts".equals(key)) return Color.parseColor("#FB8C00");
+        if ("map".equals(key)) return Color.parseColor("#1E88E5");
+        if ("driving".equals(key)) return Color.parseColor("#43A047");
+        if ("android".equals(key)) return Color.parseColor("#00ACC1");
+        if ("custom".equals(key)) return Color.parseColor("#8E24AA");
+        if ("privacy".equals(key)) return Color.parseColor("#D81B60");
+        if ("tweaks".equals(key)) return Color.parseColor("#F9A825");
+        return Color.parseColor("#546E7A");
+    }
+
+    private int sectionInk(String key) {
+        int color = sectionColor(key);
+        return night ? Brand.blend(Color.WHITE, color, 0.28f) : color;
+    }
+
+    private int sectionTile(String key) {
+        return Brand.blend(sectionColor(key), panelColor(), night ? 0.20f : 0.13f);
+    }
+
+    /** Small code-drawn category glyphs; an extension carries no drawable resources. */
+    private static final class SectionGlyph extends View {
+        private final String key;
+        private final Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        SectionGlyph(Context context, String key, int color) {
+            super(context);
+            this.key = key;
+            stroke.setColor(color);
+            stroke.setStyle(Paint.Style.STROKE);
+            stroke.setStrokeWidth(1.7f);
+            stroke.setStrokeCap(Paint.Cap.ROUND);
+            stroke.setStrokeJoin(Paint.Join.ROUND);
+            fill.setColor(color);
+            fill.setStyle(Paint.Style.FILL);
+        }
+
+        private void line(Canvas canvas, float x1, float y1, float x2, float y2) {
+            canvas.drawLine(x1, y1, x2, y2, stroke);
+        }
+
+        private void dot(Canvas canvas, float x, float y, float r) {
+            canvas.drawCircle(x, y, r, fill);
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            float scale = Math.min(getWidth(), getHeight()) / 24f;
+            canvas.save();
+            canvas.translate((getWidth() - 24f * scale) / 2f, (getHeight() - 24f * scale) / 2f);
+            canvas.scale(scale, scale);
+            Path path;
+            if ("audio".equals(key)) {
+                dot(canvas, 8.5f, 17.2f, 2.4f);
+                line(canvas, 10.9f, 17.2f, 10.9f, 5.5f);
+                path = new Path();
+                path.moveTo(10.9f, 5.5f);
+                path.cubicTo(14.2f, 5.8f, 16.7f, 7.3f, 17.3f, 10.3f);
+                canvas.drawPath(path, stroke);
+            } else if ("alerts".equals(key)) {
+                path = new Path();
+                path.moveTo(12f, 4.2f);
+                path.lineTo(21f, 19.2f);
+                path.lineTo(3f, 19.2f);
+                path.close();
+                canvas.drawPath(path, stroke);
+                line(canvas, 12f, 9.1f, 12f, 13.8f);
+                dot(canvas, 12f, 16.7f, 1.05f);
+            } else if ("map".equals(key)) {
+                path = new Path();
+                path.moveTo(12f, 20.6f);
+                path.cubicTo(8.2f, 15.2f, 4.5f, 12.4f, 4.5f, 8.8f);
+                path.cubicTo(4.5f, 4.9f, 7.7f, 2.5f, 12f, 2.5f);
+                path.cubicTo(16.3f, 2.5f, 19.5f, 4.9f, 19.5f, 8.8f);
+                path.cubicTo(19.5f, 12.4f, 15.8f, 15.2f, 12f, 20.6f);
+                path.close();
+                canvas.drawPath(path, stroke);
+                dot(canvas, 12f, 8.9f, 2.3f);
+            } else if ("driving".equals(key)) {
+                canvas.drawCircle(12f, 12f, 7.6f, stroke);
+                canvas.drawCircle(12f, 12f, 2.5f, stroke);
+                line(canvas, 4.4f, 12f, 9.5f, 12f);
+                line(canvas, 14.5f, 12f, 19.6f, 12f);
+                line(canvas, 12f, 14.5f, 12f, 19.6f);
+            } else if ("android".equals(key)) {
+                path = new Path();
+                path.moveTo(5f, 15f);
+                path.cubicTo(5f, 9.3f, 8f, 6.2f, 12f, 6.2f);
+                path.cubicTo(16f, 6.2f, 19f, 9.3f, 19f, 15f);
+                path.close();
+                canvas.drawPath(path, stroke);
+                line(canvas, 8.1f, 6.8f, 6.3f, 4.1f);
+                line(canvas, 15.9f, 6.8f, 17.7f, 4.1f);
+                dot(canvas, 9.4f, 11f, 1.15f);
+                dot(canvas, 14.6f, 11f, 1.15f);
+            } else if ("custom".equals(key)) {
+                line(canvas, 3.5f, 6.2f, 20.5f, 6.2f);
+                line(canvas, 3.5f, 12f, 20.5f, 12f);
+                line(canvas, 3.5f, 17.8f, 20.5f, 17.8f);
+                dot(canvas, 9f, 6.2f, 2.1f);
+                dot(canvas, 15f, 12f, 2.1f);
+                dot(canvas, 7.5f, 17.8f, 2.1f);
+            } else if ("privacy".equals(key)) {
+                path = new Path();
+                path.moveTo(12f, 2.8f);
+                path.lineTo(20f, 6.1f);
+                path.lineTo(20f, 11.5f);
+                path.cubicTo(20f, 16.4f, 16.4f, 19.7f, 12f, 21.2f);
+                path.cubicTo(7.6f, 19.7f, 4f, 16.4f, 4f, 11.5f);
+                path.lineTo(4f, 6.1f);
+                path.close();
+                canvas.drawPath(path, stroke);
+                path = new Path();
+                path.moveTo(8.5f, 12f);
+                path.lineTo(11f, 14.6f);
+                path.lineTo(15.8f, 9.3f);
+                canvas.drawPath(path, stroke);
+            } else if ("tweaks".equals(key)) {
+                path = new Path();
+                path.moveTo(13.6f, 2.8f);
+                path.lineTo(6.1f, 13.2f);
+                path.lineTo(10.8f, 13.2f);
+                path.lineTo(9.9f, 21.2f);
+                path.lineTo(18.2f, 10.3f);
+                path.lineTo(13.4f, 10.3f);
+                path.close();
+                canvas.drawPath(path, fill);
+            } else {
+                canvas.drawCircle(12f, 12f, 8.7f, stroke);
+                line(canvas, 12f, 10.7f, 12f, 16.3f);
+                dot(canvas, 12f, 7.6f, 1.15f);
+            }
+            canvas.restore();
+        }
+    }
+
+    private void renderSections(LinearLayout list) {
+        for (String key : SECTION_ORDER) {
+            LinearLayout rows = rowsBy.get(key);
+            int count = rowCounts.get(key) == null ? 0 : rowCounts.get(key);
+            if (rows == null || count == 0) continue;
+            boolean alwaysOpen = "audio".equals(key);
+            list.addView(sectionCard(key, sectionTitle(key), !alwaysOpen, alwaysOpen));
+        }
     }
 
     /**
-     * Every patch this bundle knows about, whether or not this APK contains it.
-     *
-     * The screen used to show only what the build carried, so a row simply vanished when its patch was
-     * not ticked in Morphe. Now the whole catalogue is listed and anything missing is greyed out with
-     * "Not built into this APK": the menu answers "what can this APK do" in one look, and a greyed row
-     * cannot be switched into something the code will never read.
+     * Every patch this bundle knows about. Only rows that are built into this APK are shown; the
+     * rest live in Morphe Manager where the patch is chosen, so the panel stays a list of controls
+     * the driver can actually use.
      */
     private static final String[][] CATALOGUE = {
             new String[]{"accept-aare-as-car-host", "Accept AARE as car host"},
@@ -470,6 +815,7 @@ public final class ForsighSettingsActivity extends Activity {
             new String[]{"enable-police-enforcement-alerts", "Enable police & enforcement alerts"},
             new String[]{"extra-map-info", "Extra map info"},
             new String[]{"extra-map-info-tolls", "Toll prices on route"},
+            new String[]{"hide-car-info", "Hide car info button"},
             new String[]{"hide-recent-destinations", "Hide recent destinations"},
             new String[]{"instrument-cluster-support", "Instrument cluster support"},
             new String[]{"keep-waze-alive", "Keep Waze alive"},
@@ -477,6 +823,8 @@ public final class ForsighSettingsActivity extends Activity {
             new String[]{"launch-screen-background-colour", "Launch screen background colour"},
             new String[]{"live-drive-sharing", "Live drive sharing"},
             new String[]{"new-alert-icons", "New alert icons"},
+            new String[]{"no-ai-reporting", "No AI reporting"},
+            new String[]{"no-google-assistant", "No Google Assistant"},
             new String[]{"no-usage-stats", "No usage stats"},
             new String[]{"picture-in-picture", "Picture-in-picture"},
             new String[]{"remove-ads", "Remove ads"},
@@ -489,6 +837,7 @@ public final class ForsighSettingsActivity extends Activity {
             new String[]{"speedometer-limit-sign", "Speedometer & limit sign"},
             new String[]{"traffic-meter", "Traffic meter"},
             new String[]{"ui-themes", "UI Themes"},
+            new String[]{"speed-cameras-everywhere", "Speed cameras everywhere"},
             new String[]{"unlock-driver-moods", "Unlock driver moods"},
             new String[]{"youtube-music-as-a-waze-audio-partner", "YouTube Music as a Waze audio partner"}
     };
@@ -518,6 +867,9 @@ public final class ForsighSettingsActivity extends Activity {
         WHAT.put("lane-guidance", "Shows which lane to take, keep-straight hints included.");
         WHAT.put("live-drive-sharing", "Adds the link that shares your drive live.");
         WHAT.put("no-usage-stats", "No usage statistics, crash or performance reports built or sent.");
+        WHAT.put("no-ai-reporting", "Turns off Talk to report voice reporting, its tips and activation dialog on phone and car. Manual reports and telemetry settings are unaffected.");
+        WHAT.put("no-google-assistant", "Turns off Waze's Google Assistant link, hides its mic on the map and stops opt-in prompts. Waze's own voice search still works.");
+        WHAT.put("speed-cameras-everywhere", "Turns on Waze's danger-zone layer and runs our Speed cameras feed for exact camera pins and alerts where Waze only sends zones. Check local law.");
         WHAT.put("remove-ads", "No ad pins, search ads, sponsored start screen or ad targeting.");
         WHAT.put("show-fps-counter", "The map's frame rate, phone and Android Auto, in a small box at the top of the map.");
         WHAT.put("smoother-android-auto-map", "Smoother Android Auto map, using the car's GPS and compass.");
@@ -531,6 +883,7 @@ public final class ForsighSettingsActivity extends Activity {
         WHAT.put("bigger-alert-pins", "Larger alert pins on the map, phone and car screen; the speed-camera icons grow with them.");
         WHAT.put("change-waze-icon", "Launcher icon chosen when patching.");
         WHAT.put("disable-play-store-updates", "The Play Store does not replace this APK with stock Waze.");
+        WHAT.put("hide-car-info", "The Car info button is gone from the car screen's map.");
         WHAT.put("hide-recent-destinations", "Past destinations stay out of the recent lists.");
         WHAT.put("launch-screen-background-colour", "Colour behind the logo while Waze starts.");
         WHAT.put("new-alert-icons", "Waze's newer alert icons.");
@@ -548,11 +901,10 @@ public final class ForsighSettingsActivity extends Activity {
         return text == null ? null : Tr.t(text);
     }
 
-    private void addCatalogueRows(LinearLayout list) {
+    private void addCatalogueRows() {
         java.util.Set<String> present = presentIds();
         java.util.Map<String, java.util.List<String>> configRows = configKeys();
         java.util.Set<String> restartRows = restartRows();
-        java.util.List<View> switches = new java.util.ArrayList<>();
         // Runtime rows travel to their own screen: a dozen dead names inline push the switches that
         // matter off the fold, but hiding them entirely hides what the build carries.
         java.util.List<String> runtimeTitles = new java.util.ArrayList<>();
@@ -561,7 +913,7 @@ public final class ForsighSettingsActivity extends Activity {
         int runtimeCount = 0;
         // From 5.29 the sheet above owns the distances, so the catalogue must not offer a second,
         // dead switch for the same keys - it says where the row went instead.
-        boolean sheetDistances = feature("alert_distances") && wazeVersion().startsWith("5.29");
+        boolean sheetDistances = feature("alert_distances") && isAtLeast529(wazeVersion());
         for (String[] entry : CATALOGUE) {
             String id = entry[0];
             String title = Tr.t(entry[1]);
@@ -571,42 +923,37 @@ public final class ForsighSettingsActivity extends Activity {
                 // Owned by the sheet above; no second switch, no dead line either.
                 continue;
             } else if (built && keys != null && !keys.isEmpty()) {
-                switches.add(configRow(id, title, restartRows.contains(id), keys.toArray(new String[0])));
+                String section = sectionFor(id);
+                addRow(section, configRow(id, title, restartRows.contains(id), keys.toArray(new String[0])));
                 // Below the switch, the keys that take a value rather than only on/off get their own
                 // picker: the switch still decides whether the patch applies at all.
                 for (String key : keys) {
                     Choice choice = CHOICES.get(key);
                     if (choice != null) {
-                        switches.add(choiceRow(id, key, choice, restartRows.contains(id)));
+                        addRow(section, choiceRow(id, key, choice, restartRows.contains(id)));
                     }
                 }
-            } else {
+            } else if (built) {
                 if (feature("audio_apps") && id.contains("audio-partner")) {
                     // Reached through the Audio apps picker; a dead name here is clutter.
                     continue;
                 }
                 // Switched on the panel itself (Driving section), not on the read-only screen.
-                if (built && ("hide-recent-destinations".equals(id) || "resume-drive-prompt".equals(id))) {
+                if ("hide-recent-destinations".equals(id) || "resume-drive-prompt".equals(id)) {
                     continue;
                 }
                 runtimeTitles.add(title);
                 runtimeWhats.add(what(id));
-                runtimeBuilt.add(built);
-                if (built) {
-                    runtimeCount++;
-                }
+                runtimeBuilt.add(true);
+                runtimeCount++;
             }
-        }
-        if (!switches.isEmpty()) {
-            list.addView(section(Tr.t("Waze tweaks")));
-            for (View row : switches) {
-                list.addView(row);
-            }
+            // Not built in this APK: do not paint a greyed row into a driver's settings menu. Morphe
+            // Manager is where the patch is chosen; this panel lists only what this APK can do.
         }
         // One door at the bottom instead of a wall of dead rows. The count is the honest number of
         // patches this build carries that have nothing to switch.
         if (!runtimeTitles.isEmpty()) {
-            list.addView(linkRow(Tr.t("Runtime patches"),
+            runtimeRow = linkRow(Tr.t("Runtime patches"),
                     Tr.f(runtimeCount == 1 ? "%d patch is always on in this APK. See which."
                             : "%d patches are always on in this APK. See which.", runtimeCount),
                     new Runnable() {
@@ -614,7 +961,7 @@ public final class ForsighSettingsActivity extends Activity {
                         public void run() {
                             openRuntime(runtimeTitles, runtimeWhats, runtimeBuilt);
                         }
-                    }));
+                    });
         }
     }
 
@@ -800,28 +1147,6 @@ public final class ForsighSettingsActivity extends Activity {
         return ids;
     }
 
-    /** A row for a patch that is in this build but has no runtime switch. */
-    private View statusRow(String title, boolean built) {
-        LinearLayout row = rowShell();
-        LinearLayout column = new LinearLayout(this);
-        column.setOrientation(LinearLayout.VERTICAL);
-        TextView name = text(title, 17, built ? textColor() : mutedColor(), false);
-        if (!built) {
-            name.setAlpha(0.45f);
-        }
-        column.addView(name);
-        if (!built) {
-            TextView sub = text(Tr.t("Not in this build."), 13, mutedColor(), false);
-            sub.setAlpha(0.45f);
-            sub.setPadding(0, dp(3), 0, 0);
-            column.addView(sub);
-        }
-        row.addView(column, new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        row.setClickable(false);
-        return row;
-    }
-
     /**
      * Config keys the panel can set to a value instead of only on/off, with the choices offered.
      *
@@ -937,13 +1262,6 @@ public final class ForsighSettingsActivity extends Activity {
             sub.setPadding(0, dp(3), 0, 0);
             column.addView(sub);
         }
-        TextView when = text(restartRow
-                        ? Tr.t("Off: no longer forced. Applies after a restart.")
-                        : Tr.t("Off: no longer forced. Applies right away."),
-                12, mutedColor(), false);
-        when.setAlpha(0.7f);
-        when.setPadding(0, dp(3), 0, 0);
-        column.addView(when);
         row.addView(column, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         boolean allOn = true;
@@ -980,6 +1298,14 @@ public final class ForsighSettingsActivity extends Activity {
                 for (String key : keys) {
                     ForsighSettings.setEnabled(ForsighSettingsActivity.this, "cfg_" + key, on[0]);
                 }
+                if ("speed-cameras-everywhere".equals(id)) {
+                    try {
+                        io.github.forsigh.waze.extension.audioapps.radars.Radars.externalSupplyChanged(
+                                ForsighSettingsActivity.this, on[0]);
+                    } catch (Throwable ignored) {
+                    }
+                    if (repaintCameras != null) repaintCameras.run();
+                }
                 // Only a row that is read once per start parks a restart. Everything else is live, and
                 // a restart prompt for a switch that already took effect is just noise.
                 if (restartRow) {
@@ -991,8 +1317,11 @@ public final class ForsighSettingsActivity extends Activity {
         return row;
     }
 
-    private View switchRow(String title, String summary, String key, boolean fallback,
-                           boolean restartBound) {
+    /** Draws the Speed cameras switch again: Speed cameras everywhere can change it. */
+    private Runnable repaintCameras;
+
+    private View switchRow(final String title, String summary, final String key, final boolean fallback,
+                           final boolean restartBound) {
         LinearLayout row = rowShell();
         LinearLayout column = new LinearLayout(this);
         column.setOrientation(LinearLayout.VERTICAL);
@@ -1022,6 +1351,17 @@ public final class ForsighSettingsActivity extends Activity {
         paintSwitch(track, thumb, on[0], false);
         toggle.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         describe(row, title, on[0]);
+        if ("radars_on".equals(key)) {
+            repaintCameras = new Runnable() {
+                @Override
+                public void run() {
+                    on[0] = io.github.forsigh.waze.extension.audioapps.radars.Radars.enabled(
+                            ForsighSettingsActivity.this);
+                    paintSwitch(track, thumb, on[0], true);
+                    describe(row, title, on[0]);
+                }
+            };
+        }
 
         row.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -1030,13 +1370,13 @@ public final class ForsighSettingsActivity extends Activity {
                 paintSwitch(track, thumb, on[0], true);
                 describe(row, title, on[0]);
                 ForsighSettings.setEnabled(ForsighSettingsActivity.this, key, on[0]);
-                if (on[0] && "radars_on".equals(key)) {
+                if ("radars_on".equals(key)) {
                     try {
-                        io.github.forsigh.waze.extension.audioapps.radars.Radars.startNow();
+                        io.github.forsigh.waze.extension.audioapps.radars.Radars.setEnabled(
+                                ForsighSettingsActivity.this, on[0]);
                     } catch (Throwable ignored) {
                     }
-                }
-                if ("radars_on".equals(key) || "radars_map_icons".equals(key)) {
+                } else if ("radars_map_icons".equals(key)) {
                     try {
                         io.github.forsigh.waze.extension.audioapps.radars.Radars.mapIconsChanged();
                     } catch (Throwable ignored) {
@@ -1263,15 +1603,9 @@ public final class ForsighSettingsActivity extends Activity {
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setMinimumHeight(dp(64));
-        row.setPadding(dp(20), dp(12), dp(20), dp(12));
-        row.setBackground(divider());
+        row.setPadding(dp(16), dp(12), dp(16), dp(12));
+        row.setBackgroundColor(Color.TRANSPARENT);
         return row;
-    }
-
-    private GradientDrawable divider() {
-        GradientDrawable drawable = new GradientDrawable();
-        drawable.setColor(panelColor());
-        return drawable;
     }
 
     private void paintSwitch(GradientDrawable track, View thumb, boolean on, boolean animate) {
@@ -1407,8 +1741,23 @@ public final class ForsighSettingsActivity extends Activity {
                                     Tr.t("Enter a city or country name"), android.widget.Toast.LENGTH_SHORT).show();
                             return;
                         }
-                        android.widget.Toast.makeText(ForsighSettingsActivity.this,
-                                Tr.f("Fetching stop signs for %1$s...", region), android.widget.Toast.LENGTH_SHORT).show();
+                        LinearLayout box = new LinearLayout(ForsighSettingsActivity.this);
+                        box.setOrientation(LinearLayout.HORIZONTAL);
+                        box.setGravity(Gravity.CENTER_VERTICAL);
+                        int p = (int) (20 * getResources().getDisplayMetrics().density);
+                        box.setPadding(p, p, p, p);
+                        android.widget.ProgressBar spinner = new android.widget.ProgressBar(ForsighSettingsActivity.this);
+                        box.addView(spinner);
+                        TextView label = new TextView(ForsighSettingsActivity.this);
+                        label.setText(Tr.f("Fetching stop signs for %1$s...", region));
+                        label.setPadding(p / 2, 0, 0, 0);
+                        box.addView(label);
+                        final android.app.AlertDialog progress = new android.app.AlertDialog.Builder(
+                                ForsighSettingsActivity.this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                                .setTitle(Tr.t("Fetch stop signs"))
+                                .setView(box)
+                                .setCancelable(false)
+                                .show();
                         io.github.forsigh.waze.extension.audioapps.radars.StopSigns.fetchArea(
                                 ForsighSettingsActivity.this, region,
                                 new io.github.forsigh.waze.extension.audioapps.radars.StopSigns.FetchDone() {
@@ -1417,7 +1766,13 @@ public final class ForsighSettingsActivity extends Activity {
                                         runOnUiThread(new Runnable() {
                                             @Override
                                             public void run() {
-                                                if (isFinishing()) return;
+                                                try {
+                                                    if (progress.isShowing() && !isFinishing() && !isDestroyed()) {
+                                                        progress.dismiss();
+                                                    }
+                                                } catch (Throwable ignored) {
+                                                }
+                                                if (isFinishing() || isDestroyed()) return;
                                                 android.widget.Toast.makeText(ForsighSettingsActivity.this,
                                                         message, android.widget.Toast.LENGTH_LONG).show();
                                                 if (ok) recreate();
@@ -1465,6 +1820,20 @@ public final class ForsighSettingsActivity extends Activity {
     protected void onResume() {
         super.onResume();
         refreshBar();
+    }
+
+    /** True for Waze 5.29.x and newer (including 5.30+). Pure. */
+    static boolean isAtLeast529(String version) {
+        if (version == null || version.isEmpty()) return false;
+        String[] parts = version.trim().split("\\.");
+        if (parts.length < 2) return false;
+        try {
+            int major = Integer.parseInt(parts[0]);
+            int minor = Integer.parseInt(parts[1]);
+            return major > 5 || (major == 5 && minor >= 29);
+        } catch (NumberFormatException ignored) {
+            return false;
+        }
     }
 
     /** Waze's own dark-mode switch can flip while this screen is open; follow it instead of stale colours. */

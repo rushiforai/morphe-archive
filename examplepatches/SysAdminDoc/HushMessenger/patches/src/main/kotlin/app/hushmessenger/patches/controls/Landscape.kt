@@ -29,8 +29,8 @@ internal const val LANDSCAPE_MEDIA = "landscape_media"
 
 internal const val FB_FRAGMENT_ACTIVITY = "Lcom/facebook/base/activity/FbFragmentActivity;"
 
-/** Meta's server flag for the portrait lock, as 589 numbers it (588 read 0x8105df00002bb0). */
-internal const val LANDSCAPE_FLAG = 0x8105d400002b85L
+/** Meta's server flag for the portrait lock, as 591 numbers it (590 read 0x8105d400002b85). */
+internal const val LANDSCAPE_FLAG = 0x8105cd00002ba1L
 
 /** The option the photo and video viewers' orientation helper reads as it's built, the one place 586 names it. */
 internal const val MEDIA_ORIENTATION_OPTION = "allowOrientationChanges"

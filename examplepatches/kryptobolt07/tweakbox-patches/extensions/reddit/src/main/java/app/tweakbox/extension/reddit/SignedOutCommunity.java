@@ -95,6 +95,16 @@ public final class SignedOutCommunity {
         return scope.classify(operation.toString());
     }
 
+    /** True when this community was opened signed out in this session, so its reason is already known. */
+    static synchronized boolean isPublic(String id) {
+        if (id == null || !SignedOutSession.isEnabled()) return false;
+        String full = id.startsWith("t5_") ? id : "t5_" + id;
+        for (CommunityRoute route : PUBLIC.values()) {
+            if (full.equals(route.publicId)) return true;
+        }
+        return false;
+    }
+
     private static synchronized boolean hasPublicPager() { return !PUBLIC.isEmpty(); }
 
     static synchronized CommunityRoute lookup(String generation) {

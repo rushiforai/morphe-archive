@@ -31,8 +31,10 @@ final class BydEnergyReader implements BydBatterySource {
         double totalConsumptionKwhPer100Km = Double.NaN;
         /** Recent average; its exact window/reset behavior is not established. */
         double recentConsumptionKwhPer100Km = Double.NaN;
-        /** Display-speed signal, accepted only with metric speed and mileage units. */
+        /** Display-speed signal: with metric speed and mileage units, else once BydCarUnits has measured its unit. */
         double speedKmh = Double.NaN;
+        /** The same signal as the car gives it, when the units are not both metric. */
+        double speedRaw = Double.NaN;
         /** GPS speed of the last fresh fix (BydAltitude.speedKmh), for data only: never used to accept a reading. */
         double gpsKmh = Double.NaN;
         int consumptionUnit = -1;
@@ -68,8 +70,8 @@ final class BydEnergyReader implements BydBatterySource {
     private Method mileageUnitGetter;
     private boolean optionalInitAttempted;
     private String optionalInitStatus = "optional_init=not_attempted";
-    /** The last full read found metric speed and mileage units, so {@link #speedKmh} may read the speed alone. */
-    private volatile boolean metricSpeed;
+    /** From the display speed to km/h for {@link #speedKmh}, null while unknown: set with each full read (BydCarUnits). */
+    volatile BydCarUnits.Speed speedUnit;
 
     @Override
     public String init(Context context) {
@@ -157,12 +159,16 @@ final class BydEnergyReader implements BydBatterySource {
     }
 
     /**
-     * The display speed alone, one SDK call, for the speed on the map (any thread): km/h while the last full read
-     * found metric units, else NaN. Never throws.
+     * The display speed alone for the speed on the map (any thread): km/h while its unit is known ({@link #speedUnit}),
+     * else NaN. One SDK call on a car set to km; on another the unit is read again with it, so that a speed is never
+     * converted by a unit the car no longer has. Never throws.
      */
     double speedKmh() {
-        if (!metricSpeed) return Double.NaN;
-        double speed = optionalNumber(speedGetter, statistic);
+        BydCarUnits.Speed unit = speedUnit;
+        if (unit == null || Double.isNaN(unit.factor)) return Double.NaN;
+        double speed = optionalNumber(speedGetter, statistic) * unit.factor;
+        if (!unit.metric() && (optionalUnit(speedUnitGetter, instrument) != unit.speedCode
+                || optionalUnit(mileageUnitGetter, instrument) != unit.mileageCode)) return Double.NaN;
         return Double.isFinite(speed) && speed >= 0 && speed <= 282 ? speed : Double.NaN;
     }
 
@@ -177,10 +183,11 @@ final class BydEnergyReader implements BydBatterySource {
             sample.recentConsumptionKwhPer100Km = validConsumption(
                     optionalNumber(recentConsumptionGetter, statistic));
         }
-        metricSpeed = sample.speedUnit == METRIC_UNIT && sample.mileageUnit == METRIC_UNIT;
-        if (metricSpeed) {
-            double speed = optionalNumber(speedGetter, statistic);
-            if (Double.isFinite(speed) && speed >= 0 && speed <= 282) sample.speedKmh = speed;
+        boolean metric = sample.speedUnit == METRIC_UNIT && sample.mileageUnit == METRIC_UNIT;
+        double speed = optionalNumber(speedGetter, statistic);
+        if (Double.isFinite(speed) && speed >= 0 && speed <= 282) {
+            if (metric) sample.speedKmh = speed;
+            else sample.speedRaw = speed;
         }
         sample.telemetryStatus = optionalInitStatus
                 + ";consumption_unit=" + sample.consumptionUnit

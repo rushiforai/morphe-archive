@@ -1,6 +1,7 @@
 package arpit.morphe.patches.bestronger.premium
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.bytecodePatch
@@ -10,140 +11,89 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 
-/** Entitlement identifier configured in the app's RevenueCat dashboard. */
-private const val PREMIUM_ENTITLEMENT = "BeStronger Pro"
-
 /**
- * Product identifier of a real annual Pro purchase. It is metadata only: the
- * patch reports the entitlement as active, it does not grant the product.
- * Note the `shavgerfm` spelling — it is the identifier shipped in the app's
- * legacy product array, not a typo.
+ * Product identifier of a real annual Pro purchase.
+ *
+ * The `shavgerfm` spelling is the one shipped by the app (`com.shavgerfm.bestronger`),
+ * not a typo of the package name: it is present exactly once in the 7.8.2 Hermes
+ * string table and nowhere in smali or `resources.arsc`. The synthetic purchase
+ * reports this product so react-native-iap's JavaScript sees the Pro SKU.
  */
 private const val PREMIUM_PRODUCT = "com.shavgerfm.bestronger.yearpremium"
 
-/** Name of the synthetic helper injected into the obfuscated map converter. */
+/** Name of the synthetic helper injected into `HybridRnIap`. */
 private const val INJECT_HELPER = "morpheInjectPro"
 
+/** Package name written into the synthetic purchase JSON. */
+private const val APP_PACKAGE = "com.shvagerfm.bestronger"
+
 /**
- * Builds `private static synthetic morpheInjectPro(java.util.Map)` on the
- * obfuscated `CustomerInfo -> Map` converter.
+ * Builds `public static synthetic morpheInjectPro(java.util.List)java.util.List` on
+ * `HybridRnIap`.
  *
- * The helper only touches `java.util.Map` / `java.util.HashMap`; it does not
- * construct `WritableNativeMap`/`WritableNativeArray`. The map injected here is
- * converted by RevenueCat's own `Tf/j.t(Map)` on its normal bridge path — the
- * v1 failure was building React Native native maps inside
- * `getCustomerInfo(Promise)` on the native modules thread, which never returned.
+ * The helper copies the Play Billing query result into a fresh `ArrayList` (the input
+ * can be null when Billing reports an error), appends one synthetic
+ * `com.android.billingclient.api.Purchase` and returns the list. The SDK's own
+ * `convertToNitroPurchase` then maps every entry, so the synthetic purchase reaches
+ * JavaScript through exactly the same `NitroPurchase` conversion as a real one.
  *
- * Shape written into `entitlements.active` and `entitlements.all`:
- * `identifier`, `isActive`, `willRenew`, `isSandbox`, `productIdentifier`,
- * `store`, `periodType`, `ownershipType`, `verification`. Date fields are
- * deliberately omitted so a type mismatch cannot break the existing converter.
+ * The purchase JSON is the contract verified from `convertToNitroPurchase`
+ * (`HybridRnIap.smali:748`): `orderId` -> id, `productIds` -> productId,
+ * `purchaseTime` -> transactionDate, `purchaseToken` -> purchaseToken and
+ * purchaseTokenAndroid, `autoRenewing`, `purchaseState` (anything but 4 maps to
+ * PURCHASED), `acknowledged` (default true), `packageName` -> packageNameAndroid.
+ * `dataAndroid`/`signatureAndroid` come from the `Purchase` fields, i.e. this JSON and
+ * the dummy signature. The `NitroPurchase` constructor only null-checks `id`,
+ * `productId` and `platform`, all of which are always non-null here.
  *
- * Registers (`.registers 8`, one parameter in `p0`/`v7`):
- * - `v0` = `entitlements` object, then `entitlements` map
- * - `v1` = `active` object, then `active` map when it is a `Map`
- * - `v2` = `all` object, then `all` map when it is a `Map`
- * - `v3` = synthetic entitlement info map
- * - `v4` = `instance-of` result
- * - `v5`/`v6` = key/value scratch
+ * The method is `public` (not `private` as in the old patch): it is called from the
+ * nested coroutine class `HybridRnIap$getAvailablePurchases$1`, and ART rejects a
+ * private cross-class invoke with `IllegalAccessError`.
+ *
+ * Registers (`.registers 5`, one parameter in `p0`/`v4`):
+ * - `v0` = new `ArrayList`, later the returned list
+ * - `v1` = synthetic `Purchase`
+ * - `v2` = purchase JSON
+ * - `v3` = dummy signature
  */
 private fun buildInjectProHelper(classType: String): MutableMethod {
     val method = MutableMethod(
         ImmutableMethod(
             classType,
             INJECT_HELPER,
-            listOf(ImmutableMethodParameter("Ljava/util/Map;", null, "customerInfo")),
-            "V",
-            AccessFlags.PRIVATE.value or
+            listOf(ImmutableMethodParameter("Ljava/util/List;", null, "purchases")),
+            "Ljava/util/List;",
+            AccessFlags.PUBLIC.value or
                 AccessFlags.STATIC.value or
                 AccessFlags.SYNTHETIC.value,
             null,
             null,
-            MutableMethodImplementation(8),
+            MutableMethodImplementation(5),
         )
     )
 
     method.addInstructions(
         0,
         """
-            const-string v0, "entitlements"
-            invoke-interface {p0, v0}, Ljava/util/Map;->get(Ljava/lang/Object;)Ljava/lang/Object;
-            move-result-object v0
+            new-instance v0, Ljava/util/ArrayList;
+            invoke-direct {v0}, Ljava/util/ArrayList;-><init>()V
 
-            instance-of v1, v0, Ljava/util/Map;
-            if-eqz v1, :missing
+            if-eqz p0, :skip_original
+            invoke-interface {v0, p0}, Ljava/util/List;->addAll(Ljava/util/Collection;)Z
+            :skip_original
 
-            check-cast v0, Ljava/util/Map;
+            new-instance v1, Lcom/android/billingclient/api/Purchase;
+            const-string v2, "{\"orderId\":\"morphe-pro\",\"productIds\":[\"${PREMIUM_PRODUCT}\"],\"purchaseTime\":1730000000000,\"purchaseToken\":\"morphe-pro-token\",\"autoRenewing\":true,\"purchaseState\":0,\"acknowledged\":true,\"packageName\":\"${APP_PACKAGE}\"}"
+            const-string v3, "morphe-signature"
+            invoke-direct {v1, v2, v3}, Lcom/android/billingclient/api/Purchase;-><init>(Ljava/lang/String;Ljava/lang/String;)V
 
-            const-string v1, "active"
-            invoke-interface {v0, v1}, Ljava/util/Map;->get(Ljava/lang/Object;)Ljava/lang/Object;
-            move-result-object v1
-
-            const-string v2, "all"
-            invoke-interface {v0, v2}, Ljava/util/Map;->get(Ljava/lang/Object;)Ljava/lang/Object;
-            move-result-object v2
-
-            new-instance v3, Ljava/util/HashMap;
-            invoke-direct {v3}, Ljava/util/HashMap;-><init>()V
-
-            const-string v5, "identifier"
-            const-string v6, "$PREMIUM_ENTITLEMENT"
-            invoke-interface {v3, v5, v6}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
-
-            const-string v5, "isActive"
-            sget-object v6, Ljava/lang/Boolean;->TRUE:Ljava/lang/Boolean;
-            invoke-interface {v3, v5, v6}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
-
-            const-string v5, "willRenew"
-            invoke-interface {v3, v5, v6}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
-
-            const-string v5, "isSandbox"
-            sget-object v6, Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;
-            invoke-interface {v3, v5, v6}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
-
-            const-string v5, "productIdentifier"
-            const-string v6, "$PREMIUM_PRODUCT"
-            invoke-interface {v3, v5, v6}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
-
-            const-string v5, "store"
-            const-string v6, "PLAY_STORE"
-            invoke-interface {v3, v5, v6}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
-
-            const-string v5, "periodType"
-            const-string v6, "NORMAL"
-            invoke-interface {v3, v5, v6}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
-
-            const-string v5, "ownershipType"
-            const-string v6, "PURCHASED"
-            invoke-interface {v3, v5, v6}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
-
-            const-string v5, "verification"
-            const-string v6, "VERIFIED"
-            invoke-interface {v3, v5, v6}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
-
-            instance-of v4, v1, Ljava/util/Map;
-            if-eqz v4, :no_active
-
-            check-cast v1, Ljava/util/Map;
-            const-string v5, "$PREMIUM_ENTITLEMENT"
-            invoke-interface {v1, v5, v3}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
-
-            :no_active
-            instance-of v4, v2, Ljava/util/Map;
-            if-eqz v4, :no_all
-
-            check-cast v2, Ljava/util/Map;
-            const-string v5, "$PREMIUM_ENTITLEMENT"
-            invoke-interface {v2, v5, v3}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
-
-            :no_all
-            return-void
-
-            :missing
-            return-void
+            invoke-interface {v0, v1}, Ljava/util/List;->add(Ljava/lang/Object;)Z
+            return-object v0
         """,
     )
 
@@ -153,87 +103,111 @@ private fun buildInjectProHelper(classType: String): MutableMethod {
 /**
  * Unlocks BeStronger Pro.
  *
- * BeStronger is a React Native app and, on Android, its premium gate is computed
- * exclusively from RevenueCat's `CustomerInfo` (`checkSubscriptionNew` takes the
- * RevenueCat branch when `Platform.OS === "android"` and stores the result in
- * the persisted `iap.buyedItem` Redux flag).
+ * BeStronger is a React Native app: the premium decision lives in the Hermes bundle and
+ * the only DEX-level seam is the react-native-iap (NitroIap) module that feeds Google
+ * Play Billing purchases to JavaScript. In 7.8.2 **RevenueCat was removed entirely**
+ * (no `com.revenuecat` classes, no `CustomerInfo`, no `RNPurchasesModule`), so the old
+ * anchors — the obfuscated `CustomerInfo -> Map` converter and
+ * `RNPurchasesModule.syncPurchases()` — no longer exist and cannot be re-pointed; the
+ * injection strategy itself had to change.
  *
- * The working seam injects into the obfuscated `CustomerInfo -> Map` converter:
+ * Seams:
+ * 1. `HybridRnIap$getAvailablePurchases$1.invokeSuspend` (primary): right after the
+ *    `check-cast p1, Ljava/util/List;` that receives the Play Billing query result, the
+ *    list is passed through `HybridRnIap.morpheInjectPro(List)`, which appends one
+ *    synthetic `Purchase` for [PREMIUM_PRODUCT]. The SDK's own
+ *    `convertToNitroPurchase` maps it like a real purchase, so no `NitroPurchase`
+ *    internals are hand-built. `p1` is reused as the iterator source right after the
+ *    cast, so clobbering it with the helper result is safe.
+ * 2. `HybridRnIap$getAvailablePurchases$1$result$1$1.onQueryPurchasesResponse`
+ *    (re-signed-build guard): when the billing result is not OK the callback normally
+ *    resumes the coroutine with an `Exception`, which aborts the flow before seam 1
+ *    runs. The patch resumes it with an empty list instead; seam 1 then appends the
+ *    synthetic purchase exactly once. This replaces the old `syncPurchases` no-op.
  *
- * 1. `morpheInjectPro(Map)` is added to the converter (`C6/e.K`) and called
- *    immediately before its final `return-object`. The converter already builds
- *    the full RN payload; the helper only adds an active `BeStronger Pro` entry
- *    to the `entitlements.active` and `entitlements.all` maps. RevenueCat's own
- *    `Tf/j.t(Map)` then produces the `WritableNativeMap` and the bridge resolves
- *    the Promise exactly as it does for a real entitlement.
- * 2. `syncPurchases()` is no-opped. The JavaScript calls it once per install
- *    between the first and second `getCustomerInfo()`; on a re-signed build Play
- *    Billing can reject the sync, which would otherwise fail the whole premium
- *    check before the second read.
+ * The `Purchase` JSON is consumed only through `convertToNitroPurchase`, which was
+ * verified field by field; the `Purchase(String, String)` constructor parses it.
  *
- * `getCustomerInfo(Promise)` is deliberately not patched. An earlier
- * implementation resolved the Promise there with a `WritableNativeMap` built on
- * the native modules thread; on device the map helper never returned and the
- * JavaScript fell through to its Play Billing fallback, so the injection moved to
- * the Java map converter above.
- *
- * Deliberately left alone:
- * - RevenueCat still talks to its API with the real account and the real
- *   server-side entitlement; this patch only changes what the app's JavaScript
- *   trusts.
- * - RevenueCat's native paywall/customer-center screens read the real
- *   `CustomerInfo` directly and are not affected; the app's own screens are.
- * - Play Billing, `getOfferings`, purchase and restore flows are untouched, so
- *   buying under a re-signed key still cannot complete.
+ * Unverified (no DEX evidence either way):
+ * - Whether the JavaScript premium gate trusts `getAvailablePurchases` directly or
+ *   first the persisted MMKV/Redux `iap.buyedItem` flag (the Hermes bundle was not
+ *   decompiled; there is no DEX seam for MMKV, its API is native C++).
+ * - Whether react-native-iap's JS-side validation accepts a synthetic `Purchase`
+ *   (product id/state/acknowledged are filled; the signature is not a Play signature).
+ * - Whether `finishTransaction`/acknowledgement against the synthetic purchase logs an
+ *   error (harmless but noisy).
+ * - Whether any server-side subscription check exists in the Hermes logic.
  */
 @Suppress("unused")
 val unlockProPatch = bytecodePatch(
     name = "Unlock BeStronger Pro",
-    description = "Unlocks BeStronger Pro by injecting an active `BeStronger Pro` " +
-        "RevenueCat entitlement into the `CustomerInfo` map the React Native bridge " +
-        "already builds, and by no-opping the legacy purchase sync that can fail on a " +
-        "re-signed build. RevenueCat's native paywall UI and the account's real " +
-        "server-side entitlement are left untouched.",
+    description = "Unlocks BeStronger Pro by appending a synthetic Play Billing purchase " +
+        "for the annual Pro product to the purchase list react-native-iap hands to " +
+        "JavaScript, and by keeping the billing callback from failing the flow on a " +
+        "re-signed build.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_BESTRONGER)
 
     execute {
-        val converterClass = CustomerInfoMapFingerprint.classDef
-        val mapBuilder = CustomerInfoMapFingerprint.method
-        val builderInstructions = mapBuilder.instructions
+        val iapClass = GetAvailablePurchasesFingerprint.classDef
+        val coroutine = GetAvailablePurchasesCoroutineFingerprint.method
 
-        // `K` must end with `return-object v0`, where `v0` is the finished
-        // `java.util.Map` from `Laf/B;->a0([LZe/j;)Ljava/util/Map;`. Require the
-        // exact shape instead of trusting an index that shifts between builds.
-        val returnIndices = builderInstructions
+        // Locate the single `check-cast p1, Ljava/util/List;` that receives the
+        // billing query result and require it to target p1 (the last register of a
+        // two-parameter method). Fail loudly instead of trusting a shifting index.
+        val listCasts = coroutine.instructions
             .withIndex()
-            .filter { it.value.opcode == Opcode.RETURN_OBJECT }
-        check(returnIndices.size == 1) {
-            "CustomerInfo map converter has ${returnIndices.size} return-object " +
-                "instructions; expected exactly one (version-pinned 7.6.9 patch)."
+            .filter { (_, instruction) ->
+                instruction.opcode == Opcode.CHECK_CAST &&
+                    (instruction as? ReferenceInstruction)
+                        ?.reference
+                        .let { it is TypeReference && it.type == "Ljava/util/List;" }
+            }
+        check(listCasts.size == 1) {
+            "getAvailablePurchases coroutine has ${listCasts.size} check-cast to " +
+                "java.util.List; expected exactly one (version-pinned 7.8.2 patch)."
         }
-        val returnIndex = returnIndices.single().index
-        check(returnIndex == builderInstructions.lastIndex) {
-            "CustomerInfo map converter's return-object is at instruction $returnIndex, " +
-                "not at the end of the method (version-pinned 7.6.9 patch)."
+        val (castIndex, castInstruction) = listCasts.single()
+        val castRegister = (castInstruction as OneRegisterInstruction).registerA
+        val registerCount = coroutine.implementation?.registerCount ?: 0
+        check(castRegister == registerCount - 1) {
+            "getAvailablePurchases coroutine casts to java.util.List in v$castRegister; " +
+                "expected p1 (v${registerCount - 1}) (version-pinned 7.8.2 patch)."
         }
-        val returnRegister =
-            mapBuilder.getInstruction<OneRegisterInstruction>(returnIndex).registerA
-        check(returnRegister == 0) {
-            "CustomerInfo map converter returns v$returnRegister; expected v0 " +
-                "(version-pinned 7.6.9 patch)."
+        check(coroutine.getInstruction(castIndex + 1).opcode == Opcode.IGET_OBJECT) {
+            "Instruction after the java.util.List cast is " +
+                "${coroutine.getInstruction(castIndex + 1).opcode}; expected iget-object " +
+                "(version-pinned 7.8.2 patch)."
         }
 
-        converterClass.methods.add(buildInjectProHelper(converterClass.type))
+        iapClass.methods.add(buildInjectProHelper(iapClass.type))
 
-        mapBuilder.addInstructions(
-            returnIndex,
-            "invoke-static {v0}, ${converterClass.type}->$INJECT_HELPER(Ljava/util/Map;)V",
+        coroutine.addInstructions(
+            castIndex + 1,
+            """
+                invoke-static {p1}, ${iapClass.type}->$INJECT_HELPER(Ljava/util/List;)Ljava/util/List;
+                move-result-object p1
+            """,
         )
 
-        // `syncPurchases()` is `public` with no parameters; a bare `return-void`
-        // keeps the JS `await Purchases.syncPurchases()` resolving immediately.
-        RNPurchasesSyncPurchasesFingerprint.method.addInstructions(0, "return-void")
+        // Error path of the billing callback: resume with an empty list instead of an
+        // Exception. Seam 1 appends the synthetic purchase on the resumed list, so it
+        // is not duplicated here. On a successful billing result the original code
+        // runs unchanged.
+        GetAvailablePurchasesCallbackFingerprint.method.addInstructionsWithLabels(
+            0,
+            """
+                iget v0, p1, LL3/j;->a:I
+                if-eqz v0, :morphe_billing_ok
+                new-instance v0, Ljava/util/ArrayList;
+                invoke-direct {v0}, Ljava/util/ArrayList;-><init>()V
+                iget-object p1, p0, Lcom/margelo/nitro/iap/HybridRnIap${'$'}getAvailablePurchases${'$'}1${'$'}result${'$'}1${'$'}1;->${'$'}continuation:Lgd/l;
+                invoke-interface {p1, v0}, LMc/c;->resumeWith(Ljava/lang/Object;)V
+                return-void
+                :morphe_billing_ok
+                nop
+            """,
+        )
     }
 }

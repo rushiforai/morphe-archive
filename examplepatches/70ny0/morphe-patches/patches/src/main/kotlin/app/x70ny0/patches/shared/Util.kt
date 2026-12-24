@@ -23,6 +23,18 @@ internal fun method(definingClass: String, name: String, returnType: String, var
         parameters = parameters.toList(),
     ).method
 
+/**
+ * Resolves the first candidate that exists in the app being patched. A patch shared by apps that
+ * use different obfuscated names for the same class resolves whichever one is present: only one
+ * app's classes are in any single run, so the others simply do not resolve.
+ */
+internal fun firstMethod(vararg candidates: () -> MutableMethod): MutableMethod {
+    for (candidate in candidates) {
+        runCatching { candidate() }.getOrNull()?.let { return it }
+    }
+    throw PatchException("None of the candidate methods resolved")
+}
+
 // The replacement bodies below only use v0, which every one of these methods has (a local, or the
 // first parameter register when the method has no locals).
 
@@ -105,9 +117,14 @@ private val MANIFEST_ENTRY_TAGS = listOf(
 
 /**
  * Removes every manifest entry (permission, meta-data, property or component) with one of the
- * given names, and adds the given boolean meta-data to the application.
+ * given names, adds the given boolean meta-data to the application, and replaces the
+ * application class when [applicationName] is given.
  */
-internal fun manifestPatch(remove: Set<String>, addMetaData: Map<String, Boolean> = emptyMap()) = resourcePatch {
+internal fun manifestPatch(
+    remove: Set<String>,
+    addMetaData: Map<String, Boolean> = emptyMap(),
+    applicationName: String? = null,
+) = resourcePatch {
     execute {
         document("AndroidManifest.xml").use { document ->
             val found = mutableSetOf<String>()
@@ -126,6 +143,9 @@ internal fun manifestPatch(remove: Set<String>, addMetaData: Map<String, Boolean
             if (missing.isNotEmpty()) throw PatchException("Not in the manifest: $missing")
 
             val application = document.getElementsByTagName("application").item(0) as Element
+            if (applicationName != null) {
+                application.setAttribute("android:name", applicationName)
+            }
             addMetaData.forEach { (name, value) ->
                 val metaData = document.createElement("meta-data")
                 metaData.setAttribute("android:name", name)

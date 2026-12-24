@@ -172,14 +172,14 @@ private fun List<ClassDef>.galleryTarget(launcher: ClassDef, start: Method, byTy
 }
 
 /**
- * Which of the chat composer's two kinds of event handler this signature is: the older one, handed the event and its
- * class name, or the composer plugin, handed the event to check its class. 584 has one of each, and a chat's gallery
+ * Which of the chat composer's two kinds of event handler this signature is: the older one, handed the composer, the event
+ * and the event's class name, or the composer plugin, handed the event to check its class. 584 has one of each, and a chat's gallery
  * button goes through the plugin.
  */
 private fun Method.galleryHandlerKind(): String? {
     val params = parameterTypes.map { it.toString() }
     return when {
-        params.size == 2 && params.last() == "Ljava/lang/String;" -> "by name"
+        params.size == 3 && params.last() == "Ljava/lang/String;" -> "by name"
         params.size == 4 && params.last() == COMPOSER_EVENT -> "plugin"
         else -> null
     }

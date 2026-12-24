@@ -343,5 +343,12 @@
   "subs.search.empty": "Подходящие каналы не найдены",
   "subs.search.no_channels": "Откройте «Подписки», чтобы загрузить каналы",
   "subs.search.setting_title": "Поиск каналов в Подписках",
-  "subs.search.setting_summary": "Добавляет кнопку «Поиск каналов» в список каналов на вкладке «Подписки»"
+  "subs.search.setting_summary": "Добавляет кнопку «Поиск каналов» в список каналов на вкладке «Подписки»",
+  "appearance.sidebar_order.title": "Порядок бокового меню",
+  "appearance.sidebar_order.summary": "Измените порядок Поиска, Главной, Подписок, Библиотеки, Shorts и тематических вкладок",
+  "appearance.sidebar_order.default": "По умолчанию",
+  "appearance.sidebar_order.custom": "Свой",
+  "appearance.sidebar_order.hint": "Нажмите OK, чтобы взять вкладку, Вверх/Вниз для перемещения и OK для фиксации",
+  "appearance.sidebar_order.save": "Сохранить",
+  "appearance.sidebar_order.reset": "Сбросить"
 }

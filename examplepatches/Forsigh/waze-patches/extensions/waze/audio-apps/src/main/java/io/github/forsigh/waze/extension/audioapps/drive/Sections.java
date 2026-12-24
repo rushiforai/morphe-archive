@@ -119,6 +119,9 @@ final class Sections {
         warnedOver = false;
         carShownAt = 0;
         Drive.log("section: started, limit " + sc[4] + " km/h");
+        if (DriveConfig.on(DriveConfig.CAM_BEEP)) {
+            Sound.tone(Sound.CAMERA, ToneGenerator.TONE_PROP_BEEP, 220);
+        }
         Hud.set("section", T.f("Section control: limit %1$d %2$s", RadarApi.speed(sc[4]), RadarApi.speedUnit()),
                 Hud.AMBER, 80, 5000);
         CarNotice.show(T.t("Section control"), T.f("Limit %1$d %2$s", RadarApi.speed(sc[4]), RadarApi.speedUnit()), 6000);

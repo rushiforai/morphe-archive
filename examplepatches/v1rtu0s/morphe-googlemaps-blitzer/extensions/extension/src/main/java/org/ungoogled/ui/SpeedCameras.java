@@ -297,6 +297,12 @@ public final class SpeedCameras {
             navigating = on;
             listen();
             if (Shapes.flockAvoidPatched() || Shapes.mobileSpeedCamerasPatched()) Steer.navigation(on);
+            if (!on) {
+                SavedOnMap.refresh();
+                if (Shapes.mobileSpeedCamerasPatched()) {
+                    MobileCameraOverlay.onSettingsOrStateChanged();
+                }
+            }
         });
     }
 
@@ -396,7 +402,7 @@ public final class SpeedCameras {
     // ---- alerts ------------------------------------------------------------------------
 
     private static void alert(Location l) {
-        if ((!ON && !FLOCK_ALERT) || Steer.isPublicTransportSuppressed()) return;
+        if ((!ON && !FLOCK_ALERT) || Steer.isNonDrivingNavSuppressed()) return;
         // Speed and heading: the fix's own while it reports moving, else worked out from the last fix
         // 8 m or more away -- some receivers, and the emulator, report 0 for both. A bearing is used
         // only when it claims to be good to 20 degrees; the emulator's is 0 (north) give or take 30.
@@ -540,7 +546,6 @@ public final class SpeedCameras {
     /** For SavedOnMap: the cameras around the last location, nearest first, as Maps' personal places. */
     static List<Object> mapItems() {
         List<Object> out = new ArrayList<>();
-        if (Steer.isPublicTransportSuppressed()) return out;
         Location l = last;
         if (l == null && Shapes.mobileSpeedCamerasPatched()) {
             l = MobileSpeedCameras.lastKnownDriverLocation();

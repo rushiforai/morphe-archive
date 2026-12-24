@@ -10,6 +10,7 @@ import android.content.Context;
 
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
+import app.morphe.extension.tiktok.blockauthor.Reflect;
 import app.morphe.extension.tiktok.download.SongRecognition;
 import app.morphe.extension.tiktok.settings.L10n;
 import app.morphe.extension.tiktok.settings.preference.SettingsUi;
@@ -41,6 +42,8 @@ public final class SongLookup {
         }
         Context app = context.getApplicationContext();
         WeakReference<Activity> screen = new WeakReference<>(activity);
+        String asked = Reflect.string(aweme, "getAid", "aid");
+        boolean inFeed = !GestureActions.offTheFeed();
         Utils.showToastShort(L10n.t("Looking up the song"));
         boolean queued = Utils.runOnBackgroundThread(() -> {
             SongRecognition.Result result;
@@ -49,12 +52,31 @@ public final class SongLookup {
             } finally {
                 BUSY.set(false);
             }
-            Utils.runOnMainThread(() -> answer(screen.get(), result));
+            Utils.runOnMainThread(() -> answer(movedOn(asked, inFeed) ? null : screen.get(), result));
         });
         if (!queued) {
             BUSY.set(false);
             Utils.showToastShort(L10n.t("The song couldn't be looked up. Try again."));
         }
+    }
+
+    /**
+     * The same for a lookup asked for with a feed in front ({@code inFeed}). Home's LIVE tab and a
+     * LIVE in a window of its own show no feed, and TikTok's player never names a LIVE, so the video
+     * asked about still looked like the one playing there.
+     */
+    static boolean movedOn(String asked, boolean inFeed) {
+        return inFeed && GestureActions.offTheFeed() || movedOn(asked);
+    }
+
+    /**
+     * Whether something else is on screen than the {@code asked} video, a LIVE or an ad included.
+     * The song's sheet would cover it.
+     */
+    static boolean movedOn(String asked) {
+        if (asked == null) return false;
+        String now = Reflect.string(GestureActions.onScreenAweme(), "getAid", "aid");
+        return GestureActions.showsNoPost() || now != null && !asked.equals(now);
     }
 
     /** What the reader sees once the lookup is over. */
@@ -88,7 +110,7 @@ public final class SongLookup {
     private static void show(Activity activity, String title, String artist) {
         String text = songText(title, artist);
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
-            // The screen went away while Shazam answered, so the match is said instead of shown.
+            // The screen or its video went away while Shazam answered, so the match is said instead of shown.
             Utils.showToastLong(text);
             return;
         }

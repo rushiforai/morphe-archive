@@ -16,6 +16,16 @@ SPEC.loader.exec_module(SMOKE)
 
 
 class ApkDeviceSmokeTest(unittest.TestCase):
+    def test_launch_requires_the_target_to_still_be_resumed(self):
+        target = "com.example.clone"
+        line = "topResumedActivity=ActivityRecord{123 u0 com.example.clone/.Main t1}"
+        SMOKE.check_launch(target, "Status: ok\n", line)
+        for result, state in [("Status: timeout", line), ("Status: ok", ""),
+                              ("Status: ok", line.replace("clone", "clone.other")),
+                              ("Status: ok", line.replace("topResumedActivity", "lastPausedActivity"))]:
+            with self.assertRaises(RuntimeError):
+                SMOKE.check_launch(target, result, state)
+
     def test_help_is_available_without_adb_or_device(self):
         result = subprocess.run([sys.executable, str(ROOT / "scripts/apk_device_smoke.py"), "--help"],
                                 capture_output=True, text=True)

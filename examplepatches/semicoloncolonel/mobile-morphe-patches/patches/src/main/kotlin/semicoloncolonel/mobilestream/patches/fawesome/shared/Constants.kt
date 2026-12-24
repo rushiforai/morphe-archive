@@ -3,7 +3,6 @@ package semicoloncolonel.mobilestream.patches.fawesome.shared
 import app.morphe.patcher.patch.ApkFileType
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
-import semicoloncolonel.mobilestream.patches.shared.misc.devTarget
 
 object Constants {
     val COMPATIBILITY = Compatibility(
@@ -23,6 +22,6 @@ object Constants {
         description = "The Fawesome app for phones and tablets.",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x000000,
-        targets = listOf(devTarget("21.6", versionCode = 212)),
+        targets = listOf(AppTarget("21.6", versionCode = 212)),
     )
 }

@@ -146,16 +146,16 @@ def check(slug, out, size, detail, warm_runs, preload=False):
     trivia, nodes = seek_trivia(size)
     assert find(nodes, 'Releases') is not None
     if not preload:
-        assert not any('webview_started' in line for line in logs_after(start))
+        assert not any('webview_started' in line and ' tab=' not in line for line in logs_after(start))
     cold_offset = mark_logs()
     tap(trivia)
     cold = frame(cold_offset, imdb_id, False)
     during_pss = pss()
     done = json.loads(wait_log(start, lambda line: line.startswith('{') and imdb_id in line
-                               and '"status":"observed"' in line))
+                               and '"status":"observed"' in line and '"tab":"trivia"' in line))
     assert sum(done['groups'].values()) >= done['items'] >= 3
     trace = [line.split('IMDbTrivia: ', 1)[1] for line in logs_after(start)]
-    starts = [line for line in trace if line.startswith(f'webview_started id={imdb_id} ')]
+    starts = [line for line in trace if line.startswith(f'webview_started id={imdb_id} ') and ' tab=' not in line]
     if preload:
         assert starts[0].endswith('preload=true')
         idle = [json.loads(line) for line in trace if line.startswith('{') and '"status":"preloaded"' in line]

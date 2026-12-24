@@ -106,7 +106,7 @@ public class KickLockTest {
     }
 
     @Test
-    public void keysOnOrchardsTable() {
+    public void keysOnV2Table() {
         assertEquals(1, Planner.keyRelationship(Planner.parsedKey("A minor"), Planner.parsedKey("a MINOR")), 0);
         assertEquals(0.95, Planner.keyRelationship(Planner.parsedKey("C major"), Planner.parsedKey("A minor")), 0);
         assertEquals(0, Planner.keyRelationship(Planner.parsedKey("C major"), Planner.parsedKey("F# major")), 0);

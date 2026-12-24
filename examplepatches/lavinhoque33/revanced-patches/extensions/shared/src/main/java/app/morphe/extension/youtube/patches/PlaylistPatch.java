@@ -5,6 +5,7 @@
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
  *
  * Modified by lavinhoque33, 2026-12-04.
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.extension.youtube.patches;
@@ -42,6 +43,20 @@ import app.morphe.extension.youtube.shared.PlayerType;
 
 @SuppressWarnings("unused")
 public final class PlaylistPatch {
+
+    /**
+     * Injection point.
+     * Called before the app scrolls the playlist panel below the player to the playing video,
+     * such as after a video is tapped in the panel.
+     *
+     * @param row The row of the playing video, or null if the list does not show it.
+     * @return If the panel is not scrolled, as the row is already on screen.
+     */
+    public static boolean keepPlaylistPanelPosition(@Nullable View row) {
+        return Settings.KEEP_PLAYLIST_PANEL_POSITION.get()
+                && row != null
+                && row.getGlobalVisibleRect(new Rect());
+    }
 
     /**
      * Added to the playlist edit callback of the app during patching.
@@ -424,6 +439,9 @@ public final class PlaylistPatch {
                                                      @Nullable String playlistId,
                                                      List<? extends MessageLite> actions,
                                                      MessageLite response) {
+        if (SaveToWatchLaterPatch.WATCH_LATER_PLAYLIST_ID.equals(playlistId)) {
+            FeedVideoActionsPatch.onSavedPlaylistEdited(actions);
+        }
         if (!Settings.PLAYLIST_HIDE_REMOVAL_SNACKBAR.get()) return response;
 
         try {

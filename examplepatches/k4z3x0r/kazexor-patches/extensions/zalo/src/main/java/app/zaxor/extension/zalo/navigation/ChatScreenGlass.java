@@ -1152,6 +1152,7 @@ public final class ChatScreenGlass {
                 pieces[i] = piece;
                 addView(piece, new FrameLayout.LayoutParams(0, 0));
                 LiquidGlassNav.registerHeader(piece);
+                ChatGlassFinish.install(piece, Float.MAX_VALUE);
                 if (!ChatScreenGlass.isSoftBlurEnabled(getContext())) {
                     piece.setForeground(LiquidGlassNav.createCrystalRimDrawable(dark, i != 1));
                 }
@@ -1453,6 +1454,7 @@ public final class ChatScreenGlass {
                     : new FrameLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
                 vg.addView(underlay, 0, lp);
+                ChatGlassFinish.install(underlay, rounded ? ZaloUi.px(context, 18) : 0f);
             }
             underlay.setCornerRadius(rounded ? ZaloUi.px(context, 18) : 0f);
             underlay.setBackdropSource(backdropSource);

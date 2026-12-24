@@ -12,6 +12,7 @@ import static org.junit.Assert.*;
 import org.junit.Test;
 
 import java.io.IOException;
+import java.util.List;
 
 public class PlaylistTextTest {
     @Test public void theReasonIsTheMessage() {
@@ -70,9 +71,23 @@ public class PlaylistTextTest {
                 streamText(4, 4, 0, new VideoCopyDownloader.Outcome(0, 2, 3)));
     }
 
-    @Test public void skippedTracksAreSaidLast() {
-        assertEquals("Stream downloads saved: 4 tracks, 1 video (1 video not saved) (2 unavailable skipped)",
+    @Test public void completedDownloadsExplainTheDifferenceFromTheOnlineCount() {
+        assertEquals("8/13 saved · 5 unavailable", PlaylistText.libraryCount(8, 8, 13, false, "8 songs", WORDS));
+        assertEquals("7/8 saved · 1 unavailable", PlaylistText.libraryCount(7, 7, 8, false, "7 songs", WORDS));
+        assertEquals("4/7 saved · 3 unavailable", PlaylistText.libraryCount(4, 4, 7, false, "4 songs", WORDS));
+        assertEquals("Stream downloads already saved: 7/8 tracks (1 unavailable skipped)",
+                streamText(0, 7, 1, VideoCopyDownloader.Outcome.NONE));
+        assertEquals("Stream downloads saved: 4/6 tracks, 1 video (1 video not saved) (2 unavailable skipped)",
                 streamText(4, 4, 2, new VideoCopyDownloader.Outcome(0, 1, 1)));
+    }
+
+    @Test public void aMissingCopyIsNotAnUnavailableRowAndRepeatedSongsKeepTheirPositions() {
+        var tracks = List.of("first", PlaylistPage.UNAVAILABLE, "first", "last");
+        var progress = PlaylistTransfer.progress(tracks, "first"::equals);
+        assertEquals("2/4 saved · 1 unavailable", PlaylistText.libraryCount(progress.ready(), progress.total(),
+                tracks.size(), true, "2 songs", WORDS));
+        assertEquals("2 of 3 ready", PlaylistText.libraryCount(2, 3, 3, true, "2 songs", WORDS));
+        assertEquals("3 songs", PlaylistText.libraryCount(3, 3, 3, false, "3 songs", WORDS));
     }
 
     @Test public void aDeviceFilesPlaylistCountsItsTracksInTheirOwnNumber() {

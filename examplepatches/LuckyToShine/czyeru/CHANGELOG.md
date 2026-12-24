@@ -1,3 +1,29 @@
+## [1.17.0](https://github.com/LuckyToShine/czyeru/compare/v1.16.0...v1.17.0) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* **tiktok:** leave czyeru's own classes out of the notify and refresh-rate routing ([4129b16](https://github.com/LuckyToShine/czyeru/commit/4129b16748dd62a1d9d7af022fe883aa8de75d89))
+
+### ✨ New Features
+
+* **tasks:** add custom font and branding patches ([b3491d8](https://github.com/LuckyToShine/czyeru/commit/b3491d89947c4e7a510e5f4626ce45728e846268))
+* **tasks:** add Material 3 Expressive and AMOLED theme patches ([91f766f](https://github.com/LuckyToShine/czyeru/commit/91f766f819c1259d535bd2093a3629852a40d3cc))
+* **tasks:** hide upgrade entries and what's new banner ([4e81c87](https://github.com/LuckyToShine/czyeru/commit/4e81c87024d1203d85f8251fd2a4a2bb85b9c31c))
+
+## [1.17.0-dev.1](https://github.com/LuckyToShine/czyeru/compare/v1.16.1-dev.1...v1.17.0-dev.1) (2026-12-23)
+
+### ✨ New Features
+
+* **tasks:** add custom font and branding patches ([b3491d8](https://github.com/LuckyToShine/czyeru/commit/b3491d89947c4e7a510e5f4626ce45728e846268))
+* **tasks:** add Material 3 Expressive and AMOLED theme patches ([91f766f](https://github.com/LuckyToShine/czyeru/commit/91f766f819c1259d535bd2093a3629852a40d3cc))
+* **tasks:** hide upgrade entries and what's new banner ([4e81c87](https://github.com/LuckyToShine/czyeru/commit/4e81c87024d1203d85f8251fd2a4a2bb85b9c31c))
+
+## [1.16.1-dev.1](https://github.com/LuckyToShine/czyeru/compare/v1.16.0...v1.16.1-dev.1) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* **tiktok:** leave czyeru's own classes out of the notify and refresh-rate routing ([4129b16](https://github.com/LuckyToShine/czyeru/commit/4129b16748dd62a1d9d7af022fe883aa8de75d89))
+
 ## [1.16.0](https://github.com/LuckyToShine/czyeru/compare/v1.15.0...v1.16.0) (2026-12-21)
 
 ### 🐛 Bug Fixes

@@ -37,7 +37,6 @@ private val PROMOTIONS = listOf(
 val hidePromotionsPatch = bytecodePatch(
     name = "Hide promotions",
     description = "Hides the promotional buttons you choose in the patch options.",
-    default = false,
 ) {
     category("Interface")
     compatibleWith(Constants.COMPATIBILITY)

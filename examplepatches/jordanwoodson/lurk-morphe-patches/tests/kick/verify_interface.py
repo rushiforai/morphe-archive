@@ -277,6 +277,29 @@ def back_button(bundle):
             check(actual is expected, f"Back on {route} with {key}={value} consumed={expected}")
 
 
+def channel_links(bundle):
+    key = "fix_channel_links"
+    edits = [e for e in bundle.manifest["edits"] if e["key"] == key]
+    check(len(edits) == 1 and edits[0]["default"] is True, "one channel link edit, enabled by default")
+    pos = edits[0]["offset"]
+    matcher, = [h for h in bundle.reader.function_headers if h.offset <= pos < h.offset + h.bytecodeSizeInBytes]
+    operands = {}
+    for value in ("true", "false"):
+        code = bundle.code(matcher, bundle.state({key: value}))
+        # The first expression cuts the path down to its first part; the second tests the name.
+        rule = [i for i in code.values() if i.inst.name == "CreateRegExp"][-1]
+        operands[value] = rule.arg2, rule.arg3, rule.arg4
+        name = re.compile(bundle.strings[rule.arg2])
+        for path, stock in [("absi", True), ("name2222", False), ("aaaaa", False), ("some-name_1", True)]:
+            check(bool(name.search(path)) is (stock or value == "true"), f"{path} with {key}={value}")
+        for path in ("absi/videos", "video/0123", "file.html", "a b"):
+            check(not name.search(path), f"{path} is no channel with {key}={value}")
+    # The pattern is only its source: the compiled one is another operand and has to belong to it.
+    elsewhere = struct.pack("<III", *operands["true"])
+    check(operands["true"] != operands["false"] and bundle.stock.count(elsewhere) >= 1,
+          "the wider rule is one that Kick compiled")
+
+
 def hide_clips(bundle):
     on, off = bundle.state({"hide_clips": "true"}), bundle.state({"hide_clips": "false"})
     translate = lambda this, key: key  # noqa: E731  The t() the producers call: the message key is enough.
@@ -677,6 +700,9 @@ def main():
     if "fix_back_button" in keys:
         back_button(bundle)
         covered.append("Fix Back on Home")
+    if "fix_channel_links" in keys:
+        channel_links(bundle)
+        covered.append("Fix channel links")
     if "amoled_black" in keys:
         amoled(bundle)
         covered.append("Black theme")

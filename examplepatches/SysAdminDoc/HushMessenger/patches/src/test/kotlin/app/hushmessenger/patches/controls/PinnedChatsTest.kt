@@ -1,13 +1,12 @@
 package app.hushmessenger.patches.controls
 
+import app.hushmessenger.patches.stockApksByProfile
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.DexFileFactory
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -18,14 +17,13 @@ import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
-import java.nio.file.Files
-import java.nio.file.Path
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
+import app.hushmessenger.patches.StockFixtureCache
 
 internal const val SYNTHETIC_PINNED_CHAT_LIMIT = "LX/2na;->A00($FB_USER_SESSION)I"
 private const val CONFIG_READ = "LX/17P;->A0A(Ljava/lang/Object;J)I"
@@ -35,7 +33,7 @@ private val STATIC = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value
 private val READ_BODY = """
     invoke-static {p0}, LX/2on;->A0F(Ljava/lang/Object;)LX/5bt;
     move-result-object p0
-    const-wide v0, 0x82058200020f2bL
+    const-wide v0, 0x82057b00020f23L
     invoke-static {p0, v0, v1}, $CONFIG_READ
     move-result v0
     const/4 v1, 0x3
@@ -75,7 +73,7 @@ private val PIN_ASK_BODY = """
     new-instance v6, $PIN_LAMBDA
     invoke-static {v11}, LX/2on;->A0F(Ljava/lang/Object;)LX/5bt;
     move-result-object v5
-    const-wide v0, 0x82058200020f2bL
+    const-wide v0, 0x82057b00020f23L
     invoke-static {v5, v0, v1}, $CONFIG_READ
     move-result v2
     return-void
@@ -421,9 +419,9 @@ class PinnedChatsTest {
     // and one odd reader spoils them all rather than leave a check that still uses Messenger's own limit.
     @Test fun anythingButAStraightReadOfTheLimitIsLeftAlone() {
         val cases = mapOf(
-            "another config id" to pinnedChatLimitFixture(reader(READ_BODY.replace("0x82058200020f2bL", "0x8205b900021070L"))),
-            "the id loaded twice" to pinnedChatLimitFixture(reader(READ_BODY.replace("const-wide v0, 0x82058200020f2bL",
-                "const-wide v0, 0x82058200020f2bL\nconst-wide v0, 0x82058200020f2bL"))),
+            "another config id" to pinnedChatLimitFixture(reader(READ_BODY.replace("0x82057b00020f23L", "0x8205b900021070L"))),
+            "the id loaded twice" to pinnedChatLimitFixture(reader(READ_BODY.replace("const-wide v0, 0x82057b00020f23L",
+                "const-wide v0, 0x82057b00020f23L\nconst-wide v0, 0x82057b00020f23L"))),
             "something between the id and the read" to pinnedChatLimitFixture(reader(READ_BODY.replace("invoke-static {p0, v0, v1}",
                 "nop\ninvoke-static {p0, v0, v1}"))),
             "a long read" to pinnedChatLimitFixture(reader(READ_BODY.replace(CONFIG_READ, "LX/17P;->A0G(Ljava/lang/Object;J)J")
@@ -458,7 +456,7 @@ class PinnedChatsTest {
 
     @Test fun anUnusableMethodRefusesTheSwitchBeforeAnyEdit() {
         val cases = mapOf(
-            "another config id" to reader(READ_BODY.replace("0x82058200020f2bL", "0x1L")),
+            "another config id" to reader(READ_BODY.replace("0x82057b00020f23L", "0x1L")),
             "no answer taken" to reader(READ_BODY.replace("move-result v0\n", "")),
             "another method" to fixtureMethod("LX/2na;->A01($FB_USER_SESSION)I", "const/4 v0, 0x3\nreturn v0", registers = 3, flags = STATIC),
         )
@@ -469,16 +467,12 @@ class PinnedChatsTest {
         }
     }
 
-    @Test fun everySupportedBuildHooksEachRead() {
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        assertEquals(controlProfiles.size, apks.size)
+    @Tag("native") @Test fun everySupportedBuildHooksEachRead() {
+        val apks = stockApksByProfile()
         for (apk in apks) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
             activeProfile = controlProfileFor(code)
-            val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val classes = dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes }
+            val classes = StockFixtureCache.classes(apk)
             val pins = findPinnedChats(classes)
             val hooks = pins.getValue(PINNED_CHATS)
             assertEquals(activeProfile.hooks.getValue(PINNED_CHATS), hooks.map { it.hookId() }.toSet(), code)

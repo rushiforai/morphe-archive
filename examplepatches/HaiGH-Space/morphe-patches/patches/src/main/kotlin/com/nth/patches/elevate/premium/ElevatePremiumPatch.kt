@@ -8,7 +8,7 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMuta
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.nth.patches.elevate.shared.ElevateConstants.COMPATIBILITY_ELEVATE
-import com.nth.patches.shared.misc.pairip.removePairipProtectionPatch
+import com.nth.patches.shared.misc.pairip.licensecheck.removePairipProtectionPatch
 
 private fun MutableMethod.replaceWithCleanBody(
     owner: MutableClass,

@@ -103,8 +103,9 @@ internal object ChatV2HomeViewStateFingerprint : Fingerprint(
 internal object ChatHomeScreenRenderFingerprint : Fingerprint(
     definingClass = CHAT_HOME_SCREEN,
     returnType = "V",
+    // A composable: the composer and Compose's changed flags.
+    parameters = listOf("L", "I"),
     filters = listOf(
-        literal(-0x2dc86f88),
         methodCall(definingClass = CHAT_HOME_SCREEN, returnType = CHAT_HOME_VIEW_MODEL),
     ),
 )
@@ -112,8 +113,9 @@ internal object ChatHomeScreenRenderFingerprint : Fingerprint(
 internal object ChatV2HomeScreenRenderFingerprint : Fingerprint(
     definingClass = CHAT_V2_HOME_SCREEN,
     returnType = "V",
+    // A composable: the composer and Compose's changed flags.
+    parameters = listOf("L", "I"),
     filters = listOf(
-        literal(0x2795f94a),
         methodCall(definingClass = CHAT_V2_HOME_SCREEN, returnType = CHAT_V2_HOME_VIEW_MODEL),
     ),
 )
@@ -123,7 +125,7 @@ internal object ChatHomeHeaderColumnFingerprint : Fingerprint(
     filters = listOf(
         literal(0x78faf403),
         methodCall(parameters = listOf("I"), location = MatchAfterImmediately()),
-        fieldAccess(definingClass = "Landroidx/compose/ui/node/d;", name = "d", opcode = Opcode.SGET_OBJECT),
+        fieldAccess(type = "Lkotlin/jvm/functions/Function2;", opcode = Opcode.SGET_OBJECT),
         fieldAccess(opcode = Opcode.IGET_OBJECT, location = MatchAfterWithin(4)),
     ),
 )

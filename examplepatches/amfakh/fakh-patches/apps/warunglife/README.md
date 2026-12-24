@@ -19,26 +19,6 @@ Every patch is on by default except Clone. Morphe Manager lists them under **Mod
 | Privacy | Disable analytics | Turns off analytics, crash reporting, Play Integrity checks, and device-ID telemetry, and spoofs the Android device ID. Google cloud save still works. |
 | Theme | Themed icon | Adds the themed (monochrome) app icon of Android 13 and later, which follows the wallpaper colors. |
 
-## How it works
-
-The game is built with Godot. Its scripts reach Unity Ads only through one Android plugin, `GodotUnityAds`, which
-loads and shows an ad and reports back when it finished. The patch makes that plugin answer every request at once as
-if the ad had played to the end, so the game pays the reward and moves on. The Unity Ads SDK is never started.
-
-Unlimited ad rewards raises the two ad limits the game keeps in `game_state.gdc` (energy refills per day and discounts
-per upgrade) to 100. The game only loads that script at its original size, so the patch keeps the size and rewrites
-only the blocks after the first edit. The other patches edit the same script: a sale in `jual` pays `price * multiplier`, `_kosongkan_catatan_hari` adds the daily bonus, `acak_hasil_alam` scales the legendary roll from 100 to `60 / percent`, and `_cek_tester` treats every build as the test period. A multiplier or amount has to be a number that the script already holds as a constant, which is why each option is a short list. The "Tanpa Iklan" purchase is not unlocked.
-
-Linking a Google account ("Tautkan akun" > Google) only works with GmsCore support. Google hands the game its sign-in
-token only when the request comes from the developer's own signing key, which a patched app never has. microG RE
-signs in on the game's behalf with the original package and key, and that works with Clone too. On Android 14 and
-newer the game's first sign-in method always goes to Google Play services and fails, so the patch sends it straight to
-the older Google sign-in that microG RE handles.
-
-The app also ships Google's PairIP protection. At startup it asks Google Play whether the app was signed by the
-developer, and closes itself when it was not. A patched app is always signed with another key, so the patch skips
-that check.
-
 ## Install
 
 Without Clone, the Play Store app must be uninstalled first: it is signed with another key. Uninstalling deletes the

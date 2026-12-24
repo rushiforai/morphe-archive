@@ -28,7 +28,7 @@ WRAPPED_REASON = (
     'depends on "BytecodePatch@1727420902", which raised an exception:\r\n'
     "app.morphe.patcher.patch.PatchException: Install beside Meta apps: "
     "expected 3 permission loads, found 1. Use an unmodified Messenger "
-    f"590.0.0.61.199 APK (version code {SUPPORTED}).\r\r\n"
+    f"591.1.0.72.94 APK (version code {SUPPORTED}).\r\r\n"
     "\tat app.hushmessenger.patches.coexist.InstallBesideMetaAppsPatchKt.validateDexSites(InstallBesideMetaAppsPatch.kt:203)\r\n"
 )
 

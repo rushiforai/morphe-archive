@@ -1,12 +1,16 @@
 // Turns on Crack's own developer tools, whose Storybook shows the design system's example screens.
 //
-// In Crack 2.2.12:
+// In Crack:
 //   - useIsInternalUser (module 1724) is true only on the dev environment or for an @wrtn.io email.
-//   - DevToolsSection (module 6767), in the settings list, shows the "개발자 도구" row only when it is
+//   - DevToolsSection (module 6768), in the settings list, shows the "개발자 도구" row only when it is
 //     true, and StackNavigator (module 5184) registers DevToolsScreen, FlagViewerScreen,
-//     StorybookScreen, and AlarmNudgeDebugScreen only when it is true.
-//   - DevToolsScreen lists the tools; its "Storybook" row opens StorybookScreen, whose stories render
-//     the *ExampleScreen components (ButtonExampleScreen, DialogExampleScreen, ...).
+//     StorybookScreen, AlarmNudgeDebugScreen, DirectAdMissionDebugScreen,
+//     MarkdownHighlightDebugScreen, PlotEventMapDebugScreen, WikiRenderTestScreen, and
+//     WikiRenderTestDocumentScreen only when it is true.
+//   - DevToolsScreen lists the tools, each row opening one of those screens. Its "Storybook" row
+//     opens StorybookScreen, whose stories render the *ExampleScreen components (ButtonExampleScreen,
+//     DialogExampleScreen, ...), and its "사건 지도 (RN 뷰어)" row opens PlotEventMapDebugScreen
+//     (module 11125), a viewer of story chat's event map drawn from sample data.
 //   - App, DevHubHost, and DevHubMenu also read it, but act only on switches in the developer tools
 //     that are off by default (the DEV button, the event and API log panels).
 //

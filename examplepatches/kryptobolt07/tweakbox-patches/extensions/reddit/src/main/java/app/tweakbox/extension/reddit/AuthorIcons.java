@@ -43,7 +43,7 @@ final class AuthorIcons implements ArchiveModel.Icons {
     private static final ThreadLocal<ArchiveModel.Icons> CURRENT = new ThreadLocal<>();
 
     /** Sends one lookup: with the reply being filled, or on its own for a picker. */
-    private interface Sender {
+    interface Sender {
         Response proceed(Request request) throws java.io.IOException;
     }
 
@@ -103,6 +103,11 @@ final class AuthorIcons implements ArchiveModel.Icons {
     static ArchiveModel.Icons current() {
         ArchiveModel.Icons icons = CURRENT.get();
         return icons != null ? icons : AuthorIcons::cached;
+    }
+
+    /** One other Reddit read with this reply's own request headers and account. Null when it is not answered. */
+    JSONObject query(String op, String id, JSONObject vars) throws java.io.IOException, org.json.JSONException {
+        return SavedPages.query(chain, template, op, id, vars);
     }
 
     /** Looks up avatars with the lookups of the reply being built on this thread, if any. */

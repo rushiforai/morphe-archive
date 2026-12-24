@@ -15,12 +15,14 @@ import android.util.Log;
 
 import org.json.JSONObject;
 
+import java.lang.reflect.Method;
+
 import app.fakh.extension.shared.GmsCoreCheck;
 
 /**
  * Google sign-in through GmsCore (microG RE). APKPure's own sign-in code is in a plugin it downloads at runtime, out of
  * a patch's reach, so the app's calls into the plugin come here instead. The Play services classes that go in and out of
- * GmsCore are the plugin's, reached through its class loader.
+ * GmsCore are reached through the plugin's class loader, which is its own in some releases and the app's in others.
  */
 @SuppressWarnings("deprecation")
 public final class GmsCore {
@@ -63,6 +65,16 @@ public final class GmsCore {
         Object config = plugin.loadClass(SIGN_IN + "internal.SignInConfiguration").getConstructor(String.class, options)
                 .newInstance(packageName, builder.getMethod("build").invoke(request));
         return new Intent(GMS_CORE + ".auth.GOOGLE_SIGN_IN").setPackage(GMS_CORE).putExtra("config", (Parcelable) config);
+    }
+
+    /** Reads the account out of a SignInAccount. Newer versions of the auth library obfuscate the getter's name. */
+    private static Object account(Object signInAccount) throws ReflectiveOperationException {
+        for (Method method : signInAccount.getClass().getMethods()) {
+            if (method.getParameterTypes().length == 0 && method.getReturnType().getName().equals(SIGN_IN + "GoogleSignInAccount")) {
+                return method.invoke(signInAccount);
+            }
+        }
+        throw new NoSuchMethodException("SignInAccount has no GoogleSignInAccount getter");
     }
 
     /** Hands an error to the app, which closes its loading dialog and shows it. */
@@ -108,7 +120,7 @@ public final class GmsCore {
             try {
                 if (data != null) data.setExtrasClassLoader(auth.getClass().getClassLoader());
                 Object result = data == null ? null : data.getParcelableExtra("signInAccount");
-                Object account = result == null ? null : result.getClass().getMethod("getGoogleSignInAccount").invoke(result);
+                Object account = result == null ? null : account(result);
                 if (account == null) {
                     throw new Exception("Google sign-in returned no account (result " + resultCode + ")");
                 }

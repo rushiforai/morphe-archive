@@ -10,6 +10,7 @@
  * Modified by lavinhoque33, 2026-10-21.
  * Modified by lavinhoque33, 2026-12-04.
  * Modified by lavinhoque33, 2026-12-11.
+ * Modified by lavin33, 2026-12-04
  */
 
 /*
@@ -87,6 +88,7 @@ import app.morphe.patches.youtube.utils.fix.bottomui.cfBottomUIPatch
 import app.morphe.patches.youtube.utils.patch.PatchList.OVERLAY_BUTTONS
 import app.morphe.patches.youtube.utils.pip.pipStateHookPatch
 import app.morphe.patches.youtube.utils.playercontrols.injectControl
+import app.morphe.patches.youtube.utils.playercontrols.onTopControlsInflated
 import app.morphe.patches.youtube.utils.playercontrols.playerControlsPatch
 import app.morphe.patches.youtube.utils.playlist.playlistPatch
 import app.morphe.patches.youtube.utils.playservice.is_21_13_or_greater
@@ -354,6 +356,7 @@ val overlayButtonsPatch = resourcePatch(
 
         // Sizes the buttons and the space below them once the bottom controls are inflated.
         injectControl("$OVERLAY_BUTTONS_PATH/OverlayButtonsLayout;", false)
+        onTopControlsInflated("$OVERLAY_BUTTONS_PATH/OverlayButtonsLayout;->initializeTop")
 
         // Copy necessary resources for the overlay buttons.
         copyResources(

@@ -127,6 +127,8 @@ final class PersonalListPages {
         JSONObject vars = new JSONObject().put("pageSize", 25);
         if (!next.isEmpty()) vars.put("after", next);
         JSONObject data = SavedPages.query(chain, request, op, queryId, vars);
+        // Unanswered is not empty: search shows its retry instead of "no results".
+        if (data == null) throw new java.io.IOException("List page unavailable");
         JSONObject connection = connectionOf(data, key);
         if (connection == null || connection.optJSONArray("edges") == null) return false;
         List<ListRecord> rows = parseEdges(connection);

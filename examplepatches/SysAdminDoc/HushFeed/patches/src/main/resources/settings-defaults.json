@@ -124,7 +124,8 @@
       "auto_advance_hide_panel_action",
       "auto_advance_hide_indicator",
       "auto_scroll_in_menu",
-      "auto_advance_search"
+      "auto_advance_search",
+      "slower_feed_swipes"
     ],
     "Block author button": [
       "no_resume_on_foreground",
@@ -214,6 +215,7 @@
       "comment_reply_page_size",
       "hide_comment_surveys",
       "hide_comment_to_post_prompt",
+      "hide_first_comment_label",
       "hide_comment_box_buttons",
       "hide_comment_bar",
       "show_poll_results",
@@ -461,6 +463,9 @@
       "hold_home_following",
       "hold_home_friends",
       "hold_home_other_tabs",
+      "hold_home_refresh",
+      "hold_home_create",
+      "hold_home_image_search",
       "hold_home_settings",
       "hold_home_hidden_tabs",
       "hold_inbox_read_receipts",
@@ -498,6 +503,7 @@
       "stretch_video_to_screen",
       "blend_video_to_screen",
       "keep_middle_video_to_screen",
+      "center_tall_videos",
       "shift_wide_videos",
       "wide_video_backdrop"
     ],
@@ -541,6 +547,11 @@
       "local_watch_history",
       "for_you_hold_opens_watch_history",
       "profile_hold_opens_local_watch_history"
+    ],
+    "Hide caption extras": [
+      "hide_caption_search_words",
+      "hide_caption_hashtags",
+      "hide_caption_translate_link"
     ],
     "Hide comment popup ads": [
       "hide_comment_eggs"
@@ -679,6 +690,7 @@
       "hide_repost_chip",
       "hide_quick_comment_bar",
       "hide_quick_share_bar",
+      "hide_ai_label",
       "hide_detail_comment_bar",
       "hide_clear_display_controls",
       "keep_clear_display_seek_bar",
@@ -695,10 +707,12 @@
       "only_full_videos_under_bars",
       "floating_bottom_bar",
       "collapse_bottom_bar",
+      "hide_bottom_bar_line",
       "liquid_glass_bottom_bar",
       "glass_tab_lens",
       "glass_sheets",
       "comment_sheet_opacity",
+      "comment_sheet_blur",
       "glass_video_blur",
       "glass_refraction",
       "glass_edge_light",
@@ -810,6 +824,9 @@
       "keep_unsent_messages",
       "mark_kept_unsent_messages"
     ],
+    "Keep your LIVE's quality up": [
+      "keep_live_quality_up"
+    ],
     "LIVE controls": [
       "stop_live_auto_enter",
       "hide_live_service_plus",
@@ -831,6 +848,7 @@
       "keep_live_clear_screen",
       "pinch_live_zoom",
       "hide_live_chat",
+      "keep_deleted_live_comments",
       "live_chat_translation",
       "offer_live_full_screen",
       "dark_live_panels",
@@ -1015,6 +1033,7 @@
     "Resume videos after scrolling": [
       "resume_video_after_scroll",
       "keep_for_you_list",
+      "keep_for_you_list_hours",
       "delay_video_covers"
     ],
     "SIM spoof": [
@@ -1128,7 +1147,8 @@
       "follow_history",
       "local_profile_count_values",
       "local_other_profile_values",
-      "hide_my_profile_photo"
+      "hide_my_profile_photo",
+      "hide_profile_photo_plus"
     ],
     "Show the progress bar": [
       "show_seekbar",
@@ -1944,6 +1964,12 @@
       "minimum": 0,
       "maximum": 48
     },
+    "center_tall_videos": {
+      "field": "CENTER_TALL_VIDEOS",
+      "key": "center_tall_videos",
+      "type": "boolean",
+      "default": false
+    },
     "check_for_updates": {
       "field": "CHECK_FOR_UPDATES",
       "key": "check_for_updates",
@@ -2069,6 +2095,14 @@
       "key": "comment_share_panel",
       "type": "boolean",
       "default": false
+    },
+    "comment_sheet_blur": {
+      "field": "COMMENT_SHEET_BLUR",
+      "key": "comment_sheet_blur",
+      "type": "integer",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 100
     },
     "comment_sheet_height": {
       "field": "COMMENT_SHEET_HEIGHT",
@@ -3322,11 +3356,23 @@
       "type": "boolean",
       "default": false
     },
+    "hide_ai_label": {
+      "field": "HIDE_AI_LABEL",
+      "key": "hide_ai_label",
+      "type": "boolean",
+      "default": false
+    },
     "hide_blocked_sounds": {
       "field": "HIDE_BLOCKED_SOUNDS",
       "key": "hide_blocked_sounds",
       "type": "boolean",
       "default": true
+    },
+    "hide_bottom_bar_line": {
+      "field": "HIDE_BOTTOM_BAR_LINE",
+      "key": "hide_bottom_bar_line",
+      "type": "boolean",
+      "default": false
     },
     "hide_bottom_search_bar": {
       "field": "HIDE_BOTTOM_SEARCH_BAR",
@@ -3343,6 +3389,24 @@
     "hide_browsing_captcha_popups": {
       "field": "HIDE_CAPTCHA_POPUPS",
       "key": "hide_browsing_captcha_popups",
+      "type": "boolean",
+      "default": false
+    },
+    "hide_caption_hashtags": {
+      "field": "HIDE_CAPTION_HASHTAGS",
+      "key": "hide_caption_hashtags",
+      "type": "boolean",
+      "default": false
+    },
+    "hide_caption_search_words": {
+      "field": "HIDE_CAPTION_SEARCH_WORDS",
+      "key": "hide_caption_search_words",
+      "type": "boolean",
+      "default": false
+    },
+    "hide_caption_translate_link": {
+      "field": "HIDE_CAPTION_TRANSLATE_LINK",
+      "key": "hide_caption_translate_link",
       "type": "boolean",
       "default": false
     },
@@ -3625,6 +3689,12 @@
     "hide_feed_tab_underline": {
       "field": "HIDE_FEED_TAB_UNDERLINE",
       "key": "hide_feed_tab_underline",
+      "type": "boolean",
+      "default": false
+    },
+    "hide_first_comment_label": {
+      "field": "HIDE_FIRST_COMMENT_LABEL",
+      "key": "hide_first_comment_label",
       "type": "boolean",
       "default": false
     },
@@ -4090,6 +4160,12 @@
       "type": "boolean",
       "default": false
     },
+    "hide_profile_photo_plus": {
+      "field": "HIDE_PROFILE_PHOTO_PLUS",
+      "key": "hide_profile_photo_plus",
+      "type": "boolean",
+      "default": false
+    },
     "hide_profile_rewards_shortcut": {
       "field": "HIDE_PROFILE_REWARDS_SHORTCUT",
       "key": "hide_profile_rewards_shortcut",
@@ -4474,6 +4550,12 @@
       "type": "string",
       "default": ""
     },
+    "hold_home_create": {
+      "field": "HOLD_HOME_CREATE",
+      "key": "hold_home_create",
+      "type": "boolean",
+      "default": false
+    },
     "hold_home_following": {
       "field": "HOLD_HOME_FOLLOWING",
       "key": "hold_home_following",
@@ -4492,11 +4574,23 @@
       "type": "boolean",
       "default": false
     },
+    "hold_home_image_search": {
+      "field": "HOLD_HOME_IMAGE_SEARCH",
+      "key": "hold_home_image_search",
+      "type": "boolean",
+      "default": false
+    },
     "hold_home_other_tabs": {
       "field": "HOLD_HOME_OTHER_TABS",
       "key": "hold_home_other_tabs",
       "type": "boolean",
       "default": true
+    },
+    "hold_home_refresh": {
+      "field": "HOLD_HOME_REFRESH",
+      "key": "hold_home_refresh",
+      "type": "boolean",
+      "default": false
     },
     "hold_home_search": {
       "field": "HOLD_HOME_SEARCH",
@@ -4724,6 +4818,12 @@
       "type": "boolean",
       "default": false
     },
+    "keep_deleted_live_comments": {
+      "field": "KEEP_DELETED_LIVE_COMMENTS",
+      "key": "keep_deleted_live_comments",
+      "type": "boolean",
+      "default": false
+    },
     "keep_favorites_tab": {
       "field": "KEEP_FAVORITES_TAB",
       "key": "keep_favorites_tab",
@@ -4735,6 +4835,12 @@
       "key": "keep_for_you_list",
       "type": "boolean",
       "default": false
+    },
+    "keep_for_you_list_hours": {
+      "field": "KEEP_FOR_YOU_LIST_HOURS",
+      "key": "keep_for_you_list_hours",
+      "type": "string",
+      "default": "48"
     },
     "keep_for_you_on_pull_down": {
       "field": "KEEP_FOR_YOU_ON_PULL_DOWN",
@@ -4751,6 +4857,12 @@
     "keep_live_clear_screen": {
       "field": "KEEP_LIVE_CLEAR_SCREEN",
       "key": "keep_live_clear_screen",
+      "type": "boolean",
+      "default": false
+    },
+    "keep_live_quality_up": {
+      "field": "KEEP_LIVE_QUALITY_UP",
+      "key": "keep_live_quality_up",
       "type": "boolean",
       "default": false
     },
@@ -6623,6 +6735,12 @@
       "key": "skip_update_checks",
       "type": "boolean",
       "default": false
+    },
+    "slower_feed_swipes": {
+      "field": "SLOWER_FEED_SWIPES",
+      "key": "slower_feed_swipes",
+      "type": "string",
+      "default": "off"
     },
     "smaller_text_size_level": {
       "field": "SMALLER_TEXT_SIZE_LEVEL",

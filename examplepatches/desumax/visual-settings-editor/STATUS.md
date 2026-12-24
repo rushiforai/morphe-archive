@@ -2,11 +2,61 @@
 
 Current work per thread, verified results and blockers. Replace a thread's entry when it moves on.
 
+## Navigation speed (branch `claude/project-thread-msf402`, after pull request 43)
+- **Request (Max, Dec 23):** told that the preview is about 15% of the work when Feed opens: find where the rest goes and
+  cut it. The look and the motion stay the same.
+- **Where it went:** the browser worked out the look of the whole screen again for changes of one part, up to three times in
+  a tap (Feed: 1444 parts for a style of the screen's frame, 894 as a finger came down, 1444 for a tab's tap). Causes, all
+  gone: `[style*=...] > *` (now the class `hs7`), `.touchwait` on `<html>` (now on the parts under the finger, `pressWait`),
+  the inherited `--dir` on `#content` (now a class of the two parts that slide), `#list:not(:has(.typing7)) > *` (from pull
+  request 43, never released; now `.typinglist`). The rest was the list, built from nothing in every tap.
+- **Screens drawn ahead:** while the page rests, the screens the next tap can open (the menu's cards, a screen's other tabs)
+  are drawn unseen by the same `renderStage` and `renderList` (web/js/ready.js); the tap puts the finished parts in place.
+  Used once, and only while nothing they were drawn from has changed (`readySig`; any redraw of a screen drops them all).
+  The two lists share the page for a moment, so the scroll position of the one in view is put back (it could jump).
+- **Measured** (headless, CPU 4x slower, 0.1.42 and this in turn, medians): tap to first moving frame Feed 363 to 174 ms, App
+  359 to 247; a tab's tap, longest stall 266 to 121 ms.
+- **Painted again:** the graphics thread painted the menu, its cards and the opening screen two or three times per tap,
+  as their layers changed place at the start and the end of a motion. Now once: `will-change: opacity` in place of
+  `transform` on the screen, the menu and its cards, the opening screen's backdrop on a part of its own, `:hover` styles
+  only where there is a mouse. Pieces painted per tap (headless, Glass, 0.1.42 and this): Feed 64 to 36, Player 49 to 28,
+  Back 87 to 36. Tabs and switches are unchanged there.
+- **On the emulator:** the page's own work per tap is lower in most rows, but frames per tap (8 to 10 in 700 ms, 42 at
+  rest) and the longest pause are not measurably better, in 4 + 2 rounds of both versions. Not timed on a phone yet.
+- **Black corners:** the round corners of an opening screen were black at full size (0.1.42 too: dark Glass on the right,
+  Original light on both sides): the browser took the menu behind for covered. The screen's opacity now ends at .999
+  until the growth is over.
+- **Checks:** `tools/regress/checks/24.js`: parts restyled per change, every screen drawn ahead against the one its tap
+  draws (markup, places, notes; both designs), none shown stale, the list in view not moved by it, each part painted once
+  per tap, the menu in view beside the round corners.
+
+## Fixes after 0.1.42 (branch `claude/project-thread-msf402`, pull request 43)
+- **Request (Max, Dec 23):** the New tag jumps to a second line on a tap; the list flashes as "Bottom area" (Player >
+  Controls) finishes folding; a white block where the keyboard will come in search; Feed opens slowest; the Morphe 2.7.0
+  settings list left out of 0.1.42 fixed and merged.
+- **New tag:** the room for a title was measured with the words of the switch's current position. Now both positions'
+  words are measured, and what a tap changes is no part of the remembered fit (`sumBoth`, `titleSig`, list-fit.js).
+- **Flash:** a fold moved every card below it in every frame, and all share one layer: 332 tiles drawn again per fold,
+  and the WebView showed the list without its cards for a frame or two (every emulator film of 0.1.42). Every card
+  now has a layer of its own from when it is drawn (one rule, base.css `#list`: 44 to 90 tiles; sub-settings too), the arrow
+  turns without a layer (`--turn`) and the fold's end no longer fits every card again.
+- **White block:** Android tells the full keyboard height as it starts to rise, and the page ended there at once. The app
+  waits until it stands and tells the page before (`WebEditorDialog.java`, `morpheKeyboard`). Emulator: gone in 3 of 3.
+- **Feed:** the first scroll no longer draws all 97 waiting cards in one frame (`growHurry`, list.js: 47 to 6 ms headless).
+  The opening itself is not measurably faster on the emulator: drawing the screen under the finger was tried and taken
+  out (FAILED_APPROACHES.md).
+- **Morphe 2.7.0:** 12 new settings. Discord's custom activity name has its story, Force RenderNext and Theme colors have
+  nothing to show, nine wait for previews (`WAITING`, checks/08.js). The three theme colour rows really left Morphe's
+  screen: Theme colors opens them.
+- **Checks:** `tools/regress/checks/23.js`, each fails on 0.1.42. `tools/device/flash.js` films the installed editor and
+  counts blank frames.
+
 ## Glass performance, taken over from Codex (branch `claude/glass-performance-0.1.42`, on `dev` 57667cd)
 - **Request (Max, Dec 22):** commit Codex's unfinished Glass work and carry on with its three targets: the first
   opening of a card, building its preview, drawing its settings. The look and the motion stay the same.
 - **Done:** Codex's work as it left it (450e23c). On top: (1) while the menu rests after the entry, each card's preview
-  and first rows are laid out once unseen, one piece per idle moment (`warmCards`, app-post.js); (2) the rules for
+  and first rows are laid out once unseen, one piece per idle moment (`warmCards`, app-post.js; since Dec 23 the whole
+  screen, ready.js); (2) the rules for
   "every element" that hung on `<html>`'s `peekreset` and `cardgrow` now hang on `#picker[data-still]` and
   `.app[data-lite]` (app.css); (3) the Back arrow goes straight to `menuGrow`, so the screen is not hidden and shown
   again in the tap; (4) a quick tap's thumb is no longer cut off when Morphe answers mid-slide (`tapSlides`,

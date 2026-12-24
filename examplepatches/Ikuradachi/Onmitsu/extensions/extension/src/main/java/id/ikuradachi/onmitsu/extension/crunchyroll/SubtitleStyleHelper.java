@@ -440,7 +440,7 @@ public final class SubtitleStyleHelper {
                     extraBottomDp,
                     view.getResources().getDisplayMetrics()
             ));
-            bottom += extraBottomPx;
+            bottom = Math.max(0, bottom + extraBottomPx);
         }
 
         invokeSetMargins(renderer, top, bottom, left, right);
@@ -807,7 +807,20 @@ public final class SubtitleStyleHelper {
             return "";
         }
         if (trimmed.startsWith("&H") || trimmed.startsWith("&h")) {
-            return trimmed.toUpperCase(Locale.US);
+            String hex = trimmed.substring(2);
+            if (hex.length() == 6 || hex.length() == 8) {
+                for (int i = 0; i < hex.length(); i++) {
+                    char c = hex.charAt(i);
+                    boolean isHex = (c >= '0' && c <= '9')
+                            || (c >= 'a' && c <= 'f')
+                            || (c >= 'A' && c <= 'F');
+                    if (!isHex) {
+                        return "";
+                    }
+                }
+                return "&H" + hex.toUpperCase(Locale.US);
+            }
+            return "";
         }
         if (trimmed.startsWith("#")) {
             String hex = trimmed.substring(1).toUpperCase(Locale.US);

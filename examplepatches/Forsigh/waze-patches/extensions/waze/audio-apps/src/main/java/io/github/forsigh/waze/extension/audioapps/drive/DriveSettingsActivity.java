@@ -191,7 +191,7 @@ public final class DriveSettingsActivity extends DriveScreen {
             }
             if (DriveConfig.on(DriveConfig.FUEL_ON) || DriveConfig.on(DriveConfig.ROUTES)) {
                 choiceRow(T.t("Fuel"), DriveConfig.FUEL_TYPE, new String[] {T.t("Diesel"), T.t("Petrol E10"), T.t("Petrol 95 (E5)"),
-                        T.t("Petrol 98"), T.t("LPG")}, null);
+                        T.t("Petrol 98"), T.t("LPG"), "E85"}, null);
             }
             note(T.t("Use Waze's own \"Add a stop\" button to chain several stops seamlessly."));
             linkRow(T.t("Several stops"), stopsSummary(), new Runnable() {
@@ -264,7 +264,7 @@ public final class DriveSettingsActivity extends DriveScreen {
         }
 
         // 5. Convoy
-        int convoyActive = DriveConfig.on(DriveConfig.CONVOY) ? 1 : 0;
+        int convoyActive = Convoy.ready() ? 1 : 0;
         if (collapsibleSection(SEC_CONVOY, T.t("Convoy"), convoyActive)) {
             switchRow(T.t("Convoy"), T.t("Friends with the same code see each other on the map. Encrypted, no account."),
                     DriveConfig.CONVOY, new Runnable() {
@@ -274,16 +274,22 @@ public final class DriveSettingsActivity extends DriveScreen {
                         }
                     });
             linkRow(T.t("Create & share convoy code"),
-                    T.t("Generates a short code and shares it with your friends."),
+                    T.t("Creates a code, or takes the one you have, and shares it with your friends."),
                     new Runnable() {
                         @Override
                         public void run() {
                             shareConvoyCode();
                         }
                     });
-            textRow(T.t("Convoy code"), DriveConfig.CONVOY_CODE, T.t("At least 4 characters, the same for everyone"), null);
+            String codeHint = T.t("At least 12 letters or digits, the same for everyone");
+            textRow(T.t("Convoy code"), DriveConfig.CONVOY_CODE, codeHint, null);
             textRow(T.t("Your name in the convoy"), DriveConfig.CONVOY_NAME, T.t("Shown to the others"), null);
-            if (DriveConfig.on(DriveConfig.CONVOY)) {
+            String code = DriveConfig.text(DriveConfig.CONVOY_CODE);
+            if (!code.isEmpty() && !Convoy.usable(code)) {
+                note(T.t("This code is too easy to guess. Create a new one to use the convoy."));
+            } else if (code.isEmpty() && DriveConfig.on(DriveConfig.CONVOY)) {
+                note(T.t("Convoy code") + ": " + codeHint);
+            } else if (DriveConfig.on(DriveConfig.CONVOY)) {
                 note(Convoy.connected() ? T.f("Connected · %1$d other members seen", Convoy.members()) : T.t("Not connected yet"));
             }
         }
@@ -343,11 +349,9 @@ public final class DriveSettingsActivity extends DriveScreen {
     }
 
     private void shareConvoyCode() {
-        String code = DriveConfig.text(DriveConfig.CONVOY_CODE).trim();
-        if (code.length() < 4) {
-            code = Convoy.generateCode();
-            DriveConfig.set(DriveConfig.CONVOY_CODE, code);
-        }
+        String saved = DriveConfig.text(DriveConfig.CONVOY_CODE);
+        String code = Convoy.codeToShare(saved);
+        if (!code.equals(saved)) DriveConfig.set(DriveConfig.CONVOY_CODE, code);
         if (!DriveConfig.on(DriveConfig.CONVOY)) {
             DriveConfig.set(DriveConfig.CONVOY, true);
         }

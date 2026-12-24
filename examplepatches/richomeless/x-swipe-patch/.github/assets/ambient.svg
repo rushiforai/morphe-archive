@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 190" width="320" height="190" role="img" aria-label="Ambient mode">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#02060F"/><stop offset="1" stop-color="#0A1E3C"/>
+    </linearGradient>
+    <clipPath id="round"><rect width="320" height="190" rx="18"/></clipPath>
+  </defs>
+  <style>
+    .tw { animation: twinkle 3s ease-in-out infinite; }
+    @keyframes twinkle { 0%,100% { opacity:.22 } 50% { opacity:1 } }
+    text { font-family:'Segoe UI',Helvetica,Arial,sans-serif; }
+    
+    .glowPulse { animation: glowPulse 3.2s ease-in-out infinite; transform-origin:160px 82px; }
+    @keyframes glowPulse { 0%,100% { transform:scale(0.92); opacity:.75 } 50% { transform:scale(1.1); opacity:1 } }
+    
+  </style>
+  <g clip-path="url(#round)">
+    <rect width="320" height="190" fill="url(#sky)"/>
+    <circle cx="49" cy="125" r="1.5" fill="#FFFFFF" class="tw" style="animation-duration:3.25s;animation-delay:-2.81s"/><circle cx="282" cy="164" r="1.1" fill="#FFFFFF" class="tw" style="animation-duration:3.55s;animation-delay:-1.50s"/><circle cx="239" cy="70" r="1.5" fill="#FFFFFF" class="tw" style="animation-duration:3.48s;animation-delay:-1.21s"/><circle cx="269" cy="35" r="1.5" fill="#FFFFFF" class="tw" style="animation-duration:2.60s;animation-delay:-0.79s"/><circle cx="153" cy="49" r="1.5" fill="#FFFFFF" class="tw" style="animation-duration:3.62s;animation-delay:-0.47s"/><circle cx="32" cy="164" r="1.1" fill="#FFFFFF" class="tw" style="animation-duration:2.28s;animation-delay:-2.69s"/><circle cx="58" cy="137" r="1.5" fill="#FFFFFF" class="tw" style="animation-duration:2.25s;animation-delay:-0.65s"/><circle cx="220" cy="10" r="1.1" fill="#FFFFFF" class="tw" style="animation-duration:2.81s;animation-delay:-1.75s"/><circle cx="68" cy="111" r="0.8" fill="#FFFFFF" class="tw" style="animation-duration:3.74s;animation-delay:-1.07s"/><circle cx="192" cy="187" r="1.1" fill="#FFFFFF" class="tw" style="animation-duration:1.91s;animation-delay:-0.53s"/><circle cx="98" cy="129" r="1.1" fill="#FFFFFF" class="tw" style="animation-duration:1.96s;animation-delay:-2.44s"/><circle cx="86" cy="171" r="1.5" fill="#FFFFFF" class="tw" style="animation-duration:3.28s;animation-delay:-2.25s"/><circle cx="188" cy="4" r="1.1" fill="#FFFFFF" class="tw" style="animation-duration:3.38s;animation-delay:-1.44s"/><circle cx="284" cy="120" r="1.1" fill="#FFFFFF" class="tw" style="animation-duration:2.70s;animation-delay:-2.01s"/><circle cx="245" cy="108" r="1.5" fill="#FFFFFF" class="tw" style="animation-duration:2.89s;animation-delay:-1.40s"/><circle cx="210" cy="180" r="0.8" fill="#FFFFFF" class="tw" style="animation-duration:2.43s;animation-delay:-2.37s"/><circle cx="124" cy="10" r="1.5" fill="#FFFFFF" class="tw" style="animation-duration:3.35s;animation-delay:-0.60s"/><circle cx="280" cy="142" r="1.5" fill="#FFFFFF" class="tw" style="animation-duration:3.68s;animation-delay:-2.91s"/><circle cx="271" cy="166" r="0.8" fill="#FFFFFF" class="tw" style="animation-duration:2.71s;animation-delay:-0.83s"/><circle cx="251" cy="62" r="1.5" fill="#FFFFFF" class="tw" style="animation-duration:2.04s;animation-delay:-1.49s"/><circle cx="162" cy="99" r="1.5" fill="#FFFFFF" class="tw" style="animation-duration:2.49s;animation-delay:-1.57s"/><circle cx="19" cy="14" r="1.1" fill="#FFFFFF" class="tw" style="animation-duration:3.71s;animation-delay:-2.83s"/><circle cx="239" cy="92" r="0.8" fill="#FFFFFF" class="tw" style="animation-duration:3.48s;animation-delay:-1.47s"/><circle cx="298" cy="158" r="0.8" fill="#FFFFFF" class="tw" style="animation-duration:3.00s;animation-delay:-2.10s"/><circle cx="213" cy="123" r="0.8" fill="#FFFFFF" class="tw" style="animation-duration:3.78s;animation-delay:-1.97s"/><circle cx="83" cy="111" r="1.1" fill="#FFFFFF" class="tw" style="animation-duration:3.17s;animation-delay:-2.10s"/><circle cx="182" cy="76" r="0.8" fill="#FFFFFF" class="tw" style="animation-duration:1.85s;animation-delay:-1.40s"/><circle cx="153" cy="27" r="1.1" fill="#FFFFFF" class="tw" style="animation-duration:3.37s;animation-delay:-1.38s"/><circle cx="67" cy="35" r="1.5" fill="#FFFFFF" class="tw" style="animation-duration:3.50s;animation-delay:-0.84s"/><circle cx="144" cy="171" r="1.1" fill="#FFFFFF" class="tw" style="animation-duration:3.00s;animation-delay:-1.09s"/><circle cx="165" cy="155" r="1.5" fill="#FFFFFF" class="tw" style="animation-duration:3.19s;animation-delay:-0.55s"/><circle cx="14" cy="53" r="0.8" fill="#FFFFFF" class="tw" style="animation-duration:2.10s;animation-delay:-1.86s"/><circle cx="276" cy="182" r="0.8" fill="#FFFFFF" class="tw" style="animation-duration:1.81s;animation-delay:-2.76s"/><circle cx="100" cy="122" r="1.5" fill="#FFFFFF" class="tw" style="animation-duration:3.78s;animation-delay:-2.13s"/><circle cx="114" cy="79" r="1.5" fill="#FFFFFF" class="tw" style="animation-duration:2.65s;animation-delay:-1.03s"/><circle cx="101" cy="104" r="1.1" fill="#FFFFFF" class="tw" style="animation-duration:2.52s;animation-delay:-0.30s"/><circle cx="76" cy="13" r="1.5" fill="#FFFFFF" class="tw" style="animation-duration:2.81s;animation-delay:-1.18s"/><circle cx="36" cy="15" r="1.1" fill="#FFFFFF" class="tw" style="animation-duration:2.89s;animation-delay:-1.13s"/>
+    
+    <defs>
+      <radialGradient id="glow"><stop offset="0" stop-color="#F472B6" stop-opacity="0.85"/><stop offset="0.55" stop-color="#8B5CF6" stop-opacity="0.45"/><stop offset="1" stop-color="#2E7CF6" stop-opacity="0"/></radialGradient>
+      <linearGradient id="screen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F472B6"/><stop offset="0.55" stop-color="#8B5CF6"/><stop offset="1" stop-color="#2E7CF6"/></linearGradient>
+    </defs>
+    <ellipse class="glowPulse" cx="160" cy="82" rx="118" ry="66" fill="url(#glow)"/>
+    <rect x="86" y="38" width="148" height="88" rx="12" fill="url(#screen)"/>
+    <path d="M148,64 L182,82 L148,100 Z" fill="#FFFFFF"/>
+    <text x="160" y="162" text-anchor="middle" font-size="19" font-weight="700" fill="#FFFFFF">Ambient mode</text>
+    
+    <rect width="320" height="190" rx="18" fill="none" stroke="#9CC8FF" stroke-opacity="0.28" stroke-width="1.6"/>
+  </g>
+</svg>

@@ -26,7 +26,7 @@ private const val GAMES_CALL_MODEL = "Lcom/facebook/rsys/call/gen/CallModel;"
 private const val GAMES_CAPABILITY = 0x71L
 
 /** The two MobileConfig flags the gate reads before a call may show games, by their fixed parameter ids. */
-private val GAMES_FLAGS = setOf(0x8101ed0001147bL, 0x8101ed000c147cL)
+private val GAMES_FLAGS = setOf(0x8101eb0001149cL, 0x8101eb000c149dL)
 
 /**
  * The games gate, as 589 writes it:

@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - dev
+    paths-ignore:
+      - 'patches-bundle.json'
+      - 'patches-list.json'
+  pull_request:
+    branches:
+      - main
+      - dev
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      - name: Run tests, lint checks, and build bundle
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: >
+          ./gradlew
+          :extensions:instagram:test
+          :patches:checkStringResources
+          :patches:checkExtensionDescriptors
+          :patches:test
+          buildAndroid
+          --console=plain --no-parallel --max-workers=1
+
+      - name: Upload patch bundle artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: vetra-patches-bundle
+          path: patches/build/libs/patches-*.mpp
+          if-no-files-found: error

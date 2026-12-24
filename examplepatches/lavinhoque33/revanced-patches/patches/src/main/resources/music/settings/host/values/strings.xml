@@ -552,11 +552,14 @@ Logging out also removes the authorization from the authorized apps of your Disc
     <string name="morphe_music_playlist_download_progress">Downloading track %1$s of %2$s</string>
     <string name="morphe_music_playlist_download_connect">Connect to the internet to continue this download</string>
     <string name="morphe_music_playlist_ready">%1$d of %2$d ready</string>
+    <string name="morphe_music_playlist_saved_with_unavailable">%1$d/%2$d saved · %3$d unavailable</string>
+    <string name="morphe_music_playlist_saved_tracks">%1$d/%2$d tracks</string>
     <string name="morphe_music_playlist_resume">%1$d of %2$d ready · Resume</string>
     <string name="morphe_music_playlist_partial_failed">%1$d of %2$d ready (%3$d failed) · Resume</string>
     <string name="morphe_music_downloads_pause">Pause</string>
     <string name="morphe_music_downloads_resume">Resume</string>
     <string name="morphe_music_downloads_paused">Download paused</string>
+    <string name="morphe_music_playlist_paused">Paused</string>
     <string name="morphe_music_downloads_resume_wait">Wait a moment or check your connection</string>
     <string name="morphe_music_playlist_download_started">Playlist download started</string>
     <string name="morphe_music_playlist_stream_already_saved">Stream downloads already saved: %s</string>
@@ -670,6 +673,8 @@ Logging out also removes the authorization from the authorized apps of your Disc
     <!-- modified by lavinhoque33, 2026-10-17: Scrobbling (Last.fm and ListenBrainz), ported from Morphe -->
     <string name="morphe_music_lastfm_love_on_like_summary">Automatically love tracks on Last.fm when you like them on YouTube Music (and remove love when unliked or disliked)</string>
     <string name="morphe_music_lastfm_love_on_like_title">Love liked tracks</string>
+    <string name="morphe_music_lastfm_love_unavailable_toast">Last.fm cannot update loved tracks. Scrobbling still<!--
+    --> works.</string>
     <string name="morphe_music_lastfm_title" translatable="false">Last.fm</string>
     <string name="morphe_music_lastfm_token_dialog_instruction">Enter your Last.fm credentials to log in</string>
     <string name="morphe_music_lastfm_token_dialog_login">Log in</string>

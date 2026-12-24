@@ -138,7 +138,6 @@ final class Controls {
         found.get("phone_id_sync").addAll(phoneIdSync(classes));
         found.get("passkey_login").addAll(passkeyLogin(classes));
         found.get("recovery_code_row").addAll(recoveryCodeRow(classes));
-        found.get("secure_storage_rows").addAll(secureStorageRows(classes));
         found.get("search_sections").addAll(searchSections(classes));
         found.get("search_items").addAll(searchItems(classes));
         found.get("ai_chat_open").addAll(aiChatOpen(classes));
@@ -224,7 +223,7 @@ final class Controls {
         // leaves the control unresolved, as findControls in ControlHooks.kt clears it then.
         boolean changedViewer = false;
         for (var cls : classes) for (var method : cls.getMethods()) {
-            boolean candidate = (EPHEMERAL_VIEWER.equals(cls.getType()) && (EPHEMERAL_DIALOGS.contains(method.getName()) || "onResume".equals(method.getName()))) ||
+            boolean candidate = (EPHEMERAL_VIEWER.equals(cls.getType()) && (ephemeralDialog(method) || "onResume".equals(method.getName()))) ||
                 (QUICKSNAP_VIEWER.equals(cls.getType()) && "onCreateView".equals(method.getName()));
             if (!candidate) continue;
             // 588's Quicksnap viewer hands its window to a helper, whose addFlags is the site.
@@ -422,8 +421,8 @@ final class Controls {
                     }
                 }
 
-                // bubbles
-                if (gate) {
+                // bubbles: 591's device check answers with the reason it said no, from its own instance
+                if (isStatic && "Ljava/lang/String;".equals(method.getReturnType()) && paramTypes.equals(List.of(cls.getType()))) {
                     boolean hasSdkInt = false, hasLowRam = false;
                     for (var r : refs) {
                         String rs = r.toString();

@@ -7,6 +7,8 @@
 //   font          the CSS font family list for the whole page, in place of Kick's own
 //   fontFile      with font: its first family, 'Lurk font', is a file whose bytes the app sends afterwards, through
 //                 window.lurkChat.fontPart. "symbols" for a font of emojis or icons only, else "text".
+//   emojiFile     with font: it names a family 'Lurk emojis', a second file that comes the same way and is used
+//                 for emojis only
 //   clock         with timestamps: 0 writes the times as 13:05, 1 as 1:05, as on Twitch
 //   ignoreClears  keep the messages when a moderator clears the chat
 //   hide          CSS selectors of chat lines to hide (subs and gifts, hosts, reward redemptions)
@@ -79,26 +81,33 @@
             (document.head || document.documentElement).appendChild(style);
         });
         applied.push('font ' + options.font);
-        if (options.fontFile) {
-            fontFile(options.fontFile === 'symbols');
-            applied.push('font file');
-        }
+        // A font of symbols isn't used for ASCII: emoji fonts have digits, *, and # for keycaps, drawn blank or as boxes.
+        const files = [
+            options.fontFile && {name: 'Lurk font', range: options.fontFile === 'symbols' ? 'U+80-10FFFF' : null},
+            // Not for signs that are text in most fonts, such as the copyright and trademark signs.
+            options.emojiFile && {name: 'Lurk emojis',
+                range: 'U+200D,U+203C,U+2049,U+20E3,U+2139-3299,U+FE0F,U+1F000-1FFFF,U+E0020-E007F'},
+        ];
+        if (files[0] || files[1]) fontFiles(files);
+        if (files[0]) applied.push('font file');
+        if (files[1]) applied.push('emoji file');
     }
 
     // A picked font arrives in parts (base64), in order. A part of a delivery that began before this page is left out.
-    // A font of symbols isn't used for ASCII: emoji fonts have digits, *, and # for keycaps, drawn blank or as boxes.
-    function fontFile(symbols) {
-        const parts = [];
-        window.lurkChat.fontPart = (index, count, data) => {
-            if (index !== parts.length || parts.length === count) return;
+    // `which` is 0 for the text font and 1 for the emojis.
+    function fontFiles(files) {
+        const received = [[], []], states = window.lurkChat.fontStates = [];
+        window.lurkChat.fontPart = (index, count, data, which) => {
+            const file = files[which], parts = received[which];
+            if (!file || index !== parts.length || parts.length === count) return;
             const text = atob(data), bytes = new Uint8Array(text.length);
             for (let i = 0; i < text.length; i++) bytes[i] = text.charCodeAt(i);
             parts.push(bytes);
             if (parts.length < count) return;
             new Blob(parts).arrayBuffer()
-                .then((all) => new FontFace('Lurk font', all, symbols ? {unicodeRange: 'U+80-10FFFF'} : {}).load())
-                .then((font) => { document.fonts.add(font); window.lurkChat.fontState = 'loaded'; })
-                .catch((error) => { window.lurkChat.fontState = 'failed'; console.warn('lurk: font file: ' + error); });
+                .then((all) => new FontFace(file.name, all, file.range ? {unicodeRange: file.range} : {}).load())
+                .then((font) => { document.fonts.add(font); states[which] = 'loaded'; })
+                .catch((error) => { states[which] = 'failed'; console.warn('lurk: font file: ' + error); });
         };
     }
 

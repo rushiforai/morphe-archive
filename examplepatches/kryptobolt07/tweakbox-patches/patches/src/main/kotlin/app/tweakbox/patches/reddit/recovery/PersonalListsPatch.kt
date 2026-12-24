@@ -6,6 +6,7 @@ import app.morphe.patcher.util.registersUsed
 import app.tweakbox.patches.reddit.settings.enablePatch
 import app.tweakbox.patches.reddit.signedout.replaceSignedOutBridge
 import app.tweakbox.patches.shared.Constants.COMPATIBILITY_REDDIT
+import app.tweakbox.patches.shared.executeNamed
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
@@ -20,7 +21,7 @@ val personalListsPatch = patch(
     extendWith("extensions/reddit.mpe")
     dependsOn(recoveryCorePatch, profileTabsCorePatch)
 
-    execute {
+    executeNamed("Saved, History and personal lists") {
         // Local history has been cleared. Match its owning session before dropping indexed rows.
         val clear = HistoryClearFingerprint.match()
         val session = clear.instructionMatches.last()

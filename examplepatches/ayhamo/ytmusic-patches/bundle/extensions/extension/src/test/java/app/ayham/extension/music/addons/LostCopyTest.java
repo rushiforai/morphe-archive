@@ -11,7 +11,7 @@ import java.util.Map;
 
 import org.junit.Test;
 
-/** A copy whose file is deleted under it is searched and opened once more, not YouTube's audio for 10 minutes (the PC's f8b8b96). */
+/** A copy whose file is deleted under it is searched and opened once more, not YouTube's audio for 10 minutes (the PC's 88482f8). */
 public class LostCopyTest {
     @SuppressWarnings("unchecked")
     private static void ready(AddonPrep.Prepared p) throws Exception {

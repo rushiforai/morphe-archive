@@ -1,4 +1,4 @@
-"""Run from the repository root with Android SDK 36, JDK 17+, and a USB device."""
+"""Run after ./gradlew buildAndroid with Android SDK 36, JDK 17+, and an ADB device."""
 import os
 import subprocess
 import tempfile
@@ -6,6 +6,10 @@ from pathlib import Path
 
 sdk = Path(os.environ.get('ANDROID_HOME') or os.environ['ANDROID_SDK_ROOT'])
 android = sdk / 'platforms/android-36/android.jar'
+production = Path('extensions/extension/build/intermediates/javac/release/compileReleaseJavaWithJavac/classes')
+if not production.is_dir():
+    raise SystemExit('Run ./gradlew buildAndroid before this test.')
+classpath = os.pathsep.join((str(android), str(production)))
 d8 = sdk / 'build-tools/36.0.0/d8'
 sources = Path('extensions/extension/src/main/java/app/template/extension')
 test = Path('extensions/extension/src/testHost/java/app/template/extension/settings/ConfigTransferTest.java')
@@ -29,15 +33,15 @@ public final class ArtworkHooks {
                   'settings/AccentMath.java', 'settings/Prefs.java', 'settings/ConfigTransfer.java',
                   'alerts/AlertBackup.java', 'alerts/ReleaseAlert.java',
                   'watch/WatchAvailability.java', 'watch/WatchPreferences.java')]
-    subprocess.run(['javac', '--release', '11', '-classpath', android, '-d', classes,
+    subprocess.run(['javac', '--release', '11', '-classpath', classpath, '-d', classes,
                     hooks, *java_files, test], check=True)
     jar = directory / 'classes.jar'
     dex = directory / 'test.jar'
     subprocess.run(['jar', '--create', '--file', jar, '-C', classes, '.'], check=True)
     subprocess.run([d8, '--lib', android, '--min-api', '26', '--output', dex, jar], check=True)
     try:
-        subprocess.run(['adb', '-d', 'push', dex, remote], check=True)
-        subprocess.run(['adb', '-d', 'shell', f'CLASSPATH={remote}', 'app_process', '/system/bin',
+        subprocess.run(['adb', 'push', dex, remote], check=True)
+        subprocess.run(['adb', 'shell', f'CLASSPATH={remote}', 'app_process', '/system/bin',
                         'app.template.extension.settings.ConfigTransferTest'], check=True)
     finally:
-        subprocess.run(['adb', '-d', 'shell', 'unlink', remote], check=False)
+        subprocess.run(['adb', 'shell', 'unlink', remote], check=False)

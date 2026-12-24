@@ -4,21 +4,12 @@
 
 package app.edbfi.patches.syncforreddit.misc.fixredgifs
 
-import app.edbfi.patches.syncforreddit.SourceStringsFingerprint
+import app.edbfi.behaviour.syncforreddit.media.MediaLiteral
 import app.edbfi.patches.syncforreddit.declaredIn
+import app.edbfi.patches.syncforreddit.mediaFingerprints
 import app.morphe.patcher.Fingerprint
 
-/** The three Volley requests the app makes to Redgifs, in order, each of which must still hold the URL the extension answers. */
-internal val redgifsRequestFingerprints =
-    mapOf(
-        "OAuthRedgifTokenRequest.java" to "https://api.redgifs.com/v2/oauth/client",
-        "GrabIpRequest.java" to "https://api.redgifs.com/info",
-        "GrabRedgifRequest.java" to "https://api.redgifs.com/v2/gifs/",
-    ).map { (sourceFile, url) -> SourceStringsFingerprint(sourceFile, url) }
-
-/** Enhanced autoplay, which must still play Redgifs through the URL the extension resolves. */
-internal object AutoplayUrlFingerprint :
-    SourceStringsFingerprint("SimpleExoPlayerTextureView.java", "https://ap.syncforreddit.com/image?url=redgifs-")
+internal val redgifsRequestFingerprints = mediaFingerprints(MediaLiteral.REDGIFS)
 
 /** `ExoplayerFactorySingleton`'s constructor builds the video sources every player in the app reads from. */
 internal object VideoSourcesFingerprint : Fingerprint(

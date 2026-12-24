@@ -47,15 +47,30 @@ const GROUPS: Array<{ title: string; features: Array<FeatureText> }> = [
         label: '썸네일 크게 보기',
         desc: '스토리나 캐릭터 페이지의 썸네일을 누르면 원본 크기로 엽니다.',
       },
+      {
+        feature: 'oldStoryPage',
+        label: '예전 스토리 페이지로 보기',
+        desc: '스토리와 캐릭터 페이지를 개편 전 디자인으로 엽니다. 썸네일의 언세이프티 배지와 썸네일 크게 보기는 개편된 페이지에서만 동작합니다.',
+      },
     ],
   },
   {
     title: '앱',
     features: [
       {
+        feature: 'newWorksTab',
+        label: '좋아요 알림 대신 신작 알림',
+        desc: '알림의 좋아요 탭 자리에 팔로우한 제작자의 신작 알림을 모은 신작 탭을 놓습니다.',
+      },
+      {
         feature: 'crackerShop',
         label: '크래커 상점을 웹으로 열기',
         desc: '앱 안의 크래커 상점 대신 브라우저에서 웹 상점을 엽니다.',
+      },
+      {
+        feature: 'dailyAttendance',
+        label: '자동 출석체크',
+        desc: '크랙을 열 때 하루 한 번 출석체크를 하고 무료 크래커를 받습니다. 자동으로 받은 크래커는 취소되거나 계정이 제재될 수 있습니다.',
       },
       {
         feature: 'seasonalIcons',

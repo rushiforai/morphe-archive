@@ -15,6 +15,7 @@ import { sectionOf } from "./stories/members.js";
 import { renderTabs, customOrder, groupOrder, orderedGroups, fitMenuSoon } from "./list-menu.js";
 import { fitLines } from "./list-fit.js";
 import { fitOpts } from "./list-glide.js";
+import { ready, readyRoom } from "./ready.js";
 import { LIST_DESIGNS } from "./list-popups.js";
 import { seg3, placeSeg3, progScrollUntil } from "./list-changes.js";
 import { fitSums } from "./interactions.js";
@@ -69,7 +70,7 @@ const wheelDraws = r => { const e = r.target.nodeType === 1 ? r.target : r.targe
 // a-tap-after-the-window-resized-redraws-only-the-tapped-card)
 // The visibility marks and tab slide also leave card content and column widths alone.
 // Deferred cards are measured explicitly when shown.
-const BAND_CLS = /(^|\s)(bandjoin|bandshut|growwait|growlater|swap-in|swap-out)(?=\s|$)/g, clsSet = c => [...new Set(String(c || "").replace(BAND_CLS, " ").split(/\s+/).filter(Boolean))].sort().join(" ");
+const BAND_CLS = /(^|\s)(bandjoin|bandshut|growwait|growlater|swap-in|swap-out|swap-l|typinglist)(?=\s|$)/g, clsSet = c => [...new Set(String(c || "").replace(BAND_CLS, " ").split(/\s+/).filter(Boolean))].sort().join(" ");
 const bandDraws = r => r.type === "attributes" && r.attributeName === "class" && r.target.nodeType === 1 && clsSet(r.oldValue) === clsSet(r.target.className);
 const listSeen = new MutationObserver(recs => { recs = recs.filter(r => !glassOwns(r) && !lockDraws(r) && !bandDraws(r)); if (!recs.length) return; listNote(recs); if (recs.every(wheelDraws)) return; fitLinesSoon(); });
 listSeen.observe($("list"), { subtree: true, childList: true, attributes: true, attributeOldValue: true, characterData: true });
@@ -115,6 +116,7 @@ function growBelow(list, limit) {
   walk(list); out.forEach(el => el.classList.add("growwait"));
   return out;
 }
+function setGrowArm(v) { return (growArm = v); } // set from another file
 const GROW_ROW = 110; // px: about one card with its gap
 function growHold(list, limit) {
   const ct = $("content"), top = el => (layoutPos(el, ct) || { y: 0 }).y;
@@ -155,8 +157,18 @@ function growRelease(soon) {
   if (!growDrip && !growHeld) return;
   const els = [...growDripStop(), ...(growHeld || [])];
   growHeld = tabHeld = null;
-  if (soon && els.length) { growDrip = { els, batch: 1, raf: requestAnimationFrame(growDripStep) }; return; }
+  if (soon && els.length) { growDrip = { els, batch: 1, ms: GROW_DRIP_MS, nodes: 180, raf: requestAnimationFrame(growDripStep) }; return; }
   growShow(els);
+}
+// A finger on the list just after it opened drew all that was left in that one frame (Feed: 97 cards, 47 to 64 ms at full
+// speed), so the first scroll stuck. The parts come faster instead, a few frames for all of them: a finger cannot pass
+// the page and more already drawn in that time, and if the scroll does come near the end, the rest is drawn at once.
+const GROW_HURRY = { batch: 4, ms: 8, nodes: 500 };
+function growHurry() {
+  const sc = $("scroller");
+  if (sc.scrollHeight - sc.clientHeight - sc.scrollTop < sc.clientHeight / 3 && sc.scrollTop > 0) return growRelease();
+  if (!growDrip) growRelease(true);
+  if (growDrip.ms !== GROW_HURRY.ms) Object.assign(growDrip, GROW_HURRY);
 }
 // Back and a tab switch do not need the outgoing list's scroll range. Keep its remaining
 // work for a same-card return, with a new identity so old tab and safety timers cannot run.
@@ -178,7 +190,7 @@ function growShow(els) {
 }
 // A tab switch draws a long tab the same way: its first page in the switch, the rest once it has slid in (Feed, 131
 // cards, stood still about half as long again before it showed). A finger on the screen draws the rest at once.
-const TAB_LONG = 60; // cards; a shorter tab gains nothing
+const TAB_LONG = 60; // cards; a shorter tab gains nothing, unless it was drawn ahead (ready.js): its first page is cut already
 let tabHeld = null;
 let growTarget = null;
 // A search needs real positions through the hit. Keep one viewport of ordinary
@@ -202,8 +214,8 @@ function growPastResult(list, key, limit) {
 }
 function drawTab(draw, ms, key = null) {
   const m = MEMBERS[section];
-  if (!INAPP || !m || m.live.length + m.misc.length < TAB_LONG) { draw(); return; }
-  growArm = $("scroller").clientHeight || innerHeight;
+  if (!INAPP || !m || (m.live.length + m.misc.length < TAB_LONG && !ready.has(section))) { draw(); return; }
+  growArm = readyRoom || $("scroller").clientHeight || innerHeight;
   growTarget = key;
   try { draw(); } finally { growArm = 0; growTarget = null; }
   const els = tabHeld = growHeld; if (els) setTimeout(() => { if (growHeld === els) growRelease(true); }, ms);
@@ -216,13 +228,13 @@ function growDripStep() {
   let count = 0, nodes = 0;
   while (count < d.batch && count < d.els.length) {
     const size = d.els[count].getElementsByTagName("*").length + 1;
-    if (count && nodes + size > 180) break;
+    if (count && nodes + size > d.nodes) break;
     nodes += size;
     count++;
   }
   growShow(d.els.splice(0, count).filter(el => el.isConnected));
   const cost = Math.max(.25, performance.now() - t0);
-  d.batch = Math.max(1, Math.min(12, d.batch + 2, Math.floor(d.batch * GROW_DRIP_MS / cost)));
+  d.batch = Math.max(1, Math.min(12, d.batch + 2, Math.floor(d.batch * d.ms / cost)));
   if (d.els.length) d.raf = requestAnimationFrame(growDripStep); else growDrip = null;
 }
 function growDripStop() { const d = growDrip; growDrip = null; if (!d) return []; cancelAnimationFrame(d.raf); return d.els.filter(el => el.isConnected); }
@@ -233,6 +245,7 @@ function growInput(e) {
   if (e.type === "keydown") {
     if (!["Tab", "ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "].includes(e.key)) return;
   } else if (!$("scroller").contains(e.target) || $("tabs").contains(e.target)) return;
+  else if (/^(touch|pointer|scroll|wheel)/.test(e.type)) return growHurry();
   growRelease();
 }
 ["touchstart", "wheel", "pointerdown", "keydown", "focusin"].forEach(t => document.addEventListener(t, growInput, { capture: true, passive: true }));
@@ -288,6 +301,16 @@ function paintList(list, parts, ...marks) {
   list.__cards = true; listTouched.clear(); listSeen.takeRecords(); // the draw itself is not a change
   return fresh;
 }
+// the list's part in screens drawn ahead (ready.js): what it notes of the screen on show, taken down and put back, and
+// the parts of one drawn ahead taking the place of the last screen's
+function growState(s) { if (s) { [growHeld, tabHeld] = s; listTouched.clear(); s[2].forEach(c => listTouched.add(c)); } else listNote(listSeen.takeRecords()); return [growHeld, tabHeld, [...listTouched]]; }
+function listTake(from) {
+  const list = $("list"); discardPendingCards();
+  list.replaceChildren(...from.childNodes); list.dataset.view = section; list.__cards = true; listSeen.takeRecords();
+}
+// (its parts below the first page wait as after any draw, only if the tap asked for that and goes to no card of it; a list of its own, or the timer
+// that growKeep set as the screen was drawn ahead would draw them all in the middle of the growth)
+function growTake() { if (growHeld) growKeep([...growHeld]); if (!growArm || growTarget) growRelease(); growArm = growTrimAt = 0; }
 const secInfo = () => SECTIONS.find(s => s.id === section);
 
 function renderBar() {
@@ -464,38 +487,41 @@ if (DEV_WEB) window.addEventListener("load", () => {
 });
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
-export { cardOf, listNote, fitLinesSoon, listSeen, listQuiet, growHeld, growWaitArm, growTrim, growRelease, growPause,
-  fitCards, drawTab, discardPendingCards, paintList, renderBar, pickDirty, setPickLeaving, chooseCard, groupTogglePut,
-  paintPicker, screenMark, NO_PREVIEW_OK };
+export { cardOf, listNote, fitLinesSoon, listSeen, listQuiet, growHeld, growWaitArm, setGrowArm, growTrim, growDrip,
+  growRelease, growPause, fitCards, drawTab, discardPendingCards, paintList, growState, listTake, growTake, renderBar,
+  pickDirty, setPickLeaving, chooseCard, groupTogglePut, paintPicker, screenMark, NO_PREVIEW_OK };
 expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => listNote, fitLinesRaf: () => fitLinesRaf,
   fitLinesSoon: () => fitLinesSoon, lockDraws: () => lockDraws, wheelDraws: () => wheelDraws, BAND_CLS: () => BAND_CLS,
   clsSet: () => clsSet, bandDraws: () => bandDraws, listSeen: () => listSeen, SEL_FADE_MS: () => SEL_FADE_MS,
   selOut: () => selOut, selSeen: () => selSeen, listQuiet: () => listQuiet, cardKey: () => cardKey,
   srcKey: () => srcKey, lockedCard: () => lockedCard, growArm: () => growArm, growHeld: () => growHeld,
-  growTrimAt: () => growTrimAt, growWaitArm: () => growWaitArm, growBelow: () => growBelow, GROW_ROW: () => GROW_ROW,
-  growHold: () => growHold, growTrim: () => growTrim, growKeep: () => growKeep, GROW_DRIP_MS: () => GROW_DRIP_MS,
-  growDrip: () => growDrip, growRelease: () => growRelease, growPause: () => growPause, fitCards: () => fitCards,
+  growTrimAt: () => growTrimAt, growWaitArm: () => growWaitArm, growBelow: () => growBelow,
+  setGrowArm: () => setGrowArm, GROW_ROW: () => GROW_ROW, growHold: () => growHold, growTrim: () => growTrim,
+  growKeep: () => growKeep, GROW_DRIP_MS: () => GROW_DRIP_MS, growDrip: () => growDrip, growRelease: () => growRelease,
+  GROW_HURRY: () => GROW_HURRY, growHurry: () => growHurry, growPause: () => growPause, fitCards: () => fitCards,
   growShow: () => growShow, TAB_LONG: () => TAB_LONG, tabHeld: () => tabHeld, growTarget: () => growTarget,
   growPastResult: () => growPastResult, drawTab: () => drawTab, growDripStep: () => growDripStep,
   growDripStop: () => growDripStop, growInput: () => growInput, discardPendingCards: () => discardPendingCards,
-  paintList: () => paintList, secInfo: () => secInfo, renderBar: () => renderBar, pickDirty: () => pickDirty,
-  pickLater: () => pickLater, pickLeaving: () => pickLeaving, PICK_QUIET: () => PICK_QUIET,
-  paintPickerLater: () => paintPickerLater, setPickLeaving: () => setPickLeaving, menuChosen: () => menuChosen,
-  chooseCard: () => chooseCard, markCurrent: () => markCurrent, groupToggle: () => groupToggle,
-  groupTogglePut: () => groupTogglePut, paintPicker: () => paintPicker, ICON_INK: () => ICON_INK,
-  inkOffset: () => inkOffset, centreIcons: () => centreIcons, screenMark: () => screenMark,
-  NO_PREVIEW_OK: () => NO_PREVIEW_OK, ampBreak: () => ampBreak, markLast: () => markLast, DEV_WEB: () => DEV_WEB,
-  tourKeys: () => tourKeys, tourAt: () => tourAt, tourGo: () => tourGo, tourLabel: () => tourLabel,
-  tourOpen: () => tourOpen },
+  paintList: () => paintList, growState: () => growState, listTake: () => listTake, growTake: () => growTake,
+  secInfo: () => secInfo, renderBar: () => renderBar, pickDirty: () => pickDirty, pickLater: () => pickLater,
+  pickLeaving: () => pickLeaving, PICK_QUIET: () => PICK_QUIET, paintPickerLater: () => paintPickerLater,
+  setPickLeaving: () => setPickLeaving, menuChosen: () => menuChosen, chooseCard: () => chooseCard,
+  markCurrent: () => markCurrent, groupToggle: () => groupToggle, groupTogglePut: () => groupTogglePut,
+  paintPicker: () => paintPicker, ICON_INK: () => ICON_INK, inkOffset: () => inkOffset, centreIcons: () => centreIcons,
+  screenMark: () => screenMark, NO_PREVIEW_OK: () => NO_PREVIEW_OK, ampBreak: () => ampBreak, markLast: () => markLast,
+  DEV_WEB: () => DEV_WEB, tourKeys: () => tourKeys, tourAt: () => tourAt, tourGo: () => tourGo,
+  tourLabel: () => tourLabel, tourOpen: () => tourOpen },
   { fitLinesRaf: v => (fitLinesRaf = v), fitLinesSoon: v => (fitLinesSoon = v), selOut: v => (selOut = v),
   listQuiet: v => (listQuiet = v), growArm: v => (growArm = v), growHeld: v => (growHeld = v),
   growTrimAt: v => (growTrimAt = v), growWaitArm: v => (growWaitArm = v), growBelow: v => (growBelow = v),
-  growHold: v => (growHold = v), growTrim: v => (growTrim = v), growKeep: v => (growKeep = v),
-  growDrip: v => (growDrip = v), growRelease: v => (growRelease = v), growPause: v => (growPause = v),
-  fitCards: v => (fitCards = v), growShow: v => (growShow = v), tabHeld: v => (tabHeld = v),
-  growTarget: v => (growTarget = v), growPastResult: v => (growPastResult = v), drawTab: v => (drawTab = v),
-  growDripStep: v => (growDripStep = v), growDripStop: v => (growDripStop = v), growInput: v => (growInput = v),
-  discardPendingCards: v => (discardPendingCards = v), paintList: v => (paintList = v), renderBar: v => (renderBar = v),
+  setGrowArm: v => (setGrowArm = v), growHold: v => (growHold = v), growTrim: v => (growTrim = v),
+  growKeep: v => (growKeep = v), growDrip: v => (growDrip = v), growRelease: v => (growRelease = v),
+  growHurry: v => (growHurry = v), growPause: v => (growPause = v), fitCards: v => (fitCards = v),
+  growShow: v => (growShow = v), tabHeld: v => (tabHeld = v), growTarget: v => (growTarget = v),
+  growPastResult: v => (growPastResult = v), drawTab: v => (drawTab = v), growDripStep: v => (growDripStep = v),
+  growDripStop: v => (growDripStop = v), growInput: v => (growInput = v),
+  discardPendingCards: v => (discardPendingCards = v), paintList: v => (paintList = v), growState: v => (growState = v),
+  listTake: v => (listTake = v), growTake: v => (growTake = v), renderBar: v => (renderBar = v),
   pickDirty: v => (pickDirty = v), pickLater: v => (pickLater = v), pickLeaving: v => (pickLeaving = v),
   paintPickerLater: v => (paintPickerLater = v), setPickLeaving: v => (setPickLeaving = v),
   menuChosen: v => (menuChosen = v), paintPicker: v => (paintPicker = v), inkOffset: v => (inkOffset = v),

@@ -131,11 +131,130 @@ private fun OneLayout(car: Bundle, own: Bundle?, dark: Boolean, icon: ImageBitma
         ) { shownSize ->
             when (shownSize) {
                 "third" -> Spacer(Modifier.fillMaxSize())
-                "two_thirds" -> TyreTiles(car, Modifier.fillMaxSize())
-                else -> Tyres(car, own, dark, Modifier.fillMaxSize())
+                "two_thirds" -> if (own != null) TyresHorizontal(car, own, dark, Modifier.fillMaxSize()) else TyreTiles(car, Modifier.fillMaxSize())
+                else -> FullCarContent(car, own, dark, Modifier.fillMaxSize())
             }
         }
-        GearAndRangeRow(car.getString("gear"), car.combinedRange())
+        GearAndRangeRow(car.getString("gear"), car.getString("drive_mode"), car.combinedRange(), dark)
+    }
+
+/** The 3/3 middle area: Vehicle status (tyres, doors, lights) and Fuel use together, all fitting without scrolling. */
+@Composable
+private fun FullCarContent(car: Bundle, own: Bundle?, dark: Boolean, modifier: Modifier) {
+    val hasFuelUse = car.double("fuel_use_car") != null || car.double("fuel_use_car_50") != null ||
+        car.double("fuel_use").takeIf { car.getString("fuel_use_state") == "ok" } != null ||
+        car.getString("fuel_use_state") in setOf("too_early", "refuel_missing", "no_data")
+    if (!hasFuelUse) {
+        Tyres(car, own, dark, modifier)
+        return
+    }
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Tyres(car, own, dark, Modifier.fillMaxWidth().weight(1f))
+        FuelUseTile(car)
+    }
+}
+
+/** Fuel use card for the 3/3 live card: Last 50 km first, then Average, with larger readable numbers. */
+@Composable
+private fun FuelUseTile(car: Bundle) {
+    val last50 = car.double("fuel_use_car_50")
+    val average = car.double("fuel_use_car")
+    val measured = car.double("fuel_use").takeIf { car.getString("fuel_use_state") == "ok" }
+    val state = car.getString("fuel_use_state")
+    val note = when (state) {
+        "too_early" -> "Measuring real fuel use — too early to tell"
+        "refuel_missing" -> "Enter your last refuel in BYD Destroyer Services"
+        "no_data" -> "Measuring real fuel use — no readings yet"
+        else -> null
+    }
+    Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Fuel, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+                Spacer(Modifier.width(6.dp))
+                Title("Fuel use", Modifier.weight(1f))
+                if (measured != null) {
+                    val label = if (measured < NO_FUEL) "Measured: EV" else "Measured: ${one(100 / measured)} km/L"
+                    Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                }
+            }
+            if (last50 != null || average != null) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    if (last50 != null) FuelStat("Last 50 km", last50, Modifier.weight(1f))
+                    if (average != null) FuelStat("Average", average, Modifier.weight(1f))
+                }
+            } else if (measured != null) {
+                FuelStat("Measured", measured, Modifier)
+            }
+            if (note != null) {
+                Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}
+
+@Composable
+private fun FuelStat(label: String, litresPer100: Double, modifier: Modifier) =
+    Column(modifier) {
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+        if (litresPer100 < NO_FUEL) {
+            Text("EV only", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold), maxLines = 1)
+        } else {
+            Row {
+                Text(one(100 / litresPer100), Modifier.alignByBaseline(), style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold), maxLines = 1)
+                Text(" km/L", Modifier.alignByBaseline(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            }
+        }
+    }
+
+/**
+ * The four tyres around the car drawn horizontally (two thirds, Destroyer 05): front points right so the driver's
+ * (left) side is on top. All live animations (doors, hood, trunk, headlights, tail lights, turn signals, rear fog)
+ * work in the rotated drawing without overlapping the corner readouts.
+ */
+@Composable
+private fun TyresHorizontal(car: Bundle, own: Bundle, dark: Boolean, modifier: Modifier) {
+    val tyres = car.list("tyres")
+    val kpa = car.getString("pressure_unit") == "kpa"
+    fun psi(i: Int) = tyres?.getOrNull(i)?.takeIf { it >= 0 }
+        ?.let { if (kpa) "$it kPa" else String.format(Locale.US, "%.1f psi", it / KPA_PER_PSI) } ?: "–"
+    val temps = car.getIntArray("tyre_temps")
+    fun temp(i: Int) = temps?.getOrNull(i)?.takeIf { it != Int.MIN_VALUE }?.let { " · $it°" } ?: ""
+    val lights = car.list("lights")
+    Surface(modifier, shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+        Column(Modifier.fillMaxSize().background(destroyer05GroundHorizontal(dark)).padding(horizontal = 14.dp, vertical = 10.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                CornerTyre("Rear left", psi(2) + temp(2), Alignment.Start)
+                Row(Modifier.weight(1f).padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(20.dp)) { if (lights.rearFog()) FogSign(dark, Modifier.size(20.dp)) }
+                    Box(Modifier.size(20.dp)) { if (lights.highBeam() || lights.lowBeam()) BeamSign(lights.highBeam(), dark, Modifier.size(20.dp)) }
+                }
+                CornerTyre("Front left", psi(0) + temp(0), Alignment.End)
+            }
+            Layout(
+                { Destroyer05Drawing(own.getString("colour"), own.getBoolean("sunroof"), dark, lights, car.list("doors"), Modifier.fillMaxSize(), wheelColor = MaterialTheme.colorScheme.primary) },
+                Modifier.fillMaxWidth().weight(1f).padding(vertical = 2.dp),
+            ) { m, c ->
+                val carHeight = minOf(c.maxHeight, (c.maxWidth * DESTROYER_05_ASPECT).roundToInt())
+                val carWidth = (carHeight / DESTROYER_05_ASPECT).roundToInt().coerceAtMost(c.maxWidth)
+                val upright = m.first().measure(Constraints.fixed(carHeight, carWidth))
+                layout(c.maxWidth, c.maxHeight) {
+                    upright.placeWithLayer((c.maxWidth - carHeight) / 2, (c.maxHeight - carWidth) / 2) { rotationZ = 90f }
+                }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
+                CornerTyre("Rear right", psi(3) + temp(3), Alignment.Start)
+                CornerTyre("Front right", psi(1) + temp(1), Alignment.End)
+            }
+        }
+    }
+}
+
+@Composable
+private fun CornerTyre(name: String, value: String, side: Alignment.Horizontal) =
+    Column(horizontalAlignment = side) {
+        Text(name, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+        Text(value, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), maxLines = 1)
     }
 
 /** The four tyres as tiles, two by two (two thirds): pressure and temperature, each where its wheel is. */
@@ -164,32 +283,65 @@ private fun TyreTiles(car: Bundle, modifier: Modifier) {
     }
 }
 
-/** The bottom row at every size: P R N D with the current gear filled, and the combined range. */
+/** The bottom row at every size: P R N D, EV / HEV mode pill in the middle, and the combined range. */
 @Composable
-private fun GearAndRangeRow(gear: String?, range: Int?) =
-    Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 4.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+private fun GearAndRangeRow(gear: String?, driveMode: String?, range: Int?, dark: Boolean) =
+    Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         if (gear != null) {
             val letters = listOf("P", "R", "N", "D").let { if (gear in it) it else it + gear }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                 for (g in letters) {
                     val on = g == gear
-                    Box(Modifier.size(32.dp).then(if (on) Modifier.background(MaterialTheme.colorScheme.primary, CircleShape) else Modifier),
+                    Box(Modifier.size(30.dp).then(if (on) Modifier.background(MaterialTheme.colorScheme.primary, CircleShape) else Modifier),
                         contentAlignment = Alignment.Center) {
-                        Text(g, style = MaterialTheme.typography.titleMedium.copy(fontWeight = if (on) FontWeight.Bold else FontWeight.Medium), maxLines = 1,
+                        Text(g, style = MaterialTheme.typography.titleSmall.copy(fontWeight = if (on) FontWeight.Bold else FontWeight.Medium), maxLines = 1,
                             color = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
         }
-        Spacer(Modifier.weight(1f))
+        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+            DriveModePill(driveMode, dark)
+        }
         if (range != null) Row {
-            Text("Range ", Modifier.alignByBaseline(), style = MaterialTheme.typography.bodyMedium,
+            Text("Range ", Modifier.alignByBaseline(), style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
             Text("$range", Modifier.alignByBaseline(), style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold), maxLines = 1)
-            Text(" km", Modifier.alignByBaseline(), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+            Text(" km", Modifier.alignByBaseline(), style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
                 color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
         }
     }
+
+/** Compact EV / HEV mode pill centered between the gear selector and combined range. */
+@Composable
+private fun DriveModePill(mode: String?, dark: Boolean) {
+    val label = when (mode) {
+        "ev", "force_ev" -> "EV"
+        "hev" -> "HEV"
+        "fuel" -> "FUEL"
+        "keep" -> "SAVE"
+        else -> return
+    }
+    val isEv = mode == "ev" || mode == "force_ev"
+    val bg = when {
+        isEv && dark -> androidx.compose.ui.graphics.Color(0xFF173B26)
+        isEv -> androidx.compose.ui.graphics.Color(0xFFD8F3E1)
+        else -> MaterialTheme.colorScheme.primaryContainer
+    }
+    val fg = when {
+        isEv && dark -> androidx.compose.ui.graphics.Color(0xFF5EE896)
+        isEv -> androidx.compose.ui.graphics.Color(0xFF0E6E35)
+        else -> MaterialTheme.colorScheme.onPrimaryContainer
+    }
+    Row(
+        Modifier.background(bg, CircleShape).padding(horizontal = 10.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        if (isEv) Icon(Icons.Bolt, null, Modifier.size(13.dp), tint = fg)
+        Text(label, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = fg, maxLines = 1)
+    }
+}
 
 /** Between the top row and the tiles, at every size. */
 private val TILES_TOP = 8.dp

@@ -26,6 +26,7 @@ public final class LocketRecordVideo {
 
     public static void requestAudioPermissionIfNeeded(Activity activity) {
         if (activity == null || !LocketSettings.cameraPatchRegistered()) return;
+        if (!LocketSettings.isRecordMicAudioEnabled()) return;
         if (LocketSettings.getLongerVideoSec() <= 5) return;
         activity.runOnUiThread(() -> {
             if (activity.isFinishing() || activity.isDestroyed()) return;
@@ -38,6 +39,9 @@ public final class LocketRecordVideo {
     }
 
     public static boolean isAudioRecordingAllowed() {
+        if (!LocketSettings.isRecordMicAudioEnabled()) {
+            return false;
+        }
         Context ctx = LocketSettings.getAppContext();
         return ctx == null || ctx.checkSelfPermission(Manifest.permission.RECORD_AUDIO)
             == PackageManager.PERMISSION_GRANTED;

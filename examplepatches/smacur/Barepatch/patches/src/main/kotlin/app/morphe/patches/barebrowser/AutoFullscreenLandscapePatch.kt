@@ -9,7 +9,6 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMuta
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
-import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -40,10 +39,10 @@ internal object AutoFsControllerResolveFingerprint : Fingerprint(
     ),
 )
 
-internal object TabExitFullscreenFingerprint : Fingerprint(
-    name = "exitFullscreenModeForTab",
-    returnType = "V",
-    parameters = emptyList(),
+internal object AutoFsPlayerViewResolveFingerprint : Fingerprint(
+    returnType = "Ljava/lang/String;",
+    parameters = listOf("D"),
+    strings = listOf("%d:%02d:%02d", "%d:%02d"),
 )
 
 private fun hasExactParams(method: Method, vararg expected: String): Boolean {
@@ -57,7 +56,7 @@ private fun hasExactParams(method: Method, vararg expected: String): Boolean {
 @Suppress("unused")
 val autoFullscreenLandscapePatch = bytecodePatch(
     name = "Auto fullscreen on landscape",
-    description = "Automatically enters fullscreen when rotating to landscape while a video is playing.",
+    description = "Automatically enters fullscreen when rotating to landscape while a video is playing and keeps fullscreen across rotations.",
     default = false,
 ) {
     execute {
@@ -92,6 +91,22 @@ val autoFullscreenLandscapePatch = bytecodePatch(
         val controllerClass = AutoFsControllerResolveFingerprint.classDef
         val controllerType = controllerClass.type
         val transformMethod = AutoFsControllerResolveFingerprint.method
+        val playerViewType = AutoFsPlayerViewResolveFingerprint.classDef.type
+
+        val controllerMapField = controllerClass.fields.firstOrNull { field ->
+            (field.accessFlags and AccessFlags.STATIC.value) != 0 &&
+                field.type == "Ljava/util/WeakHashMap;"
+        } ?: error("AutoFs: nie znaleziono mapy instancji WeakHashMap w $controllerType")
+
+        val overlayField = controllerClass.fields.firstOrNull { field ->
+            (field.accessFlags and AccessFlags.STATIC.value) == 0 &&
+                field.type == playerViewType
+        } ?: error("AutoFs: nie znaleziono pola nakładki $playerViewType w $controllerType")
+
+        val webContentsField = controllerClass.fields.firstOrNull { field ->
+            (field.accessFlags and AccessFlags.STATIC.value) == 0 &&
+                field.type == "Lorg/chromium/content_public/browser/WebContents;"
+        } ?: error("AutoFs: nie znaleziono pola WebContents w $controllerType")
 
         val probeMethod = controllerClass.methods.firstOrNull { method ->
             (method.accessFlags and AccessFlags.STATIC.value) != 0 &&
@@ -117,42 +132,129 @@ val autoFullscreenLandscapePatch = bytecodePatch(
         }
 
         var wrapJsRef: MethodReference? = null
+        var frameIdFieldName: String? = null
+        var noopCallbackCtor: MethodReference? = null
         for (insn in transformMethod.instructions) {
-            if (insn.opcode == Opcode.INVOKE_STATIC) {
-                val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: continue
-                if (ref.returnType == "Ljava/lang/String;" &&
-                    ref.parameterTypes.size == 1 &&
-                    ref.parameterTypes[0].toString() == "Ljava/lang/String;" &&
-                    !ref.definingClass.startsWith("Ljava/") &&
-                    !ref.definingClass.startsWith("Landroid/")
-                ) {
-                    wrapJsRef = ref
-                    break
+            when (insn.opcode) {
+                Opcode.INVOKE_STATIC -> {
+                    val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: continue
+                    if (ref.returnType == "Ljava/lang/String;" &&
+                        ref.parameterTypes.size == 1 &&
+                        ref.parameterTypes[0].toString() == "Ljava/lang/String;" &&
+                        !ref.definingClass.startsWith("Ljava/") &&
+                        !ref.definingClass.startsWith("Landroid/")
+                    ) {
+                        wrapJsRef = ref
+                    }
                 }
+                Opcode.IGET -> {
+                    val ref = (insn as? ReferenceInstruction)?.reference as? FieldReference ?: continue
+                    if (ref.definingClass == controllerType && ref.type == "I") {
+                        frameIdFieldName = ref.name
+                    }
+                }
+                Opcode.INVOKE_DIRECT -> {
+                    val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: continue
+                    val paramCount = ref.parameterTypes.size
+                    val singleParam = if (paramCount == 1) ref.parameterTypes[0].toString() else ""
+                    if (ref.name == "<init>" &&
+                        !ref.definingClass.startsWith("Ljava/") &&
+                        !ref.definingClass.startsWith("Landroid/") &&
+                        (paramCount == 0 || singleParam == "B" || singleParam == "I")
+                    ) {
+                        noopCallbackCtor = ref
+                    }
+                }
+                else -> Unit
             }
         }
+
         val resolvedWrapJsRef = wrapJsRef
             ?: error("AutoFs: nie znaleziono wrapJsRef w $controllerType->${transformMethod.name}")
         val scriptsType = resolvedWrapJsRef.definingClass
+        val resolvedFrameId = frameIdFieldName
+            ?: controllerClass.fields.firstOrNull {
+                (it.accessFlags and AccessFlags.STATIC.value) == 0 && it.type == "I"
+            }?.name
+            ?: error("AutoFs: nie znaleziono pola frameId (I) w $controllerType")
+        val resolvedCallbackCtor = noopCallbackCtor
+            ?: error("AutoFs: nie znaleziono noopCallbackCtor w $controllerType->${transformMethod.name}")
 
-        var noopCallbackCtor: MethodReference? = null
-        for (insn in transformMethod.instructions) {
+        val closeOverlayMethod = controllerClass.methods.firstOrNull { method ->
+            (method.accessFlags and AccessFlags.STATIC.value) == 0 &&
+                method.returnType == "V" &&
+                method.parameterTypes.isEmpty() &&
+                method.implementation?.instructions?.any { insn ->
+                    (insn.opcode == Opcode.INVOKE_VIRTUAL || insn.opcode == Opcode.INVOKE_VIRTUAL_RANGE) &&
+                        ((insn as? ReferenceInstruction)?.reference as? MethodReference)?.let { ref ->
+                            ref.definingClass == "Landroid/os/Handler;" &&
+                                ref.name == "removeCallbacksAndMessages"
+                        } == true
+                } == true
+        } ?: error("AutoFs: nie znaleziono closeOverlayMethod (k) w $controllerType")
+
+        val userExitMethod = controllerClass.methods.firstOrNull { method ->
+            (method.accessFlags and AccessFlags.STATIC.value) == 0 &&
+                method.returnType == "V" &&
+                method.parameterTypes.isEmpty() &&
+                method.implementation?.instructions?.let { insns ->
+                    val callsIsDestroyed = insns.any { insn ->
+                        (insn.opcode == Opcode.INVOKE_INTERFACE || insn.opcode == Opcode.INVOKE_INTERFACE_RANGE) &&
+                            ((insn as? ReferenceInstruction)?.reference as? MethodReference)?.let { ref ->
+                                ref.definingClass == "Lorg/chromium/content_public/browser/WebContents;" &&
+                                    ref.name == "isDestroyed"
+                            } == true
+                    }
+                    val callsBridge = insns.any { insn ->
+                        (insn.opcode == Opcode.INVOKE_STATIC || insn.opcode == Opcode.INVOKE_STATIC_RANGE) &&
+                            ((insn as? ReferenceInstruction)?.reference as? MethodReference)?.definingClass == bridgeType
+                    }
+                    callsIsDestroyed && !callsBridge
+                } == true
+        } ?: error("AutoFs: nie znaleziono userExitMethod (c) w $controllerType")
+
+        val enterFsMethod = controllerClass.methods.firstOrNull { method ->
+            (method.accessFlags and AccessFlags.STATIC.value) == 0 &&
+                method.returnType == "V" &&
+                hasExactParams(
+                    method,
+                    "Lorg/chromium/chrome/browser/tab/Tab;",
+                    "Lorg/chromium/chrome/browser/fullscreen/FullscreenOptions;",
+                )
+        } ?: error("AutoFs: nie znaleziono enterFsMethod (e) w $controllerType")
+
+        var runnableCtor: MethodReference? = null
+        for (insn in enterFsMethod.instructions) {
             if (insn.opcode == Opcode.INVOKE_DIRECT) {
                 val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: continue
-                val paramCount = ref.parameterTypes.size
-                val singleParam = if (paramCount == 1) ref.parameterTypes[0].toString() else ""
                 if (ref.name == "<init>" &&
+                    ref.parameterTypes.size == 1 &&
+                    (ref.parameterTypes[0].toString() == "B" || ref.parameterTypes[0].toString() == "I") &&
                     !ref.definingClass.startsWith("Ljava/") &&
-                    !ref.definingClass.startsWith("Landroid/") &&
-                    (paramCount == 0 || singleParam == "B" || singleParam == "I")
+                    !ref.definingClass.startsWith("Landroid/")
                 ) {
-                    noopCallbackCtor = ref
+                    runnableCtor = ref
                     break
                 }
             }
         }
-        val resolvedCallbackCtor = noopCallbackCtor
-            ?: error("AutoFs: nie znaleziono noopCallbackCtor w $controllerType->${transformMethod.name}")
+        val resolvedRunnableCtor = runnableCtor
+            ?: error("AutoFs: nie znaleziono runnableCtor (q71) w $controllerType->${enterFsMethod.name}")
+        val runnableType = resolvedRunnableCtor.definingClass
+        val runnableCtorParam = resolvedRunnableCtor.parameterTypes[0].toString()
+
+        val runnableFingerprint = object : Fingerprint(
+            definingClass = runnableType,
+            name = "run",
+            returnType = "V",
+            parameters = emptyList(),
+        ) {}
+        val runnableClass = runnableFingerprint.classDef
+        val runnableRunMethod = runnableFingerprint.method
+        val runnableKindField = runnableClass.fields.firstOrNull { field ->
+            (field.accessFlags and AccessFlags.STATIC.value) == 0 &&
+                field.type == runnableCtorParam
+        } ?: error("AutoFs: nie znaleziono pola selektora ($runnableCtorParam) w $runnableType")
 
         val noopCallbackType = resolvedCallbackCtor.definingClass
         val noopParamType = if (resolvedCallbackCtor.parameterTypes.size == 1) {
@@ -207,147 +309,138 @@ val autoFullscreenLandscapePatch = bytecodePatch(
             ?: error("AutoFs: nie znaleziono getActivityTab() w ${activityClass.type}")
 
         val probePlayingJs = """
-            if(document.fullscreenElement||document.webkitFullscreenElement)return null;
-            const seen=new Set(),all=[];
-            const add=v=>{if(v&&v.tagName==='VIDEO'&&!seen.has(v)){seen.add(v);all.push(v);}};
-            try{for(const v of bp.all(document,[]))add(v);}catch(e){}
-            const walk=r=>{
-            if(!r)return;
-            try{for(const v of r.querySelectorAll('video'))add(v);}catch(e){}
-            try{for(const el of r.querySelectorAll('*')){
-            if(el.shadowRoot)walk(el.shadowRoot);
-            if(el.tagName==='IFRAME'){try{if(el.contentDocument)walk(el.contentDocument);}catch(e){}}
-            }}catch(e){}
-            };
-            walk(document);
+            const vids=bp.all(document,[]);
             let best=null,score=-1;
-            for(const v of all){
+            for(const v of vids){
             if(v.paused||v.ended)continue;
-            const doc=v.ownerDocument||document;
-            if(doc.fullscreenElement||doc.webkitFullscreenElement)return null;
-            const win=doc.defaultView||window;
-            let st=null;try{st=win.getComputedStyle(v);}catch(e){}
-            if(st&&(st.display==='none'||st.visibility==='hidden'||parseFloat(st.opacity)===0))continue;
             const r=v.getBoundingClientRect();
-            const vw=win.innerWidth||1,vh=win.innerHeight||1;
-            const visArea=Math.max(0,Math.min(r.right,vw)-Math.max(r.left,0))*Math.max(0,Math.min(r.bottom,vh)-Math.max(r.top,0));
-            const rawArea=(r.width*r.height)||((v.videoWidth||0)*(v.videoHeight||0))||0;
-            let bpArea=0;try{const x=bp.area(v);if(Number.isFinite(x))bpArea=x;}catch(e){}
-            let s=Math.min(Math.max(visArea,bpArea,rawArea*0.01),5e6)+1;
-            if(visArea>100)s+=5e6;
-            if(v.readyState>=2)s+=1e6;
-            if(!v.muted&&v.volume>0)s+=1e7;
+            const s=bp.area(v)+(r.width*r.height)*0.001+1;
             if(s>score){score=s;best=v;}
             }
             if(!best)return null;
             bp.v=best;
-            let i=null;try{i=bp.info(best);}catch(e){}
-            if(!i||typeof i!=='object')i={};
-            i.k='video';i.playing=true;i.a=Math.round(score);
+            const i=bp.info(best);
+            i.k='video';i.playing=true;i.a=score;
             return i;
         """.lines().joinToString("") { it.trim() }
 
         val enterFsJs = """
-            let v=bp.v;
-            if(!v||!v.isConnected||v.paused||v.ended){
-            const seen=new Set(),all=[];
-            const add=x=>{if(x&&x.tagName==='VIDEO'&&!seen.has(x)){seen.add(x);all.push(x);}};
-            try{for(const x of bp.all(document,[]))add(x);}catch(e){}
-            const walk=r=>{
-            if(!r)return;
-            try{for(const x of r.querySelectorAll('video'))add(x);}catch(e){}
-            try{for(const el of r.querySelectorAll('*')){
-            if(el.shadowRoot)walk(el.shadowRoot);
-            if(el.tagName==='IFRAME'){try{if(el.contentDocument)walk(el.contentDocument);}catch(e){}}
-            }}catch(e){}
+            const v=bp.v;
+            if(!v||!v.isConnected)return 'gone';
+            if(bp.isFs(v))return 'already';
+            bp.err=null;
+            bp.hideControls(v);
+            const fn=v.requestFullscreen||v.webkitRequestFullscreen;
+            const fallback=()=>{
+            try{if(typeof v.webkitEnterFullscreen==='function'){v.webkitEnterFullscreen();return;}}catch(e){}
+            const c=(v.closest&&v.closest('.video-js,#movie_player,.html5-video-player,.jwplayer,.plyr'))||v.parentElement;
+            if(c&&c!==v){
+            const cf=c.requestFullscreen||c.webkitRequestFullscreen;
+            if(cf){try{cf.call(c,{navigationUI:'hide'}).catch(()=>{});return;}catch(e){}}
+            }
+            try{const b=c&&c.querySelector('.vjs-fullscreen-control,.ytp-fullscreen-button');if(b)b.click();}catch(e){}
             };
-            walk(document);
+            if(fn){
+            try{
+            const p=fn.call(v,{navigationUI:'hide'});
+            if(p&&typeof p.catch==='function')p.catch(e=>{bp.err=String(e);fallback();});
+            }catch(e){bp.err=String(e);fallback();}
+            }else{fallback();}
+            return 'requested';
+        """.lines().joinToString("") { it.trim() }
+
+        val reenterFsJs = """
+            let v=bp.v;
+            if(!v||!v.isConnected)v=bp.pick(document);
+            if(!v||!v.isConnected){
             let best=null,score=-1;
-            for(const x of all){
-            if(x.paused||x.ended)continue;
+            for(const x of bp.all(document,[])){
             const r=x.getBoundingClientRect();
-            const vis=Math.max(0,Math.min(r.right,window.innerWidth||1)-Math.max(r.left,0))*Math.max(0,Math.min(r.bottom,window.innerHeight||1)-Math.max(r.top,0));
-            let s=Math.min(vis,5e6)+1;
-            if(vis>100)s+=5e6;
-            if(x.readyState>=2)s+=1e6;
-            if(!x.muted&&x.volume>0)s+=1e7;
+            const s=bp.area(x)+(r.width*r.height)*0.001+(x.paused?0:1e9)+1;
             if(s>score){score=s;best=x;}
             }
             v=best;
             }
-            if(!v)return null;
+            if(!v||!v.isConnected)return 'gone';
             bp.v=v;
-            const doc=v.ownerDocument||document;
-            if(doc.fullscreenElement||doc.webkitFullscreenElement)return true;
-            const vjsBox=v.closest&&v.closest('.video-js');
-            if(vjsBox){
-            const vjsBtn=vjsBox.querySelector('.vjs-fullscreen-control');
-            if(vjsBtn){try{vjsBtn.click();return true;}catch(e){}}
+            if(bp.isFs(v))return 'already';
+            bp.err=null;
+            bp.hideControls(v);
+            const fn=v.requestFullscreen||v.webkitRequestFullscreen;
+            if(fn){
+            try{
+            const p=fn.call(v,{navigationUI:'hide'});
+            if(p&&typeof p.catch==='function')p.catch(()=>{try{fn.call(v);}catch(_){}});
+            }catch(e){try{fn.call(v);}catch(_){}}
             }
-            const tryEl=el=>{
-            if(!el)return Promise.reject();
-            const fn=el.requestFullscreen||el.webkitRequestFullscreen;
-            if(!fn)return Promise.reject();
-            try{const p=fn.call(el);return p&&typeof p.then==='function'?p:Promise.resolve();}catch(e){return Promise.reject(e);}
-            };
-            const fallback=()=>{
-            try{if(typeof v.webkitEnterFullscreen==='function'){v.webkitEnterFullscreen();return;}}catch(e){}
-            const c=(v.closest&&v.closest('#movie_player,.html5-video-player,.jwplayer,.plyr,[class*=player],[id*=player]'))||v.parentElement;
-            if(c&&c!==v)tryEl(c).catch(()=>{});
-            };
-            tryEl(v).catch(fallback);
-            return true;
+            return 'requested';
         """.lines().joinToString("") { it.trim() }
 
+        // Pola stanu na BarePlayerBridge
         bridgeClass.fields.add(
-            ImmutableField(
-                bridgeType,
-                "autoFsCb",
-                "Lorg/chromium/base/Callback;",
-                AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
-                null,
-                null,
-                null,
-            ).toMutable(),
+            ImmutableField(bridgeType, "autoFsCb", "Lorg/chromium/base/Callback;", AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null, null).toMutable(),
         )
         bridgeClass.fields.add(
-            ImmutableField(
-                bridgeType,
-                "autoFsWc",
-                "Lorg/chromium/content_public/browser/WebContents;",
-                AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
-                null,
-                null,
-                null,
-            ).toMutable(),
+            ImmutableField(bridgeType, "autoFsWc", "Lorg/chromium/content_public/browser/WebContents;", AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null, null).toMutable(),
         )
         bridgeClass.fields.add(
-            ImmutableField(
-                bridgeType,
-                "autoFsTriggeredInLandscape",
-                "Z",
-                AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
-                null,
-                null,
-                null,
-            ).toMutable(),
+            ImmutableField(bridgeType, "lastOrientation", "I", AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null, null).toMutable(),
         )
         bridgeClass.fields.add(
-            ImmutableField(
-                bridgeType,
-                "lastPortraitRotateMs",
-                "J",
-                AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
-                null,
-                null,
-                null,
-            ).toMutable(),
+            ImmutableField(bridgeType, "fsGuardUntilMs", "J", AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null, null).toMutable(),
+        )
+        bridgeClass.fields.add(
+            ImmutableField(bridgeType, "fsGuardReenterCount", "I", AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null, null).toMutable(),
+        )
+        bridgeClass.fields.add(
+            ImmutableField(bridgeType, "fsGuardUserExit", "Z", AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null, null).toMutable(),
+        )
+        bridgeClass.fields.add(
+            ImmutableField(bridgeType, "lastUnexpectedExitMs", "J", AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null, null).toMutable(),
+        )
+        bridgeClass.fields.add(
+            ImmutableField(bridgeType, "lastUnexpectedExitWc", "Lorg/chromium/content_public/browser/WebContents;", AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null, null).toMutable(),
+        )
+        bridgeClass.fields.add(
+            ImmutableField(bridgeType, "lastUnexpectedExitFrameId", "I", AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null, null).toMutable(),
+        )
+        bridgeClass.fields.add(
+            ImmutableField(bridgeType, "reenterWc", "Lorg/chromium/content_public/browser/WebContents;", AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null, null).toMutable(),
+        )
+        bridgeClass.fields.add(
+            ImmutableField(bridgeType, "reenterFrameId", "I", AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null, null).toMutable(),
         )
 
-        val shouldBlockExitMethod = ImmutableMethod(
+        val armFsGuardMethod = ImmutableMethod(
             bridgeType,
-            "shouldBlockExitFs",
+            "armFsGuard",
             emptyList(),
+            "V",
+            AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+            null,
+            null,
+            ImmutableMethodImplementation(6, emptyList(), null, null),
+        ).toMutable()
+
+        armFsGuardMethod.addInstructions(
+            0,
+            """
+                const/4 v0, 0x0
+                sput-boolean v0, $bridgeType->fsGuardUserExit:Z
+                sput v0, $bridgeType->fsGuardReenterCount:I
+                invoke-static {}, Landroid/os/SystemClock;->uptimeMillis()J
+                move-result-wide v0
+                const-wide/16 v2, 0x5dc
+                add-long/2addr v0, v2
+                sput-wide v0, $bridgeType->fsGuardUntilMs:J
+                return-void
+            """.trimIndent(),
+        )
+
+        val isPlayerActiveMethod = ImmutableMethod(
+            bridgeType,
+            "isPlayerActive",
+            listOf(ImmutableMethodParameter("Landroid/app/Activity;", null, "activity")),
             "Z",
             AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
             null,
@@ -355,36 +448,257 @@ val autoFullscreenLandscapePatch = bytecodePatch(
             ImmutableMethodImplementation(6, emptyList(), null, null),
         ).toMutable()
 
-        shouldBlockExitMethod.addInstructions(
+        isPlayerActiveMethod.addInstructions(
             0,
             """
-                sget-wide v0, $bridgeType->lastPortraitRotateMs:J
+                if-eqz p0, :not_active
+                sget-object v0, $controllerType->${controllerMapField.name}:Ljava/util/WeakHashMap;
+                if-eqz v0, :not_active
+                invoke-virtual { v0, p0 }, Ljava/util/WeakHashMap;->get(Ljava/lang/Object;)Ljava/lang/Object;
+                move-result-object v0
+                check-cast v0, $controllerType
+                if-eqz v0, :not_active
+                iget-object v1, v0, $controllerType->${overlayField.name}:$playerViewType
+                if-eqz v1, :not_active
+                const/4 v0, 0x1
+                return v0
+                :not_active
+                const/4 v0, 0x0
+                return v0
+            """.trimIndent(),
+        )
+
+        val scheduleReenterFsMethod = ImmutableMethod(
+            bridgeType,
+            "scheduleReenterFs",
+            listOf(
+                ImmutableMethodParameter("Lorg/chromium/content_public/browser/WebContents;", null, "wc"),
+                ImmutableMethodParameter("I", null, "frameId"),
+            ),
+            "V",
+            AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+            null,
+            null,
+            ImmutableMethodImplementation(8, emptyList(), null, null),
+        ).toMutable()
+
+        scheduleReenterFsMethod.addInstructions(
+            0,
+            """
+                if-eqz p0, :end_sched
+                invoke-interface { p0 }, Lorg/chromium/content_public/browser/WebContents;->isDestroyed()Z
+                move-result v0
+                if-nez v0, :end_sched
+                sput-object p0, $bridgeType->reenterWc:Lorg/chromium/content_public/browser/WebContents;
+                sput p1, $bridgeType->reenterFrameId:I
+                new-instance v0, Landroid/os/Handler;
+                invoke-static {}, Landroid/os/Looper;->getMainLooper()Landroid/os/Looper;
+                move-result-object v1
+                invoke-direct { v0, v1 }, Landroid/os/Handler;-><init>(Landroid/os/Looper;)V
+                new-instance v1, $runnableType
+                const/16 v2, 0x63
+                invoke-direct { v1, v2 }, $runnableType-><init>($runnableCtorParam)V
+                const-wide/16 v2, 0x78
+                invoke-virtual { v0, v1, v2, v3 }, Landroid/os/Handler;->postDelayed(Ljava/lang/Runnable;J)Z
+                :end_sched
+                return-void
+            """.trimIndent(),
+        )
+
+        val onControllerEnteringMethod = ImmutableMethod(
+            bridgeType,
+            "onControllerEntering",
+            emptyList(),
+            "V",
+            AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+            null,
+            null,
+            ImmutableMethodImplementation(4, emptyList(), null, null),
+        ).toMutable()
+
+        onControllerEnteringMethod.addInstructions(
+            0,
+            """
+                const/4 v0, 0x0
+                sput-boolean v0, $bridgeType->fsGuardUserExit:Z
+                const-wide/16 v0, 0x0
+                sput-wide v0, $bridgeType->lastUnexpectedExitMs:J
+                const/4 v0, 0x0
+                sput-object v0, $bridgeType->lastUnexpectedExitWc:Lorg/chromium/content_public/browser/WebContents;
+                return-void
+            """.trimIndent(),
+        )
+
+        val onUserExitFsMethod = ImmutableMethod(
+            bridgeType,
+            "onUserExitFs",
+            emptyList(),
+            "V",
+            AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+            null,
+            null,
+            ImmutableMethodImplementation(4, emptyList(), null, null),
+        ).toMutable()
+
+        onUserExitFsMethod.addInstructions(
+            0,
+            """
+                const/4 v0, 0x1
+                sput-boolean v0, $bridgeType->fsGuardUserExit:Z
+                const-wide/16 v0, 0x0
+                sput-wide v0, $bridgeType->fsGuardUntilMs:J
+                sput-wide v0, $bridgeType->lastUnexpectedExitMs:J
+                const/4 v0, 0x0
+                sput-object v0, $bridgeType->lastUnexpectedExitWc:Lorg/chromium/content_public/browser/WebContents;
+                sput-object v0, $bridgeType->reenterWc:Lorg/chromium/content_public/browser/WebContents;
+                return-void
+            """.trimIndent(),
+        )
+
+        val onControllerClosingMethod = ImmutableMethod(
+            bridgeType,
+            "onControllerClosing",
+            listOf(ImmutableMethodParameter(controllerType, null, "ctrl")),
+            "V",
+            AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+            null,
+            null,
+            ImmutableMethodImplementation(8, emptyList(), null, null),
+        ).toMutable()
+
+        onControllerClosingMethod.addInstructions(
+            0,
+            """
+                if-eqz p0, :end_close
+                iget-object v0, p0, $controllerType->${overlayField.name}:$playerViewType
+                if-eqz v0, :end_close
+                sget-boolean v0, $bridgeType->fsGuardUserExit:Z
+                if-nez v0, :end_close
+                iget-object v5, p0, $controllerType->${webContentsField.name}:Lorg/chromium/content_public/browser/WebContents;
+                if-eqz v5, :end_close
+                invoke-interface { v5 }, Lorg/chromium/content_public/browser/WebContents;->isDestroyed()Z
+                move-result v0
+                if-nez v0, :end_close
+                iget v6, p0, $controllerType->$resolvedFrameId:I
+                invoke-static {}, Landroid/os/SystemClock;->uptimeMillis()J
+                move-result-wide v2
+                sget-wide v0, $bridgeType->fsGuardUntilMs:J
+                cmp-long v4, v2, v0
+                if-gez v4, :record_unexpected
+                sget v0, $bridgeType->fsGuardReenterCount:I
+                const/4 v1, 0x2
+                if-ge v0, v1, :end_close
+                add-int/lit8 v0, v0, 0x1
+                sput v0, $bridgeType->fsGuardReenterCount:I
+                invoke-static { v5, v6 }, $bridgeType->scheduleReenterFs(Lorg/chromium/content_public/browser/WebContents;I)V
+                return-void
+                :record_unexpected
+                sput-wide v2, $bridgeType->lastUnexpectedExitMs:J
+                sput-object v5, $bridgeType->lastUnexpectedExitWc:Lorg/chromium/content_public/browser/WebContents;
+                sput v6, $bridgeType->lastUnexpectedExitFrameId:I
+                :end_close
+                return-void
+            """.trimIndent(),
+        )
+
+        val onOrientationChangedMethod = ImmutableMethod(
+            bridgeType,
+            "onOrientationChanged",
+            listOf(
+                ImmutableMethodParameter("Landroid/app/Activity;", null, "activity"),
+                ImmutableMethodParameter("I", null, "orientation"),
+            ),
+            "Z",
+            AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+            null,
+            null,
+            ImmutableMethodImplementation(9, emptyList(), null, null),
+        ).toMutable()
+
+        onOrientationChangedMethod.addInstructions(
+            0,
+            """
+                sget v0, $bridgeType->lastOrientation:I
+                if-ne v0, p1, :orient_changed
+                const/4 v0, 0x1
+                return v0
+                :orient_changed
+                sput p1, $bridgeType->lastOrientation:I
+                invoke-static { p0 }, $bridgeType->isPlayerActive(Landroid/app/Activity;)Z
+                move-result v0
+                if-eqz v0, :check_case_b
+                invoke-static {}, $bridgeType->armFsGuard()V
+                const/4 v0, 0x1
+                return v0
+                :check_case_b
+                sget-boolean v0, $bridgeType->fsGuardUserExit:Z
+                if-nez v0, :check_landscape
+                sget-wide v0, $bridgeType->lastUnexpectedExitMs:J
                 const-wide/16 v2, 0x0
                 cmp-long v4, v0, v2
-                if-lez v4, :allow_exit
+                if-lez v4, :check_landscape
                 invoke-static {}, Landroid/os/SystemClock;->uptimeMillis()J
                 move-result-wide v2
                 sub-long/2addr v2, v0
                 const-wide/16 v0, 0x5dc
                 cmp-long v4, v2, v0
-                if-gez v4, :allow_exit
+                if-gez v4, :check_landscape
+                sget-object v5, $bridgeType->lastUnexpectedExitWc:Lorg/chromium/content_public/browser/WebContents;
+                if-eqz v5, :check_landscape
+                const-wide/16 v0, 0x0
+                sput-wide v0, $bridgeType->lastUnexpectedExitMs:J
+                const/4 v0, 0x0
+                sput-object v0, $bridgeType->lastUnexpectedExitWc:Lorg/chromium/content_public/browser/WebContents;
+                invoke-static {}, $bridgeType->armFsGuard()V
+                const/4 v0, 0x1
+                sput v0, $bridgeType->fsGuardReenterCount:I
+                sget v6, $bridgeType->lastUnexpectedExitFrameId:I
+                invoke-static { v5, v6 }, $bridgeType->scheduleReenterFs(Lorg/chromium/content_public/browser/WebContents;I)V
                 const/4 v0, 0x1
                 return v0
-                :allow_exit
+                :check_landscape
+                const/4 v0, 0x2
+                if-ne p1, v0, :skip_probe
                 const/4 v0, 0x0
+                return v0
+                :skip_probe
+                const/4 v0, 0x1
                 return v0
             """.trimIndent(),
         )
-        bridgeClass.methods.add(shouldBlockExitMethod)
 
-        TabExitFullscreenFingerprint.methodOrNull?.addInstructions(
+        val runReenterFsMethod = ImmutableMethod(
+            bridgeType,
+            "runReenterFs",
+            emptyList(),
+            "V",
+            AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+            null,
+            null,
+            ImmutableMethodImplementation(7, emptyList(), null, null),
+        ).toMutable()
+
+        runReenterFsMethod.addInstructions(
             0,
             """
-                invoke-static {}, $bridgeType->shouldBlockExitFs()Z
-                move-result v0
-                if-eqz v0, :allow_exit_fs
+                sget-boolean v0, $bridgeType->fsGuardUserExit:Z
+                if-nez v0, :end_reenter
+                sget-object v0, $bridgeType->reenterWc:Lorg/chromium/content_public/browser/WebContents;
+                const/4 v1, 0x0
+                sput-object v1, $bridgeType->reenterWc:Lorg/chromium/content_public/browser/WebContents;
+                if-eqz v0, :end_reenter
+                invoke-interface { v0 }, Lorg/chromium/content_public/browser/WebContents;->isDestroyed()Z
+                move-result v1
+                if-nez v1, :end_reenter
+                sget v1, $bridgeType->reenterFrameId:I
+                const-string v2, "$reenterFsJs"
+                invoke-static { v2 }, $scriptsType->${resolvedWrapJsRef.name}(Ljava/lang/String;)Ljava/lang/String;
+                move-result-object v2
+                const/4 v3, 0x1
+                $createCallbackV4
+                invoke-static { v0, v1, v2, v3, v4 }, $bridgeType->${bridgeEvalFrameMethod.name}(Lorg/chromium/content_public/browser/WebContents;ILjava/lang/String;ZLorg/chromium/base/Callback;)V
+                :end_reenter
                 return-void
-                :allow_exit_fs
             """.trimIndent(),
         )
 
@@ -420,20 +734,14 @@ val autoFullscreenLandscapePatch = bytecodePatch(
                 const/4 v1, 0x1
                 invoke-static { p1, v1 }, $controllerType->${probeMethod.name}(Ljava/lang/String;Z)$probeResultType
                 move-result-object v1
-                if-nez v1, :have_probe
-                const/4 v1, 0x0
-                invoke-static { p1, v1 }, $controllerType->${probeMethod.name}(Ljava/lang/String;Z)$probeResultType
-                move-result-object v1
                 if-eqz v1, :end_cb
-                :have_probe
                 iget-object v2, v1, $probeResultType->$probeJsonFieldName:Lorg/json/JSONObject;
                 if-eqz v2, :end_cb
                 const-string v3, "playing"
                 invoke-virtual { v2, v3 }, Lorg/json/JSONObject;->optBoolean(Ljava/lang/String;)Z
                 move-result v2
                 if-eqz v2, :end_cb
-                const/4 v5, 0x1
-                sput-boolean v5, $bridgeType->autoFsTriggeredInLandscape:Z
+                invoke-static {}, $bridgeType->armFsGuard()V
                 iget v1, v1, $probeResultType->$probeIntFieldName:I
                 const-string v2, "$enterFsJs"
                 invoke-static { v2 }, $scriptsType->${resolvedWrapJsRef.name}(Ljava/lang/String;)Ljava/lang/String;
@@ -446,6 +754,14 @@ val autoFullscreenLandscapePatch = bytecodePatch(
             """.trimIndent(),
         )
 
+        bridgeClass.methods.add(armFsGuardMethod)
+        bridgeClass.methods.add(isPlayerActiveMethod)
+        bridgeClass.methods.add(scheduleReenterFsMethod)
+        bridgeClass.methods.add(onControllerEnteringMethod)
+        bridgeClass.methods.add(onUserExitFsMethod)
+        bridgeClass.methods.add(onControllerClosingMethod)
+        bridgeClass.methods.add(onOrientationChangedMethod)
+        bridgeClass.methods.add(runReenterFsMethod)
         bridgeClass.methods.add(callbackHelperMethod)
 
         BarePlayerBridgeOnResultFingerprint.method.addInstructions(
@@ -455,10 +771,44 @@ val autoFullscreenLandscapePatch = bytecodePatch(
             """.trimIndent(),
         )
 
+        enterFsMethod.addInstructions(
+            0,
+            """
+                invoke-static {}, $bridgeType->onControllerEntering()V
+            """.trimIndent(),
+        )
+
+        userExitMethod.addInstructions(
+            0,
+            """
+                invoke-static {}, $bridgeType->onUserExitFs()V
+            """.trimIndent(),
+        )
+
+        closeOverlayMethod.addInstructions(
+            0,
+            """
+                invoke-static/range { p0 .. p0 }, $bridgeType->onControllerClosing($controllerType)V
+            """.trimIndent(),
+        )
+
+        val kindGetOpcode = if (runnableCtorParam == "B") "iget-byte" else "iget"
+        runnableRunMethod.addInstructions(
+            0,
+            """
+                $kindGetOpcode v0, p0, $runnableType->${runnableKindField.name}:$runnableCtorParam
+                const/16 v1, 0x63
+                if-ne v0, v1, :orig_run
+                invoke-static {}, $bridgeType->runReenterFs()V
+                return-void
+                :orig_run
+            """.trimIndent(),
+        )
+
         val helperMethod = ImmutableMethod(
             activityClass.type,
             "autoFullscreenOnLandscape",
-            emptyList(),
+            listOf(ImmutableMethodParameter("Landroid/content/res/Configuration;", null, "config")),
             "V",
             AccessFlags.PRIVATE.value,
             null,
@@ -469,23 +819,11 @@ val autoFullscreenLandscapePatch = bytecodePatch(
         helperMethod.addInstructions(
             0,
             """
-                invoke-virtual { p0 }, Landroid/content/Context;->getResources()Landroid/content/res/Resources;
-                move-result-object v0
+                if-eqz p1, :end_auto_fs
+                iget v0, p1, Landroid/content/res/Configuration;->orientation:I
                 if-eqz v0, :end_auto_fs
-                invoke-virtual { v0 }, Landroid/content/res/Resources;->getConfiguration()Landroid/content/res/Configuration;
-                move-result-object v0
-                if-eqz v0, :end_auto_fs
-                iget v0, v0, Landroid/content/res/Configuration;->orientation:I
-                const/4 v1, 0x2
-                if-eq v0, v1, :is_landscape
-                invoke-static {}, Landroid/os/SystemClock;->uptimeMillis()J
-                move-result-wide v0
-                sput-wide v0, $bridgeType->lastPortraitRotateMs:J
-                const/4 v0, 0x0
-                sput-boolean v0, $bridgeType->autoFsTriggeredInLandscape:Z
-                goto :end_auto_fs
-                :is_landscape
-                sget-boolean v0, $bridgeType->autoFsTriggeredInLandscape:Z
+                invoke-static { p0, v0 }, $bridgeType->onOrientationChanged(Landroid/app/Activity;I)Z
+                move-result v0
                 if-nez v0, :end_auto_fs
                 invoke-virtual { p0 }, Landroid/app/Activity;->isInPictureInPictureMode()Z
                 move-result v0
@@ -519,35 +857,11 @@ val autoFullscreenLandscapePatch = bytecodePatch(
 
         activityClass.methods.add(helperMethod)
 
-        val configMethod = ChromeTabbedOnConfigChangedFingerprint.method
-        val configImpl = configMethod.implementation
-            ?: error("AutoFs: brak implementacji w ${activityClass.type}->${configMethod.name}")
-        val p0Reg = configImpl.registerCount - 2
-        val p0Written = configImpl.instructions.any { insn ->
-            insn.opcode.setsRegister() && insn is OneRegisterInstruction && insn.registerA == p0Reg
-        }
-        val returnIndices = configMethod.instructions
-            .withIndex()
-            .filter { it.value.opcode == Opcode.RETURN_VOID }
-            .map { it.index }
-            .asReversed()
-
-        if (!p0Written && returnIndices.isNotEmpty()) {
-            for (index in returnIndices) {
-                configMethod.addInstructions(
-                    index,
-                    """
-                        invoke-direct/range { p0 .. p0 }, ${activityClass.type}->autoFullscreenOnLandscape()V
-                    """.trimIndent(),
-                )
-            }
-        } else {
-            configMethod.addInstructions(
-                0,
-                """
-                    invoke-direct/range { p0 .. p0 }, ${activityClass.type}->autoFullscreenOnLandscape()V
-                """.trimIndent(),
-            )
-        }
+        ChromeTabbedOnConfigChangedFingerprint.method.addInstructions(
+            0,
+            """
+                invoke-direct/range { p0 .. p1 }, ${activityClass.type}->autoFullscreenOnLandscape(Landroid/content/res/Configuration;)V
+            """.trimIndent(),
+        )
     }
 }

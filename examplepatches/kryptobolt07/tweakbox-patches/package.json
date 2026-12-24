@@ -7,6 +7,7 @@
     "check:strict": "node scripts/check-repo-health.mjs --strict",
     "verify": "npm run docs:index && npm run check:strict && npm run test:tooling",
     "preverify:behavior": "node scripts/file-sizes.mjs --growth",
+    "check:sources": "node scripts/check-sources.mjs",
     "verify:behavior": "./gradlew check buildAndroid",
     "docs:index": "node scripts/docs-index.mjs",
     "docs:find": "node scripts/docs-find.mjs",
@@ -18,8 +19,8 @@
   "devDependencies": {
     "@cleyrop-org/semantic-release-backmerge": "^6.2.0",
     "@MorpheApp/changelog": "git+https://github.com/MorpheApp/changelog.git#bundle",
-    "@semantic-release/exec": "^7.1.0",
-    "@semantic-release/git": "^11.0.1",
+    "@semantic-release/exec": "^8.0.0",
+    "@semantic-release/git": "^12.0.0",
     "conventional-changelog-conventionalcommits": "^9.3.1",
     "gradle-semantic-release-plugin": "^1.10.3",
     "semantic-release": "^25.0.9"

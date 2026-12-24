@@ -105,7 +105,7 @@ final class ChatFilterPills {
         chip.setBackground(bg);
         View avatar = kind == Kind.FROM || kind == Kind.IN_CHAT ? callback.avatar(kind, individual) : null;
         // Trade 6dp of start padding for the larger avatar, preserving the 30dp pill and label width.
-        chip.setPaddingRelative(dp(ctx, avatar == null ? 10 : 4), 0, dp(ctx, 5), 0);
+        chip.setPaddingRelative(dp(ctx, avatar == null ? 10 : 4), 0, 0, 0);
         if (Diagnostics.RECORDING && individual == null) Diagnostics.watch(chip, "filter.group");
         if (individual == null) chip.setOnClickListener(v -> callback.onEditPill(kind));
 
@@ -139,16 +139,15 @@ final class ChatFilterPills {
         close.setImageResource(icon(ctx, "icon_close_12"));
         close.setImageTintList(ColorStateList.valueOf(Color.WHITE));
         close.setAlpha(0.9f);
-        close.setPadding(dp(ctx, 4), dp(ctx, 4), dp(ctx, 4), dp(ctx, 4));
+        // The whole end of the pill removes it, not only the small mark.
+        close.setPaddingRelative(dp(ctx, 7), 0, dp(ctx, 9), 0);
         close.setContentDescription(ctx.getString(string(ctx, "remove")) + " " + labelText);
         if (Diagnostics.RECORDING) Diagnostics.watch(close, "filter.remove");
         close.setOnClickListener(v -> {
             if (individual == null) callback.onRemovePill(kind);
             else callback.onRemoveSelection(individual);
         });
-        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(dp(ctx, 20), dp(ctx, 20));
-        cp.setMarginStart(dp(ctx, 3));
-        chip.addView(close, cp);
+        chip.addView(close, new LinearLayout.LayoutParams(dp(ctx, 28), -1));
 
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, dp(ctx, 30));
         if (addGap) lp.setMarginStart(dp(ctx, 6));
@@ -166,7 +165,7 @@ final class ChatFilterPills {
         bg.setStroke(Math.max(1, dp(ctx, 1)), brand);
         bg.setCornerRadius(dp(ctx, 15));
         chip.setBackground(bg);
-        chip.setPaddingRelative(dp(ctx, 9), 0, dp(ctx, 5), 0);
+        chip.setPaddingRelative(dp(ctx, 9), 0, 0, 0);
         if (Diagnostics.RECORDING) Diagnostics.watch(chip, "filter.draft");
         chip.setOnClickListener(v -> callback.onCancelDraft());
 
@@ -190,13 +189,12 @@ final class ChatFilterPills {
         close.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
         close.setImageResource(icon(ctx, "icon_close_12"));
         close.setImageTintList(ColorStateList.valueOf(brand));
-        close.setPadding(dp(ctx, 4), dp(ctx, 4), dp(ctx, 4), dp(ctx, 4));
+        // The whole end of the pill removes it, not only the small mark.
+        close.setPaddingRelative(dp(ctx, 6), 0, dp(ctx, 9), 0);
         close.setContentDescription(ctx.getString(string(ctx, "remove")));
         if (Diagnostics.RECORDING) Diagnostics.watch(close, "filter.cancel");
         close.setOnClickListener(v -> callback.onCancelDraft());
-        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(dp(ctx, 20), dp(ctx, 20));
-        cp.setMarginStart(dp(ctx, 2));
-        chip.addView(close, cp);
+        chip.addView(close, new LinearLayout.LayoutParams(dp(ctx, 27), -1));
 
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, dp(ctx, 30));
         if (addGap) lp.setMarginStart(dp(ctx, 6));

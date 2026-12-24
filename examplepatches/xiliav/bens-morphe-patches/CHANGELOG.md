@@ -1,3 +1,9 @@
+## [1.1.16](https://github.com/xiliav/bens-morphe-patches/compare/v1.1.15...v1.1.16) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* **Citizen:** restore explicit version for Manager recommendations ([33d8de3](https://github.com/xiliav/bens-morphe-patches/commit/33d8de36c5f765b2d50031b910e5895f94e19761))
+
 ## [1.1.15](https://github.com/xiliav/bens-morphe-patches/compare/v1.1.14...v1.1.15) (2026-12-23)
 
 ### 🐛 Bug Fixes

@@ -6,7 +6,7 @@ import semicoloncolonel.mobilestream.patches.shared.privacy.blockTrackers
 import semicoloncolonel.mobilestream.patches.starz.shared.Constants
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Block analytics & tracking (OPT-IN, default OFF).
+// Block analytics & tracking.
 //
 // Starz 6.11.0 shows no ads. Its only pre-roll is Starz's own skippable promo,
 // so there is no Skip ads patch. Third-party SDKs: AppsFlyer, CleverTap,
@@ -23,9 +23,8 @@ import semicoloncolonel.mobilestream.patches.starz.shared.Constants
 
 @Suppress("unused")
 val blockAnalyticsPatch = bytecodePatch(
-    name = "Block analytics & tracking",
+    name = "Block Starz analytics & tracking",
     description = "Stops the app's analytics, ad measurement, and marketing services.",
-    default = false,
 ) {
     category("Privacy")
     compatibleWith(Constants.COMPATIBILITY)

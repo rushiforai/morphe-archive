@@ -11,6 +11,11 @@ object Constants {
         description = "The MS NOW (formerly MSNBC) app.",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x0A2240,
-        targets = listOf(AppTarget("14.8.0", versionCode = 1406133), AppTarget("14.6.0"), AppTarget("14.7.1", versionCode = 1405990))
+        targets = listOf(
+            AppTarget("14.8.0", versionCode = 1406133),
+            // No version code: predates the version code rule.
+            AppTarget("14.6.0"),
+            AppTarget("14.7.1", versionCode = 1405990),
+        )
     )
 }

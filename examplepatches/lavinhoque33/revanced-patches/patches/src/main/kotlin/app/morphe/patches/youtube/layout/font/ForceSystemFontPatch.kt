@@ -12,6 +12,8 @@
 package app.morphe.patches.youtube.layout.font
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.anyInstruction
+import app.morphe.patcher.literal
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
@@ -39,6 +41,7 @@ import app.morphe.patches.youtube.utils.settings.ResourceUtils.addPreference
 import app.morphe.patches.youtube.utils.settings.settingsPatch
 import app.morphe.util.Utils.printWarn
 import app.morphe.util.getReference
+import app.morphe.util.insertLiteralOverride
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
@@ -48,11 +51,18 @@ import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 private const val EXTENSION_CLASS = "Lapp/morphe/extension/youtube/patches/ForceSystemFontPatch;"
+private val marqueeFlags = setOf(45819518L, 45820017L, 45830793L, 45837796L, 45837797L, 45857745L)
+
+private object MarqueeFlags : Fingerprint(
+    filters = listOf(anyInstruction(*marqueeFlags.map { literal(it) }.toTypedArray()))
+)
+
 private const val TYPEFACE = "Landroid/graphics/Typeface;"
 private const val MARQUEE_ROLE_HOOK = "$EXTENSION_CLASS->getMarqueeRoleTypeface(I)$TYPEFACE"
 
@@ -93,6 +103,15 @@ val forceSystemFontPatch = bytecodePatch(
         // Typeface registry does not exist before 21.32.
         if (is_21_32_or_greater) {
             hookTypefaceRegistry()
+            val methods = MarqueeFlags.matchAll().map { it.method }.distinct()
+            methods.forEach { method ->
+                val instructions = method.implementation!!.instructions
+                for (i in instructions.indices.reversed()) {
+                    val flag = (instructions[i] as? WideLiteralInstruction)?.wideLiteral ?: continue
+                    if (flag in marqueeFlags) method.insertLiteralOverride(i, "$EXTENSION_CLASS->useMarquee(Z)Z")
+                }
+            }
+            if (methods.isNotEmpty()) addPreference(arrayOf("SETTINGS: RESTORE_OLD_YOUTUBE_FONT"))
         }
 
         // The Marquee heading and formatted-run paths are present in 21.45.90 and 21.49.128.

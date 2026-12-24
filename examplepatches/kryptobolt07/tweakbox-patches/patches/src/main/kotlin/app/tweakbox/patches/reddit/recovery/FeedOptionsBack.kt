@@ -4,6 +4,7 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.tweakbox.patches.reddit.signedout.replaceSignedOutBridge
+import app.tweakbox.patches.shared.body
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
@@ -39,7 +40,7 @@ private object FeedOptionsViewModelGetterFingerprint : Fingerprint(
 internal fun installFeedOptionsBack() {
     val backLambda = CanDismissOnBackFingerprint.match().classDef
     val canDismiss = backLambda.methods.first { it.name == "invoke" && it.returnType == "Ljava/lang/Boolean;" }
-        .implementation!!.instructions
+        .body.instructions
         .firstNotNullOf { insn ->
             ((insn as? ReferenceInstruction)?.reference as? MethodReference)
                 ?.takeIf { insn.opcode == Opcode.INVOKE_VIRTUAL && it.returnType == "Z" && it.parameterTypes.isEmpty() }

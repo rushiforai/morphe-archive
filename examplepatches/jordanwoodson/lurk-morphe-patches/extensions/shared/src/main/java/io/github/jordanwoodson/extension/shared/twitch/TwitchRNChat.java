@@ -26,6 +26,8 @@ public final class TwitchRNChat {
     private static int[] previousValues;
     private static int revision;
     private static boolean lifecycle;
+    /** Which of Twitch's modules the compiled chat replaces. It asks for this while it loads, before any page draws. */
+    private static volatile String contract = "{}";
     private static final Map<Object,Scope> OWNERS = new WeakHashMap<>();
     private static final class Interest implements BooleanSupplier {
         volatile int count;
@@ -51,12 +53,17 @@ public final class TwitchRNChat {
         if (!"assets://index.android.bundle".equals(sourceUrl)) return;
         boolean enabled = false;
         for (String key : KEYS) enabled |= on(key);
-        if (!enabled || !CompiledBundle.load(instance, assets, ASSET, 99)) return;
-        invalidateOnResume();
+        if (!enabled) return;
         try {
-            CompiledBundle.call(ASSET, "LurkTwitchChat", "configure",
-                new String(CompiledBundle.read(assets, ASSET + "-contract.json", 8192), StandardCharsets.UTF_8));
-        } catch (Exception e) { Logger.d("Twitch chat: missing compiled contract"); }
+            contract = new String(CompiledBundle.read(assets, ASSET + "-contract.json", 8192), StandardCharsets.UTF_8);
+        } catch (Exception e) {
+            Logger.d("Twitch chat: missing compiled contract");
+            return;
+        }
+        if (!CompiledBundle.load(instance, assets, ASSET, 99)) return;
+        invalidateOnResume();
+        // Queued, so it can come after the first render: only for a start where the script couldn't ask by itself.
+        CompiledBundle.call(ASSET, "LurkTwitchChat", "configure", contract);
     }
     public static void afterFile(Object instance, String sourceUrl) {
         try {
@@ -71,6 +78,7 @@ public final class TwitchRNChat {
         try {
             JSONObject request = new JSONObject(raw);
             switch (request.optString("op")) {
+                case "contract": return contract;
                 case "config": return config();
                 case "revision": return providerRevision(owner);
                 case "watch": return watch(owner,request);

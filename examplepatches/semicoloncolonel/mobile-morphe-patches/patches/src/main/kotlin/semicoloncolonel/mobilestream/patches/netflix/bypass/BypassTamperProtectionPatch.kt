@@ -13,9 +13,10 @@ import semicoloncolonel.mobilestream.patches.netflix.shared.Constants
 // certificate independently of any Java-level hook. On a re-signed build it
 // kills its own process a few seconds after launch (a plain kill(getpid(),
 // SIGKILL) routed through libc). This loads a bundled native library
-// (libnfkill.so) at the very start of the Application's attachBaseContext;
-// the library inline-hooks libc's kill primitives and swallows the fatal
-// signal, so the app survives and plays. Widevine stays L1/HD. No root.
+// (libplatform_util_jni.so) at the very start of the Application's
+// attachBaseContext; the library inline-hooks libc's kill primitives and
+// swallows the fatal signal, so the app survives and plays. Widevine stays
+// L1/HD. No root.
 //
 // The signing change is what the user does when they patch and install; this
 // patch only keeps the app alive afterwards. It must load before onCreate, so
@@ -58,10 +59,13 @@ val bypassTamperProtectionPatch = bytecodePatch(
                 method.implementation != null
         } ?: throw PatchException("$applicationClass does not override attachBaseContext")
 
+        // p1 is the Context argument of attachBaseContext(Context); the loader
+        // uses it to show a recovery notice if the native library fails to load.
         attachBaseContext.addInstructions(
                 0,
-                "invoke-static {}, " +
-                    "Lsemicoloncolonel/mobilestream/extension/netflix/bypass/NetflixBypassLoader;->load()V",
+                "invoke-static {p1}, " +
+                    "Lsemicoloncolonel/mobilestream/extension/netflix/bypass/NetflixBypassLoader;" +
+                    "->load(Landroid/content/Context;)V",
             )
     }
 }

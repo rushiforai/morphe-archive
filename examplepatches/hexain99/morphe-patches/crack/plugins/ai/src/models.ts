@@ -157,12 +157,12 @@ const MODELS: Record<
 };
 
 const DEFAULT_MODEL: Record<Provider, string> = {
-  gemini: 'gemini-3-flash-preview',
-  firebase: 'gemini-3-flash-preview',
+  gemini: 'gemini-helium',
+  firebase: 'gemini-helium',
   deepseek: 'deepseek-v4-flash',
   anthropic: 'claude-haiku-5-5',
   'openai-api': 'gpt-6-luna',
-  openrouter: 'google/gemini-3-flash-preview',
+  openrouter: 'google/gemini-helium',
   openai: '',
   codex: CODEX_DEFAULT_MODEL,
   antigravity: ANTIGRAVITY_DEFAULT_MODEL,

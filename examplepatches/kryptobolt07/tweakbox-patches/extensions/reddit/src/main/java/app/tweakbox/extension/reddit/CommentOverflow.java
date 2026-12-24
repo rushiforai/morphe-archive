@@ -56,8 +56,8 @@ final class CommentOverflow {
         });
 
         if (hasSubreddit) {
-            labels.add("r/" + model.subreddit);
-            icons.add(safeIcon(activity, "icon_community"));
+            labels.add(ArchiveModel.prefixed(model.subreddit));
+            icons.add(safeIcon(activity, ArchiveModel.profileOwner(model.subreddit) == null ? "icon_community" : "icon_user"));
             actions.add(() -> {
                 if (openCommunity != null) openCommunity.run();
             });

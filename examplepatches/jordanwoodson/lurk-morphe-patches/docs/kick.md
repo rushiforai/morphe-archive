@@ -76,6 +76,11 @@ Kick's orientation store.
 the first press returns to Home and the next leaves Kick. The switch is on by default. Restart Kick after
 changing it.
 
+**Fix channel links** opens links to channels whose name has the same character four times or more in a row, such as
+name2222. Kick takes no such name for a channel and hands the link back to Android. The unpatched app then gets it again,
+over and over, and stays on Home; a patched one isn't the verified app for kick.com links, so the browser opens. On
+23 December 2026, 2 of 255 live channels had such a name. The switch is on by default. Restart Kick after changing it.
+
 **No automatic feed refresh** keeps lists and pages as they were when you come back to Kick. Kick reloads everything on
 screen when it was in the background for more than five minutes; that is the only reload it does by itself. Pulling
 down still refreshes.
@@ -108,6 +113,18 @@ The patch reads the fold from Android's window library on the device. Kick picks
 sensor, or from the screen orientation on devices without one, so in tabletop mode both report upright and
 React Native is given the narrower window. It was checked on an emulated foldable with the Pixel 11 Pro Fold's
 screens (`bin/emu --fold`), not on a real device.
+
+## App font
+
+**App font** draws the whole app in the phone's own font or in a TTF or OTF file of yours, in place of Kick's font. Bold and
+italic text stays so: a variable font gets the weight set, any other font is thickened or slanted by Android.
+**Emojis** does the same for emojis with a font file that has them. Kick's chat is a web page: its text follows
+**Chat font** instead, and it takes an emoji font of up to 16 MB.
+
+Both files can be up to 64 MB, and Lurk copies them into the app. Android can't load WOFF files. Icons, pictures of text and
+the app's web pages keep their look. The fonts need Android 10; an emoji font together with Kick's own font needs Android 12.
+Emojis that Kick draws as pictures, such as emotes, don't change. Settings exports don't hold the files, and a root mount
+install can't pick one.
 
 ## Privacy and chat
 

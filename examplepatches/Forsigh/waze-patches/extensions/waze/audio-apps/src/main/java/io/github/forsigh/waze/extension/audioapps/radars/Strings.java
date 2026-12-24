@@ -484,7 +484,10 @@ final class Strings {
                 "ar", "كاميرا سرعة", "hi", "स्पीड कैमरा", "id", "KAMERA KECEPATAN", "ms", "KAMERA LAJU",
                 "th", "กล้องจับความเร็ว", "vi", "CAMERA TỐC ĐỘ", "ja", "速度取締機", "ko", "과속 단속 카메라",
                 "zh", "测速摄像头", "zh_TW", "測速照相", "sv", "FARTKAMERA", "fi", "NOPEUSKAMERA",
-                "et", "KIIRUSKAAMERA", "hu", "TRAFFIPAX");
+                "et", "KIIRUSKAAMERA", "hu", "TRAFFIPAX",
+                "bg", "КАМЕРА ЗА СКОРОСТ", "cs", "RYCHLOSTNÍ KAMERA", "da", "FARTKAMERA",
+                "el", "ΚΑΜΕΡΑ ΤΑΧΥΤΗΤΑΣ", "hr", "KAMERA ZA BRZINU", "lt", "GREIČIO KAMERA", "nb", "FARTSKAMERA",
+                "ro", "CAMERĂ DE VITEZĂ", "sk", "RÝCHLOSTNÁ KAMERA", "sl", "MERILNIK HITROSTI");
         s("cam_fixed", "FIXED SPEED CAMERA",
                 "fr", "RADAR FIXE", "de", "FESTER BLITZER", "es", "RADAR FIJO", "it", "AUTOVELOX FISSO",
                 "pt", "RADAR FIXO", "nl", "VASTE FLITSPAAL", "pl", "FOTORADAR STACJONARNY", "ru", "СТАЦИОНАРНАЯ КАМЕРА",
@@ -492,7 +495,11 @@ final class Strings {
                 "id", "KAMERA KECEPATAN TETAP", "ms", "KAMERA LAJU TETAP", "th", "กล้องจับความเร็วแบบติดตั้งถาวร",
                 "vi", "CAMERA TỐC ĐỘ CỐ ĐỊNH", "ja", "固定式取締機", "ko", "고정식 단속 카메라",
                 "zh", "固定测速摄像头", "zh_TW", "固定測速照相", "sv", "FAST FARTKAMERA", "fi", "KIINTEÄ NOPEUSKAMERA",
-                "et", "STATSIONAARNE KIIRUSKAAMERA", "hu", "FIX TRAFFIPAX");
+                "et", "STATSIONAARNE KIIRUSKAAMERA", "hu", "FIX TRAFFIPAX",
+                "bg", "СТАЦИОНАРНА КАМЕРА ЗА СКОРОСТ", "cs", "PEVNÁ RYCHLOSTNÍ KAMERA", "da", "FAST FARTKAMERA",
+                "el", "ΣΤΑΘΕΡΗ ΚΑΜΕΡΑ ΤΑΧΥΤΗΤΑΣ", "hr", "FIKSNA KAMERA ZA BRZINU",
+                "lt", "STACIONARI GREIČIO KAMERA", "nb", "FAST FARTSKAMERA", "ro", "CAMERĂ FIXĂ DE VITEZĂ",
+                "sk", "PEVNÁ RÝCHLOSTNÁ KAMERA", "sl", "STACIONARNI MERILNIK HITROSTI");
         s("cam_red", "RED LIGHT CAMERA",
                 "fr", "RADAR FEU ROUGE", "de", "ROTLICHTBLITZER", "es", "CÁMARA DE SEMÁFORO", "it", "T-RED",
                 "pt", "RADAR DE SINAL VERMELHO", "nl", "ROODLICHTCAMERA", "pl", "KAMERA CZERWONEGO ŚWIATŁA",
@@ -500,7 +507,11 @@ final class Strings {
                 "ar", "كاميرا الإشارة الحمراء", "hi", "रेड लाइट कैमरा", "id", "KAMERA LAMPU MERAH",
                 "ms", "KAMERA LAMPU MERAH", "th", "กล้องจับฝ่าไฟแดง", "vi", "CAMERA ĐÈN ĐỎ", "ja", "信号無視取締機",
                 "ko", "신호 위반 카메라", "zh", "闯红灯摄像头", "zh_TW", "闖紅燈照相", "sv", "RÖDLJUSKAMERA",
-                "fi", "PUNAISTEN VALOJEN KAMERA", "et", "PUNASE TULE KAAMERA", "hu", "PIROS LÁMPÁS KAMERA");
+                "fi", "PUNAISTEN VALOJEN KAMERA", "et", "PUNASE TULE KAAMERA", "hu", "PIROS LÁMPÁS KAMERA",
+                "bg", "КАМЕРА НА СВЕТОФАР", "cs", "KAMERA NA ČERVENOU", "da", "RØDLYSKAMERA",
+                "el", "ΚΑΜΕΡΑ ΦΑΝΑΡΙΟΥ", "hr", "KAMERA NA SEMAFORU", "lt", "RAUDONOS ŠVIESOS KAMERA",
+                "nb", "RØDLYSKAMERA", "ro", "CAMERĂ LA SEMAFOR", "sk", "KAMERA NA ČERVENÚ",
+                "sl", "KAMERA NA SEMAFORJU");
         s("cam_section", "AVERAGE-SPEED SECTION",
                 "fr", "RADAR TRONÇON", "de", "ABSCHNITTSKONTROLLE", "es", "TRAMO DE VELOCIDAD MEDIA",
                 "it", "TUTOR", "pt", "TRECHO DE VELOCIDADE MÉDIA", "nl", "TRAJECTCONTROLE",
@@ -509,25 +520,69 @@ final class Strings {
                 "hi", "औसत-गति सेक्शन", "id", "RUAS KECEPATAN RATA-RATA", "ms", "SEKSYEN KELAJUAN PURATA",
                 "th", "ช่วงวัดความเร็วเฉลี่ย", "vi", "ĐOẠN ĐO TỐC ĐỘ TRUNG BÌNH", "ja", "平均速度区間",
                 "ko", "구간 단속", "zh", "区间测速", "zh_TW", "區間測速", "sv", "MEDELHASTIGHETSKONTROLL",
-                "fi", "KESKINOPEUSVALVONTA", "et", "KESKMISE KIIRUSE LÕIK", "hu", "ÁTLAGSEBESSÉG-MÉRÉS");
+                "fi", "KESKINOPEUSVALVONTA", "et", "KESKMISE KIIRUSE LÕIK", "hu", "ÁTLAGSEBESSÉG-MÉRÉS",
+                "bg", "КОНТРОЛ НА СРЕДНА СКОРОСТ", "cs", "ÚSEKOVÉ MĚŘENÍ", "da", "GENNEMSNITSFARTSKONTROL",
+                "el", "ΕΛΕΓΧΟΣ ΜΕΣΗΣ ΤΑΧΥΤΗΤΑΣ", "hr", "KONTROLA DIONICE", "lt", "ATKARPOS KONTROLĖ",
+                "nb", "STREKNINGSKONTROLL", "ro", "CONTROL DE TRONSON", "sk", "ÚSEKOVÉ MERANIE",
+                "sl", "NADZOR ODSEKA");
         s("cam_tunnel", "TUNNEL SPEED CAMERA",
-                "fr", "RADAR EN TUNNEL", "de", "TUNNELBLITZER", "es", "RADAR EN TÚNEL", "it", "AUTOVELOX IN GALLERIA", "pt", "RADAR EM TÚNEL", "nl", "TUNNELFLITSER", "pl", "FOTORADAR W TUNELU", "ru", "КАМЕРА В ТОННЕЛЕ", "uk", "КАМЕРА В ТУНЕЛІ", "tr", "TÜNEL RADARI", "ar", "كاميرا سرعة في نفق", "hi", "सुरंग स्पीड कैमरा", "id", "KAMERA KECEPATAN TEROWONGAN", "ms", "KAMERA LAJU TEROWONG", "th", "กล้องจับความเร็วในอุโมงค์", "vi", "CAMERA TỐC ĐỘ TRONG HẦM", "ja", "トンネル内取締機", "ko", "터널 단속 카메라", "zh", "隧道测速摄像头", "zh_TW", "隧道測速照相", "sv", "TUNNELKAMERA", "fi", "TUNNELIKAMERA", "et", "TUNNELI KIIRUSKAAMERA", "hu", "ALAGÚTI TRAFFIPAX");
+                "fr", "RADAR EN TUNNEL", "de", "TUNNELBLITZER", "es", "RADAR EN TÚNEL", "it", "AUTOVELOX IN GALLERIA", "pt", "RADAR EM TÚNEL", "nl", "TUNNELFLITSER", "pl", "FOTORADAR W TUNELU", "ru", "КАМЕРА В ТОННЕЛЕ", "uk", "КАМЕРА В ТУНЕЛІ", "tr", "TÜNEL RADARI", "ar", "كاميرا سرعة في نفق", "hi", "सुरंग स्पीड कैमरा", "id", "KAMERA KECEPATAN TEROWONGAN", "ms", "KAMERA LAJU TEROWONG", "th", "กล้องจับความเร็วในอุโมงค์", "vi", "CAMERA TỐC ĐỘ TRONG HẦM", "ja", "トンネル内取締機", "ko", "터널 단속 카메라", "zh", "隧道测速摄像头", "zh_TW", "隧道測速照相", "sv", "TUNNELKAMERA", "fi", "TUNNELIKAMERA", "et", "TUNNELI KIIRUSKAAMERA", "hu", "ALAGÚTI TRAFFIPAX",
+                "bg", "КАМЕРА ЗА СКОРОСТ В ТУНЕЛ", "cs", "RYCHLOSTNÍ KAMERA V TUNELU",
+                "da", "FARTKAMERA I TUNNEL", "el", "ΚΑΜΕΡΑ ΤΑΧΥΤΗΤΑΣ ΣΕ ΣΗΡΑΓΓΑ",
+                "hr", "KAMERA ZA BRZINU U TUNELU", "lt", "GREIČIO KAMERA TUNELYJE", "nb", "FARTSKAMERA I TUNNEL",
+                "ro", "CAMERĂ DE VITEZĂ ÎN TUNEL", "sk", "RÝCHLOSTNÁ KAMERA V TUNELI",
+                "sl", "MERILNIK HITROSTI V PREDORU");
         s("cam_red_speed", "RED LIGHT & SPEED CAMERA",
-                "fr", "RADAR FEU ROUGE ET VITESSE", "de", "ROTLICHT- UND TEMPOBLITZER", "es", "CÁMARA DE SEMÁFORO Y VELOCIDAD", "it", "T-RED E AUTOVELOX", "pt", "RADAR DE SINAL VERMELHO E VELOCIDADE", "nl", "ROODLICHT- EN SNELHEIDSCAMERA", "pl", "KAMERA ŚWIATŁA I PRĘDKOŚCI", "ru", "КАМЕРА СВЕТОФОРА И СКОРОСТИ", "uk", "КАМЕРА СВІТЛОФОРА І ШВИДКОСТІ", "tr", "KIRMIZI IŞIK VE HIZ KAMERASI", "ar", "كاميرا الإشارة الحمراء والسرعة", "hi", "रेड लाइट और स्पीड कैमरा", "id", "KAMERA LAMPU MERAH & KECEPATAN", "ms", "KAMERA LAMPU MERAH & LAJU", "th", "กล้องจับไฟแดงและความเร็ว", "vi", "CAMERA ĐÈN ĐỎ VÀ TỐC ĐỘ", "ja", "信号無視・速度取締機", "ko", "신호·과속 단속 카메라", "zh", "闯红灯和测速摄像头", "zh_TW", "闖紅燈及測速照相", "sv", "RÖDLJUS- OCH FARTKAMERA", "fi", "PUNAISTEN VALOJEN JA NOPEUDEN KAMERA", "et", "PUNASE TULE JA KIIRUSE KAAMERA", "hu", "PIROS LÁMPÁS ÉS SEBESSÉGMÉRŐ KAMERA");
+                "fr", "RADAR FEU ROUGE ET VITESSE", "de", "ROTLICHT- UND TEMPOBLITZER", "es", "CÁMARA DE SEMÁFORO Y VELOCIDAD", "it", "T-RED E AUTOVELOX", "pt", "RADAR DE SINAL VERMELHO E VELOCIDADE", "nl", "ROODLICHT- EN SNELHEIDSCAMERA", "pl", "KAMERA ŚWIATŁA I PRĘDKOŚCI", "ru", "КАМЕРА СВЕТОФОРА И СКОРОСТИ", "uk", "КАМЕРА СВІТЛОФОРА І ШВИДКОСТІ", "tr", "KIRMIZI IŞIK VE HIZ KAMERASI", "ar", "كاميرا الإشارة الحمراء والسرعة", "hi", "रेड लाइट और स्पीड कैमरा", "id", "KAMERA LAMPU MERAH & KECEPATAN", "ms", "KAMERA LAMPU MERAH & LAJU", "th", "กล้องจับไฟแดงและความเร็ว", "vi", "CAMERA ĐÈN ĐỎ VÀ TỐC ĐỘ", "ja", "信号無視・速度取締機", "ko", "신호·과속 단속 카메라", "zh", "闯红灯和测速摄像头", "zh_TW", "闖紅燈及測速照相", "sv", "RÖDLJUS- OCH FARTKAMERA", "fi", "PUNAISTEN VALOJEN JA NOPEUDEN KAMERA", "et", "PUNASE TULE JA KIIRUSE KAAMERA", "hu", "PIROS LÁMPÁS ÉS SEBESSÉGMÉRŐ KAMERA",
+                "bg", "КАМЕРА НА СВЕТОФАР И ЗА СКОРОСТ", "cs", "KAMERA NA ČERVENOU A RYCHLOST",
+                "da", "RØDLYS- OG FARTKAMERA", "el", "ΚΑΜΕΡΑ ΦΑΝΑΡΙΟΥ ΚΑΙ ΤΑΧΥΤΗΤΑΣ",
+                "hr", "KAMERA ZA SEMAFOR I BRZINU", "lt", "RAUDONOS ŠVIESOS IR GREIČIO KAMERA",
+                "nb", "RØDLYS- OG FARTSKAMERA", "ro", "CAMERĂ DE SEMAFOR ȘI VITEZĂ",
+                "sk", "KAMERA NA ČERVENÚ A RÝCHLOSŤ", "sl", "KAMERA ZA SEMAFOR IN HITROST");
         s("cam_temp", "TEMPORARY SPEED CAMERA",
-                "fr", "RADAR TEMPORAIRE", "de", "TEMPORÄRER BLITZER", "es", "RADAR TEMPORAL", "it", "AUTOVELOX TEMPORANEO", "pt", "RADAR TEMPORÁRIO", "nl", "TIJDELIJKE FLITSER", "pl", "FOTORADAR TYMCZASOWY", "ru", "ВРЕМЕННАЯ КАМЕРА", "uk", "ТИМЧАСОВА КАМЕРА", "tr", "GEÇİCİ RADAR", "ar", "كاميرا سرعة مؤقتة", "hi", "अस्थायी स्पीड कैमरा", "id", "KAMERA KECEPATAN SEMENTARA", "ms", "KAMERA LAJU SEMENTARA", "th", "กล้องจับความเร็วชั่วคราว", "vi", "CAMERA TỐC ĐỘ TẠM THỜI", "ja", "臨時取締機", "ko", "임시 단속 카메라", "zh", "临时测速摄像头", "zh_TW", "臨時測速照相", "sv", "TILLFÄLLIG FARTKAMERA", "fi", "TILAPÄINEN NOPEUSKAMERA", "et", "AJUTINE KIIRUSKAAMERA", "hu", "IDEIGLENES TRAFFIPAX");
+                "fr", "RADAR TEMPORAIRE", "de", "TEMPORÄRER BLITZER", "es", "RADAR TEMPORAL", "it", "AUTOVELOX TEMPORANEO", "pt", "RADAR TEMPORÁRIO", "nl", "TIJDELIJKE FLITSER", "pl", "FOTORADAR TYMCZASOWY", "ru", "ВРЕМЕННАЯ КАМЕРА", "uk", "ТИМЧАСОВА КАМЕРА", "tr", "GEÇİCİ RADAR", "ar", "كاميرا سرعة مؤقتة", "hi", "अस्थायी स्पीड कैमरा", "id", "KAMERA KECEPATAN SEMENTARA", "ms", "KAMERA LAJU SEMENTARA", "th", "กล้องจับความเร็วชั่วคราว", "vi", "CAMERA TỐC ĐỘ TẠM THỜI", "ja", "臨時取締機", "ko", "임시 단속 카메라", "zh", "临时测速摄像头", "zh_TW", "臨時測速照相", "sv", "TILLFÄLLIG FARTKAMERA", "fi", "TILAPÄINEN NOPEUSKAMERA", "et", "AJUTINE KIIRUSKAAMERA", "hu", "IDEIGLENES TRAFFIPAX",
+                "bg", "ВРЕМЕННА КАМЕРА ЗА СКОРОСТ", "cs", "DOČASNÁ RYCHLOSTNÍ KAMERA",
+                "da", "MIDLERTIDIG FARTKAMERA", "el", "ΠΡΟΣΩΡΙΝΗ ΚΑΜΕΡΑ ΤΑΧΥΤΗΤΑΣ",
+                "hr", "PRIVREMENA KAMERA ZA BRZINU", "lt", "LAIKINA GREIČIO KAMERA",
+                "nb", "MIDLERTIDIG FARTSKAMERA", "ro", "CAMERĂ TEMPORARĂ DE VITEZĂ",
+                "sk", "DOČASNÁ RÝCHLOSTNÁ KAMERA", "sl", "ZAČASNI MERILNIK HITROSTI");
         s("cam_check", "SPEED CHECK",
-                "fr", "CONTRÔLE DE VITESSE", "de", "GESCHWINDIGKEITSKONTROLLE", "es", "CONTROL DE VELOCIDAD", "it", "CONTROLLO DELLA VELOCITÀ", "pt", "CONTROLE DE VELOCIDADE", "nl", "SNELHEIDSCONTROLE", "pl", "KONTROLA PRĘDKOŚCI", "ru", "КОНТРОЛЬ СКОРОСТИ", "uk", "КОНТРОЛЬ ШВИДКОСТІ", "tr", "HIZ KONTROLÜ", "ar", "مراقبة السرعة", "hi", "गति जाँच", "id", "PEMERIKSAAN KECEPATAN", "ms", "PEMERIKSAAN LAJU", "th", "ตรวจจับความเร็ว", "vi", "KIỂM TRA TỐC ĐỘ", "ja", "速度取締り", "ko", "속도 단속", "zh", "速度检查", "zh_TW", "測速取締", "sv", "HASTIGHETSKONTROLL", "fi", "NOPEUSVALVONTA", "et", "KIIRUSE KONTROLL", "hu", "SEBESSÉGELLENŐRZÉS");
+                "fr", "CONTRÔLE DE VITESSE", "de", "GESCHWINDIGKEITSKONTROLLE", "es", "CONTROL DE VELOCIDAD", "it", "CONTROLLO DELLA VELOCITÀ", "pt", "CONTROLE DE VELOCIDADE", "nl", "SNELHEIDSCONTROLE", "pl", "KONTROLA PRĘDKOŚCI", "ru", "КОНТРОЛЬ СКОРОСТИ", "uk", "КОНТРОЛЬ ШВИДКОСТІ", "tr", "HIZ KONTROLÜ", "ar", "مراقبة السرعة", "hi", "गति जाँच", "id", "PEMERIKSAAN KECEPATAN", "ms", "PEMERIKSAAN LAJU", "th", "ตรวจจับความเร็ว", "vi", "KIỂM TRA TỐC ĐỘ", "ja", "速度取締り", "ko", "속도 단속", "zh", "速度检查", "zh_TW", "測速取締", "sv", "HASTIGHETSKONTROLL", "fi", "NOPEUSVALVONTA", "et", "KIIRUSE KONTROLL", "hu", "SEBESSÉGELLENŐRZÉS",
+                "bg", "КОНТРОЛ НА СКОРОСТТА", "cs", "MĚŘENÍ RYCHLOSTI", "da", "FARTKONTROL",
+                "el", "ΕΛΕΓΧΟΣ ΤΑΧΥΤΗΤΑΣ", "hr", "KONTROLA BRZINE", "lt", "GREIČIO KONTROLĖ",
+                "nb", "FARTSKONTROLL", "ro", "CONTROL DE VITEZĂ", "sk", "MERANIE RÝCHLOSTI",
+                "sl", "KONTROLA HITROSTI");
         s("zone_mobile", "MOBILE CAMERA ZONE",
-                "fr", "ZONE DE RADARS MOBILES", "de", "ZONE MOBILER BLITZER", "es", "ZONA DE RADARES MÓVILES", "it", "ZONA AUTOVELOX MOBILI", "pt", "ZONA DE RADARES MÓVEIS", "nl", "ZONE MOBIELE FLITSERS", "pl", "STREFA FOTORADARÓW MOBILNYCH", "ru", "ЗОНА МОБИЛЬНЫХ КАМЕР", "uk", "ЗОНА МОБІЛЬНИХ КАМЕР", "tr", "MOBİL RADAR BÖLGESİ", "ar", "منطقة كاميرات متنقلة", "hi", "मोबाइल कैमरा क्षेत्र", "id", "ZONA KAMERA BERGERAK", "ms", "ZON KAMERA BERGERAK", "th", "เขตกล้องเคลื่อนที่", "vi", "KHU VỰC CAMERA DI ĐỘNG", "ja", "移動式取締りエリア", "ko", "이동식 단속 구역", "zh", "流动测速区域", "zh_TW", "流動測速區域", "sv", "ZON FÖR MOBILA KAMEROR", "fi", "LIIKKUVAN VALVONNAN ALUE", "et", "MOBIILSETE KAAMERATE ALA", "hu", "MOBIL TRAFFIPAX ZÓNA");
+                "fr", "ZONE DE RADARS MOBILES", "de", "ZONE MOBILER BLITZER", "es", "ZONA DE RADARES MÓVILES", "it", "ZONA AUTOVELOX MOBILI", "pt", "ZONA DE RADARES MÓVEIS", "nl", "ZONE MOBIELE FLITSERS", "pl", "STREFA FOTORADARÓW MOBILNYCH", "ru", "ЗОНА МОБИЛЬНЫХ КАМЕР", "uk", "ЗОНА МОБІЛЬНИХ КАМЕР", "tr", "MOBİL RADAR BÖLGESİ", "ar", "منطقة كاميرات متنقلة", "hi", "मोबाइल कैमरा क्षेत्र", "id", "ZONA KAMERA BERGERAK", "ms", "ZON KAMERA BERGERAK", "th", "เขตกล้องเคลื่อนที่", "vi", "KHU VỰC CAMERA DI ĐỘNG", "ja", "移動式取締りエリア", "ko", "이동식 단속 구역", "zh", "流动测速区域", "zh_TW", "流動測速區域", "sv", "ZON FÖR MOBILA KAMEROR", "fi", "LIIKKUVAN VALVONNAN ALUE", "et", "MOBIILSETE KAAMERATE ALA", "hu", "MOBIL TRAFFIPAX ZÓNA",
+                "bg", "ЗОНА С МОБИЛНИ КАМЕРИ", "cs", "ZÓNA MOBILNÍHO MĚŘENÍ", "da", "ZONE MED MOBILE KAMERAER",
+                "el", "ΖΩΝΗ ΚΙΝΗΤΩΝ ΚΑΜΕΡΩΝ", "hr", "ZONA MOBILNIH KAMERA", "lt", "MOBILIŲ KAMERŲ ZONA",
+                "nb", "SONE MED MOBILE KAMERAER", "ro", "ZONĂ CU CAMERE MOBILE", "sk", "ZÓNA MOBILNÉHO MERANIA",
+                "sl", "OBMOČJE MOBILNIH MERILNIKOV");
         s("zone_blackspot", "ACCIDENT BLACKSPOT",
-                "fr", "ZONE ACCIDENTOGÈNE", "de", "UNFALLSCHWERPUNKT", "es", "PUNTO NEGRO", "it", "PUNTO NERO", "pt", "PONTO NEGRO", "nl", "ONGEVALLENZWARTE PLEK", "pl", "CZARNY PUNKT", "ru", "АВАРИЙНО-ОПАСНЫЙ УЧАСТОК", "uk", "АВАРІЙНО-НЕБЕЗПЕЧНА ДІЛЯНКА", "tr", "KAZA KARA NOKTASI", "ar", "نقطة حوادث خطرة", "hi", "दुर्घटना संभावित स्थान", "id", "TITIK RAWAN KECELAKAAN", "ms", "KAWASAN KEMALANGAN", "th", "จุดเกิดอุบัติเหตุบ่อย", "vi", "ĐIỂM ĐEN TAI NẠN", "ja", "事故多発地点", "ko", "사고 다발 지점", "zh", "事故多发点", "zh_TW", "事故多發點", "sv", "OLYCKSDRABBAD PLATS", "fi", "ONNETTOMUUSALTIS KOHTA", "et", "ÕNNETUSOHTLIK KOHT", "hu", "BALESETVESZÉLYES PONT");
+                "fr", "ZONE ACCIDENTOGÈNE", "de", "UNFALLSCHWERPUNKT", "es", "PUNTO NEGRO", "it", "PUNTO NERO", "pt", "PONTO NEGRO", "nl", "ONGEVALLENZWARTE PLEK", "pl", "CZARNY PUNKT", "ru", "АВАРИЙНО-ОПАСНЫЙ УЧАСТОК", "uk", "АВАРІЙНО-НЕБЕЗПЕЧНА ДІЛЯНКА", "tr", "KAZA KARA NOKTASI", "ar", "نقطة حوادث خطرة", "hi", "दुर्घटना संभावित स्थान", "id", "TITIK RAWAN KECELAKAAN", "ms", "KAWASAN KEMALANGAN", "th", "จุดเกิดอุบัติเหตุบ่อย", "vi", "ĐIỂM ĐEN TAI NẠN", "ja", "事故多発地点", "ko", "사고 다발 지점", "zh", "事故多发点", "zh_TW", "事故多發點", "sv", "OLYCKSDRABBAD PLATS", "fi", "ONNETTOMUUSALTIS KOHTA", "et", "ÕNNETUSOHTLIK KOHT", "hu", "BALESETVESZÉLYES PONT",
+                "bg", "УЧАСТЪК С КОНЦЕНТРАЦИЯ НА ПТП", "cs", "MÍSTO ČASTÝCH NEHOD",
+                "da", "UHELDSBELASTET STRÆKNING", "el", "ΕΠΙΚΙΝΔΥΝΟ ΣΗΜΕΙΟ ΑΤΥΧΗΜΑΤΩΝ", "hr", "CRNA TOČKA",
+                "lt", "AVARINGA VIETA", "nb", "ULYKKESUTSATT STREKNING", "ro", "PUNCT NEGRU",
+                "sk", "MIESTO ČASTÝCH NEHÔD", "sl", "ČRNA TOČKA");
         s("cam_access", "ACCESS CONTROL CAMERA",
-                "fr", "CAMÉRA DE CONTRÔLE D'ACCÈS", "de", "ZUFAHRTSKONTROLLE", "es", "CÁMARA DE ACCESO RESTRINGIDO", "it", "VARCO ZTL", "pt", "CÂMERA DE ACESSO RESTRITO", "nl", "TOEGANGSCAMERA", "pl", "KAMERA KONTROLI WJAZDU", "ru", "КАМЕРА КОНТРОЛЯ ВЪЕЗДА", "uk", "КАМЕРА КОНТРОЛЮ В'ЇЗДУ", "tr", "GİRİŞ KONTROL KAMERASI", "ar", "كاميرا مراقبة الدخول", "hi", "प्रवेश नियंत्रण कैमरा", "id", "KAMERA AKSES TERBATAS", "ms", "KAMERA KAWALAN MASUK", "th", "กล้องควบคุมการเข้า", "vi", "CAMERA KIỂM SOÁT RA VÀO", "ja", "進入規制カメラ", "ko", "진입 통제 카메라", "zh", "限行区域摄像头", "zh_TW", "管制區照相", "sv", "INFARTSKAMERA", "fi", "KULUNVALVONTAKAMERA", "et", "LIGIPÄÄSU KONTROLLKAAMERA", "hu", "BEHAJTÁS-ELLENŐRZŐ KAMERA");
+                "fr", "CAMÉRA DE CONTRÔLE D'ACCÈS", "de", "ZUFAHRTSKONTROLLE", "es", "CÁMARA DE ACCESO RESTRINGIDO", "it", "VARCO ZTL", "pt", "CÂMERA DE ACESSO RESTRITO", "nl", "TOEGANGSCAMERA", "pl", "KAMERA KONTROLI WJAZDU", "ru", "КАМЕРА КОНТРОЛЯ ВЪЕЗДА", "uk", "КАМЕРА КОНТРОЛЮ В'ЇЗДУ", "tr", "GİRİŞ KONTROL KAMERASI", "ar", "كاميرا مراقبة الدخول", "hi", "प्रवेश नियंत्रण कैमरा", "id", "KAMERA AKSES TERBATAS", "ms", "KAMERA KAWALAN MASUK", "th", "กล้องควบคุมการเข้า", "vi", "CAMERA KIỂM SOÁT RA VÀO", "ja", "進入規制カメラ", "ko", "진입 통제 카메라", "zh", "限行区域摄像头", "zh_TW", "管制區照相", "sv", "INFARTSKAMERA", "fi", "KULUNVALVONTAKAMERA", "et", "LIGIPÄÄSU KONTROLLKAAMERA", "hu", "BEHAJTÁS-ELLENŐRZŐ KAMERA",
+                "bg", "КАМЕРА ЗА КОНТРОЛ НА ДОСТЪПА", "cs", "KAMERA KONTROLY VJEZDU",
+                "da", "ADGANGSKONTROLKAMERA", "el", "ΚΑΜΕΡΑ ΕΛΕΓΧΟΥ ΠΡΟΣΒΑΣΗΣ",
+                "hr", "KAMERA ZA KONTROLU PRISTUPA", "lt", "ĮVAŽIAVIMO KONTROLĖS KAMERA",
+                "nb", "ADGANGSKONTROLLKAMERA", "ro", "CAMERĂ DE CONTROL AL ACCESULUI",
+                "sk", "KAMERA KONTROLY VJAZDU", "sl", "KAMERA ZA NADZOR DOSTOPA");
         s("cam_belt", "SEAT BELT & PHONE CAMERA",
-                "fr", "CAMÉRA CEINTURE ET TÉLÉPHONE", "de", "GURT- UND HANDYKAMERA", "es", "CÁMARA DE CINTURÓN Y MÓVIL", "it", "TELECAMERA CINTURE E CELLULARE", "pt", "CÂMERA DE CINTO E TELEMÓVEL", "nl", "GORDEL- EN TELEFOONCAMERA", "pl", "KAMERA PASÓW I TELEFONU", "ru", "КАМЕРА РЕМНЯ И ТЕЛЕФОНА", "uk", "КАМЕРА РЕМЕНЯ І ТЕЛЕФОНУ", "tr", "KEMER VE TELEFON KAMERASI", "ar", "كاميرا حزام الأمان والهاتف", "hi", "सीट बेल्ट और फ़ोन कैमरा", "id", "KAMERA SABUK & PONSEL", "ms", "KAMERA TALI PINGGANG & TELEFON", "th", "กล้องตรวจเข็มขัดและโทรศัพท์", "vi", "CAMERA DÂY AN TOÀN VÀ ĐIỆN THOẠI", "ja", "シートベルト・携帯取締機", "ko", "안전벨트·휴대폰 단속 카메라", "zh", "安全带和手机抓拍", "zh_TW", "安全帶及手機照相", "sv", "BÄLTES- OCH MOBILKAMERA", "fi", "TURVAVYÖ- JA PUHELINKAMERA", "et", "TURVAVÖÖ JA TELEFONI KAAMERA", "hu", "BIZTONSÁGI ÖV ÉS TELEFON KAMERA");
+                "fr", "CAMÉRA CEINTURE ET TÉLÉPHONE", "de", "GURT- UND HANDYKAMERA", "es", "CÁMARA DE CINTURÓN Y MÓVIL", "it", "TELECAMERA CINTURE E CELLULARE", "pt", "CÂMERA DE CINTO E TELEMÓVEL", "nl", "GORDEL- EN TELEFOONCAMERA", "pl", "KAMERA PASÓW I TELEFONU", "ru", "КАМЕРА РЕМНЯ И ТЕЛЕФОНА", "uk", "КАМЕРА РЕМЕНЯ І ТЕЛЕФОНУ", "tr", "KEMER VE TELEFON KAMERASI", "ar", "كاميرا حزام الأمان والهاتف", "hi", "सीट बेल्ट और फ़ोन कैमरा", "id", "KAMERA SABUK & PONSEL", "ms", "KAMERA TALI PINGGANG & TELEFON", "th", "กล้องตรวจเข็มขัดและโทรศัพท์", "vi", "CAMERA DÂY AN TOÀN VÀ ĐIỆN THOẠI", "ja", "シートベルト・携帯取締機", "ko", "안전벨트·휴대폰 단속 카메라", "zh", "安全带和手机抓拍", "zh_TW", "安全帶及手機照相", "sv", "BÄLTES- OCH MOBILKAMERA", "fi", "TURVAVYÖ- JA PUHELINKAMERA", "et", "TURVAVÖÖ JA TELEFONI KAAMERA", "hu", "BIZTONSÁGI ÖV ÉS TELEFON KAMERA",
+                "bg", "КАМЕРА ЗА КОЛАН И ТЕЛЕФОН", "cs", "KAMERA NA PÁSY A TELEFON", "da", "SELE- OG MOBILKAMERA",
+                "el", "ΚΑΜΕΡΑ ΖΩΝΗΣ ΚΑΙ ΚΙΝΗΤΟΥ", "hr", "KAMERA ZA POJAS I MOBITEL",
+                "lt", "DIRŽŲ IR TELEFONO KAMERA", "nb", "BELTE- OG MOBILKAMERA",
+                "ro", "CAMERĂ PENTRU CENTURĂ ȘI TELEFON", "sk", "KAMERA NA PÁSY A TELEFÓN",
+                "sl", "KAMERA ZA PAS IN TELEFON");
         s("cam_possible", "POSSIBLE CHECK",
-                "fr", "CONTRÔLE POSSIBLE", "de", "MÖGLICHE KONTROLLE", "es", "POSIBLE CONTROL", "it", "POSSIBILE CONTROLLO", "pt", "POSSÍVEL CONTROLO", "nl", "MOGELIJKE CONTROLE", "pl", "MOŻLIWA KONTROLA", "ru", "ВОЗМОЖНЫЙ КОНТРОЛЬ", "uk", "МОЖЛИВИЙ КОНТРОЛЬ", "tr", "OLASI KONTROL", "ar", "مراقبة محتملة", "hi", "संभावित जाँच", "id", "KEMUNGKINAN PEMERIKSAAN", "ms", "KEMUNGKINAN PEMERIKSAAN", "th", "อาจมีการตรวจ", "vi", "CÓ THỂ CÓ KIỂM TRA", "ja", "取締りの可能性", "ko", "단속 가능 지점", "zh", "可能有检查", "zh_TW", "可能有取締", "sv", "MÖJLIG KONTROLL", "fi", "MAHDOLLINEN VALVONTA", "et", "VÕIMALIK KONTROLL", "hu", "LEHETSÉGES ELLENŐRZÉS");
+                "fr", "CONTRÔLE POSSIBLE", "de", "MÖGLICHE KONTROLLE", "es", "POSIBLE CONTROL", "it", "POSSIBILE CONTROLLO", "pt", "POSSÍVEL CONTROLO", "nl", "MOGELIJKE CONTROLE", "pl", "MOŻLIWA KONTROLA", "ru", "ВОЗМОЖНЫЙ КОНТРОЛЬ", "uk", "МОЖЛИВИЙ КОНТРОЛЬ", "tr", "OLASI KONTROL", "ar", "مراقبة محتملة", "hi", "संभावित जाँच", "id", "KEMUNGKINAN PEMERIKSAAN", "ms", "KEMUNGKINAN PEMERIKSAAN", "th", "อาจมีการตรวจ", "vi", "CÓ THỂ CÓ KIỂM TRA", "ja", "取締りの可能性", "ko", "단속 가능 지점", "zh", "可能有检查", "zh_TW", "可能有取締", "sv", "MÖJLIG KONTROLL", "fi", "MAHDOLLINEN VALVONTA", "et", "VÕIMALIK KONTROLL", "hu", "LEHETSÉGES ELLENŐRZÉS",
+                "bg", "ВЪЗМОЖНА ПРОВЕРКА", "cs", "MOŽNÁ KONTROLA", "da", "MULIG KONTROL", "el", "ΠΙΘΑΝΟΣ ΕΛΕΓΧΟΣ",
+                "hr", "MOGUĆA KONTROLA", "lt", "GALIMA KONTROLĖ", "nb", "MULIG KONTROLL", "ro", "POSIBIL CONTROL",
+                "sk", "MOŽNÁ KONTROLA", "sl", "MOŽEN NADZOR");
         s("src_rb", "Source: Radarbot database",
                 "fr", "Source : base Radarbot", "de", "Quelle: Radarbot-Datenbank",
                 "es", "Fuente: base de datos de Radarbot", "it", "Fonte: database Radarbot",
@@ -539,7 +594,12 @@ final class Strings {
                 "vi", "Nguồn: cơ sở dữ liệu Radarbot", "ja", "出典：Radarbotデータベース",
                 "ko", "출처: Radarbot 데이터베이스", "zh", "来源：Radarbot 数据库", "zh_TW", "來源：Radarbot 資料庫",
                 "sv", "Källa: Radarbots databas", "fi", "Lähde: Radarbotin tietokanta",
-                "et", "Allikas: Radarboti andmebaas", "hu", "Forrás: Radarbot adatbázis");
+                "et", "Allikas: Radarboti andmebaas", "hu", "Forrás: Radarbot adatbázis",
+                "bg", "Източник: база данни на Radarbot", "cs", "Zdroj: databáze Radarbot",
+                "da", "Kilde: Radarbot-databasen", "el", "Πηγή: βάση δεδομένων Radarbot",
+                "hr", "Izvor: baza Radarbota", "lt", "Šaltinis: Radarbot duomenų bazė",
+                "nb", "Kilde: Radarbot-databasen", "ro", "Sursă: baza de date Radarbot",
+                "sk", "Zdroj: databáza Radarbot", "sl", "Vir: baza Radarbot");
         s("map_source", "Radarbot · not shown by Waze",
                 "fr", "Radarbot · absent de Waze", "de", "Radarbot · nicht in Waze", "es", "Radarbot · no aparece en Waze",
                 "it", "Radarbot · assente in Waze", "pt", "Radarbot · ausente no Waze", "nl", "Radarbot · niet in Waze",
@@ -548,7 +608,12 @@ final class Strings {
                 "id", "Radarbot · tidak ada di Waze", "ms", "Radarbot · tiada dalam Waze", "th", "Radarbot · ไม่มีใน Waze",
                 "vi", "Radarbot · không có trong Waze", "ja", "Radarbot・Wazeに未表示", "ko", "Radarbot · Waze에 없음",
                 "zh", "Radarbot · Waze 中没有", "zh_TW", "Radarbot · Waze 中沒有", "sv", "Radarbot · saknas i Waze",
-                "fi", "Radarbot · ei Wazessa", "et", "Radarbot · Waze'is puudub", "hu", "Radarbot · nincs a Waze-ben");
+                "fi", "Radarbot · ei Wazessa", "et", "Radarbot · Waze'is puudub", "hu", "Radarbot · nincs a Waze-ben",
+                "bg", "Radarbot · не се показва от Waze", "cs", "Radarbot · Waze neukazuje",
+                "da", "Radarbot · vises ikke af Waze", "el", "Radarbot · δεν εμφανίζεται από το Waze",
+                "hr", "Radarbot · Waze ne prikazuje", "lt", "Radarbot · Waze nerodo",
+                "nb", "Radarbot · vises ikke av Waze", "ro", "Radarbot · nu apare în Waze",
+                "sk", "Radarbot · Waze neukazuje", "sl", "Radarbot · Waze ne prikaže");
         s("reliability", "Reliability: %s",
                 "fr", "Fiabilité : %s", "de", "Zuverlässigkeit: %s", "es", "Fiabilidad: %s",
                 "it", "Affidabilità: %s", "pt", "Confiabilidade: %s", "nl", "Betrouwbaarheid: %s",
@@ -557,19 +622,27 @@ final class Strings {
                 "id", "Keandalan: %s", "ms", "Kebolehpercayaan: %s", "th", "ความน่าเชื่อถือ: %s",
                 "vi", "Độ tin cậy: %s", "ja", "信頼度：%s", "ko", "신뢰도: %s", "zh", "可靠性：%s",
                 "zh_TW", "可靠度：%s", "sv", "Tillförlitlighet: %s", "fi", "Luotettavuus: %s",
-                "et", "Usaldusväärsus: %s", "hu", "Megbízhatóság: %s");
+                "et", "Usaldusväärsus: %s", "hu", "Megbízhatóság: %s",
+                "bg", "Надеждност: %s", "cs", "Spolehlivost: %s", "da", "Pålidelighed: %s",
+                "el", "Αξιοπιστία: %s", "hr", "Pouzdanost: %s", "lt", "Patikimumas: %s", "nb", "Pålitelighet: %s",
+                "ro", "Fiabilitate: %s", "sk", "Spoľahlivosť: %s", "sl", "Zanesljivost: %s");
         s("rel_high", "VERY HIGH",
                 "fr", "TRÈS ÉLEVÉE", "de", "SEHR HOCH", "es", "MUY ALTA", "it", "MOLTO ALTA", "pt", "MUITO ALTA",
                 "nl", "ZEER HOOG", "pl", "BARDZO WYSOKA", "ru", "ОЧЕНЬ ВЫСОКАЯ", "uk", "ДУЖЕ ВИСОКА",
                 "tr", "ÇOK YÜKSEK", "ar", "عالية جدًا", "hi", "बहुत अधिक", "id", "SANGAT TINGGI",
                 "ms", "SANGAT TINGGI", "th", "สูงมาก", "vi", "RẤT CAO", "ja", "非常に高い", "ko", "매우 높음",
                 "zh", "非常高", "zh_TW", "非常高", "sv", "MYCKET HÖG", "fi", "ERITTÄIN HYVÄ",
-                "et", "VÄGA KÕRGE", "hu", "NAGYON MAGAS");
+                "et", "VÄGA KÕRGE", "hu", "NAGYON MAGAS",
+                "bg", "МНОГО ВИСОКА", "cs", "VELMI VYSOKÁ", "da", "MEGET HØJ", "el", "ΠΟΛΥ ΥΨΗΛΗ",
+                "hr", "VRLO VISOKA", "lt", "LABAI DIDELIS", "nb", "SVÆRT HØY", "ro", "FOARTE MARE",
+                "sk", "VEĽMI VYSOKÁ", "sl", "ZELO VISOKA");
         s("rel_medium", "MEDIUM",
                 "fr", "MOYENNE", "de", "MITTEL", "es", "MEDIA", "it", "MEDIA", "pt", "MÉDIA", "nl", "GEMIDDELD",
                 "pl", "ŚREDNIA", "ru", "СРЕДНЯЯ", "uk", "СЕРЕДНЯ", "tr", "ORTA", "ar", "متوسطة", "hi", "मध्यम",
                 "id", "SEDANG", "ms", "SEDERHANA", "th", "ปานกลาง", "vi", "TRUNG BÌNH", "ja", "中", "ko", "보통",
-                "zh", "中等", "zh_TW", "中等", "sv", "MEDEL", "fi", "KOHTALAINEN", "et", "KESKMINE", "hu", "KÖZEPES");
+                "zh", "中等", "zh_TW", "中等", "sv", "MEDEL", "fi", "KOHTALAINEN", "et", "KESKMINE", "hu", "KÖZEPES",
+                "bg", "СРЕДНА", "cs", "STŘEDNÍ", "da", "MIDDEL", "el", "ΜΕΤΡΙΑ", "hr", "SREDNJA",
+                "lt", "VIDUTINIS", "nb", "MIDDELS", "ro", "MEDIE", "sk", "STREDNÁ", "sl", "SREDNJA");
 
         // endregion
 
@@ -661,13 +734,25 @@ final class Strings {
 
         // region units (imperial ones stay English outside the countries that use them)
 
-        s("u_m", "m", "ru", "м", "uk", "м", "ar", "م", "hi", "मी", "th", "ม.", "zh", "米", "zh_TW", "公尺");
-        s("u_km", "km", "ru", "км", "uk", "км", "ar", "كم", "hi", "किमी", "th", "กม.", "zh", "公里", "zh_TW", "公里");
+        s("u_m", "m", "ru", "м", "uk", "м", "ar", "م", "hi", "मी", "th", "ม.", "zh", "米", "zh_TW", "公尺",
+                "bg", "м", "cs", "m", "da", "m", "el", "μ.", "hr", "m", "lt", "m", "nb", "m", "ro", "m",
+                "sk", "m", "sl", "m");
+        s("u_km", "km", "ru", "км", "uk", "км", "ar", "كم", "hi", "किमी", "th", "กม.", "zh", "公里", "zh_TW", "公里",
+                "bg", "км", "cs", "km", "da", "km", "el", "χλμ.", "hr", "km", "lt", "km", "nb", "km", "ro", "km",
+                "sk", "km", "sl", "km");
         s("u_kmh", "km/h", "ru", "км/ч", "uk", "км/год", "ar", "كم/س", "hi", "किमी/घं", "th", "กม./ชม.",
-                "zh", "公里/小时", "zh_TW", "公里/小時");
-        s("u_ft", "ft");
-        s("u_mi", "mi");
-        s("u_mph", "mph");
+                "zh", "公里/小时", "zh_TW", "公里/小時",
+                "bg", "км/ч", "cs", "km/h", "da", "km/t", "el", "χλμ./ώρα", "hr", "km/h", "lt", "km/h",
+                "nb", "km/t", "ro", "km/h", "sk", "km/h", "sl", "km/h");
+        s("u_ft", "ft",
+                "bg", "фт", "cs", "ft", "da", "ft", "el", "πόδια", "hr", "ft", "lt", "pėd.", "nb", "fot",
+                "ro", "ft", "sk", "ft", "sl", "ft");
+        s("u_mi", "mi",
+                "bg", "мили", "cs", "mi", "da", "mi", "el", "μίλια", "hr", "mi", "lt", "myl.", "nb", "mi",
+                "ro", "mi", "sk", "mi", "sl", "mi");
+        s("u_mph", "mph",
+                "bg", "мили/ч", "cs", "mph", "da", "mph", "el", "μίλια/ώρα", "hr", "mph", "lt", "myl./val.",
+                "nb", "mph", "ro", "mph", "sk", "mph", "sl", "mph");
         s("u_min", "min", "ru", "мин", "uk", "хв", "ar", "د", "hi", "मि", "th", "นาที", "tr", "dk",
                 "ja", "分", "ko", "분", "zh", "分钟", "zh_TW", "分鐘");
         s("u_s", "s", "ru", "с", "uk", "с", "ar", "ث", "hi", "से", "th", "วิ", "tr", "sn",

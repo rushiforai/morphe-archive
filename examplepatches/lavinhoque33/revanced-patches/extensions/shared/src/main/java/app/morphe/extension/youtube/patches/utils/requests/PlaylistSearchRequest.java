@@ -19,12 +19,14 @@ import java.io.IOException;
 import java.net.HttpURLConnection;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.BooleanSupplier;
 
 import app.morphe.extension.shared.innertube.requests.InnerTubeRequestBody;
 import app.morphe.extension.shared.innertube.requests.InnerTubeRoutes;
+import app.morphe.extension.shared.requests.Route;
 import app.morphe.extension.shared.requests.Requester;
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.Utils;
@@ -190,8 +192,50 @@ public final class PlaylistSearchRequest {
     @Nullable
     private static JSONObject sendRequest(byte[] requestBody, Map<String, String> requestHeader)
             throws IOException, JSONException {
+        return sendRequest(InnerTubeRoutes.BROWSE_PLAYLIST_VIDEOS, requestBody, requestHeader);
+    }
+
+    static void collectIds(JSONObject page, Map<String, String> entries) {
+        JSONArray items = page.optJSONArray("contents");
+        if (items == null) return;
+        for (int i = 0; i < items.length(); i++) {
+            JSONObject item = items.optJSONObject(i);
+            JSONObject video = item == null ? null : item.optJSONObject("playlistVideoRenderer");
+            if (video == null) continue;
+            String id = video.optString("videoId");
+            if (!id.isEmpty()) entries.put(id, video.optString("setVideoId"));
+        }
+    }
+
+    /** The badge needs membership, not search results. Do not publish a truncated playlist as complete. */
+    @Nullable
+    public static Map<String, String> fetchIds(String playlist, Map<String, String> headers,
+                                               BooleanSupplier cancelled) {
+        try {
+            byte[] body = InnerTubeRequestBody.browsePlaylistRequestBody(playlist);
+            Map<String, String> ids = new HashMap<>();
+            for (int i = 0; i < MAX_PAGES && !cancelled.getAsBoolean(); i++) {
+                JSONObject result = sendRequest(InnerTubeRoutes.BROWSE_SAVED_IDS, body, headers);
+                if (result == null) return null;
+                JSONObject page = i == 0 ? findPlaylistRenderer(result)
+                        : result.getJSONObject("continuationContents").getJSONObject("playlistVideoListContinuation");
+                if (page == null) return result.has("contents") ? ids : null;
+                collectIds(page, ids);
+                String next = parseContinuation(page);
+                if (next.isEmpty()) return ids;
+                body = InnerTubeRequestBody.browseContinuationRequestBody(next);
+            }
+        } catch (IOException | JSONException ex) {
+            Logger.printInfo(() -> "Could not load saved videos", ex);
+        }
+        return null;
+    }
+
+    @Nullable
+    private static JSONObject sendRequest(Route.CompiledRoute route, byte[] requestBody,
+                                          Map<String, String> requestHeader) throws IOException, JSONException {
         HttpURLConnection connection = InnerTubeRequestBody.getPlaylistResponseConnectionFromRoute(
-                InnerTubeRoutes.BROWSE_PLAYLIST_VIDEOS, requestHeader);
+                route, requestHeader);
         connection.setFixedLengthStreamingMode(requestBody.length);
         connection.getOutputStream().write(requestBody);
 

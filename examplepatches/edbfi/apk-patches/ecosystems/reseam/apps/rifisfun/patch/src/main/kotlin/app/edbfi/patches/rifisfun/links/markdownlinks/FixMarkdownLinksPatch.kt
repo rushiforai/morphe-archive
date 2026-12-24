@@ -2,7 +2,7 @@
 
 package app.edbfi.patches.rifisfun.links.markdownlinks
 
-import app.edbfi.extension.rifisfun.markdownlinks.bindings.MarkdownLinks
+import app.edbfi.extension.rifisfun.bindings.MarkdownLinks
 import app.edbfi.patches.rifisfun.RifPatchStrings
 import app.edbfi.patches.rifisfun.rifIsFun
 import app.reseam.patch.Type

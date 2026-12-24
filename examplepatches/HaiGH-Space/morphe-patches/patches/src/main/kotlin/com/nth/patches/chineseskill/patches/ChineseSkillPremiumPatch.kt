@@ -22,7 +22,7 @@ import com.nth.patches.chineseskill.fingerprints.ChineseSkillSRSStatusIsExcluded
 import com.nth.patches.chineseskill.fingerprints.ChineseSkillTnB5DFingerprint
 import com.nth.patches.chineseskill.fingerprints.ChineseSkillZnN1InitFingerprint
 import com.nth.patches.chineseskill.shared.ChineseSkillConstants.COMPATIBILITY_CHINESE_SKILL
-import com.nth.patches.shared.misc.pairip.removePairipProtectionPatch
+import com.nth.patches.shared.misc.pairip.licensecheck.removePairipProtectionPatch
 
 @Suppress("unused")
 val chineseSkillPremiumPatch = patch(

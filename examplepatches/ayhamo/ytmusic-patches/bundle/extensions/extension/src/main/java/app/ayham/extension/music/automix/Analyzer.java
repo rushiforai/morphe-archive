@@ -8,8 +8,8 @@ import android.media.MediaFormat;
 import android.os.SystemClock;
 import android.util.Log;
 
-import com.music.bitchord.playback.smart.MelSpectrogram;
-import com.music.bitchord.playback.smart.TrackFeatures;
+import app.ayham.extension.music.natives.MelSpectrogram;
+import app.ayham.extension.music.natives.TrackFeatures;
 
 import app.ayham.extension.music.features.AudioStream;
 
@@ -37,8 +37,8 @@ import java.util.Map;
 
 /**
  * Song analysis, the extension's host page on the phone: each song is downloaded (Morphe's stream
- * resolver), decoded once, and analysed as BitChord web does (Beat This! on its first and last
- * 59 s, the vocal mask on its opening and end, energy, intro/outro, content end, key from BitChord's
+ * resolver), decoded once, and analysed as upstream web does (Beat This! on its first and last
+ * 59 s, the vocal mask on its opening and end, energy, intro/outro, content end, key from upstream's
  * native analyser). The analysis is saved (files/automix/analysis); the decoded opening and end are
  * kept as 16-bit PCM (cache/automix/pcm, the last few songs) for the mix decks. A song on Apple Music
  * whose beats sit on our copy takes its beats, bars, key and vocals from Apple instead of the two models
@@ -931,7 +931,7 @@ final class Analyzer {
     }
 
     // ---------------------------------------------------------------------------------------------
-    // The analysis (BitChord analyzer.ts analyzeOne + analysis.worker.ts, the extension's host.js)
+    // The analysis (upstream analyzer.ts analyzeOne + analysis.worker.ts, the extension's host.js)
 
     /** [known]: a saved analysis whose decoded audio is gone: only the decode is redone. */
     private static Analysis analyze(Context c, String id, Analysis known) throws Exception {
@@ -1196,7 +1196,7 @@ final class Analyzer {
         }
         long beatsDone = SystemClock.elapsedRealtime();
 
-        // BitChord's native analyser: the key's fallback, and the grid when Beat This! finds none
+        // Upstream's native analyser: the key's fallback, and the grid when Beat This! finds none
         long tn = 0;
         JSONObject nat = null;
         if (nativeRuns(key, beats, m)) {

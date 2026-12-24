@@ -105,6 +105,7 @@ const LISTED = [
   ["web/js/list-changes.js", "setTimeout(barCheck, 360)", "pause", "the top bar checks again once a fling has slowed"],
   ["app/app-post.js", "if (peek === p && nav.is(\"landed\")) peekOver(); }, 80)", "pause", "a lifted finger's click comes first; without one the menu takes over"],
   ["app/app-post.js", "if (on) { restT = setTimeout(", "pause", "a comparison behind the menu stops once the menu has covered it"],
+  ["app/app-post.js", "const mine = readyT = setTimeout(", "pause", "the next screens are drawn ahead once no finger has touched the page for a moment"],
   ["app/app-post.js", "setTimeout(() => window.morpheEnter(), 600)", "pause", "an older app never calls morpheEnter"],
   ["app/app-post.js", "if (first) setTimeout(() => { first.focus()", "pause", "focus once the dialog shows"],
   ["app/app-post.js", "setTimeout(window.morpheReloadValues, 60)", "pause", "after the app has saved what its own row changed"],

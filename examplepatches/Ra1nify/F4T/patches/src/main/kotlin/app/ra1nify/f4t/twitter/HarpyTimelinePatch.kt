@@ -277,6 +277,15 @@ private fun installGraphqlApiCapture(adapterTypes: Set<String>): String {
     val gifTrendingDesc = findUniqueQueryClass("GifEnumerateCategoryQuery", adapterTypes)
     val gifSearchDesc = findUniqueQueryClass("GifSearchQuery", adapterTypes)
     val searchPlaceNameDesc = findUniqueQueryClass("SearchPlaceName", adapterTypes)
+    val getMessageReadTimestampsDesc = findUniqueQueryClass("GetMessageReadTimestampsQuery", adapterTypes)
+    val muteConversationDesc = findUniqueQueryClass("MuteConversationMutation", adapterTypes)
+    val unmuteConversationDesc = findUniqueQueryClass("UnmuteConversationMutation", adapterTypes)
+    val getChatThemesDesc = findUniqueQueryClass("GetChatThemesQuery", adapterTypes)
+    val setChatThemeDesc = findUniqueQueryClass("SetChatThemeMutation", adapterTypes)
+    val updateConversationTtlDesc = findUniqueQueryClass("UpdateConversationTTLMutation", adapterTypes)
+    val removeConversationTtlDesc = findUniqueQueryClass("RemoveConversationTTLMutation", adapterTypes)
+    val createXChatInviteLinkDesc = findUniqueQueryClass("CreateXChatInviteLinkMutation", adapterTypes)
+    val disableGroupInviteDesc = findUniqueQueryClass("DisableGroupInviteMutation", adapterTypes)
     val articleEntitiesSliceDesc = findUniqueQueryClass("ArticleEntitiesSlice", adapterTypes)
     val articleCreateDraftDesc = findUniqueQueryClass("ArticleEntityCreateDraft", adapterTypes)
     val articleByIdDesc = findUniqueQueryClass("ArticleEntityResultByRestId", adapterTypes)
@@ -375,6 +384,15 @@ private fun installGraphqlApiCapture(adapterTypes: Set<String>): String {
         "gifTrending=${descriptorToClassName(gifTrendingDesc)}",
         "gifSearch=${descriptorToClassName(gifSearchDesc)}",
         "searchPlaceName=${descriptorToClassName(searchPlaceNameDesc)}",
+        "getMessageReadTimestamps=${descriptorToClassName(getMessageReadTimestampsDesc)}",
+        "muteConversation=${descriptorToClassName(muteConversationDesc)}",
+        "unmuteConversation=${descriptorToClassName(unmuteConversationDesc)}",
+        "getChatThemes=${descriptorToClassName(getChatThemesDesc)}",
+        "setChatTheme=${descriptorToClassName(setChatThemeDesc)}",
+        "updateConversationTtl=${descriptorToClassName(updateConversationTtlDesc)}",
+        "removeConversationTtl=${descriptorToClassName(removeConversationTtlDesc)}",
+        "createXChatInviteLink=${descriptorToClassName(createXChatInviteLinkDesc)}",
+        "disableGroupInvite=${descriptorToClassName(disableGroupInviteDesc)}",
         "articleEntitiesSlice=${descriptorToClassName(articleEntitiesSliceDesc)}",
         "articleCreateDraft=${descriptorToClassName(articleCreateDraftDesc)}",
         "articleById=${descriptorToClassName(articleByIdDesc)}",
@@ -414,6 +432,9 @@ private fun installGraphqlApiCapture(adapterTypes: Set<String>): String {
         "draftList", "draftCreate", "draftEdit", "draftDelete",
         "scheduledList", "scheduledCreate", "scheduledEdit", "scheduledDelete",
         "createNotePost", "editHistory", "gifTrending", "gifSearch", "searchPlaceName",
+        "getMessageReadTimestamps", "muteConversation", "unmuteConversation",
+        "getChatThemes", "setChatTheme", "updateConversationTtl", "removeConversationTtl",
+        "createXChatInviteLink", "disableGroupInvite",
         "articleEntitiesSlice", "articleCreateDraft", "articleById",
         "articleUpdateTitle", "articleUpdateContent", "articleUpdateCover",
         "articlePublish", "articleUnpublish", "articleDelete",
@@ -677,6 +698,66 @@ private fun installXChatHooks(): String {
     )
     val videoTrimSpecDesc = mediaVideoCtor.parameterTypes[19].toString()
 
+    // Batch 1 native XChat mutation handlers (all 1-to-1 unique in 12.53.0 JADX).
+    val messageRequestsRepoDesc = findUniqueTypeClass("xchatMessageRequestsRepo") { classDef ->
+        classDef.type.startsWith("Lcom/x/dms/repository/") &&
+            classDef.methods.any { it.hasStrings("markSeenPriorityRequests failed") }
+    }
+    val pinMessageHandlerDesc = findUniqueTypeClass("xchatPinMessageHandler") { classDef ->
+        classDef.type.startsWith("Lcom/x/dms/handler/") &&
+            classDef.methods.any { it.hasStrings("Pin of ") } &&
+            classDef.methods.any { method ->
+                method.parameterTypes.size == 5 &&
+                    method.parameterTypes[2] == "I" &&
+                    method.parameterTypes[3] == "Z" &&
+                    method.parameterTypes[4] == CONTINUATION
+            }
+    }
+    val unpinMessageHandlerDesc = findUniqueTypeClass("xchatUnpinMessageHandler") { classDef ->
+        classDef.type.startsWith("Lcom/x/dms/handler/") &&
+            classDef.methods.any { it.hasStrings("Server rejected the unpin of ") }
+    }
+    val reactionRemoveLambdaDesc = findUniqueTypeClass("xchatReactionRemoveLambda") { classDef ->
+        classDef.type.startsWith("Lcom/x/dms/handler/") &&
+            classDef.methods.any { it.hasStrings("remove_reaction_failed") }
+    }
+    val reactionRemoveClass = mutableClassDefByOrNull(reactionRemoveLambdaDesc)
+        ?: throw PatchException("Reaction remove lambda $reactionRemoveLambdaDesc vanished during scan")
+    val reactionRemoveCtor = reactionRemoveClass.methods.singleOrNull { method ->
+        method.name == "<init>" && method.parameterTypes.size == 6
+    } ?: throw PatchException(
+        "expected exactly one 6-arg <init> on $reactionRemoveLambdaDesc"
+    )
+    val reactionHandlerDesc = reactionRemoveCtor.parameterTypes[1].toString()
+    val messageRequestsRepoClass = mutableClassDefByOrNull(messageRequestsRepoDesc)
+        ?: throw PatchException("Message requests repo $messageRequestsRepoDesc vanished during scan")
+    val messageRequestsIfaceDesc = messageRequestsRepoClass.interfaces.singleOrNull { itf ->
+        itf.startsWith("Lcom/x/dm/api/")
+    } ?: throw PatchException(
+        "expected single com.x.dm.api interface on $messageRequestsRepoDesc"
+    )
+    val unpinClass = mutableClassDefByOrNull(unpinMessageHandlerDesc)
+        ?: throw PatchException("Unpin handler $unpinMessageHandlerDesc vanished during scan")
+    val unpinMethod = unpinClass.methods.singleOrNull { method ->
+        method.parameterTypes.size == 4 &&
+            method.parameterTypes[2] == "I" &&
+            method.parameterTypes[3] == CONTINUATION
+    } ?: throw PatchException(
+        "expected single 4-arg (convId, seqId, int, Continuation) method on $unpinMessageHandlerDesc"
+    )
+    val seqIdDesc = unpinMethod.parameterTypes[1].toString()
+
+    val sendTextClass = mutableClassDefByOrNull(sendTextParamsDesc)
+        ?: throw PatchException("SendTextParams $sendTextParamsDesc vanished during scan")
+    val sendTextCtor = sendTextClass.methods.singleOrNull { method ->
+        method.name == "<init>" && method.parameterTypes.size >= 6 &&
+            method.parameterTypes[2] == "Ljava/lang/String;" &&
+            method.parameterTypes[3] == "Ljava/util/List;"
+    } ?: throw PatchException(
+        "expected SendTextParams ctor on $sendTextParamsDesc"
+    )
+    val replyMessageItemDesc = sendTextCtor.parameterTypes[4].toString()
+
     val spec = listOf(
         "sendHandler=${descriptorToClassName(sendHandlerDesc)}",
         "syncController=${descriptorToClassName(syncControllerDesc)}",
@@ -704,6 +785,14 @@ private fun installXChatHooks(): String {
         "mediaFileSize=${descriptorToClassName(mediaFileSizeDesc)}",
         "mediaSourceEnum=${descriptorToClassName(mediaSourceEnumDesc)}",
         "videoTrimSpec=${descriptorToClassName(videoTrimSpecDesc)}",
+        "messageRequestsRepo=${descriptorToClassName(messageRequestsRepoDesc)}",
+        "messageRequestsInterface=${descriptorToClassName(messageRequestsIfaceDesc)}",
+        "pinMessageHandler=${descriptorToClassName(pinMessageHandlerDesc)}",
+        "unpinMessageHandler=${descriptorToClassName(unpinMessageHandlerDesc)}",
+        "reactionRemoveLambda=${descriptorToClassName(reactionRemoveLambdaDesc)}",
+        "reactionHandler=${descriptorToClassName(reactionHandlerDesc)}",
+        "seqIdClass=${descriptorToClassName(seqIdDesc)}",
+        "replyMessageItem=${descriptorToClassName(replyMessageItemDesc)}",
     ).joinToString("|")
     println("[twitter] XChat types resolved (${spec.split('|').size} entries)")
     return spec

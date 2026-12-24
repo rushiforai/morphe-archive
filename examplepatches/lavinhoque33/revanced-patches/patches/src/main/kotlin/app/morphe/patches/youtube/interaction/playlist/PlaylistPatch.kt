@@ -5,6 +5,7 @@
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
  *
  * Modified by lavinhoque33, 2026-12-04.
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.patches.youtube.interaction.playlist
@@ -68,6 +69,41 @@ val playlistPatch = bytecodePatch(
 
         addBrowseIdHook("$EXTENSION_CLASS->setBrowseId(Ljava/lang/String;)V")
         addSearchResultsHook("$EXTENSION_CLASS->clearBrowseId()V")
+
+        val panel = PlaylistPanelScrollFingerprint.matchOrNull()
+        val findView = LinearLayoutManagerFindViewFingerprint.matchOrNull()?.method
+        if (panel != null && findView != null && (panel.method.implementation?.registerCount ?: 0) in 5..16) {
+            addPreference(arrayOf("SETTINGS: KEEP_PLAYLIST_PANEL_POSITION"))
+            val (adapterField, getPositionCall, _, listField, layoutManagerField) = panel.instructionMatches
+            val layoutManagerType = panel.instructionMatches.last().methodReference.definingClass
+
+            panel.method.addInstructionsWithLabels(
+                0,
+                """
+                    iget-object v0, p0, ${listField.fieldReference}
+                    if-eqz v0, :scroll
+                    iget-object v0, v0, ${layoutManagerField.fieldReference}
+                    instance-of v1, v0, $layoutManagerType
+                    if-eqz v1, :scroll
+
+                    iget-object v1, p0, ${adapterField.fieldReference}
+                    invoke-virtual { v1, p1 }, ${getPositionCall.methodReference}
+                    move-result v1
+                    check-cast v0, $layoutManagerType
+                    invoke-virtual { v0, v1 }, $findView
+                    move-result-object v0
+
+                    invoke-static { v0 }, $EXTENSION_CLASS->keepPlaylistPanelPosition(Landroid/view/View;)Z
+                    move-result v0
+                    if-eqz v0, :scroll
+                    return-void
+                    :scroll
+                    nop
+                """
+            )
+        } else {
+            printWarn("Playlist improvements: playlist panel scroll hook unavailable on this version.")
+        }
 
         // region Wide drag handles.
 

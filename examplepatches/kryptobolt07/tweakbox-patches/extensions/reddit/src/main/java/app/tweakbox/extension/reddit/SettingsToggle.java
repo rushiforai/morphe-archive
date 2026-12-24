@@ -14,7 +14,8 @@ import kotlin.jvm.functions.Function2;
 
 /** One of Reddit's own list rows with a switch, bound to a stored setting. */
 final class SettingsToggle {
-    private static final Map<View, Runnable> BINDERS = new WeakHashMap<>();
+    /** Kept on the view itself: it refers to the view and its page, and must go with them. */
+    private interface Binder { void rebind(); }
 
     /** What each switch shows, so a refresh redraws only the rows whose setting changed. Main thread only. */
     private static final Map<View, Boolean> SHOWN = new WeakHashMap<>();
@@ -35,13 +36,11 @@ final class SettingsToggle {
             RedditCompose.renderAndroidView(factory, ignored -> RedditCompose.unit(), composer);
             return RedditCompose.unit();
         };
-        final Runnable rebind = () -> {
+        final Binder rebind = () -> {
             boolean value = read.test(view.getContext());
             if (value != Boolean.TRUE.equals(SHOWN.get(view))) bind(view, title, read, write, value);
         };
-        synchronized (BINDERS) {
-            BINDERS.put(view, rebind);
-        }
+        view.setTag(rebind);
         bind(view, title, read, write, read.test(context));
         try {
             // Reddit draws the label later; read its words now so settings search can find the row.
@@ -55,11 +54,7 @@ final class SettingsToggle {
     /** Re-reads the bound setting and updates the switch to match. */
     static void refresh(View view) {
         if (view == null) return;
-        final Runnable rebind;
-        synchronized (BINDERS) {
-            rebind = BINDERS.get(view);
-        }
-        if (rebind != null) rebind.run();
+        if (view.getTag() instanceof Binder) ((Binder) view.getTag()).rebind();
     }
 
     /** A title over a description, in the text styles of Reddit's settings rows. */

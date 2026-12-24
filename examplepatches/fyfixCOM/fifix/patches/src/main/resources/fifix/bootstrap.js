@@ -201,7 +201,7 @@
     if (features.quickPins) selectModules([5155, 5209, 10895, 12589, 12649, 15640, 18839]);
     if (features.voicePlayback) selectModules([14573, 17027, 17028]);
     if (features.hideIcymi) selectModules([10205, 10220]);
-    if (features.sharpEmojiCorners) targetModules[11307] = 1;   // CustomEmojiContent.tsx: the chat emoji image itself
+    if (features.sharpEmojiCorners) selectModules([9385, 11307]);   // transformEmbeds.tsx + CustomEmojiContent.tsx
     if (features.messageRequests) selectModules([1388, 5155, 7030, 7031, 10987]);
     if (features.pollTools) selectModules([5155, 5209, 8861, 10895, 12633, 13539]);
     if (features.codecControl) selectModules([6100, 6147, 16849]);
@@ -2086,7 +2086,7 @@
         power:["viewRaw", "localBookmarks", "partialCopy", "messageTimestamps", "roleMembers", "saveMediaAssets", "serverInfo", "expandBar", "voiceDownload", "whoReacted", "alwaysDeveloperMode", "copyEmbeds", "creationDate", "pinDMs", "revealMaskedLinks"]
     };
     const RELOAD_REQUIRED_KEYS = new Set(["systemFont", "systemEmoji", "platformSpoof", "experiments", "landscapeFull", "performanceBoost", "appIcons", "iconPacks", "materialYou", "customThemes", "nitroThemes"]);
-    const CHAT_REFRESH_FEATURES = new Set(["hideCosmetics", "bypassGates", "hideSystemMessages", "messageTimestamps", "disableStickerAutopreview", "revealMaskedLinks", "keywordAlerts", "pastelize", "staffTag", "timeoutDuration", "performanceBoost", "showMeYourName", "noteIndicators", "localNicknames", "wordMute", "noMosaic", "hideReactions", "linkSafety", "reduceAnimations"]);
+    const CHAT_REFRESH_FEATURES = new Set(["hideCosmetics", "bypassGates", "hideSystemMessages", "messageTimestamps", "disableStickerAutopreview", "revealMaskedLinks", "keywordAlerts", "pastelize", "staffTag", "timeoutDuration", "performanceBoost", "showMeYourName", "noteIndicators", "localNicknames", "wordMute", "noMosaic", "hideReactions", "linkSafety", "reduceAnimations", "sharpEmojiCorners", "sharpEmojiCornersAnimatedOnly"]);
     function refreshOpenChats() {
         chatStreamVersion++;
         try {
@@ -7181,6 +7181,7 @@
         if (!response || response.ok || typeof cancel !== "function") return false;
         const error = new Error("HTTP " + response.status);
         error.status = response.status; error.body = response.body;
+        if (response.headers) error.headers = response.headers;
         cancel(error);
         return true;
     }
@@ -7583,7 +7584,7 @@
             if (quest.executables.size >= 64) quest.executables.delete(quest.executables.keys().next().value);
             quest.executables.set(applicationId, path);
         } catch (error) {
-            if (questIsAuthFailure(error)) throw error;
+            if (questIsAuthFailure(error) || (error && (error.status === 403 || error.status === 429))) throw error;
         }
         // Unknown is fine: desktop sends no path for a game it can't place either.
         return path;
@@ -7731,7 +7732,7 @@
     // Discord can connect before the saved settings finish loading. Quest Completer was still off at that
     // moment, so it never started until the next reconnect. Start it now if Discord is already connected.
     function questsLoaded() {
-        if (quest.user && quest.refetchTimer === undefined && !quest.running) questsStart(8000);
+        if (quest.user && !quest.authPaused && quest.refetchTimer === undefined && !quest.running) questsStart(8000);
     }
     function questsSettingChanged(key, value) {
         if (key === "quests" && !value) { quest.authPaused = false; questsStop(true); return; }
@@ -8048,7 +8049,7 @@
     ].map(([id, name, exePath, distributor, icon]) => ({id, name, exePath, distributor:distributor || null, icon:icon || null}));
     const badges = {generation:0, user:null, catalog:null, catalogAt:0, catalogLoading:null, current:null, heartbeatTimer:undefined,
         activityTimer:undefined, cycleTimer:undefined, startTimer:undefined, tickTimer:undefined, played:new Set(), cycled:0,
-        secondsSession:0, last:null, error:"", extra:[], grants:{}, legacyGrant:null, granting:null, roomCache:null, directoryAt:0, badgeStore:null, attached:false, patchedRunning:false, analytics:{},
+        secondsSession:0, last:null, error:"", authPaused:false, extra:[], grants:{}, legacyGrant:null, granting:null, roomCache:null, directoryAt:0, badgeStore:null, attached:false, patchedRunning:false, analytics:{},
         // Per account: games played ({user: Set}), and which accounts have the feature on. Before 1.21 both were one
         // list and one switch for the whole phone (legacyPlayed / legacyOn), given to the first account that signs in.
         playedAll:{}, accounts:new Set(), legacyOn:false, legacyPlayed:null, switching:false, switchTimer:undefined};
@@ -8251,19 +8252,22 @@
         await questRequest("/science", {token, events}, true, "post", undefined, {authorization});
     }
     // A report that didn't go through is said once, quietly, and tried again with the next heartbeat.
-    // On an auth refusal (HTTP 401 / 40001 / 40002 / 50014), stop timers immediately without sending another closing desktop request.
+    // On a refusal (HTTP 401 / 403 / 40001 / 40002 / 50014), stop timers and pause until toggled off/on without sending another desktop request.
     function badgeIsAuthFailure(error) {
         if (!error) return false;
         const code = error.body && error.body.code;
-        return error.status === 401 || code === 40001 || code === 40002 || code === 50014;
+        return error.status === 401 || error.status === 403 || code === 40001 || code === 40002 || code === 50014;
     }
     function badgeProblem(error) {
         const status = error && error.status;
         if (badgeIsAuthFailure(error)) {
             badges.generation++;
+            const extraCount = badges.extra.length;
             badges.current = null; badges.extra = [];
+            badges.authPaused = true;
             badgeStopTimers();
             badgePresence(null, 0);
+            for (let i = 1; i <= extraCount; i++) badgePresence(null, i);
             badges.error = status || (error && error.body && error.body.code) || 401;
             if (typeof dlog === "function") dlog("W", "badges", "paused after auth refusal (" + badges.error + ")");
             backgroundSync(); notify("badges");
@@ -8279,12 +8283,10 @@
         const now = Date.now(), elapsed = entry.activityAt != null ? now - entry.activityAt : 0;
         const duration = elapsed > 0 && elapsed <= BADGE_MAX_DURATION_MS ? Math.floor(elapsed / 1000) : 0;
         entry.activityAt = now;
-        const ids = {sessionId:null, mediaSessionId:null, voiceChannelId:null};
-        try { const auth = inspectedExport(502, "default"); if (auth && auth.getId() === user) ids.sessionId = auth.getSessionId() || null; } catch (_) { void _; }
         try {
             const res = await questRequest("/activities", {application_id:entry.game.id, distributor:entry.game.distributor || "steam", share_activity:true,
-                token:entry.token || null, duration, closed:!!closed, exePath:entry.game.exePath, voice_channel_id:ids.voiceChannelId,
-                session_id:ids.sessionId, media_session_id:ids.mediaSessionId}, true, "post",
+                token:entry.token || null, duration, closed:!!closed, exePath:entry.game.exePath, voice_channel_id:null,
+                session_id:null, media_session_id:null}, true, "post",
                 () => closed || entry.generation === badges.generation && entry.user === badges.user && badgeEntries().includes(entry), {authorization});
             const token = res && res.body && res.body.token;
             if (typeof token === "string" && token) entry.token = token;
@@ -8362,6 +8364,7 @@
             await badgeScience([badgeHeartbeat(entry, true, false), badgeLaunch(entry)], entry.user);
             if (entry.generation === badges.generation) { badges.error = ""; badgeMarkPlayed(entry.game.id, entry.user); badgeMarkLiveDay(entry.user); }
         } catch (error) { if (entry.generation === badges.generation) badgeProblem(error); }
+        if (entry.generation !== badges.generation || badges.authPaused || !badgeEntries().includes(entry)) return;
         badgeActivity(entry, false);
     }
     // Keeps as many extra games running as "Games at once" asks for (Game time only). They stay put; only one rotates.
@@ -8378,16 +8381,17 @@
     async function badgeStartGame(avoidId) {
         const generation = ++badges.generation;
         badges.extra.forEach(entry => { entry.generation = generation; });
-        if (!badgeNeedsGame() || !badges.user) return;
+        if (!badgeNeedsGame() || !badges.user || badges.authPaused) return;
         const catalog = await badgeCatalog();
-        if (generation !== badges.generation || !badgeNeedsGame() || !badges.user || badges.current) return;
+        if (generation !== badges.generation || !badgeNeedsGame() || !badges.user || badges.current || badges.authPaused) return;
         const taken = new Set(badges.extra.map(e => e.game.id)); if (avoidId) taken.add(avoidId);
         const entry = badgeEntry(badgePickGame(catalog, taken));
         badges.current = entry; badges.last = entry.game;
         backgroundSync(); notify("badges");
         await badgeOpen(entry, 0);
-        if (entry !== badges.current) return;
+        if (entry !== badges.current || badges.authPaused) return;
         await badgeSyncExtras(catalog);
+        if (entry !== badges.current || badges.authPaused) return;
         badgeScheduleHeartbeat(); badgeScheduleCycle(entry); badgeTick();
         notify("badges");
     }
@@ -8396,7 +8400,7 @@
         badges.current = null;
         badgeClear("cycleTimer");
         if (prev) { await badgeStopGame(prev, 0); badges.cycled++; }
-        if (badgeNeedsGame() && badges.user) await badgeStartGame(prev ? prev.game.id : null);
+        if (badgeNeedsGame() && badges.user && !badges.authPaused) await badgeStartGame(prev ? prev.game.id : null);
         else { backgroundSync(); notify("badges"); }
     }
     function badgeRefreshDirectory(force) {
@@ -8407,12 +8411,12 @@
     }
     function badgesStart(delay) {
         badgeClear("startTimer");
-        if (!enabled("badges")) return;
+        if (!enabled("badges") || badges.authPaused) return;
         badges.startTimer = later(() => {
             badges.startTimer = undefined;
-            if (badges.switching) return;
+            if (badges.switching || badges.authPaused) return;
             if (!badges.user) badgeSetUser(currentId() || null);
-            if (!enabled("badges") || !badges.user) return;
+            if (!enabled("badges") || !badges.user || badges.authPaused) return;
             badgeRefreshDirectory(false);
             if (badgeNeedsGame() && !badges.current) badgeStartGame(null);
         }, delay, false);
@@ -8429,10 +8433,10 @@
     function badgesConnected(event) {
         const id = event && event.user && event.user.id || currentId();
         badgeSwitchDone();
-        if (id && badges.user && id !== badges.user) { badgesStop(); badges.cycled = 0; badges.secondsSession = 0; }
+        if (id && badges.user && id !== badges.user) { badges.authPaused = false; badges.error = ""; badgesStop(); badges.cycled = 0; badges.secondsSession = 0; }
         if (id) badgeSetUser(id);
         badgeAdoptLegacyGrant();
-        if (!enabled("badges")) return;
+        if (!enabled("badges") || badges.authPaused) return;
         if (badges.current) badgeEntries().forEach((entry, i) => badgePresence(entry, i)); else badgesStart(6000);
     }
     function badgesAttachStore(store) {
@@ -8444,11 +8448,11 @@
         if (badges.attached || !dispatcher || typeof dispatcher.subscribe !== "function") return;
         badges.attached = true;
         dispatcher.subscribe("CONNECTION_OPEN", badgesConnected);
-        dispatcher.subscribe("LOGOUT", () => { badgesStop(); badgeSetUser(null); });
+        dispatcher.subscribe("LOGOUT", () => { badges.authPaused = false; badges.error = ""; badgesStop(); badgeSetUser(null); });
         // Discord's account switcher sends this before it swaps the token. Games stop here, while their final reports can
         // still go out as their own account, and nothing new is sent until the next account's CONNECTION_OPEN.
         dispatcher.subscribe("MULTI_ACCOUNT_SWITCH_START", () => {
-            badgesStop(); badges.switching = true;
+            badges.authPaused = false; badges.error = ""; badgesStop(); badges.switching = true;
             badgeClear("switchTimer"); badges.switchTimer = later(badgeSwitchDone, 60000, false);
         });
         dispatcher.subscribe("UPDATE_CONSENTS", () => { if (enabled("badges")) notify("badges"); });
@@ -8456,19 +8460,20 @@
     function badgesLoaded() {
         badgeSetUser(badges.user || currentId() || null);
         badgeAdoptLegacyGrant();
-        if (badges.user && !badges.current) badgesStart(4000);
+        if (badges.user && !badges.current && !badges.authPaused) badgesStart(4000);
     }
     function badgesSettingChanged(key, value) {
-        if (key === "badges") badgeAccountChanged(value);
+        if (key === "badges") { badges.authPaused = false; badges.error = ""; badgeAccountChanged(value); }
         if (key === "badges" && !value) { badgesStop(); return; }
         if (!enabled("badges")) return;
         if (key === "badges") { badgeSetUser(badges.user || currentId() || null); badgesStart(300); return; }
         if (key === "badgesGameTime" || key === "badgesUniqueGames" || key === "badgesGamesAtOnce") {
             if (!badgeNeedsGame()) badgesStop();
+            else if (badges.authPaused) return;
             else if (!badges.current) badgesStart(300);
             else { badgeCatalog().then(catalog => badgeSyncExtras(catalog)).then(() => { badgeScheduleHeartbeat(); notify("badges"); }); badgeScheduleCycle(badges.current); }
         }
-        if (key === "badgesCycleMinutes" && badges.current) badgeScheduleCycle(badges.current);
+        if (key === "badgesCycleMinutes" && badges.current && !badges.authPaused) badgeScheduleCycle(badges.current);
         backgroundSync(); notify("badges");
     }
     // While games are playing they stay on your profile, even if Discord's own "Share my activity" setting hides games.
@@ -8802,7 +8807,8 @@
         else lines.push(tr("Starts a game as soon as Discord is connected."));
         if (badges.played.size) lines.push(pl(badges.played.size, "{n} game played so far.", "{n} games played so far."));
         if (badges.granting) lines.push(tr("Adding {done} of {total} hours.", {done:badges.granting.done, total:badges.granting.total}));
-        if (badges.error) lines.push(tr("Couldn't report to Discord. Trying again soon."));
+        if (badges.authPaused) lines.push(tr("Stopped after Discord refused a report (HTTP {code}). Toggle Complete badges off and on to try again.", {code:badges.error || 401}));
+        else if (badges.error) lines.push(tr("Couldn't report to Discord. Trying again soon."));
         const leading = url && RN.Image ? el(RN.Image, {source:{uri:url, width:40, height:40}, style:s.art, accessibilityIgnoresInvertColors:true}) : null;
         const share = badgeVarietyDone() ? null : badgeShare();
         return statusCard("status", lines.join("\n"), {title:entry ? tr("Playing {name}", {name:game.name}) : badgeNeedsGame() ? tr("Getting a game ready") : tr("No games playing"),
@@ -24930,33 +24936,114 @@
     }
 
     // Sharp emoji corners (#23): animated Nitro emojis are cut with rounded corners, and the reporter wanted them
-    // sharp. CustomEmojiContent (11307) is the single component that draws every custom (including animated Nitro)
-    // emoji in chat, so the element tree it renders is walked once per emoji and every borderRadius style it carries
-    // is set to 0. The walk only touches this component, so avatars, stickers and reactions keep their own shapes.
+    // sharp. CustomEmojiContent (11307) draws RN custom emojis, while Free Nitro animated emojis are sent as Discord
+    // CDN .gif URLs that unfurl as native embeds via transformEmbeds (9385) with radiusPx on EmbedViewResizingMediaView.
+    const SHARP_EMOJI_RADIUS_KEYS = ["borderRadius", "borderTopLeftRadius", "borderTopRightRadius", "borderBottomLeftRadius",
+        "borderBottomRightRadius", "borderStartStartRadius", "borderStartEndRadius", "borderEndStartRadius", "borderEndEndRadius", "radiusPx"];
+    function sharpEmojiUrlKind(url) {
+        if (typeof url !== "string" || !/https?:\/\/(?:cdn\.discordapp\.com|media\.discordapp\.net)\/emojis\/\d+/i.test(url)) return null;
+        return /\.gif(?:[?#]|$)/i.test(url) || /[?&]animated=true(?:&|$)/i.test(url) ? "animated" : "static";
+    }
+    function sharpEmojiInspectAnimated(node, seen) {
+        if (!node || typeof node !== "object" || seen.has(node)) return null;
+        seen.add(node);
+        if (Array.isArray(node)) {
+            let sawStatic = false;
+            for (let i = 0; i < node.length; i++) {
+                const res = sharpEmojiInspectAnimated(node[i], seen);
+                if (res === true) return true;
+                if (res === false) sawStatic = true;
+            }
+            return sawStatic ? false : null;
+        }
+        if (node.animated === true) return true;
+        if (node.animated === false) return false;
+        const emoji = node.emojiNode || node.emoji;
+        if (emoji && typeof emoji === "object") {
+            if (emoji.animated === true) return true;
+            if (emoji.animated === false) return false;
+        }
+        let sawStatic = false;
+        const urls = [node.uri, node.src, node.url, node.proxyURL, node.proxy_url];
+        for (let i = 0; i < urls.length; i++) {
+            const kind = sharpEmojiUrlKind(urls[i]);
+            if (kind === "animated") return true;
+            if (kind === "static") sawStatic = true;
+        }
+        const sub = [node.source, node.props, node.children, node.image, node.thumbnail, node.video, node.media];
+        for (let i = 0; i < sub.length; i++) {
+            const res = sharpEmojiInspectAnimated(sub[i], seen);
+            if (res === true) return true;
+            if (res === false) sawStatic = true;
+        }
+        return sawStatic ? false : null;
+    }
+    function sharpEmojiZeroStyle(entry) {
+        if (!entry || typeof entry !== "object") return;
+        for (let i = 0; i < SHARP_EMOJI_RADIUS_KEYS.length; i++) {
+            const k = SHARP_EMOJI_RADIUS_KEYS[i];
+            if (typeof entry[k] === "number" && entry[k] > 0) entry[k] = 0;
+        }
+    }
     function sharpEmojiWalk(node, seen) {
         if (!node || typeof node !== "object" || seen.has(node)) return node;
         seen.add(node);
         if (Array.isArray(node)) { for (let i = 0; i < node.length; i++) sharpEmojiWalk(node[i], seen); return node; }
         const props = node.props;
         if (props && typeof props === "object") {
+            if (typeof props.radiusPx === "number" && props.radiusPx > 0) props.radiusPx = 0;
             const style = props.style;
             if (style != null && typeof style === "object") {
                 // Arrays of styles (the common RN shape) and plain objects both appear here.
                 const list = Array.isArray(style) ? style : [style];
-                for (let i = 0; i < list.length; i++) {
-                    const entry = list[i];
-                    if (entry && typeof entry === "object" && typeof entry.borderRadius === "number" && entry.borderRadius > 0)
-                        entry.borderRadius = 0;
-                }
+                for (let i = 0; i < list.length; i++) sharpEmojiZeroStyle(list[i]);
             }
             if (Array.isArray(props.children)) for (let i = 0; i < props.children.length; i++) sharpEmojiWalk(props.children[i], seen);
             else if (props.children && typeof props.children === "object") sharpEmojiWalk(props.children, seen);
         }
         return node;
     }
+    function sharpEmojiZeroEmbed(obj, seen) {
+        if (!obj || typeof obj !== "object" || seen.has(obj)) return;
+        seen.add(obj);
+        if (Array.isArray(obj)) { for (let i = 0; i < obj.length; i++) sharpEmojiZeroEmbed(obj[i], seen); return; }
+        sharpEmojiZeroStyle(obj);
+        const keys = Object.keys(obj);
+        for (let i = 0; i < keys.length; i++) {
+            const v = obj[keys[i]];
+            if (v && typeof v === "object") sharpEmojiZeroEmbed(v, seen);
+        }
+    }
+    function sharpEmojiEmbedMatch(embed, animatedOnly) {
+        if (!embed || typeof embed !== "object") return false;
+        const kind = sharpEmojiInspectAnimated(embed, new Set());
+        if (kind === null) return false;
+        return animatedOnly ? kind === true : true;
+    }
+    function sharpEmojiTransformEmbeds(orig, self, args) {
+        const res = orig.apply(self, args);
+        if (!enabled("sharpEmojiCorners") || !Array.isArray(res)) return res;
+        const animatedOnly = !!settings.sharpEmojiCornersAnimatedOnly;
+        const rawEmbeds = args && Array.isArray(args[0]) ? args[0] : null;
+        let hit = false;
+        for (let i = 0; i < res.length; i++) {
+            const item = res[i];
+            const raw = rawEmbeds && rawEmbeds[i];
+            if (sharpEmojiEmbedMatch(item, animatedOnly) || sharpEmojiEmbedMatch(raw, animatedOnly)) {
+                try { sharpEmojiZeroEmbed(item, new Set()); hit = true; } catch (_) { void _; }
+            }
+        }
+        if (hit) patchHit("sharpEmojiCorners");
+        return res;
+    }
     function sharpEmojiCornersContent(orig, self, args) {
         const res = orig.apply(self, args);
         if (!enabled("sharpEmojiCorners")) return res;
+        if (settings.sharpEmojiCornersAnimatedOnly) {
+            const anim = sharpEmojiInspectAnimated(args && args[0], new Set());
+            const resAnim = anim === null ? sharpEmojiInspectAnimated(res, new Set()) : anim;
+            if (resAnim === false) return res;
+        }
         patchHit("sharpEmojiCorners");
         try { sharpEmojiWalk(res, new Set()); } catch (_) { void _; }
         return res;
@@ -33934,6 +34021,7 @@
         wordMute:[[9159, "default"], [14561, "default"], [12633, "default"]],
         lastSeen:[[572, "default"], [12633, "default"]],
         noMosaic:[[15186, "getMosaicMediaTypeForAttachment"], [15186, "getMosaicMediaTypeForUnfurledMediaItem"]],
+        sharpEmojiCorners:[[9385, "default"], [11307, "default"]],
         shareMediaAsFile:[[10234, "getMobileMediaViewerShareExperimentEnabled"], [10234, "useMobileMediaViewerShareExperimentEnabled"]],
         silentRead:[[7874, "ack"], [7874, "bulkAck"]],
         channelNotes:[[10895, "default"], [5155, "default"], [1099, "transitionTo"]],
@@ -36570,6 +36658,7 @@
                 if (!features.noMosaic) return exports;
                 exports = hookExport(exports, "getMosaicMediaTypeForAttachment", noMosaicHook("noMosaicAttachments"));
                 return hookExport(exports, "getMosaicMediaTypeForUnfurledMediaItem", noMosaicHook("noMosaicEmbeds"));
+            case 9385: return features.sharpEmojiCorners ? hookExport(exports, "default", sharpEmojiTransformEmbeds) : exports;
             case 11307: return features.sharpEmojiCorners ? hookComponent(exports, sharpEmojiCornersContent) : exports;
             case 10234:
                 if (!features.shareMediaAsFile) return exports;
@@ -37395,7 +37484,8 @@
         12403:["swipeGuards"], 12406:["swipeGuards"], 7015:["silentRead", "unreadDigest"],
         6849:["bypassGates"], 2133:["forceKrisp"], 13034:["forceKrisp"], 13035:["forceKrisp"], 16569:["forceKrisp"],
         17027:["voicePlayback"], 17028:["voicePlayback"], 10205:["hideIcymi"], 10220:["hideIcymi"], 7031:["messageRequests"],
-        6100:["codecControl"], 6147:["codecControl"], 16849:["codecControl"]
+        6100:["codecControl"], 6147:["codecControl"], 16849:["codecControl"],
+        9385:["sharpEmojiCorners"], 11307:["sharpEmojiCorners"]
     };
     // 17 (React Native) and 19 (React) are how `RN` and `React` get bound, and 1149 is NativeFileModule: without it
     // `files` stays null, and storage, the crash screen, Export logs and browsing history all fail quietly.

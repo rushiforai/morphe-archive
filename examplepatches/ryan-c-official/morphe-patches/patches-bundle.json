@@ -1,0 +1,9 @@
+{
+  "created_at": "2026-12-21T19:50:20",
+  "description": "# Changelog\n\n## 1.2.0\n\n- **Raise uploaded image quality** is now build-independent. It no longer anchors on the R8 names\n  `Lspe;` / `Lu79;`, which change every release; it finds the image request by constructor *shape*\n  `(X, Uri, I, Y)` and derives the JPEG encoder from that same type. It also refuses to patch when\n  no call site passes 512/1080 into the int slot, so a shape-alike constructor elsewhere in the app\n  cannot be mangled.\n- **Hide Computer mode chip** anchors on structure too: the one method that both calls a chip\n  renderer and reads the chip flag. No obfuscated name is hard-coded in either patch.\n\n## 1.1.0\n\n- Add **Hide Computer mode chip** for Perplexity (`ai.perplexity.app.android`).\n  Removes the Computer button from the search input bar; the remaining mode chips and the model\n  picker reflow into its place, so the bar keeps its original height and spacing. Computer stays\n  reachable from its own tab.\n\n## 1.0.0\n\n- Add **Raise uploaded image quality** for Perplexity (`ai.perplexity.app.android`).\n  Uploads keep their full resolution - the client's 1080 px project cap, 512 px project-file cap\n  and 1024 px voice cap all become 8192 px - and are compressed at JPEG quality 100 instead of\n  80/85.",
+  "download_url": "https://github.com/ryan-c-official/morphe-patches/releases/download/v1.2.0/morphe-patches-1.2.0.mpp",
+  "signature_download_url": "",
+  "version": "1.2.0",
+  "page_url": "https://github.com/ryan-c-official/morphe-patches/releases/tag/v1.2.0",
+  "public_key": "4Sty0FwkBbQmaLp3ExVY+JWlRcb/xDkWkqs1kj/irj4="
+}

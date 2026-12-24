@@ -2,7 +2,7 @@ package nl.johninnl.soundcloud;
 
 /**
  * AGSL lens shader shared by the glass bar, the mini-player capsule and the sliding tab lens.
- * (The in-app settings screen and its controls were removed.)
+ * Uses a crisp 3-tap R/G/B dispersion pass (2.3x fewer texture lookups on mobile GPUs).
  */
 final class LiquidGlassControls {
     private LiquidGlassControls() {
@@ -51,15 +51,10 @@ final class LiquidGlassControls {
             "    if (chromaticAberration > 0.01) {\n" +
             "        float di = chromaticAberration * ((c.x * c.y) / max(halfSize.x * halfSize.y, 1.0));\n" +
             "        float2 dc = d * grad * di;\n" +
-            "        half4 col = half4(0.0);\n" +
-            "        half4 red = sampleClamped(rc + dc, minB, maxB);          col.r += red.r / 3.5; col.a += red.a / 7.0;\n" +
-            "        half4 org = sampleClamped(rc + dc * 0.6667, minB, maxB); col.r += org.r / 3.5; col.g += org.g / 7.0; col.a += org.a / 7.0;\n" +
-            "        half4 yel = sampleClamped(rc + dc * 0.3333, minB, maxB); col.r += yel.r / 3.5; col.g += yel.g / 3.5; col.a += yel.a / 7.0;\n" +
-            "        half4 grn = sampleClamped(rc, minB, maxB);               col.g += grn.g / 3.5; col.a += grn.a / 7.0;\n" +
-            "        half4 cyn = sampleClamped(rc - dc * 0.3333, minB, maxB); col.g += cyn.g / 3.5; col.b += cyn.b / 3.0; col.a += cyn.a / 7.0;\n" +
-            "        half4 blu = sampleClamped(rc - dc * 0.6667, minB, maxB); col.b += blu.b / 3.0; col.a += blu.a / 7.0;\n" +
-            "        half4 pur = sampleClamped(rc - dc, minB, maxB);          col.r += pur.r / 7.0; col.b += pur.b / 3.0; col.a += pur.a / 7.0;\n" +
-            "        return col;\n" +
+            "        half4 redS = sampleClamped(rc + dc, minB, maxB);\n" +
+            "        half4 grnS = sampleClamped(rc, minB, maxB);\n" +
+            "        half4 bluS = sampleClamped(rc - dc, minB, maxB);\n" +
+            "        return half4(redS.r, grnS.g, bluS.b, (redS.a + grnS.a + bluS.a) / 3.0);\n" +
             "    }\n" +
             "    return sampleClamped(rc, minB, maxB);\n" +
             "}\n";

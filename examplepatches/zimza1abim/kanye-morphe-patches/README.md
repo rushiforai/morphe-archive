@@ -192,8 +192,8 @@ Each listed version passed patching and verification. Other versions may fail to
 | Brave Browser | `com.brave.browser` | `1.101.62` `1.101.63` `1.102.72` |
 | Joplin | `net.cozic.joplin` | `3.7.11` `3.7.12` `3.7.15` |
 | Notesnook | `com.streetwriters.notesnook` | `3.4.16` `3.4.17` `3.4.18` |
-| OpenBot | `run.openbot.mobile` | `1.4.13` `1.4.14` `1.4.15` |
-| Orca | `dev.orca.app` | `0.0.78` `0.0.79` `0.0.81` |
+| OpenBot | `run.openbot.mobile` | `1.4.14` `1.4.15` `1.4.18` |
+| Orca | `dev.orca.app` | `0.0.79` `0.0.81` `0.0.82` |
 | Titanium Browser | `io.github.jqssun.helium` | `159.0.8154.58` `159.0.8154.107` `159.0.8154.112` |
 <!-- VERSIONS_END -->
 
@@ -203,7 +203,7 @@ Each listed version passed patching and verification. Other versions may fail to
 ## 🩹 Patches
 
 <!-- PATCHES_START -->
-> **[v0.7.2](../../releases/tag/v0.7.2)**&nbsp;&nbsp;•&nbsp;&nbsp;26 patches total
+> **[v0.7.3](../../releases/tag/v0.7.3)**&nbsp;&nbsp;•&nbsp;&nbsp;26 patches total
 <details>
 <summary>📦 Anytype&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
 <br>
@@ -314,7 +314,7 @@ Each listed version passed patching and verification. Other versions may fail to
 
 **🎯 Supported versions:**
 
-| 1.4.13 | 1.4.14 | 1.4.15 |
+| 1.4.14 | 1.4.15 | 1.4.18 |
 | :---: | :---: | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
@@ -329,7 +329,7 @@ Each listed version passed patching and verification. Other versions may fail to
 
 **🎯 Supported versions:**
 
-| 0.0.78 | 0.0.79 | 0.0.81 |
+| 0.0.79 | 0.0.81 | 0.0.82 |
 | :---: | :---: | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |

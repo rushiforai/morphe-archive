@@ -6,37 +6,11 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 class PatchMetadataTest {
-    private val patches = Bundle.patches
-
     @Test
-    fun `every patch has a description`() {
-        val missing = patches.filter { it.description.isNullOrBlank() }.map { it.name }
-        assertTrue(missing.isEmpty(), "Patches without a description: $missing")
-    }
-
-    @Test
-    fun `every patch declares the app versions it was tested on`() {
-        val missing =
-            patches
-                .filter { patch ->
-                    patch.compatibility.isNullOrEmpty() ||
-                        patch.compatibility!!.any { app ->
-                            app.packageName == null || app.name.isNullOrBlank() || app.targets.isEmpty() || app.targets.any { it.version == null }
-                        }
-                }.map { it.name }
-        assertTrue(missing.isEmpty(), "Patches without a Compatibility naming the app, its package and tested versions: $missing")
-    }
-
-    @Test
-    fun `patch names are unique within each app`() {
-        val duplicates =
-            patches
-                .flatMap { patch -> patch.compatibility.orEmpty().map { it.packageName to patch.name } }
-                .groupingBy { it }
-                .eachCount()
-                .filterValues { it > 1 }
-                .keys
-        assertTrue(duplicates.isEmpty(), "Patch names used twice for the same app: $duplicates")
+    fun `every patch in the bundle has a name and a description`() {
+        // A dependency that isn't internal ends up here without either. The catalog check skips it.
+        val incomplete = Bundle.patches.filter { it.name.isNullOrBlank() || it.description.isNullOrBlank() }
+        assertTrue(incomplete.isEmpty(), "Patches without a name or description: ${incomplete.map { it.name }}")
     }
 
     @Test

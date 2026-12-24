@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-19T21:07:23",
-  "description": "Stable 0.30.79: Waze 5.30.0.0 support (experimental) next to stable 5.29.5.0, translated Stop signs on the map with city or country fetch and offline SQLite import, and the Driving assistant port. Needs Morphe Manager 2.11.0+.",
-  "download_url": "https://github.com/Forsigh/waze-patches/releases/download/v0.30.79/patches-0.30.79.mpp",
+  "created_at": "2026-12-23T19:23:05",
+  "description": "Stable 0.30.80 for Waze 5.30.0.0: map fuel planner with E85, background camera alerts, safer convoys, Google Maps traffic, stop signs, and zone bar, Google Assistant, AI reporting and everywhere-camera patches. Needs Morphe Manager 2.11.0+.",
+  "download_url": "https://github.com/Forsigh/waze-patches/releases/download/v0.30.80/patches-0.30.80.mpp",
   "signature_download_url": "",
-  "version": "0.30.79",
-  "page_url": "https://github.com/Forsigh/waze-patches/releases/tag/v0.30.79"
+  "version": "0.30.80",
+  "page_url": "https://github.com/Forsigh/waze-patches/releases/tag/v0.30.80"
 }

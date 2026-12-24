@@ -1,0 +1,430 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
+  "version": "1.0.0",
+  "patches": [
+    {
+      "name": "Disable telemetry",
+      "description": "Keeps analytics, crash reports and attribution from leaving the device. Each channel can be turned back on in the patch options.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.plexapp.android",
+          "name": "Plex",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E5A00D",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2026.24.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2026.23.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "blockPlexAnalytics",
+          "title": "Block Plex analytics",
+          "description": "Usage events and impressions sent to analytics.plex.tv: app start and stop, screens viewed, clicks, sign-in, playback start and end, with device and account identifiers.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "blockSentry",
+          "title": "Block Sentry",
+          "description": "Crash reports, performance traces and session replays sent to sentry.io.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "blockStatsigEvents",
+          "title": "Block Statsig event logging",
+          "description": "Reports of which feature variants you were shown, and the lookup of fallback hosts the Statsig client would retry them on. Feature flags keep working.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "blockStatsigConfig",
+          "title": "Block Statsig feature flags",
+          "description": "Stops the app from asking Statsig for its feature flags. That request carries your Plex account id, a device id, subscription and server ownership facts and device details. Without it every server controlled feature stays at its built-in default, so the new player has to be chosen with the Next Player setting.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "blockKochava",
+          "title": "Block Kochava",
+          "description": "Install attribution: install, sessions, identity link and push token.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "blockVizbee",
+          "title": "Block Vizbee and Mixpanel analytics",
+          "description": "Analytics of the cast SDK. Casting itself keeps working.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "blockGiphy",
+          "title": "Block Giphy analytics",
+          "description": "Reports of which GIFs were shown. GIF search keeps working.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "blockAdMeasurement",
+          "title": "Block ad measurement",
+          "description": "Click and campaign tracking at adsmeasurement.com.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "blockAds",
+          "title": "Block ad delivery",
+          "description": "Blocks the Google ad servers. Ad supported films and live channels may stop playing; turn this off if they do.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "blockFirebase",
+          "title": "Block Firebase",
+          "description": "Firebase registers the app with Google using the package name and the fingerprint of the certificate the APK is signed with, which shows that it was re-signed. Push notifications stop working; with a re-signed APK Google most likely rejects them anyway.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "removeAdvertisingId",
+          "title": "Remove advertising ID access",
+          "description": "Removes the permission to read the device advertising ID, so every SDK gets zeros.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Faster exact seeking",
+      "description": "Seeking stays frame exact, but the frames between the previous keyframe and the seek position are decoded faster: the decoder is told to run above the film's frame rate, and frames no other frame depends on are not decoded at all.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.plexapp.android",
+          "name": "Plex",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E5A00D",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2026.24.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2026.23.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "decoderOperatingRate",
+          "title": "Video decoder operating rate (frames per second)",
+          "description": "The rate the hardware decoder is asked to be ready for. Plex asks for the frame rate of the film. 0 keeps that.",
+          "required": false,
+          "type": "kotlin.Int",
+          "default": 240,
+          "values": null
+        },
+        {
+          "key": "skipNonReferenceFrames",
+          "title": "Skip non-reference frames before the seek position",
+          "description": "Leaves out the frames no other frame is predicted from while decoding up to the seek position. Only H.264. Turn off if the picture breaks up right after a seek.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Faster seek buffering",
+      "description": "Starts playback sooner after a seek, and sizes the player's buffers and its read-ahead cache from the memory that is free, in both directions, so more seeks need no network.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.plexapp.android",
+          "name": "Plex",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E5A00D",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2026.24.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2026.23.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "startBufferMs",
+          "title": "Buffer before playback starts (ms)",
+          "description": "How much media must be buffered after a seek or at the start before playback begins. Plex uses 2500. Lower starts faster, too low can cause a stall right after the seek on a slow link.",
+          "required": false,
+          "type": "kotlin.Int",
+          "default": 500,
+          "values": null
+        },
+        {
+          "key": "rebufferMs",
+          "title": "Buffer after a stall (ms)",
+          "description": "How much media must be buffered before playback resumes after it ran out of data. Plex uses 5000.",
+          "required": false,
+          "type": "kotlin.Int",
+          "default": 3000,
+          "values": null
+        },
+        {
+          "key": "seekPrefillMb",
+          "title": "Read-ahead cache prefill after a seek (MiB)",
+          "description": "After a seek the read-ahead cache holds back the first read until this much is downloaded, for up to 2 seconds. Plex uses 15 on most devices. Only the new player.",
+          "required": false,
+          "type": "kotlin.Int",
+          "default": 1,
+          "values": null
+        },
+        {
+          "key": "demuxCacheMb",
+          "title": "Largest read-ahead cache (MiB)",
+          "description": "Size of the read-ahead cache when plenty of memory is free. Half of it is used when less is free, and Plex's own 50 MiB when memory is short. Plex uses 50 at most. Only the new player.",
+          "required": false,
+          "type": "kotlin.Int",
+          "default": 192,
+          "values": null
+        },
+        {
+          "key": "demuxCacheBackPercent",
+          "title": "Read-ahead cache kept for seeking back (%)",
+          "description": "Share of the read-ahead cache that keeps data behind the playback position. The rest is read ahead. Plex uses 30.",
+          "required": false,
+          "type": "kotlin.Int",
+          "default": 40,
+          "values": null
+        },
+        {
+          "key": "backBufferSeconds",
+          "title": "Back buffer (seconds)",
+          "description": "Longest stretch of already played media kept decoded-ready, so a jump back inside it is instant. It never takes more than a third of the player's buffer, so it is shorter on high bitrates. Plex keeps none. 0 leaves Plex's behaviour.",
+          "required": false,
+          "type": "kotlin.Int",
+          "default": 60,
+          "values": null
+        },
+        {
+          "key": "targetSeconds",
+          "title": "Forward buffer goal (seconds)",
+          "description": "How much media the player tries to hold when memory allows. Plex aims for 120 and stops at 140 MiB.",
+          "required": false,
+          "type": "kotlin.Int",
+          "default": 180,
+          "values": null
+        },
+        {
+          "key": "maxSampleBufferMb",
+          "title": "Largest player buffer (MiB)",
+          "description": "Upper limit of the player's buffer of demuxed media. It is also limited to half of the free app heap. Plex stops at 140.",
+          "required": false,
+          "type": "kotlin.Int",
+          "default": 384,
+          "values": null
+        },
+        {
+          "key": "ramReserveMb",
+          "title": "Memory left free (MiB)",
+          "description": "Free memory that is never used for buffers. Buffers get a share of what is free above it.",
+          "required": false,
+          "type": "kotlin.Int",
+          "default": 400,
+          "values": null
+        },
+        {
+          "key": "ramSharePercent",
+          "title": "Share of free memory for buffers (%)",
+          "description": "Share of the free memory above the reserve that the read-ahead cache and the player's buffer may use together.",
+          "required": false,
+          "type": "kotlin.Int",
+          "default": 50,
+          "values": null
+        },
+        {
+          "key": "ioChunkKb",
+          "title": "Network to demuxer transfer size (KiB)",
+          "description": "Data moves from the network into the demuxer in pieces of this size, each with a hand-over between two threads. Plex uses 8.",
+          "required": false,
+          "type": "kotlin.Int",
+          "default": 256,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Keep playing after confirming a seek",
+      "description": "Fixes the new player staying paused after a seek on the seek bar is confirmed with the select key: Plex 2026.23.1 confirms the seek when the key goes down, and when it comes up the same press is handled once more as a click on play/pause.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.plexapp.android",
+          "name": "Plex",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E5A00D",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2026.24.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2026.23.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Use the new player by default",
+      "description": "Makes the Next Player setting use the new player when it is left on Automatic, instead of waiting for Plex to roll it out to your account. Choosing Off still gives the previous player.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.plexapp.android",
+          "name": "Plex",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E5A00D",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2026.24.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2026.23.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    }
+  ]
+}

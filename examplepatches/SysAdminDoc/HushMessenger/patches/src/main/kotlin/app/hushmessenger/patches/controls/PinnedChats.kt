@@ -50,7 +50,7 @@ internal const val PINNED_CHAT_ROUTE = "$HOST_SCREENS->pinnedChatRoute()Ljava/la
  * list's fetch of pinned chats and the thread details' Pin state. Family B reads it in one getter those places call,
  * and so does every 589 build.
  */
-internal const val PINNED_CHAT_LIMIT_CONFIG = 0x82058200020f2bL
+internal const val PINNED_CHAT_LIMIT_CONFIG = 0x82057b00020f23L
 
 internal const val PINNED_CHAT_LIMIT_GATE = "$SETTINGS->pinnedChatLimit(I)I"
 

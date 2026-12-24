@@ -13,6 +13,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import id.ikuradachi.patches.crunchyroll.shared.Constants.COMPATIBILITY_CRUNCHYROLL
+import id.ikuradachi.patches.crunchyroll.shared.findFreeLowRegister
 
 private data class DefaultEdit(
     val index: Int,
@@ -140,7 +141,7 @@ val playerDefaultsPatch = bytecodePatch(
 
         val edits = mutableListOf<DefaultEdit>()
 
-        fun addFreshRegisterDefaultEdit(key: String, loadInstruction: String) {
+        fun addFreshRegisterDefaultEdit(key: String, loadInstructionForReg: (Int) -> String) {
             val invokeIdx = findPreferenceCallIndex(key)
             val invokeInstr = instructions[invokeIdx] as FiveRegisterInstruction
             check(invokeInstr.registerCount == 3) {
@@ -148,15 +149,20 @@ val playerDefaultsPatch = bytecodePatch(
             }
             val prefsReg = invokeInstr.registerC
             val keyReg = invokeInstr.registerD
-            val scratchReg = 2 // v2 is unused across all preference registrations in n20.h.<init>
-            check(prefsReg != scratchReg && keyReg != scratchReg && prefsReg in 0..15 && keyReg in 0..15) {
+            val scratchReg = findFreeLowRegister(
+                instructions = instructions,
+                fromIndex = invokeIdx,
+                localRegisterLimit = impl.registerCount - 2,
+                protectedRegs = setOf(prefsReg, keyReg),
+            )
+            check(prefsReg in 0..15 && keyReg in 0..15) {
                 "Register collision in PlayerSettingsStorage.<init> for '$key': prefs=v$prefsReg, key=v$keyReg"
             }
             val methodRef = (instructions[invokeIdx] as ReferenceInstruction).reference.toString()
             edits += DefaultEdit(
                 index = invokeIdx,
                 replacementLines = listOf(
-                    loadInstruction,
+                    loadInstructionForReg(scratchReg),
                     "invoke-static {v$prefsReg, v$keyReg, v$scratchReg}, $methodRef",
                 ),
             )
@@ -168,7 +174,7 @@ val playerDefaultsPatch = bytecodePatch(
         if (audioLang != "en-US") {
             addFreshRegisterDefaultEdit(
                 key = "player_audio_language",
-                loadInstruction = "const-string v2, \"${escapeSmaliString(audioLang)}\"",
+                loadInstructionForReg = { r -> "const-string v$r, \"${escapeSmaliString(audioLang)}\"" },
             )
         }
 
@@ -178,7 +184,7 @@ val playerDefaultsPatch = bytecodePatch(
         if (subLang != "en-US") {
             addFreshRegisterDefaultEdit(
                 key = "player_subtitles_language",
-                loadInstruction = "const-string v2, \"${escapeSmaliString(subLang)}\"",
+                loadInstructionForReg = { r -> "const-string v$r, \"${escapeSmaliString(subLang)}\"" },
             )
         }
 
@@ -186,7 +192,7 @@ val playerDefaultsPatch = bytecodePatch(
         if (!autoplay) {
             addFreshRegisterDefaultEdit(
                 key = "player_autoplay_setting",
-                loadInstruction = "sget-object v2, Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;",
+                loadInstructionForReg = { r -> "sget-object v$r, Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;" },
             )
         }
 
@@ -194,7 +200,7 @@ val playerDefaultsPatch = bytecodePatch(
         if (!cellular) {
             addFreshRegisterDefaultEdit(
                 key = "stream_over_cellular",
-                loadInstruction = "sget-object v2, Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;",
+                loadInstructionForReg = { r -> "sget-object v$r, Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;" },
             )
         }
 
@@ -202,7 +208,7 @@ val playerDefaultsPatch = bytecodePatch(
         if (!closedCaptions) {
             addFreshRegisterDefaultEdit(
                 key = "show_closed_captions",
-                loadInstruction = "sget-object v2, Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;",
+                loadInstructionForReg = { r -> "sget-object v$r, Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;" },
             )
         }
 
@@ -210,7 +216,7 @@ val playerDefaultsPatch = bytecodePatch(
         if (audioDesc) {
             addFreshRegisterDefaultEdit(
                 key = "audio_description",
-                loadInstruction = "sget-object v2, Ljava/lang/Boolean;->TRUE:Ljava/lang/Boolean;",
+                loadInstructionForReg = { r -> "sget-object v$r, Ljava/lang/Boolean;->TRUE:Ljava/lang/Boolean;" },
             )
         }
 

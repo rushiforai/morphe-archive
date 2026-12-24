@@ -29,9 +29,14 @@ import app.morphe.extension.shared.patches.font.CustomFontPatch;
 import app.morphe.extension.shared.patches.font.CustomFontPatch.FontSource;
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.Utils;
+import app.morphe.extension.youtube.settings.Settings;
 
 @SuppressWarnings("unused")
 public final class ForceSystemFontPatch {
+    public static boolean useMarquee(boolean original) {
+        return original && (!Utils.isContextSet() || !Settings.RESTORE_OLD_YOUTUBE_FONT.get());
+    }
+
 
     private static final int DEFAULT_WEIGHT = 400;
     private static final int HEADLINE_WEIGHT = 700;

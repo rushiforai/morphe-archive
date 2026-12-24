@@ -39,7 +39,7 @@ internal fun MutableMethod.appendCopyPromptAction() {
     requireRegisters(returnIndex, 0)
     // v0 is list; preserve p0=v26 and v10/v24 of original path.
     // v1..v6 are dead at final return; block creates its own list copy.
-    // Only add when current media is finished and unmoderated (Lb80/e1;->D != null and
+    // Only add when current media is finished and unmoderated (Lb80/g1;->T != null and
     // Ll8/o;->j() == false): on error/generating D returns null; moderated media is still Ll8/o; but
     // j() returns true, where the app displays Retry so Copy prompt must not be inserted.
     addInstructionsWithLabels(

@@ -16,8 +16,8 @@ import android.widget.TextView;
 import java.util.Properties;
 
 /**
- * Animated covers (BitChord's canvas, no Kawarp): a muted, looping motion clip drawn over
- * YouTube Music's own album art (player_thumbnail), the way BitChord does it, with Android's
+ * Animated covers (upstream's canvas, no Kawarp): a muted, looping motion clip drawn over
+ * YouTube Music's own album art (player_thumbnail), the way upstream does it, with Android's
  * MediaPlayer on a TextureView. Only one clip plays, only while the player is expanded and in
  * song mode; otherwise it is paused and hidden, and YT's art shows as usual.
  *
@@ -108,7 +108,7 @@ final class AnimatedCover {
         View page = decor.findViewById(pageId);
         View thumb = page == null ? null : page.findViewById(thumbId);
         if (thumb == null || !(thumb.getParent() instanceof ViewGroup)) return;
-        // On a phone on its side the BitChord screen shows the cover in its own sleeve, with YT's
+        // On a phone on its side the Apple Music style screen shows the cover in its own sleeve, with YT's
         // player off the window: the clip plays over that sleeve then, clipped to its corners.
         View sleeve = PlayerScreen.landSleeve();
         View anchor = sleeve != null ? sleeve : thumb;
@@ -182,7 +182,7 @@ final class AnimatedCover {
                     + " pageY=" + at[1] + " artist=" + (a == null ? null : ((TextView) a).getText())
                     + " title=" + text(page, titleId, artistId, true));
         }
-        // BitChord's clip plays only while the music plays: paused, it holds its frame
+        // Upstream's clip plays only while the music plays: paused, it holds its frame
         boolean music = PlayerScreen.playingFor(activity, 0) == Boolean.TRUE; // unknown (no session yet, a fresh start paused): held
         if (!wanted || now - lastTextCheck < 500) {
             applyVisibility(wanted, music);

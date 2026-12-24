@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="80"
+    android:viewportHeight="80">
+    <!-- SettingsResourcePatch centers the 24-unit gear in the adaptive icon. -->
+    <group android:translateX="28" android:translateY="28" />
+</vector>

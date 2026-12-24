@@ -3,6 +3,7 @@ package app.x70ny0.patches.publico
 import app.morphe.patcher.patch.ApkFileType
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
+import app.morphe.patcher.patch.FormFactor
 
 // Público is a React Native phone app that shows its articles in a WebView. It ships as one APK.
 //
@@ -13,6 +14,7 @@ val COMPATIBILITY_PUBLICO = Compatibility(
     name = "Público",
     packageName = "pt.publico.android",
     apkFileType = ApkFileType.APK,
+    formFactor = FormFactor.MOBILE,
     appIconColor = 0xD51317,
     targets = listOf(
         AppTarget(version = "3.5.0", minSdk = 24),
@@ -21,6 +23,3 @@ val COMPATIBILITY_PUBLICO = Compatibility(
 )
 
 internal const val EXTENSION = "extensions/publico.mpe"
-internal const val STRING = "Ljava/lang/String;"
-internal const val READABLE_MAP = "Lcom/facebook/react/bridge/ReadableMap;"
-internal const val BOOLEAN = "Ljava/lang/Boolean;"

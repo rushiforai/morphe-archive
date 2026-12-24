@@ -14,8 +14,11 @@ object Constants {
         targets = listOf(
             AppTarget("7.21.1", versionCode = 2284),
             AppTarget("7.19.0 (3221)", versionCode = 2277),
+            // No version code: predates the version code rule.
             AppTarget("7.18.4"),
+            // No version code: predates the version code rule.
             AppTarget("7.18.3"),
+            // No version code: predates the version code rule.
             AppTarget("7.18.1"),
         )
     )

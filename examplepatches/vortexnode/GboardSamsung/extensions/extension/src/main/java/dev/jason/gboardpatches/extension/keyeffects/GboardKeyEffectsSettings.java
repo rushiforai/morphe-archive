@@ -88,7 +88,7 @@ public final class GboardKeyEffectsSettings {
     public static final String DEFAULT_CUSTOM_COLORS = "#FF5252,#FFB74D,#40C4FF,#E040FB";
 
     public static final boolean DEFAULT_CUSTOM_SOUND_ENABLED = false;
-    public static final int DEFAULT_CUSTOM_SOUND_VOLUME = 75;
+    public static final int DEFAULT_CUSTOM_SOUND_VOLUME = 50;
     public static final boolean DEFAULT_DELETE_HOLD_SOUND_ENABLED = true;
     public static final boolean DEFAULT_DELETE_HOLD_HAPTIC_ENABLED = true;
 

@@ -1,6 +1,7 @@
 package app.tweakbox.patches.reddit.signedout
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.InstructionLocation.MatchAfterWithin
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.newInstance
@@ -10,6 +11,7 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 
 internal const val LINK = "Lcom/reddit/domain/model/Link;"
+internal const val COMMENTS_PARAMS = "Lcom/reddit/comments/models/CommentsParams;"
 internal const val POST_DETAIL_PAGER_SCREEN =
     "Lcom/reddit/frontpage/presentation/listing/linkpager/refactor/PostDetailPagerScreen;"
 internal const val COMMENT_COMPOSER_VIEW_MODEL =
@@ -74,10 +76,35 @@ internal object PostDetailMatureInputFingerprint : Fingerprint(
     ),
 )
 
+/** Reddit's query for why an account may not see a community. Its class also holds the persisted id. */
+internal object CommunityReasonQueryFingerprint : Fingerprint(
+    name = "name",
+    parameters = emptyList(),
+    returnType = "Ljava/lang/String;",
+    strings = listOf("GetUnavailableSubredditReason"),
+)
+
+/** Reveals a loaded mature post, or shows the first-visit notice unless the screen arguments say to skip it. */
+internal object PostVisitNoticeFingerprint : Fingerprint(
+    definingClass = "Lcom/reddit/postdetail/refactor/events/handlers/" +
+        "PostLoadedNsfwIncognitoVerifyEventHandler\$continueVerifyNsfwIncognito\$3;",
+    name = "invokeSuspend",
+    filters = listOf(
+        methodCall(name = "access\$getScreenArguments\$p"),
+        fieldAccess(opcode = Opcode.IGET_BOOLEAN, location = MatchAfterWithin(2)),
+    ),
+)
+
 /** `PostDetailScreenArguments`, which Post Detail passes to its handlers. */
 internal object PostDetailScreenArgumentsFingerprint : Fingerprint(
     name = "toString",
     strings = listOf("PostDetailScreenArguments(analyticsScreenData=", ", linkKindWithId="),
+)
+
+/** The inputs of the classic reply bar. The comments screen builds them unless it shows the newer reply box. */
+internal object ReplyBarPropsFingerprint : Fingerprint(
+    name = "toString",
+    strings = listOf("CommentComposerElementProps(isLocked="),
 )
 
 /** `CommentComposerElementUiState`, which draws the "Join the conversation" bar under a post. */

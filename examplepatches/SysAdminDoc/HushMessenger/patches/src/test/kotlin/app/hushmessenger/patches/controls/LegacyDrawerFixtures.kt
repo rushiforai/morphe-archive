@@ -11,56 +11,18 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 internal data class DrawerFixtureMapping(
     val provider: String, val getter: String, val row: String, val section: String,
     val dispatcher: String, val iconBase: String, val icon: String, val glyph: String, val enums: String,
-    /** The Settings icon is built in place instead of coming from the icon's static factory (582, 584.1's armv7 build and six of 586's builds). */
-    val inlineIcon: Boolean = false,
-    /** 584 through 586 build their QR code row after Settings, from the same row class and its own folder key. */
+    /** The QR code row comes after Settings, from the same row class and its own folder key, as in every build since 584. */
     val qrRow: Boolean = false,
-    /**
-     * The icon factory sits on [iconBase] and returns [icon] (584.1's second arm64 family, G7K.A00 returning G7P, and
-     * 586's 347215273, 347215275 and 347215277).
-     */
-    val iconFactoryOnBase: Boolean = false,
-) {
-    fun iconFactory(owner: String = if (iconFactoryOnBase) iconBase else icon) = "$owner->A00($glyph)$icon"
-}
+)
 
+/**
+ * The synthetic profile's own names, or 591's shape under plain ones: a build's profile names the menu's own classes, and
+ * the names around them only have to agree with each other. The two stay apart so a finder can't lean on one spelling.
+ */
 private fun drawerMapping(refreshOwner: String) = when (refreshOwner) {
     "LX/9rv;" -> DrawerFixtureMapping("LX/CTJ;", "Ax4", "LX/HRf;", "LX/HRe;", "LX/Cfq;", "LX/Imx;", "LX/HNS;", "LX/1hJ;", "LX/0R2;")
-    "LX/91b;" -> DrawerFixtureMapping("LX/9wI;", "BVS", "LX/QMT;", "LX/QMR;", "LX/Hn4;", "LX/IzX;", "LX/QMW;", "LX/1ox;", "LX/0R2;",
-        inlineIcon = true, qrRow = true)
-    "LX/92V;" -> DrawerFixtureMapping("LX/9xs;", "BVb", "LX/QGT;", "LX/QGR;", "LX/HsE;", "LX/J3u;", "LX/QGW;", "LX/1pM;", "LX/0R2;",
-        inlineIcon = true, qrRow = true)
-    // 586's other arm64 builds take the Settings icon from FAF.A00 again, returning FBV.
-    "LX/8yr;" -> DrawerFixtureMapping("LX/9sS;", "BVU", "LX/FBS;", "LX/FBQ;", "LX/FAH;", "LX/FAF;", "LX/FBV;", "LX/1oy;", "LX/0R1;",
-        qrRow = true, iconFactoryOnBase = true)
-    // 587's main build, and 347415302 and 347415355, which rename the row classes but keep this owner.
-    "LX/8wE;" -> DrawerFixtureMapping("LX/9jO;", "BYt", "LX/TkC;", "LX/TkD;", "LX/InY;", "LX/Iqc;", "LX/Tym;", "LX/1dB;", "LX/0RH;",
-        inlineIcon = true, qrRow = true)
-    // 587's other arm64 builds take the Settings icon from Iov.A00, returning IIa.
-    "LX/8x0;" -> DrawerFixtureMapping("LX/9jT;", "BYx", "LX/I7s;", "LX/I7t;", "LX/ITb;", "LX/Iov;", "LX/IIa;", "LX/1dB;", "LX/0RH;",
-        qrRow = true, iconFactoryOnBase = true)
-    // 587's armv7 builds.
-    "LX/8xZ;" -> DrawerFixtureMapping("LX/9lO;", "BYz", "LX/TWj;", "LX/TWk;", "LX/Iji;", "LX/Ime;", "LX/TiC;", "LX/1db;", "LX/0RM;",
-        inlineIcon = true, qrRow = true)
-    // 588's arm64 builds take the Settings icon from JaI.A00, returning J1f.
-    "LX/5nE;" -> DrawerFixtureMapping("LX/77g;", "BlS", "LX/Hte;", "LX/IqS;", "LX/JEa;", "LX/JaI;", "LX/J1f;", "LX/1i4;", "LX/0Rv;",
-        qrRow = true, iconFactoryOnBase = true)
-    // 588's armv7 builds, the same shape: JP6.A00 returning Inf.
-    "LX/5qV;" -> DrawerFixtureMapping("LX/7Ad;", "Blb", "LX/Hvt;", "LX/Ico;", "LX/J2h;", "LX/JP6;", "LX/Inf;", "LX/1iT;", "LX/0S1;",
-        qrRow = true, iconFactoryOnBase = true)
-    // 589's arm64 builds take the Settings icon from Iua.A00, returning ILb.
-    "LX/5lM;" -> DrawerFixtureMapping("LX/78u;", "Bty", "LX/IBy;", "LX/IBz;", "LX/IZA;", "LX/Iua;", "LX/ILb;", "LX/1oA;", "LX/0Rt;",
-        qrRow = true, iconFactoryOnBase = true)
-    // 589's second arm64 family, 347826144: IvZ.A00 returning IMb.
-    "LX/5lL;" -> DrawerFixtureMapping("LX/7AY;", "Btz", "LX/ID1;", "LX/ID2;", "LX/IaF;", "LX/IvZ;", "LX/IMb;", "LX/1oA;", "LX/0Rt;",
-        qrRow = true, iconFactoryOnBase = true)
-    // 589's armv7 builds, the same shape: IvJ.A00 returning ILV.
-    "LX/5lV;" -> DrawerFixtureMapping("LX/792;", "Bu4", "LX/IAi;", "LX/IAj;", "LX/IYu;", "LX/IvJ;", "LX/ILV;", "LX/1ob;", "LX/0Rz;",
-        qrRow = true, iconFactoryOnBase = true)
-    // 590's four arm64 builds take the Settings icon from Wpi.A00, which returns its own class again.
-    "LX/AFl;" -> DrawerFixtureMapping("LX/Bam;", "Bxt", "LX/Xsf;", "LX/Xsg;", "LX/TyK;", "LX/XBm;", "LX/Wpi;", "LX/1n0;", "LX/0PP;",
-        qrRow = true)
-    else -> error("Unrecorded drawer mapping: $refreshOwner")
+    else -> DrawerFixtureMapping("LX/DrawerItems;", "Bz3", "LX/DrawerRow;", "LX/DrawerSection;", "LX/DrawerClicks;", "LX/IconBase;",
+        "LX/DrawerIcon;", "LX/IconGlyph;", "LX/Numbers;", qrRow = true)
 }
 
 internal data class LegacyDrawerFixture(val classes: List<MutableClass>, val mapping: DrawerFixtureMapping) {
@@ -75,6 +37,7 @@ private const val FIXTURE_CONTEXT = "Landroid/content/Context;"
 private const val FIXTURE_LIST = "Ljava/util/List;"
 private const val FIXTURE_STRING = "Ljava/lang/String;"
 private const val FIXTURE_INTEGER = "Ljava/lang/Integer;"
+private const val FIXTURE_NAMES = "Lfixture/Names;"
 private const val FIXTURE_COLOR = "Lfixture/DrawerColor;"
 private const val FIXTURE_COLOR_TYPE = "Lfixture/Color;"
 
@@ -103,30 +66,30 @@ private fun drawerConstructor(owner: String, params: List<String>, names: List<S
         append("return-void")
     }, registers = params.size + 2, flags = PUBLIC_CONSTRUCTOR)
 
-/** The Settings icon from the icon's static factory, as 584 gets it, or built in place the way 582 and 584.1 do. */
-private fun settingsIcon(model: DrawerFixtureMapping, broken: String, iconFactory: String): String {
+/** The Settings icon as 591 builds it in place, with the builder's early null as its third argument. */
+private fun settingsIcon(model: DrawerFixtureMapping, broken: String): String {
     val glyph = "${model.glyph}->${if (broken == "glyph") "A64" else "A65"}:${model.glyph}"
-    return (if (model.inlineIcon) {
-        val type = if (broken == "inline-icon-type") "LX/WrongIcon;" else model.icon
-        val color = if (broken == "inline-icon-color") "$FIXTURE_COLOR->A0B:$FIXTURE_COLOR"
-            else "$FIXTURE_COLOR->A0A:$FIXTURE_COLOR"
-        val constructor = when (broken) {
-            "inline-icon-missing-ctor" -> ""
-            "inline-icon-constructor" -> "invoke-direct {v3, v9}, $type-><init>(${model.glyph})V"
-            else -> "invoke-direct {v3, v9, v10}, $type-><init>(${model.glyph}$FIXTURE_COLOR_TYPE)V"
-        }
-        listOf(
-            "sget-object v9, $glyph",
-            "sget-object v10, $color",
-            "new-instance v3, $type",
-            constructor,
-            "nop",
-        ).filter { it.isNotEmpty() }
-    } else listOf(
-        "sget-object v3, $glyph",
-        "invoke-static {v3}, $iconFactory",
-        "move-result-object ${if (broken == "icon-origin") "v2" else "v3"}",
-    )).joinToString("\n                ")
+    // The older builds' form, where the icon's own class made it from the glyph alone.
+    if (broken == "icon-factory") return listOf("sget-object v3, $glyph", "invoke-static {v3}, ${model.icon}->A00(${model.glyph})${model.icon}",
+        "move-result-object v3").joinToString("\n                ")
+    val type = if (broken == "icon-type") "LX/WrongIcon;" else model.icon
+    val color = "$FIXTURE_COLOR->${if (broken == "icon-color") "A0B" else "A0A"}:$FIXTURE_COLOR"
+    return listOf(
+        "sget-object v9, $glyph",
+        "sget-object v10, $color",
+        when (broken) {
+            "icon-null-value" -> "const/4 v2, 0x1"
+            "icon-null-set" -> "sget-object v2, ${model.enums}->A01:$FIXTURE_INTEGER"
+            else -> "nop"
+        },
+        "new-instance v3, $type",
+        when (broken) {
+            "icon-missing-ctor" -> "nop"
+            "icon-constructor" -> "invoke-direct {v3, v9, v10}, $type-><init>(${model.glyph}$FIXTURE_COLOR_TYPE)V"
+            "icon-third-type" -> "invoke-direct {v3, v9, v10, v2}, $type-><init>(${model.glyph}$FIXTURE_COLOR_TYPE$FIXTURE_STRING)V"
+            else -> "invoke-direct {v3, v9, v10, v2}, $type-><init>(${model.glyph}$FIXTURE_COLOR_TYPE$FIXTURE_INTEGER)V"
+        },
+    ).joinToString("\n                ")
 }
 
 /** The glyph enum declares the Settings gear after another constant, each name loaded just before its store. */
@@ -141,17 +104,12 @@ private fun qrCodeRow(row: String, rowParams: List<String>) = listOf(
     "invoke-direct/range {v0 .. v8}, $row-><init>(${rowParams.joinToString("")})V",
 ).joinToString("\n                ")
 
-/**
- * All five menu targets plus only the native contracts the new factory needs. [inlineIcon] overrides the mapping's icon
- * shape. [iconFactoryOn] puts the icon factory on "icon", "base" (its parent) or "dispatcher" (an unrelated class);
- * null keeps the mapping's own.
- */
-internal fun legacyDrawerFixture(profile: ControlProfile, broken: String = "none", inlineIcon: Boolean? = null,
-    iconFactoryOn: String? = null): LegacyDrawerFixture {
+/** All five menu targets plus only the native contracts the new factory needs. */
+internal fun legacyDrawerFixture(profile: ControlProfile, broken: String = "none"): LegacyDrawerFixture {
     val ids = profile.hooks.getValue("menu_settings")
     val refresh = ids.single { it.endsWith("()V") }
     val owner = refresh.substringBefore("->")
-    val model = drawerMapping(owner).let { if (inlineIcon == null) it else it.copy(inlineIcon = inlineIcon) }
+    val model = drawerMapping(owner)
     val binder = ids.single { it.contains(";I)V") }.substringBefore("->")
     val wrapped = broken.startsWith("wrapped")
     val rowParams =listOf(FIXTURE_CONTEXT, model.dispatcher, model.iconBase, DRAWER_KEY, DRAWER_METADATA,
@@ -160,12 +118,6 @@ internal fun legacyDrawerFixture(profile: ControlProfile, broken: String = "none
         FIXTURE_STRING, FIXTURE_STRING, FIXTURE_STRING, FIXTURE_LIST, "Z")
     val rowNames = (0..7).map { "A0$it" }
     val sectionNames = listOf("A00", "A02", "A01", "A05", "A03", "A04", "A06", "A07")
-    val iconFactoryOwner = when (iconFactoryOn ?: if (model.iconFactoryOnBase) "base" else "icon") {
-        "base" -> model.iconBase
-        "dispatcher" -> model.dispatcher
-        else -> model.icon
-    }
-    val iconFactory = model.iconFactory(iconFactoryOwner)
     val menuMethods = ids.map { id ->
         val kind = when {
             id == refresh -> "refresh"
@@ -180,7 +132,9 @@ internal fun legacyDrawerFixture(profile: ControlProfile, broken: String = "none
                 ${if (broken == "add") "throw v0" else "nop"}
                 const/4 v1, 0x0
                 const/4 v2, 0x0
-                ${settingsIcon(model, broken, iconFactory)}
+                ${if (broken == "icon-null-merge") "if-eqz v1, :icon\n                const/4 v2, 0x0\n                :icon" else "nop"}
+                nop
+                ${settingsIcon(model, broken)}
                 sget-object v4, $SETTINGS_KEY->A00:$SETTINGS_KEY
                 const/4 v5, 0x0
                 const/4 v6, 0x0
@@ -249,14 +203,16 @@ internal fun legacyDrawerFixture(profile: ControlProfile, broken: String = "none
         invoke-direct/range {v0 .. v8}, ${model.section}-><init>(${sectionParams.joinToString("")})V
         return-object v0
     """.trimIndent(), 10)
-    val iconFactoryMethod = fixtureMethod(iconFactory, """
-        sget-object v1, $FIXTURE_COLOR->A0A:$FIXTURE_COLOR
-        ${if (broken == "icon-shared") "sget-object v0, ${model.icon}->shared:${model.icon}" else "new-instance v0, ${model.icon}"}
-        invoke-direct {v0, p0, v1}, ${model.icon}-><init>(${model.glyph}$FIXTURE_COLOR_TYPE)V
-        return-object ${if (broken == "icon-return") "v1" else "v0"}
-    """.trimIndent(), 3, PUBLIC_STATIC)
+    // The key's name comes from a string table, by its number. The armeabi-v7a builds load the string itself.
+    val keyName = when (broken) {
+        "plain-key" -> "const-string v0, \"Settings\""
+        "plain-key-name" -> "const-string v0, \"Archive\""
+        "plain-key-result" -> "const-string v0, \"Settings\"\nmove-object v0, v0"
+        else -> "const/16 v0, ${if (broken == "key-name") "0xa6" else "0xa5"}\n" +
+            "invoke-static {v0}, $FIXTURE_NAMES->A00(I)Ljava/lang/String;\nmove-result-object v0"
+    }
     val keyCtor = fixtureMethod("$SETTINGS_KEY-><init>()V", """
-        const-string v0, "Settings"
+        $keyName
         invoke-direct {p0, v0}, $DRAWER_KEY-><init>(Ljava/lang/String;)V
         return-void
     """.trimIndent(), 2, if (broken == "key-constructor") AccessFlags.PRIVATE.value or AccessFlags.CONSTRUCTOR.value else PUBLIC_CONSTRUCTOR)
@@ -305,21 +261,39 @@ internal fun legacyDrawerFixture(profile: ControlProfile, broken: String = "none
             if (broken == "section-store") "A02" else "", wrapped)), extraFields = sectionNames.mapIndexed { slot, name -> drawerField(model.section, name, sectionParams[slot]) },
             flags = allocatedFlags("section")),
         fixtureClass(SETTINGS_SECTION, listOf(sectionSource)),
-        fixtureClass(model.dispatcher, listOfNotNull(iconFactoryMethod.takeIf { iconFactoryOwner == model.dispatcher })),
-        fixtureClass(model.iconBase, listOfNotNull(iconFactoryMethod.takeIf { iconFactoryOwner == model.iconBase })), fixtureClass(model.glyph, listOf(glyphInitializer(model.glyph)),
+        fixtureClass(model.dispatcher),
+        fixtureClass(model.iconBase), fixtureClass(model.glyph, listOf(glyphInitializer(model.glyph)),
             extraFields = listOf(drawerField(model.glyph, "A64", model.glyph, true), drawerField(model.glyph, "A65", model.glyph, true))),
         fixtureClass(model.enums, extraFields = listOf(drawerField(model.enums, "A1M", FIXTURE_INTEGER, true), drawerField(model.enums, "A1P", FIXTURE_INTEGER, true),
             drawerField(model.enums, "A01", FIXTURE_INTEGER, true))),
         fixtureClass(FIXTURE_COLOR_TYPE), fixtureClass(FIXTURE_COLOR, interfaces = listOf(FIXTURE_COLOR_TYPE),
             extraFields = listOf(drawerField(FIXTURE_COLOR, "A0A", FIXTURE_COLOR, true))),
-        fixtureClass(model.icon, listOfNotNull(iconFactoryMethod.takeIf { iconFactoryOwner == model.icon }) + drawerConstructor(model.icon,
-            listOf(model.glyph, FIXTURE_COLOR_TYPE), listOf("A00", "A01"), setOf(1), wrapped = wrapped), superclass = model.iconBase,
-            extraFields = listOf(drawerField(model.icon, "A00", model.glyph), drawerField(model.icon, "A01", FIXTURE_COLOR_TYPE)),
+        fixtureClass(model.icon, listOf(drawerConstructor(model.icon,
+            listOf(model.glyph, FIXTURE_COLOR_TYPE, FIXTURE_INTEGER), listOf("A00", "A01", "A02"), setOf(1), wrapped = wrapped)), superclass = model.iconBase,
+            extraFields = listOf(drawerField(model.icon, "A00", model.glyph), drawerField(model.icon, "A01", FIXTURE_COLOR_TYPE),
+                drawerField(model.icon, "A02", FIXTURE_INTEGER)),
             flags = allocatedFlags("icon")),
         fixtureClass(DRAWER_KEY, listOf(drawerConstructor(DRAWER_KEY, listOf(FIXTURE_STRING), listOf("A00"), emptySet())) +
             if (broken == "key-equality") listOf(fixtureMethod("$DRAWER_KEY->hashCode()I", "const/4 v0, 0x0\nreturn v0", 1)) else emptyList(),
             interfaces = listOf("Landroid/os/Parcelable;"), extraFields = listOf(drawerField(DRAWER_KEY, "A00", FIXTURE_STRING)),
             flags = AccessFlags.PUBLIC.value or AccessFlags.ABSTRACT.value),
+        fixtureClass(FIXTURE_NAMES, listOf(fixtureMethod("$FIXTURE_NAMES->A00(I)Ljava/lang/String;", """
+            ${if (broken == "key-table") "const/16 p0, 0xa6" else "nop"}
+            packed-switch p0, :names
+            const-string v0, "Chats"
+            return-object v0
+            :settings
+            const-string v0, "Settings"
+            return-object v0
+            :archive
+            const-string v0, "Archive"
+            return-object v0
+            :names
+            .packed-switch 0xa5
+                :settings
+                :archive
+            .end packed-switch
+        """.trimIndent().removePrefix("nop\n"), 2, PUBLIC_STATIC))),
         fixtureClass(SETTINGS_KEY, listOf(keyCtor), superclass = DRAWER_KEY, interfaces = listOf("Landroid/os/Parcelable;"),
             extraFields = listOf(drawerField(SETTINGS_KEY, "A00", SETTINGS_KEY, true)), flags = allocatedFlags("key")),
         fixtureClass(DRAWER_METADATA, listOf(drawerConstructor(DRAWER_METADATA, listOf("Ljava/util/Map;"), listOf("A00"), emptySet(),

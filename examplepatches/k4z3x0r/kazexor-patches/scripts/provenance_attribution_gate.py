@@ -124,6 +124,75 @@ def extract_pre_package_comments(lines: list[str]) -> list[str]:
     return out
 
 
+PATCH_CLASSES = {"ORIGINAL", "UPSTREAM_SUBSTANTIALLY_MODIFIED", "UPSTREAM_PERMITTED"}
+PINNED_SOURCE = re.compile(r"https://github\.com/[\w.-]+/[\w.-]+/(?:blob/[a-f0-9]{40}/[^\s]+|tree/[a-f0-9]{40})")
+
+
+def check_patch_records(root: Path, records: list, patches: list, errors: list[str]) -> int:
+    """Check identity and source anchors even on shallow CI checkouts."""
+    catalog = [(pkg.get("packageName"), p.get("name")) for p in patches
+               for pkg in p.get("compatiblePackages", [])]
+    expected = set(catalog)
+    if not expected or len(expected) != len(catalog):
+        errors.append("Empty or duplicate catalog identities")
+    seen: set[tuple] = set()
+    sources: dict[str, list[str]] = {}
+    if not isinstance(records, list):
+        errors.append("Missing per-patch provenance records")
+        return 0
+    for row in records:
+        if not isinstance(row, dict):
+            errors.append("Invalid patch provenance record")
+            continue
+        key = row.get("packageName"), row.get("name")
+        if key not in expected or key in seen:
+            errors.append(f"Unknown or duplicate patch provenance: {key}")
+        seen.add(key)
+        cls = row.get("classification")
+        if cls not in PATCH_CLASSES:
+            errors.append(f"Unresolved patch classification: {key}")
+        links = row.get("upstream", [])
+        if not isinstance(links, list) or any(not isinstance(u, str) or not PINNED_SOURCE.fullmatch(u) for u in links):
+            errors.append(f"Invalid upstream reference: {key}")
+        elif cls == "ORIGINAL" and links:
+            errors.append(f"Original record has upstream implementation: {key}")
+        elif cls != "ORIGINAL" and not links:
+            errors.append(f"Missing upstream reference: {key}")
+        elif cls == "UPSTREAM_SUBSTANTIALLY_MODIFIED" and (
+            not any("/blob/" in link for link in links) or not str(row.get("modification") or "").strip()
+        ):
+            errors.append(f"Missing file comparison or modification: {key}")
+        elif cls == "UPSTREAM_PERMITTED" and not str(row.get("permission") or "").strip():
+            errors.append(f"Missing permission basis: {key}")
+        implementation = row.get("implementation")
+        if not isinstance(implementation, list) or not implementation:
+            errors.append(f"Missing implementation: {key}")
+            implementation = []
+        for index, site in enumerate([row.get("declaration"), *implementation]):
+            if not isinstance(site, dict):
+                errors.append(f"Missing evidence: {key}")
+                continue
+            path, line, anchor = site.get("path"), site.get("line"), site.get("anchor")
+            if (not isinstance(path, str) or not path.startswith(("patches/src/main/", "extensions/"))
+                    or not (root / path).resolve().is_relative_to(root.resolve())
+                    or not (root / path).is_file() or not isinstance(line, int) or line < 1
+                    or not isinstance(anchor, str) or not anchor.strip()
+                    or not re.fullmatch(r"[a-f0-9]{40}", str(site.get("commit")))
+                    or not isinstance(site.get("originalLine"), int) or site["originalLine"] < 1):
+                errors.append(f"Invalid source evidence: {key}")
+                continue
+            if path not in sources:
+                sources[path] = (root / path).read_text(encoding="utf-8").splitlines()
+            lines = sources[path]
+            if line > len(lines) or lines[line - 1].strip() != anchor:
+                errors.append(f"Stale source evidence: {path}:{line}")
+            if index == 0 and f'"{key[1]}"' not in anchor:
+                errors.append(f"Declaration does not name patch: {key}")
+    for key in expected - seen:
+        errors.append(f"Missing patch provenance: {key}")
+    return len(expected & seen)
+
+
 def audit_repository(root: Path, *, review_only: bool = False) -> dict[str, Any]:
     errors: list[str] = []
     warnings: list[str] = []
@@ -139,6 +208,7 @@ def audit_repository(root: Path, *, review_only: bool = False) -> dict[str, Any]
     # 1. Load and validate machine-readable provenance registry
     registry_path = root / "docs" / "provenance-registry.json"
     release_holds: list[str] = []
+    reg = {}
     registry_apps: dict[str, Any] = {}
     registry_derived_files: dict[str, dict[str, Any]] = {}
     if not registry_path.is_file():
@@ -296,11 +366,13 @@ def audit_repository(root: Path, *, review_only: bool = False) -> dict[str, Any]
 
     # 5. Cross-check patches-list.json against registry & forbid no-op deferred registrations
     plist_path = root / "patches-list.json"
+    classified_count = 0
     live_patch_count = 0
     if plist_path.is_file():
         data = json.loads(plist_path.read_text(encoding="utf-8"))
         patches = data.get("patches") or []
         live_patch_count = len(patches)
+        classified_count = check_patch_records(root, reg.get("patches"), patches, errors)
         seen_pkgs: set[str] = set()
         noop_stubs: list[str] = []
         for patch in patches:
@@ -331,6 +403,7 @@ def audit_repository(root: Path, *, review_only: bool = False) -> dict[str, Any]
         "registered_apps": len(registry_apps),
         "registered_derived_files": len(registry_derived_files),
         "live_patches_checked": live_patch_count,
+        "patch_records": classified_count,
         "errors": errors,
         "warnings": warnings,
     }
@@ -357,6 +430,7 @@ def main(argv: list[str] | None = None) -> int:
             f"modified_by={result['attributed_modified_sources']} "
             f"apps={result['registered_apps']} "
             f"patches={result['live_patches_checked']} "
+            f"records={result['patch_records']} "
             f"errors={len(result['errors'])} warnings={len(result['warnings'])}"
         )
         for pkg in result["release_holds"]:

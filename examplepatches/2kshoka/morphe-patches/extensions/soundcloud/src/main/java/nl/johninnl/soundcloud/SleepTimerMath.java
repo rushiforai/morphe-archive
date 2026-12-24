@@ -5,17 +5,11 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Pure logic of the circular sleep timer selector. No Android classes are used here, so every
- * rule below can be (and was) tested on a plain JVM.
- *
- * Model: the handle's position is one continuous angle "total", in degrees, measured clockwise
- * from 12 o'clock and never wrapped. 6 degrees = 1 minute, so one full turn is 60 minutes and
- * the value is not reset at 60: 45 minutes + one more turn = 105 minutes.
+ * Pure logic of the circular sleep timer selector. No Android classes are used here.
  */
 final class SleepTimerMath {
     static final double DEGREES_PER_MINUTE = 6.0;
     static final int MIN_MINUTES = 1;
-    /** Technical upper bound (about 69 days) that only exists to keep the arithmetic safe. */
     static final int MAX_MINUTES = 99_999;
     private static final double MIN_DEGREES = MIN_MINUTES * DEGREES_PER_MINUTE;
     private static final double MAX_DEGREES = MAX_MINUTES * DEGREES_PER_MINUTE;
@@ -25,7 +19,6 @@ final class SleepTimerMath {
         return r < 0 ? r + modulus : r;
     }
 
-    /** Shortest signed rotation equivalent to the given one, in (-180, 180]. */
     static double normalizeDelta(double degrees) {
         double d = degrees % 360.0;
         if (d > 180.0) d -= 360.0;
@@ -33,7 +26,6 @@ final class SleepTimerMath {
         return d;
     }
 
-    /** Angle of a point relative to the dial centre: 12 o'clock = 0, clockwise, y grows downwards. */
     static double angleOf(double dx, double dy) {
         return positiveMod(Math.toDegrees(Math.atan2(dx, -dy)), 360.0);
     }
@@ -42,7 +34,6 @@ final class SleepTimerMath {
         return Math.max(MIN_DEGREES, Math.min(MAX_DEGREES, degrees));
     }
 
-    /** Rounds half up, so the shown value and the snapping target always agree. */
     static int minutesOf(double degrees) {
         double minutes = Math.floor(clampDegrees(degrees) / DEGREES_PER_MINUTE + 0.5);
         return (int) Math.max(MIN_MINUTES, Math.min(MAX_MINUTES, minutes));
@@ -52,21 +43,15 @@ final class SleepTimerMath {
         return clampDegrees(minutes * DEGREES_PER_MINUTE);
     }
 
-    /** Whole-minute angle nearest to the given one. */
     static double snapDegrees(double degrees) {
         return degreesOf(minutesOf(degrees));
     }
 
-    /**
-     * The angle that points at the finger and is nearest to the current total, so touching
-     * the ring never changes the number of turns by itself.
-     */
     static double nearestTotal(double currentTotal, double fingerAngle) {
         double onRing = positiveMod(currentTotal, 360.0);
         return clampDegrees(currentTotal + normalizeDelta(fingerAngle - onRing));
     }
 
-    /** Sweep of the arc that is drawn on the ring, in (0, 360], and how many full turns lie behind it. */
     static double sweepOf(double total) {
         if (total <= 0) return 0;
         int turnsBehind = (int) Math.ceil(total / 360.0) - 1;
@@ -77,7 +62,6 @@ final class SleepTimerMath {
         return total <= 0 ? 0 : (int) Math.ceil(total / 360.0) - 1;
     }
 
-    /** Follows the finger by deltas, so any number of turns in both directions is supported. */
     static final class Drag {
         double total = MIN_DEGREES;
         private double lastFinger;
@@ -93,7 +77,6 @@ final class SleepTimerMath {
         }
     }
 
-    /** Angular velocity over the last ~100 ms of the gesture, in degrees per second. */
     static final class Velocity {
         private static final int CAPACITY = 12;
         private static final long WINDOW_MS = 100;
@@ -131,7 +114,6 @@ final class SleepTimerMath {
         }
     }
 
-    /** Exponential decay of the angular velocity after the finger is lifted. */
     static final class Inertia {
         static final double DECAY_PER_SECOND = 3.2;
         static final double MIN_SPEED = 18.0;
@@ -151,7 +133,6 @@ final class SleepTimerMath {
             velocity = 0;
         }
 
-        /** Advances by dt seconds and returns how many degrees the handle moves. */
         double step(double dtSeconds) {
             double k = Math.exp(-DECAY_PER_SECOND * dtSeconds);
             double delta = velocity * (1.0 - k) / DECAY_PER_SECOND;
@@ -161,34 +142,28 @@ final class SleepTimerMath {
         }
     }
 
-    // ---- text ----------------------------------------------------------------------------
-
     static String formatMinutes(int minutes) {
-        return formatMinutes(minutes, true);
+        return formatMinutes(minutes, "%1$d min", "%1$d h", "%1$d h %2$d min");
     }
 
-    static String formatMinutes(int minutes, boolean ru) {
-        if (minutes < 60) return minutes + (ru ? " мин" : " min");
+    static String formatMinutes(int minutes, String minFmt, String hourFmt, String hourMinFmt) {
+        if (minutes < 60) return String.format(Locale.ROOT, minFmt, minutes);
         int hours = minutes / 60;
         int rest = minutes % 60;
-        if (ru) {
-            return rest == 0 ? hours + " ч" : hours + " ч " + rest + " мин";
-        }
-        return rest == 0 ? hours + " h" : hours + " h " + rest + " min";
+        return rest == 0
+                ? String.format(Locale.ROOT, hourFmt, hours)
+                : String.format(Locale.ROOT, hourMinFmt, hours, rest);
     }
 
-    /** Countdown clock: "05:03" or "1:05:03". Rounds up so it never shows 00:00 while running. */
     static String formatClock(long millis) {
         long seconds = Math.max(0, (millis + 999) / 1000);
         long h = seconds / 3600;
         long m = (seconds % 3600) / 60;
         long s = seconds % 60;
         return h > 0
-            ? String.format(Locale.ROOT, "%d:%02d:%02d", h, m, s)
-            : String.format(Locale.ROOT, "%02d:%02d", m, s);
+                ? String.format(Locale.ROOT, "%d:%02d:%02d", h, m, s)
+                : String.format(Locale.ROOT, "%02d:%02d", m, s);
     }
-
-    // ---- favourites (ordered by time added) ----------------------------------------------
 
     static List<Integer> parseFavorites(String raw) {
         List<Integer> result = new ArrayList<>();
@@ -200,7 +175,6 @@ final class SleepTimerMath {
                     result.add(value);
                 }
             } catch (NumberFormatException ignored) {
-                // skip garbage
             }
         }
         return result;
@@ -215,7 +189,6 @@ final class SleepTimerMath {
         return sb.toString();
     }
 
-    /** Appends to the end in addition order. Returns false for a duplicate or an invalid value. */
     static boolean addFavorite(List<Integer> favorites, int minutes) {
         if (minutes < MIN_MINUTES || minutes > MAX_MINUTES || favorites.contains(minutes)) return false;
         favorites.add(minutes);

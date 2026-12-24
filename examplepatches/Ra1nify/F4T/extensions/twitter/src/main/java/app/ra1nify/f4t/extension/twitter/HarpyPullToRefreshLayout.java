@@ -310,6 +310,6 @@ final class HarpyPullToRefreshLayout extends FrameLayout {
     }
 
     private int dp(int value) {
-        return Math.round(value * getResources().getDisplayMetrics().density);
+        return HarpyLayout.dp(getContext(), value);
     }
 }

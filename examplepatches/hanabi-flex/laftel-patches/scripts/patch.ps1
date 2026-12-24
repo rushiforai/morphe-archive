@@ -17,7 +17,7 @@
     - 성공하면 scripts\analysis\check_apk.py 로 결과 APK 의 정렬/압축/서명 블록을 점검한다 (있을 때만).
 
 .PARAMETER Version
-    대상 versionName. 기본 3.124.0.
+    대상 versionName. 기본 3.126.0. 3.124.0 도 지원 대상이다.
 
 .PARAMETER Include
     활성화할 패치 이름 (Morphe -e). 여러 개 가능.
@@ -48,7 +48,7 @@
 
 .EXAMPLE
     .\scripts\patch.ps1 -Validate
-    기본 활성 패치를 3.124.0 에 적용하고 fingerprint 유일성을 검사.
+    기본 활성 패치를 3.126.0 에 적용하고 fingerprint 유일성을 검사.
 
 .EXAMPLE
     .\scripts\patch.ps1 -Include "Disable telemetry" -Exclusive -Validate -KeepTemp
@@ -61,7 +61,7 @@
 [CmdletBinding()]
 param(
     [ValidatePattern('^\d+(\.\d+)+$')]
-    [string]$Version = '3.124.0',
+    [string]$Version = '3.126.0',
     [string[]]$Include = @(),
     [string[]]$Exclude = @(),
     [switch]$Exclusive,

@@ -48,6 +48,8 @@ import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import nl.johninnl.soundcloud.PatchStrings;
+
 public final class LyricsOverlayController {
 
     private static final long AUTO_RESUME_DELAY_MS = 4500L;
@@ -88,6 +90,11 @@ public final class LyricsOverlayController {
     private ImageView blurFallbackView;
     private View dimScrimView;
     private FrameLayout overlayRoot;
+    private FrameLayout bodyBox;
+    private int lastRootW = -1;
+    private int lastRootH = -1;
+    private final int[] tmpLoc = new int[2];
+    private final int[] sideDockBounds = new int[4]; // [leftRight, leftTop, rightLeft, rightBottom]
     private LinearLayout headerBar;
     private LinearLayout titleCol;
     private LinearLayout toolsRow;
@@ -126,7 +133,7 @@ public final class LyricsOverlayController {
     private boolean scrollSeekMode;
     private int syncOffsetMs;
     private boolean speedSyncEnabled;
-    private double speedScaleFactor = 1.0; // actualTrackMs / originalLyricsMs (>1 = slowed, <1 = speed up)
+    private double speedScaleFactor = 1.0;
     private int activeFetchToken;
 
     private final List<TextView> lineViews = new ArrayList<>();
@@ -144,7 +151,6 @@ public final class LyricsOverlayController {
     private ObjectAnimator scrollAnimator;
     private float cachedWaveDeltaY = Float.NaN;
 
-    // Offset hold auto-repeat
     private int holdDeltaMs;
     private final Runnable offsetHoldRunnable = new Runnable() {
         @Override
@@ -175,7 +181,7 @@ public final class LyricsOverlayController {
 
     private final Runnable searchTimeoutTask = () -> {
         if ((currentLyrics == null || currentLyrics.notFound) && statusBox != null && statusBox.getVisibility() == View.VISIBLE) {
-            showStatus(str("morphe_lyrics_timeout", "Lyrics not found (timed out).", "Текст не найден (таймаут)."), true);
+            showStatus(str("morphe_lyrics_timeout", "Lyrics not found (timed out)."), true);
         }
     };
 
@@ -192,6 +198,7 @@ public final class LyricsOverlayController {
     public LyricsOverlayController(View rootPageView) {
         this.rootView = rootPageView;
         this.ctx = rootPageView.getContext();
+        PatchStrings.init(this.ctx);
         this.density = ctx.getResources().getDisplayMetrics().density;
         this.touchSlop = ViewConfiguration.get(ctx).getScaledTouchSlop();
         this.scrollSeekMode = LyricsCache.isScrollSeekEnabled(ctx);
@@ -337,23 +344,12 @@ public final class LyricsOverlayController {
 
     // ---------------------------------------------------------------- Localization
 
-    private String str(String resName, String enFallback, String ruFallback) {
-        int id = ctx.getResources().getIdentifier(resName, "string", ctx.getPackageName());
-        if (id != 0) {
-            try {
-                String v = ctx.getResources().getString(id);
-                if (v != null && !v.isEmpty()) return v;
-            } catch (Throwable ignored) {}
-        }
-        return isRussianLocale() ? ruFallback : enFallback;
+    private String str(String resName, String enFallback) {
+        return PatchStrings.get(ctx, resName, enFallback);
     }
 
-    private boolean isRussianLocale() {
-        try {
-            Locale loc = ctx.getResources().getConfiguration().getLocales().get(0);
-            if (loc != null && "ru".equalsIgnoreCase(loc.getLanguage())) return true;
-        } catch (Throwable ignored) {}
-        return "ru".equalsIgnoreCase(Locale.getDefault().getLanguage());
+    private String strFmt(String resName, String enFmt, Object... args) {
+        return PatchStrings.fmt(ctx, resName, enFmt, args);
     }
 
     // ---------------------------------------------------------------- View Discovery & UI Construction
@@ -462,7 +458,6 @@ public final class LyricsOverlayController {
         headerSubView.setEllipsize(TextUtils.TruncateAt.END);
         titleCol.addView(headerSubView);
 
-        // Single tools row: ( - | 0.0s | + )    [Aa] [Sync] [Edit]
         toolsRow = new LinearLayout(ctx);
         toolsRow.setOrientation(LinearLayout.HORIZONTAL);
         toolsRow.setGravity(Gravity.CENTER_VERTICAL);
@@ -510,7 +505,7 @@ public final class LyricsOverlayController {
         edLp.leftMargin = dp(5);
         toolsRow.addView(editBtn, edLp);
 
-        FrameLayout bodyBox = new FrameLayout(ctx);
+        bodyBox = new FrameLayout(ctx);
         column.addView(bodyBox, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
@@ -561,17 +556,17 @@ public final class LyricsOverlayController {
         statusBox.addView(statusActionsRow, rowLp);
 
         statusActionsRow.addView(createStatusActionBtn(
-                str("morphe_lyrics_btn_search_manual", "Search manually", "Найти вручную"),
+                str("morphe_lyrics_btn_search_manual", "Search manually"),
                 v -> openManualSearchDialog(), 0));
         statusActionsRow.addView(createStatusActionBtn(
-                str("morphe_lyrics_btn_enter", "Enter lyrics", "Ввести текст"),
+                str("morphe_lyrics_btn_enter", "Enter lyrics"),
                 v -> openEditLyricsDialog(), dp(8)));
         statusActionsRow.addView(createStatusActionBtn(
-                str("morphe_lyrics_btn_retry", "Retry", "Повторить"),
+                str("morphe_lyrics_btn_retry", "Retry"),
                 v -> retryFreshSearch(), dp(8)));
 
         statusBackBtn = createStatusActionBtn(
-                str("morphe_lyrics_btn_back", "Back", "Назад"),
+                str("morphe_lyrics_btn_back", "Back"),
                 v -> {
                     if (currentLyrics != null && currentLyrics.hasContent()) {
                         applyLoadedLyrics(currentLyrics);
@@ -618,9 +613,21 @@ public final class LyricsOverlayController {
         fabLp.rightMargin = dp(18);
         fabLp.bottomMargin = dp(10);
         bodyBox.addView(returnFab, fabLp);
+
+        rootView.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            int nw = r - l;
+            int nh = b - t;
+            if (nw > 0 && nh > 0 && (nw != lastRootW || nh != lastRootH)) {
+                lastRootW = nw;
+                lastRootH = nh;
+                cachedWaveDeltaY = Float.NaN;
+                if (isOpen()) {
+                    overlayRoot.post(this::updateOverlayMargins);
+                }
+            }
+        });
     }
 
-    /** Single unified pill: ( - | 0.0s | + ) with hold-to-repeat on - and +. */
     private LinearLayout createCombinedOffsetPill() {
         LinearLayout pill = new LinearLayout(ctx);
         pill.setOrientation(LinearLayout.HORIZONTAL);
@@ -939,12 +946,6 @@ public final class LyricsOverlayController {
         @Override public int getIntrinsicHeight() { return dp(20); }
     }
 
-    /**
-     * Custom EditText drawing vertical gutter markers `|` directly on Canvas without altering text:
-     * - Orange `|` on the active untimed line where cursor sits
-     * - Gray `|` on all other untimed lines
-     * - No marker on lines that already start with `[mm:ss.xx]` (appears automatically if erased).
-     */
     private final class LyricsEditorEditText extends EditText {
         private final Paint activeMarkerPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint inactiveMarkerPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -1015,7 +1016,7 @@ public final class LyricsOverlayController {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
     }
 
-    // ---------------------------------------------------------------- Dialogs (Horizontal bar + LRC Timestamping)
+    // ---------------------------------------------------------------- Dialogs
 
     private void applyWhiteDialogButtons(AlertDialog dlg) {
         dlg.setOnShowListener(d -> {
@@ -1033,7 +1034,7 @@ public final class LyricsOverlayController {
         input.setSingleLine(true);
         input.setTextColor(0xFFFFFFFF);
         input.setHintTextColor(0x88FFFFFF);
-        input.setHint(str("morphe_lyrics_dialog_search_hint", "Artist - Track title", "Исполнитель - Название трека"));
+        input.setHint(str("morphe_lyrics_dialog_search_hint", "Artist - Track title"));
         input.setText(LyricsNormalizer.buildEditableSearchQuery(boundTrack.artist, boundTrack.title));
         input.setSelection(input.getText().length());
 
@@ -1042,13 +1043,12 @@ public final class LyricsOverlayController {
         box.addView(input);
 
         AlertDialog dlg = new AlertDialog.Builder(ctx, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle(str("morphe_lyrics_dialog_search_title", "Search lyrics manually", "Ручной поиск текста"))
+                .setTitle(str("morphe_lyrics_dialog_search_title", "Search lyrics manually"))
                 .setView(box)
-                .setPositiveButton(str("morphe_lyrics_btn_search", "Search", "Найти"), (d, w) -> {
+                .setPositiveButton(str("morphe_lyrics_btn_search", "Search"), (d, w) -> {
                     String q = input.getText().toString().trim();
                     if (q.isEmpty()) return;
-                    showStatus(String.format(
-                            str("morphe_lyrics_searching_query", "Searching \"%s\"…", "Поиск «%s»…"), q), false);
+                    showStatus(strFmt("morphe_lyrics_searching_query", "Searching \"%1$s\"…", q), false);
                     final String targetKey = boundTrackKey;
                     final long dur = boundTrack.durationMs;
                     LyricsProviders.searchManualAsync(ctx, targetKey, q, dur, (data, err) -> {
@@ -1056,16 +1056,14 @@ public final class LyricsOverlayController {
                         if (data == null || !data.hasContent()) {
                             showStatus(err
                                     ? str("morphe_lyrics_manual_network_err",
-                                        "Connection failed. Try again or enter lyrics.",
-                                        "Ошибка сети. Попробуйте снова или введите текст.")
-                                    : String.format(str("morphe_lyrics_no_match",
-                                        "No match for \"%s\".", "Ничего не найдено по запросу «%s»."), q), true);
+                                    "Connection failed. Try again or enter lyrics.")
+                                    : strFmt("morphe_lyrics_no_match", "No match for \"%1$s\".", q), true);
                             return;
                         }
                         applyLoadedLyrics(data);
                     });
                 })
-                .setNegativeButton(str("morphe_lyrics_btn_cancel", "Cancel", "Отмена"), null)
+                .setNegativeButton(str("morphe_lyrics_btn_cancel", "Cancel"), null)
                 .create();
         applyWhiteDialogButtons(dlg);
         dlg.show();
@@ -1082,8 +1080,7 @@ public final class LyricsOverlayController {
         editor.setTextColor(0xFFFFFFFF);
         editor.setHintTextColor(0x88FFFFFF);
         editor.setHint(str("morphe_lyrics_dialog_edit_hint",
-                "Paste plain lyrics or LRC ([00:12.34] line)...",
-                "Вставьте обычный текст или LRC ([00:12.34] строка)…"));
+                "Paste plain lyrics or LRC ([00:12.34] line)..."));
         editor.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
         editor.setMinLines(8);
         editor.setMaxLines(13);
@@ -1095,12 +1092,10 @@ public final class LyricsOverlayController {
         root.addView(editor, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        // Slowed / Speed Up sync toggle right above the horizontal action bar
         final CheckBox speedSyncCheck = new CheckBox(ctx);
         speedSyncCheck.setTextColor(0xEEFFFFFF);
         speedSyncCheck.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
-        String speedLabel = str("morphe_lyrics_speed_sync",
-                "Slowed / Speed Up sync", "Slowed / Speed Up синхронизация");
+        String speedLabel = str("morphe_lyrics_speed_sync", "Slowed / Speed Up sync");
         long actualMs = getActualTrackDurationMs();
         long origMs = currentLyrics != null ? currentLyrics.originalDurationMs : 0L;
         if (actualMs > 10_000L && origMs > 10_000L) {
@@ -1115,7 +1110,6 @@ public final class LyricsOverlayController {
         cbLp.bottomMargin = dp(8);
         root.addView(speedSyncCheck, cbLp);
 
-        // Single horizontal bar: [⏱]  [Search]  [Cancel]  [Save]
         LinearLayout btnBar = new LinearLayout(ctx);
         btnBar.setOrientation(LinearLayout.HORIZONTAL);
         btnBar.setGravity(Gravity.CENTER_VERTICAL);
@@ -1137,8 +1131,8 @@ public final class LyricsOverlayController {
         btnBar.addView(btnSpacer, new LinearLayout.LayoutParams(0, dp(1), 1f));
 
         String title = (currentLyrics != null && currentLyrics.hasContent())
-                ? str("morphe_lyrics_dialog_edit_title", "Edit lyrics", "Редактировать текст")
-                : str("morphe_lyrics_dialog_enter_title", "Enter lyrics", "Ввести текст");
+                ? str("morphe_lyrics_dialog_edit_title", "Edit lyrics")
+                : str("morphe_lyrics_dialog_enter_title", "Enter lyrics");
 
         final AlertDialog dlg = new AlertDialog.Builder(ctx, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle(title)
@@ -1146,16 +1140,16 @@ public final class LyricsOverlayController {
                 .create();
 
         btnBar.addView(createDialogInlineBtn(
-                str("morphe_lyrics_btn_search", "Search", "Найти"), 0x28FFFFFF, v -> {
+                str("morphe_lyrics_btn_search", "Search"), 0x28FFFFFF, v -> {
                     dlg.dismiss();
                     openManualSearchDialog();
                 }, 0));
 
         btnBar.addView(createDialogInlineBtn(
-                str("morphe_lyrics_btn_cancel", "Cancel", "Отмена"), 0x28FFFFFF, v -> dlg.dismiss(), dp(6)));
+                str("morphe_lyrics_btn_cancel", "Cancel"), 0x28FFFFFF, v -> dlg.dismiss(), dp(6)));
 
         btnBar.addView(createDialogInlineBtn(
-                str("morphe_lyrics_btn_save", "Save", "Сохранить"), 0x99FF5500, v -> {
+                str("morphe_lyrics_btn_save", "Save"), 0x99FF5500, v -> {
                     LyricsCache.setSpeedSyncOverride(ctx, boundTrackKey, speedSyncCheck.isChecked());
                     String raw = editor.getText().toString().trim();
                     if (!raw.isEmpty()) {
@@ -1232,7 +1226,6 @@ public final class LyricsOverlayController {
             insertedEnd = lineEnd + tag.length();
         }
 
-        // Advance cursor to the next line so timing multiple lines in a row is effortless
         String updated = ed.toString();
         int nextNl = updated.indexOf('\n', Math.min(insertedEnd, updated.length()));
         if (nextNl >= 0 && nextNl + 1 <= updated.length()) {
@@ -1504,8 +1497,26 @@ public final class LyricsOverlayController {
         }
     }
 
+    private boolean isLandscape() {
+        return ctx.getResources().getConfiguration().orientation
+                == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+    }
+
     private void updateOverlayMargins() {
         if (overlayRoot == null || rootView.getHeight() <= 0) return;
+        if (isLandscape()) {
+            updateOverlayMarginsLandscape();
+            return;
+        }
+        // сбрасываем боковые отступы, оставшиеся после горизонтальной ориентации
+        if (bodyBox != null && bodyBox.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+            ViewGroup.MarginLayoutParams blp = (ViewGroup.MarginLayoutParams) bodyBox.getLayoutParams();
+            if (blp.leftMargin != 0 || blp.rightMargin != 0) {
+                blp.leftMargin = 0;
+                blp.rightMargin = 0;
+                bodyBox.setLayoutParams(blp);
+            }
+        }
 
         int[] rootLoc = new int[2];
         rootView.getLocationInWindow(rootLoc);
@@ -1553,7 +1564,6 @@ public final class LyricsOverlayController {
             toolsRow.setPadding(0, 0, rightSafe, dp(2));
         }
 
-        // Measure ONLY the actual visible WaveformView (not oversized waveformContainer!)
         int bottomLimit = computeShrunkenWaveformVisualTop();
         int bottomMargin = bottomLimit > 0
                 ? Math.max(dp(80), rootView.getHeight() - bottomLimit + dp(8))
@@ -1584,11 +1594,210 @@ public final class LyricsOverlayController {
             bottomBarTop = rootView.getHeight() - dp(68);
         }
 
-        // Use waveformVisibleView (track_page_waveform) actual height (~136dp * 0.56 = ~76dp)
         int visH = waveformVisibleView != null && waveformVisibleView.getHeight() > 0
                 ? Math.round(waveformVisibleView.getHeight() * WAVEFORM_SCALE_Y)
                 : dp(76);
         return bottomBarTop - visH;
+    }
+
+    private void updateOverlayMarginsLandscape() {
+        if (overlayRoot == null || rootView.getHeight() <= 0 || rootView.getWidth() <= 0) return;
+
+        int rootW = rootView.getWidth();
+        int rootH = rootView.getHeight();
+        int[] rootLoc = new int[2];
+        rootView.getLocationInWindow(rootLoc);
+
+        int topPadding = getStatusBarHeightFallback();
+        int rightSafe = (topBar != null && topBar.getWidth() > 0)
+                ? (topBar.getWidth() + dp(12))
+                : dp(64);
+
+        if (closeIndicatorBtn != null && closeIndicatorBtn.getHeight() > 0) {
+            int[] closeLoc = new int[2];
+            closeIndicatorBtn.getLocationInWindow(closeLoc);
+            int closeCenterY = (closeLoc[1] - rootLoc[1]) + closeIndicatorBtn.getHeight() / 2;
+            int titleH = titleCol.getHeight() > 0 ? titleCol.getHeight() : dp(44);
+            topPadding = Math.max(dp(12), closeCenterY - titleH / 2);
+
+            int closeLeft = closeLoc[0] - rootLoc[0];
+            if (closeLeft > 0) {
+                rightSafe = Math.max(rightSafe, rootW - closeLeft + dp(10));
+            }
+        }
+
+        // Detect floating tablet vertical docks (left action pill / right button stack).
+        sideDockBounds[0] = 0;               // leftDockRight
+        sideDockBounds[1] = Integer.MAX_VALUE; // leftDockTop
+        sideDockBounds[2] = rootW;           // rightDockLeft
+        sideDockBounds[3] = 0;               // rightDockBottom
+
+        View scanRoot = overlayRoot.getRootView();
+        if (scanRoot != null) {
+            scanVerticalSideDocks(scanRoot, rootLoc, rootW, rootH, sideDockBounds);
+        }
+        int leftDockRight = sideDockBounds[0];
+        int leftDockTop = sideDockBounds[1];
+        int rightDockLeft = sideDockBounds[2];
+        int rightDockBottom = sideDockBounds[3];
+
+        // Fallback: if player_bottom_bar itself is rendered vertically on the left/right edge.
+        if (bottomBar != null && bottomBar.getVisibility() == View.VISIBLE
+                && bottomBar.getHeight() > bottomBar.getWidth() * 1.5f
+                && bottomBar.getWidth() > 0) {
+            bottomBar.getLocationInWindow(tmpLoc);
+            int l = tmpLoc[0] - rootLoc[0];
+            int t = tmpLoc[1] - rootLoc[1];
+            int r = l + bottomBar.getWidth();
+            int b = t + bottomBar.getHeight();
+            if (r <= rootW * 0.28f) {
+                leftDockRight = Math.max(leftDockRight, r);
+                leftDockTop = Math.min(leftDockTop, t);
+            } else if (l >= rootW * 0.72f) {
+                rightDockLeft = Math.min(rightDockLeft, l);
+                rightDockBottom = Math.max(rightDockBottom, b);
+            }
+        }
+
+        int titleH = titleCol.getHeight() > 0 ? titleCol.getHeight() : dp(44);
+        int headerLeftPad = dp(16);
+        if (leftDockRight > 0 && leftDockTop < topPadding + titleH) {
+            headerLeftPad = Math.max(headerLeftPad, leftDockRight + dp(12));
+        }
+        if (headerBar != null) {
+            headerBar.setPadding(headerLeftPad, topPadding, dp(16), dp(4));
+        }
+        if (titleCol != null) {
+            titleCol.setPadding(0, 0, rightSafe, 0);
+        }
+
+        int toolsTopMargin = dp(8);
+        if (followTopBtn != null && followTopBtn.getVisibility() == View.VISIBLE && followTopBtn.getHeight() > 0) {
+            int[] followLoc = new int[2];
+            followTopBtn.getLocationInWindow(followLoc);
+            int followCenterY = (followLoc[1] - rootLoc[1]) + followTopBtn.getHeight() / 2;
+            int toolsH = toolsRow.getHeight() > 0 ? toolsRow.getHeight() : dp(32);
+            toolsTopMargin = Math.max(dp(4), (followCenterY - toolsH / 2) - (topPadding + titleH));
+        }
+        int toolsH = toolsRow != null && toolsRow.getHeight() > 0 ? toolsRow.getHeight() : dp(32);
+        int toolsBottom = topPadding + titleH + toolsTopMargin + toolsH;
+        if (toolsRow != null) {
+            LinearLayout.LayoutParams tlp = (LinearLayout.LayoutParams) toolsRow.getLayoutParams();
+            if (tlp.topMargin != toolsTopMargin) {
+                tlp.topMargin = toolsTopMargin;
+                toolsRow.setLayoutParams(tlp);
+            }
+            int toolsLeftPad = (leftDockRight > 0 && leftDockTop < toolsBottom)
+                    ? Math.max(0, leftDockRight + dp(12) - headerLeftPad)
+                    : 0;
+            toolsRow.setPadding(toolsLeftPad, 0, rightSafe, dp(2));
+        }
+
+        // Shift lyrics bodyBox (ScrollView + statusBox + centerGuideLine + FAB) clear of vertical side docks.
+        if (bodyBox != null && bodyBox.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+            // linesContainer already has 20dp inner horizontal padding -> leave a balanced ~16dp gap past dock.
+            int bodyLeftMargin = leftDockRight > 0 ? Math.max(0, leftDockRight - dp(4)) : 0;
+            int bodyRightMargin = 0;
+            if (rightDockLeft < rootW && rightDockBottom > toolsBottom && rootW > dp(560)) {
+                bodyRightMargin = Math.max(0, (rootW - rightDockLeft) - dp(4));
+            }
+            ViewGroup.MarginLayoutParams blp = (ViewGroup.MarginLayoutParams) bodyBox.getLayoutParams();
+            if (blp.leftMargin != bodyLeftMargin || blp.rightMargin != bodyRightMargin) {
+                blp.leftMargin = bodyLeftMargin;
+                blp.rightMargin = bodyRightMargin;
+                bodyBox.setLayoutParams(blp);
+            }
+        }
+
+        int bottomLimit = computeShrunkenWaveformVisualTop(rootLoc, rootH);
+        int bottomMargin = bottomLimit > 0
+                ? Math.max(dp(80), rootH - bottomLimit + dp(10))
+                : dp(140);
+
+        ViewGroup.LayoutParams lp = overlayRoot.getLayoutParams();
+        if (lp instanceof ViewGroup.MarginLayoutParams) {
+            ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) lp;
+            if (mlp.topMargin != 0 || mlp.bottomMargin != bottomMargin) {
+                mlp.topMargin = 0;
+                mlp.bottomMargin = bottomMargin;
+                overlayRoot.setLayoutParams(mlp);
+            }
+        }
+    }
+
+    private void scanVerticalSideDocks(View node, int[] rootLoc, int rootW, int rootH, int[] outBounds) {
+        if (node == null || node.getVisibility() != View.VISIBLE || node.getAlpha() < 0.2f) return;
+        if (node == blurFallbackView || node == dimScrimView || node == overlayRoot
+                || node == artworkView || node == artworkOverlayDark || node == trackPageBackground
+                || node == waveformContainer || node == waveformVisibleView
+                || node == scrollView || node == statusBox || node == linesContainer
+                || node == headerBar || node == toolsRow) {
+            return;
+        }
+        int w = node.getWidth();
+        int h = node.getHeight();
+        if (w <= 0 || h <= 0) return;
+
+        if (node instanceof ViewGroup) {
+            ViewGroup vg = (ViewGroup) node;
+            if (vg.getChildCount() >= 2
+                    && w >= dp(28) && w <= dp(130)
+                    && h >= Math.round(w * 1.8f)
+                    && h >= dp(120) && h < rootH * 0.85f) {
+                node.getLocationInWindow(tmpLoc);
+                int l = tmpLoc[0] - rootLoc[0];
+                int t = tmpLoc[1] - rootLoc[1];
+                int r = l + w;
+                int b = t + h;
+                if (b > rootH * 0.22f && t < rootH * 0.88f) {
+                    if (l >= -dp(4) && r <= rootW * 0.28f) {
+                        if (r > outBounds[0]) outBounds[0] = r;
+                        if (t < outBounds[1]) outBounds[1] = t;
+                        return;
+                    } else if (l >= rootW * 0.72f && l < rootW + dp(4)) {
+                        if (l < outBounds[2]) outBounds[2] = l;
+                        if (b > outBounds[3]) outBounds[3] = b;
+                        return;
+                    }
+                }
+            }
+            for (int i = 0; i < vg.getChildCount(); i++) {
+                scanVerticalSideDocks(vg.getChildAt(i), rootLoc, rootW, rootH, outBounds);
+            }
+        }
+    }
+
+    private boolean isHorizontalBottomBar(View bar, int[] rootLoc, int rootH) {
+        if (bar == null || bar.getVisibility() != View.VISIBLE || bar.getWidth() <= 0 || bar.getHeight() <= 0) {
+            return false;
+        }
+        bar.getLocationInWindow(tmpLoc);
+        int top = tmpLoc[1] - rootLoc[1];
+        return bar.getWidth() > bar.getHeight() * 1.3f && top > rootH * 0.65f;
+    }
+
+    private int resolveBottomLimit(int[] rootLoc, int rootH) {
+        if (isHorizontalBottomBar(bottomBar, rootLoc, rootH)) {
+            bottomBar.getLocationInWindow(tmpLoc);
+            return (tmpLoc[1] - rootLoc[1]) - dp(10);
+        }
+        return rootH - Math.max(dp(36), getNavigationBarHeightFallback() + dp(16));
+    }
+
+    private int getNavigationBarHeightFallback() {
+        int resId = ctx.getResources().getIdentifier("navigation_bar_height", "dimen", "android");
+        return resId > 0 ? ctx.getResources().getDimensionPixelSize(resId) : dp(24);
+    }
+
+    private int computeShrunkenWaveformVisualTop(int[] rootLoc, int rootH) {
+        if (rootH <= 0) return 0;
+        int bottomLimit = resolveBottomLimit(rootLoc, rootH);
+        int rawWfH = (waveformVisibleView != null && waveformVisibleView.getHeight() > 0)
+                ? waveformVisibleView.getHeight() : dp(120);
+        // Guard against MATCH_PARENT height on WaveformView.
+        int visualBandH = Math.min(rawWfH, dp(124));
+        int visH = Math.round(visualBandH * WAVEFORM_SCALE_Y);
+        return bottomLimit - visH;
     }
 
     private int getStatusBarHeightFallback() {
@@ -1601,6 +1810,7 @@ public final class LyricsOverlayController {
 
     private float computeWaveformDownDeltaY() {
         if (waveformContainer == null || rootView.getHeight() <= 0) return 0f;
+        if (isLandscape()) return computeWaveformDownDeltaYLandscape();
         int[] waveLoc = new int[2];
         int[] rootLoc = new int[2];
         waveformContainer.getLocationInWindow(waveLoc);
@@ -1619,6 +1829,27 @@ public final class LyricsOverlayController {
         }
 
         float scaledHalf = (waveformContainer.getHeight() * WAVEFORM_SCALE_Y) * 0.5f;
+        float targetCenterY = bottomLimit - scaledHalf;
+        return Math.max(0f, targetCenterY - origCenterY);
+    }
+
+    private float computeWaveformDownDeltaYLandscape() {
+        if (waveformContainer == null || rootView.getHeight() <= 0) return 0f;
+        int[] waveLoc = new int[2];
+        int[] rootLoc = new int[2];
+        waveformContainer.getLocationInWindow(waveLoc);
+        rootView.getLocationInWindow(rootLoc);
+
+        int waveH = waveformContainer.getHeight();
+        int rootH = rootView.getHeight();
+        int visualBandH = Math.min(waveH, dp(124));
+        float origTop = waveLoc[1] - waveformContainer.getTranslationY() - rootLoc[1];
+        float origCenterY = waveH > rootH * 0.45f
+                ? (origTop + waveH - visualBandH * 0.5f)
+                : (origTop + waveH * 0.5f);
+
+        float bottomLimit = resolveBottomLimit(rootLoc, rootH);
+        float scaledHalf = (visualBandH * WAVEFORM_SCALE_Y) * 0.5f;
         float targetCenterY = bottomLimit - scaledHalf;
         return Math.max(0f, targetCenterY - origCenterY);
     }
@@ -1673,7 +1904,12 @@ public final class LyricsOverlayController {
             float deltaY = Float.isNaN(cachedWaveDeltaY) ? 0f : cachedWaveDeltaY;
             float scaleY = 1f - (1f - WAVEFORM_SCALE_Y) * openProgress;
             waveformContainer.setPivotX(waveformContainer.getWidth() * 0.5f);
-            waveformContainer.setPivotY(waveformContainer.getHeight() * 0.5f);
+            int wh = waveformContainer.getHeight();
+            int rh = rootView.getHeight();
+            float pivotY = (isLandscape() && rh > 0 && wh > rh * 0.45f)
+                    ? (wh - Math.min(wh, dp(124)) * 0.5f)
+                    : (wh * 0.5f);
+            waveformContainer.setPivotY(pivotY);
             waveformContainer.setScaleY(scaleY);
             waveformContainer.setTranslationY(deltaY * openProgress);
         }
@@ -1700,9 +1936,16 @@ public final class LyricsOverlayController {
             v.setAlpha(1f);
             v.setEnabled(true);
         } else {
-            v.setAlpha(alpha);
-            if (alpha <= 0.05f && v.getVisibility() == View.VISIBLE) {
-                v.setVisibility(View.INVISIBLE);
+            if (alpha <= 0.05f) {
+                v.setAlpha(0f);
+                if (v.getVisibility() == View.VISIBLE) {
+                    v.setVisibility(View.INVISIBLE);
+                }
+            } else {
+                if (v.getVisibility() == View.INVISIBLE) {
+                    v.setVisibility(View.VISIBLE);
+                }
+                v.setAlpha(alpha);
             }
         }
     }
@@ -1717,7 +1960,7 @@ public final class LyricsOverlayController {
 
         headerTitleView.setText(target.title);
         headerSubView.setText(target.artist.isEmpty()
-                ? str("morphe_lyrics_searching_short", "Searching…", "Поиск…")
+                ? str("morphe_lyrics_searching_short", "Searching…")
                 : target.artist);
         toolsRow.setVisibility(View.GONE);
         romanizeBtn.setVisibility(View.GONE);
@@ -1729,7 +1972,7 @@ public final class LyricsOverlayController {
         linesContainer.removeAllViews();
         lineViews.clear();
         activeLineIdx = -1;
-        showStatus(str("morphe_lyrics_searching", "Searching lyrics…", "Поиск текста…"), false);
+        showStatus(str("morphe_lyrics_searching", "Searching lyrics…"), false);
 
         if (forceRefresh) {
             LyricsCache.clearLyricsEntry(ctx, targetKey);
@@ -1745,10 +1988,8 @@ public final class LyricsOverlayController {
             if (data == null || data.notFound || !data.hasContent()) {
                 headerSubView.setText(target.artist);
                 showStatus(networkError
-                        ? str("morphe_lyrics_network_error",
-                            "Connection timed out or offline.", "Ошибка сети или нет подключения.")
-                        : str("morphe_lyrics_not_found",
-                            "Lyrics not found for this track.", "Текст для этого трека не найден."), true);
+                        ? str("morphe_lyrics_network_error", "Connection timed out or offline.")
+                        : str("morphe_lyrics_not_found", "Lyrics not found for this track."), true);
                 return;
             }
             applyLoadedLyrics(data);
@@ -1803,7 +2044,6 @@ public final class LyricsOverlayController {
 
     private void showStatus(String msg, boolean showActionButtons) {
         if (statusBox == null) return;
-        // Hide existing lyrics scrollView so status text NEVER overlaps existing lyrics!
         if (scrollView != null) scrollView.setVisibility(View.GONE);
         hideScrollSeekGuide();
         if (returnFab != null) returnFab.setVisibility(View.GONE);
@@ -1879,7 +2119,7 @@ public final class LyricsOverlayController {
                     if (romanizedSyncedLines != null && i < romanizedSyncedLines.size()) {
                         display = romanizedSyncedLines.get(i);
                     } else if (scriptType == LyricsRomanizer.ScriptType.JAPANESE || scriptType == LyricsRomanizer.ScriptType.CHINESE) {
-                        display = ln.text; // Wait for Google API result (no local Android library fallback for Japanese)
+                        display = ln.text;
                     } else {
                         display = LyricsRomanizer.romanizeLineLocal(ln.text, scriptType);
                     }
@@ -1947,7 +2187,7 @@ public final class LyricsOverlayController {
         }
     }
 
-    // ---------------------------------------------------------------- Live Sync & Smooth 60+ FPS Animations
+    // ---------------------------------------------------------------- Live Sync & Animations
 
     private void updateActiveLineFromPlayback() {
         if (currentLyrics == null || !currentLyrics.isSynced() || lineViews.isEmpty()) return;

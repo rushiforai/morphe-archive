@@ -1,5 +1,5 @@
 {
-  "version": "5.0.5-dev.1",
+  "version": "5.0.5-dev.2",
   "patches": [
     {
       "name": "AI Writing Tools",
@@ -438,6 +438,18 @@
       "options": []
     },
     {
+      "name": "Per-App Correction Off",
+      "description": "在選定的應用程式中關閉自動更正，保留建議列。\nTurns off autocorrect in the apps you pick and keeps suggestions.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
       "name": "Per-App Suggestions Off",
       "description": "在選定的應用程式中關閉建議列與自動更正。\nTurns off suggestions and autocorrect in the apps you pick.",
       "use": true,
@@ -488,6 +500,18 @@
     {
       "name": "Shift + Backspace Forward Delete",
       "description": "按住 Shift 再按退格鍵，會刪除游標右邊的字，作用等同電腦鍵盤的 Delete 鍵。\nHold Shift and press Backspace to delete the character after the cursor, like the Delete key on a computer keyboard.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Show All Emoji",
+      "description": "在表情符號面板中保留系統字型無法顯示的表情符號，通常顯示為方框。\nKeep emoji that the system font can't draw in the emoji panel. They usually appear as empty boxes.",
       "use": true,
       "dependencies": [],
       "compatiblePackages": {

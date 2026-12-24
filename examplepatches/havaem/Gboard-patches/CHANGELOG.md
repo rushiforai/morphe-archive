@@ -1,3 +1,10 @@
+## [5.0.5-dev.2](https://github.com/havaem/Gboard-patches/compare/v5.0.5-dev.1...v5.0.5-dev.2) (2026-12-24)
+
+### ✨ New Features
+
+* **Gboard:** add **Per-App Correction Off**. Turns off autocorrect in the apps you pick and keeps suggestions. No app is picked at first.
+* **Gboard:** add **Show All Emoji**. Gboard hides emoji that your system font can't draw; turn this on to keep them in the emoji panel. Its settings page downloads emoji images from Google Noto Emoji.
+
 ## [5.0.5-dev.1](https://github.com/havaem/Gboard-patches/compare/v5.0.4...v5.0.5-dev.1) (2026-12-23)
 
 ### ✨ New Features

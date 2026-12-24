@@ -33,23 +33,27 @@ internal fun communityStub(id: String, body: String = "const/4 v0, 0x0\nreturn v
  * types inline.
  *
  * A 15-part line is 586's family B (347215273, 275 and 277), which inlined the key test into the joined predicate, so
- * it names no key methods. No 588 build does that, so a test makes one from a recorded line by dropping its three key
- * IDs and naming the coordinator's scope getter in place of the loader's. Its fixture reads the loader and the loader's coordinator in the render, calls
+ * it names no key methods. Every 591 build does the same. A test makes one from the synthetic line by dropping its three
+ * key IDs and naming the coordinator's scope getter in place of the loader's. Its fixture reads the loader and the loader's coordinator in the render, calls
  * the coordinator's own scope getter, reads the switch's lifecycle field inline, and has 22 registers in the closure,
  * which reads the list into v2 at 76 and keeps the section builder live in v3. [inlineCheck] on a family B record
  * builds 583 and 584's split form with made-up key method IDs.
+ *
+ * [trimmedSwitch] gives any line the folder switch of 591's armeabi-v7a builds, 41 instructions and 5 registers.
  */
 internal fun communityInboxFixture(anyBody: String? = null, channelBody: String? = null, inlineCheck: Boolean = false,
-    secondRead: Int = 60): List<MutableClass> {
+    secondRead: Int = 60, trimmedSwitch: Boolean = false): List<MutableClass> {
     val code = controlProfiles.entries.firstOrNull { it.value === activeProfile }?.key
     val record = code?.let { Files.readAllLines(Path.of("../scripts/profiles/$it.txt")) }
     val ids = (record?.single { it.startsWith("nativeCommunityInbox ") }?.substringAfter(' ') ?: activeProfile.nativeCommunityInbox).split('|')
     val (updateId, ctorId, scopeGetterId, switchId, summaryField) = ids
-    val familyB = ids.size == 15
-    check(ids.size == 18 || familyB) { "nativeCommunityInbox has ${ids.size} parts" }
-    val keyIds = if (familyB) listOf("$TK->A0m($TK)Z", "$TK->A1J()Z", "$TK->A1W()Z") else ids.subList(6, 9)
+    // Family B and 591 inline the key test and the folder switch's loader read. Only family B asks the coordinator for the
+    // scope and renders in 22 registers: 591 keeps the loader's own getter and 589's 21-register render.
+    val inlined = ids.size == 15
+    check(ids.size == 18 || inlined) { "nativeCommunityInbox has ${ids.size} parts" }
+    val keyIds = if (inlined) listOf("$TK->A0m($TK)Z", "$TK->A1J()Z", "$TK->A1W()Z") else ids.subList(6, 9)
     val joinedId = ids[5]; val nullableId = keyIds[0]; val anyId = keyIds[1]; val channelId = keyIds[2]
-    val rest = ids.drop(if (familyB) 6 else 9)
+    val rest = ids.drop(if (inlined) 6 else 9)
     val requests = rest[0]; val prefix = rest[1]; val path = rest.subList(2, 7); val folderGetter = rest[7]; val inbox = rest[8]
     val callbackType = path.first().substringBefore("->")
     val COORDINATOR = path[2].substringAfter(':'); val LIFE = path[3].substringAfter(':'); val CONFIG = path[4].substringAfter(':')
@@ -58,6 +62,8 @@ internal fun communityInboxFixture(anyBody: String? = null, channelBody: String?
     val closure = ctorId.substringBefore("->")
     // Main's loader field holds the loader in every build. 348's scope getter is the loader's own.
     val loader = path[1].substringAfter(':')
+    val familyB = scopeGetterId.startsWith("$COORDINATOR->")
+    check(familyB || scopeGetterId.startsWith("$loader->")) { "the scope getter is on neither the loader nor its coordinator" }
     val scope = requests.substringBefore("->")
     val model = Regex("L[^;]+;").findAll(updateId.substringAfter('(')).map { it.value }.toList()[1]
     val row = summaryField.substringBefore("->")
@@ -102,16 +108,14 @@ internal fun communityInboxFixture(anyBody: String? = null, channelBody: String?
         move-result-object v0
         throw v0
     """.trimIndent(), 2, AccessFlags.PUBLIC.value or AccessFlags.STATIC.value)
-    // Family B reads the loader, tests it with a jump to a throwing tail after the return, then reads its coordinator.
-    val loading = if (familyB) mapOf(
-        107 to "iget-object v4, v13, ${path[1]}", 108 to "if-eqz v4, :no_loader",
-        109 to "iget-object v4, v4, ${path[2]}", 110 to "invoke-virtual {v4}, $scopeGetterId", 111 to "move-result-object v23",
+    // 591 reads the loader field, tests it with a jump to a throwing tail after the return, then calls the loader's own
+    // getter. Family B reads the loader's coordinator in between and calls the coordinator's.
+    val loading = (if (familyB) mapOf(107 to "iget-object v4, v13, ${path[1]}", 108 to "if-eqz v4, :no_loader",
+        109 to "iget-object v4, v4, ${path[2]}")
+    else mapOf(108 to "iget-object v4, v13, ${path[1]}", 109 to "if-eqz v4, :no_loader")) + mapOf(
+        110 to "invoke-virtual {v4}, $scopeGetterId", 111 to "move-result-object v23",
         197 to ":no_loader\n$missing", 198 to "move-result-object v0", 199 to "throw v0")
-    else mapOf(
-        106 to "iget-object v4, v13, ${path[1]}", 107 to "if-nez v4, :loaded",
-        108 to "invoke-static {v13}, $checkedLoaderId", 109 to "move-result-object v4",
-        110 to ":loaded\ninvoke-virtual {v4}, $scopeGetterId", 111 to "move-result-object v23")
-    val update = fixtureMethod(updateId, sparse(if (familyB) 200 else 197, mapOf(
+    val update = fixtureMethod(updateId, sparse(200, mapOf(
         12 to "const-string v0, \"InboxFragment_updateSectionTree\"",
         57 to "iget-object v3, v7, $model->rows:$IMMUTABLE_LIST", 58 to "move-object/from16 v26, v3",
         74 to "instance-of v3, v5, $row",
@@ -119,17 +123,28 @@ internal fun communityInboxFixture(anyBody: String? = null, channelBody: String?
         143 to "new-instance v0, $closure", 155 to "invoke-direct/range {v14 .. v29}, $ctorId", 196 to "return-void") + loading),
         30,
         AccessFlags.PUBLIC.value or AccessFlags.STATIC.value)
-    // Family B's switch reads the lifecycle field into v1 itself and throws from a tail of three when it's null.
-    val switch = fixtureMethod(switchId, sparse(if (familyB) 45 else 42, mapOf(
-        0 to (if (familyB) "iget-object v1, p0, ${path[1]}" else "invoke-static {p0}, $checkedLoaderId"),
-        1 to (if (familyB) "if-eqz v1, :no_loader" else "move-result-object v1"),
+    // 591's and family B's switch reads the lifecycle field into v1 itself and throws from a tail of three when it's null.
+    val switch = if (trimmedSwitch) fixtureMethod(switchId, sparse(41, mapOf(
+        0 to "iget-object v1, p0, ${path[1]}", 1 to "if-eqz v1, :no_loader",
+        2 to "sget-object v0, $requests", 3 to "if-ne p1, v0, :inbox", 4 to "sget-object v3, $FOLDER->pending:$FOLDER",
+        5 to ":chosen\niget-object v2, v1, ${path[2]}", 6 to "if-ne p1, v0, :named", 7 to "sget-object v3, $FOLDER->pending:$FOLDER",
+        8 to ":named\nconst-string v1, \"InboxLoaderCoordinator.setFolderAndFilter\"",
+        11 to "goto :config", 12 to ":inbox\nsget-object v3, $inbox", 13 to "goto :chosen",
+        14 to ":config\niget-object v2, v2, ${path[3]}", 22 to "new-instance v1, $BUILDER",
+        24 to "iput-object p1, v1, $BUILDER->scope:$scope", 27 to "iput-object v3, v1, $BUILDER->folder:$FOLDER",
+        28 to "const-string v0, \"folderName\"", 30 to "invoke-static {v2, v1}, $BUILDER->apply($LIFE$BUILDER)V", 33 to "return-void",
+        38 to ":no_loader\n$missing", 39 to "move-result-object v0", 40 to "throw v0")), 5,
+        AccessFlags.PUBLIC.value or AccessFlags.STATIC.value)
+    else fixtureMethod(switchId, sparse(if (inlined) 45 else 42, mapOf(
+        0 to (if (inlined) "iget-object v1, p0, ${path[1]}" else "invoke-static {p0}, $checkedLoaderId"),
+        1 to (if (inlined) "if-eqz v1, :no_loader" else "move-result-object v1"),
         2 to "sget-object v0, $requests", 3 to "if-ne p1, v0, :inbox",
         4 to "sget-object v4, $FOLDER->pending:$FOLDER", 7 to "sget-object v4, $FOLDER->pending:$FOLDER",
         9 to "const-string v1, \"InboxLoaderCoordinator.setFolderAndFilter\"",
         12 to "goto :config", 13 to ":inbox\nsget-object v4, $inbox", 14 to "goto :config",
         15 to ":config\nnop", 25 to "iput-object v5, v1, $BUILDER->scope:$scope",
         28 to "iput-object v4, v1, $BUILDER->folder:$FOLDER", 29 to "const-string v0, \"folderName\"", 37 to "return-void") +
-        (if (familyB) mapOf(42 to ":no_loader\n$missing", 43 to "move-result-object v0", 44 to "throw v0") else emptyMap())), 6,
+        (if (inlined) mapOf(42 to ":no_loader\n$missing", 43 to "move-result-object v0", 44 to "throw v0") else emptyMap())), 6,
         AccessFlags.PUBLIC.value or AccessFlags.STATIC.value)
     val ctor = fixtureMethod(ctorId, sparse(19, mapOf(0 to "iput-object v13, v1, $closure->\$inboxUnitItems:$IMMUTABLE_LIST",
         2 to "iput-object v2, v1, $closure->\$fbUserSession:$FB_USER_SESSION",
@@ -170,8 +185,8 @@ internal fun communityInboxFixture(anyBody: String? = null, channelBody: String?
         74 + shift to "move-result-object v0", 75 + shift to "invoke-virtual {v2, v0}, LX/Builder;->add(LX/Section;)V",
         76 + shift to "return-object v2", 79 + shift to ":empty\nconst/4 v3, 0x0", 80 + shift to "goto :end",
         48 to ":end\nnop")), 21)
-    // Family B asks the key's type against both community types inline, then the subscribed flag.
-    val joined = if (familyB && !inlineCheck) fixtureMethod(joinedId, """
+    // 591 and family B ask the key's type against both community types inline, then the subscribed flag.
+    val joined = if (inlined && !inlineCheck) fixtureMethod(joinedId, """
         iget-object v0, p0, $TS->A0d:$TK
         if-eqz v0, :no
         iget-object v1, v0, $TK->kind:$KEY_KIND
@@ -286,13 +301,13 @@ internal fun communityInboxFixture(anyBody: String? = null, channelBody: String?
         sget-object v0, $CONFIG->cached:$FOLDER
         return-object v0
     """.trimIndent(), 3)
-    // 348's scope getter sits on the loader. Family B's sits on the coordinator, and Main has no checked loader getter.
+    // Family B's scope getter sits on the coordinator. With the switch's loader read inlined, Main has no checked loader getter.
     val keyMethods = when {
-        familyB && inlineCheck -> listOf(nullable, any)
-        familyB -> emptyList()
+        inlined && inlineCheck -> listOf(nullable, any)
+        inlined -> emptyList()
         else -> listOfNotNull(nullable, any, channel.takeUnless { inlineCheck })
     }
-    return listOf(fixtureClass(main, listOfNotNull(mainCtor, update, switch, checkedLoader.takeUnless { familyB }), "InboxFragment", superclass = "LX/MainBase;", extraFields = listOf(nativeField(path[1]))),
+    return listOf(fixtureClass(main, listOfNotNull(mainCtor, update, switch, checkedLoader.takeUnless { inlined }), "InboxFragment", superclass = "LX/MainBase;", extraFields = listOf(nativeField(path[1]))),
         fixtureClass(callbackType, listOf(callbackCtor), extraFields = listOf(nativeField(path[0]))),
         fixtureClass(closure, listOf(ctor, invoke)), fixtureClass(model),
         fixtureClass(loader, listOfNotNull(loaderCtor, getter.takeUnless { familyB }), extraFields = listOf(nativeField(path[2]))),

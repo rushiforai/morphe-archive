@@ -10,15 +10,20 @@ import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Date;
+import java.util.List;
 import java.util.Locale;
 import java.util.TimeZone;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
+import app.template.extension.zalo.vault.crypto.StreamingAead;
+
 /**
- * Minimal S3 client: GET, HEAD and PUT of single objects with AWS Signature V4, path-style
+ * Minimal S3 client: GET, HEAD, PUT and DELETE of single objects and ListObjectsV2, with AWS Signature V4, path-style
  * addressing ({@code <endpoint>/<bucket>/<key>}), no SDK. Large uploads stream with
  * {@code UNSIGNED-PAYLOAD} (the body is still protected by TLS and by the object's own AEAD).
  * Not thread-confined; every call opens its own connection.
@@ -69,6 +74,57 @@ final class S3Client {
             if (status == 404) return false;
             if (status / 100 == 2) return true;
             throw new S3Exception(status, "HEAD " + status);
+        } finally {
+            connection.disconnect();
+        }
+    }
+
+    /** Deletes the object; one that is already gone counts as deleted. */
+    void delete(String key) throws IOException {
+        HttpURLConnection connection = open("DELETE", key, EMPTY_SHA256, -1);
+        try {
+            int status = connection.getResponseCode();
+            if (status / 100 != 2 && status != 404) throw new S3Exception(status, "DELETE " + status + readError(connection));
+        } finally {
+            connection.disconnect();
+        }
+    }
+
+    /** Every object in the bucket, over as many requests as it takes (1000 objects each). */
+    List<S3Listing.Listed> list() throws IOException {
+        List<S3Listing.Listed> out = new ArrayList<>();
+        String token = null;
+        do {
+            // Query parameters sorted by name, as the signature needs them.
+            String query = (token == null ? "" : "continuation-token=" + encodeSegment(token) + "&") + "list-type=2&max-keys=1000";
+            HttpURLConnection connection = open("GET", null, query, EMPTY_SHA256, -1);
+            try {
+                int status = connection.getResponseCode();
+                if (status / 100 != 2) throw new S3Exception(status, "LIST " + status + readError(connection));
+                String next;
+                try (InputStream in = connection.getInputStream()) {
+                    next = S3Listing.parse(in, out);
+                }
+                if (next != null && next.equals(token)) throw new IOException("listing does not advance");
+                token = next;
+            } finally {
+                connection.disconnect();
+            }
+        } while (token != null);
+        return out;
+    }
+
+    /** The first {@code length} bytes of the object (all of a shorter one); null on 404. */
+    byte[] getStart(String key, int length) throws IOException {
+        HttpURLConnection connection = open("GET", key, EMPTY_SHA256, -1);
+        try {
+            connection.setRequestProperty("Range", "bytes=0-" + (length - 1));
+            int status = connection.getResponseCode();
+            if (status == 404) return null;
+            if (status / 100 != 2) throw new S3Exception(status, "GET " + status + readError(connection));
+            // A server that ignores Range sends everything: stop after the part.
+            byte[] buffer = new byte[length];
+            return Arrays.copyOf(buffer, StreamingAead.readFully(connection.getInputStream(), buffer, length));
         } finally {
             connection.disconnect();
         }
@@ -151,8 +207,14 @@ final class S3Client {
     }
 
     private HttpURLConnection open(String method, String key, String payloadHash, long length) throws IOException {
-        String path = "/" + encodeSegment(bucket) + "/" + encodePath(key);
-        URL url = new URL(endpoint + path);
+        return open(method, key, "", payloadHash, length);
+    }
+
+    /** {@code key} null addresses the bucket; {@code query} is already encoded and sorted. */
+    private HttpURLConnection open(String method, String key, String query, String payloadHash, long length)
+            throws IOException {
+        String path = "/" + encodeSegment(bucket) + (key == null ? "" : "/" + encodePath(key));
+        URL url = new URL(endpoint + path + (query.isEmpty() ? "" : "?" + query));
         if (!"https".equalsIgnoreCase(url.getProtocol()) && !"http".equalsIgnoreCase(url.getProtocol())) {
             throw new IOException("unsupported endpoint scheme");
         }
@@ -168,7 +230,7 @@ final class S3Client {
         String day = format("yyyyMMdd", now);
         String scope = day + "/" + region + "/s3/aws4_request";
         String signedHeaders = "host;x-amz-content-sha256;x-amz-date";
-        String canonicalRequest = method + "\n" + canonicalUri + "\n\n"
+        String canonicalRequest = method + "\n" + canonicalUri + "\n" + query + "\n"
             + "host:" + host + "\n"
             + "x-amz-content-sha256:" + payloadHash + "\n"
             + "x-amz-date:" + amzDate + "\n\n"

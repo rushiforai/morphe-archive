@@ -8,6 +8,7 @@ import app.morphe.patcher.patch.stringOption
 import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import id.ikuradachi.patches.crunchyroll.shared.Constants.COMPATIBILITY_CRUNCHYROLL
+import id.ikuradachi.patches.crunchyroll.shared.findFreeLowRegister
 
 private const val ASPECT_HELPER_CLASS = "Lid/ikuradachi/onmitsu/extension/crunchyroll/AspectHelper;"
 
@@ -87,22 +88,31 @@ val aspectModePatch = bytecodePatch(
         // 2. Reapply saved resize mode on PlayerGesturesLayout.h5 attachment.
         val attachMatch = PlayerGesturesAttachAspectFingerprint.matchAll(1..1).single()
         val attachMethod = attachMatch.method
-        val attachInstructions = attachMethod.implementation!!.instructions
+        val attachImpl = requireNotNull(attachMethod.implementation)
+        val attachInstructions = attachImpl.instructions
         val iputIdx = attachMatch.instructionMatches[0].index
         val newScaleDetectorIdx = attachMatch.instructionMatches[1].index
         check(newScaleDetectorIdx > iputIdx && iputIdx + 1 < attachInstructions.size) {
             "Unexpected instruction layout between InternalPlayerViewLayout field put and ScaleGestureDetector in PlayerGesturesLayout.h5"
         }
+        val p2Reg = attachImpl.registerCount - 1
+        check(p2Reg in 0..15) {
+            "InternalPlayerViewLayout register p2 out of range in PlayerGesturesLayout.h5: v$p2Reg"
+        }
+        val scratchReg = findFreeLowRegister(
+            instructions = attachInstructions,
+            fromIndex = iputIdx + 1,
+            localRegisterLimit = attachImpl.registerCount - 3,
+        )
         val resumeAfterPutInstr = attachInstructions[iputIdx + 1]
 
-        // Use v1 as scratch: v0 holds "viewModel" string through line 1137, while v1 is freshly assigned right at resumeAfterPutInstr (new-instance v1, Lw10/b).
         attachMethod.addInstructionsWithLabels(
             iputIdx + 1,
             """
                 invoke-static {p2}, $ASPECT_HELPER_CLASS->getSavedResizeMode(Landroid/view/View;)I
-                move-result v1
-                if-ltz v1, :skip_saved_aspect
-                invoke-virtual {p2, v1}, Landroidx/media3/ui/PlayerView;->setResizeMode(I)V
+                move-result v$scratchReg
+                if-ltz v$scratchReg, :skip_saved_aspect
+                invoke-virtual {p2, v$scratchReg}, Landroidx/media3/ui/PlayerView;->setResizeMode(I)V
             """.trimIndent(),
             ExternalLabel("skip_saved_aspect", resumeAfterPutInstr),
         )

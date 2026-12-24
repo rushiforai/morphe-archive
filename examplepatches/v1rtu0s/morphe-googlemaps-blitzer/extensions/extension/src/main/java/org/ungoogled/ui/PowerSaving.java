@@ -124,6 +124,9 @@ public final class PowerSaving {
         try {
             Context app = application();
             if (app == null) return;
+            if (on && (Shapes.flockAvoidPatched() || Shapes.mobileSpeedCamerasPatched() || Shapes.speedCamerasPatched())) {
+                Steer.onLivePowerSavingArmed(true);
+            }
             armed = on && standIn(app);
             synchronized (PowerSaving.class) {
                 if (armed) trackLifecycle(app);
@@ -424,6 +427,9 @@ public final class PowerSaving {
      * the route's own labels name the streets.
      */
     public static boolean minModeStyle(boolean inMinMode, boolean driving) {
+        if (Shapes.flockAvoidPatched() || Shapes.mobileSpeedCamerasPatched() || Shapes.speedCamerasPatched()) {
+            Steer.onLiveDrivingStyle(driving);
+        }
         if (inMinMode) return true;
         ensureLoaded();
         int mode = THEME;
@@ -650,6 +656,9 @@ public final class PowerSaving {
      * value that stops coming in is a stale one.
      */
     public static void speedLimit(int value, Object units) {
+        if (Shapes.flockAvoidPatched() || Shapes.mobileSpeedCamerasPatched() || Shapes.speedCamerasPatched()) {
+            Steer.onLiveSpeedometer();
+        }
         limit = value;
         limitAt = SystemClock.uptimeMillis();
         if (units != null) {

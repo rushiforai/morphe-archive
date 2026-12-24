@@ -16,6 +16,7 @@ public final class Features {
     public static final String ARCADE = "arcade";
     public static final String ARROWS = "arrows";
     public static final String BOARD_COLORS = "board_colors";
+    public static final String THEME_UNLOCK = "theme_unlock";
     public static final String AMOLED = "amoled";
     public static final String ACCENT = "accent";
     public static final String NO_ADS = "no_ads";
@@ -84,6 +85,10 @@ public final class Features {
             "An Arrows button in games: while it is on, dragging on the board draws an arrow and "
                 + "tapping marks a square, instead of moving pieces. Clear removes them.",
             null, Features::arrowsPatched),
+        new Feature(THEME_UNLOCK, "Look", "glyph_membership_tier_diamond", "Unlock all themes",
+            "Every board theme, piece set and sound set in More → Theme can be selected, including "
+                + "the ones chess.com locks behind awards and memberships. Restart the app after switching it.",
+            null, Features::themeUnlockPatched),
         new Feature(AMOLED, "Look", "glyph_circle_fill_contrast", "AMOLED black",
             "Pure black backgrounds instead of chess.com's dark grey. Restart the app after switching it.",
             null, Features::amoledPatched),
@@ -156,6 +161,7 @@ public final class Features {
     public static boolean arcadePatched() { return false; }
     public static boolean arrowsPatched() { return false; }
     public static boolean boardColorsPatched() { return false; }
+    public static boolean themeUnlockPatched() { return false; }
     public static boolean amoledPatched() { return false; }
     public static boolean accentPatched() { return false; }
     public static boolean noAdsPatched() { return false; }

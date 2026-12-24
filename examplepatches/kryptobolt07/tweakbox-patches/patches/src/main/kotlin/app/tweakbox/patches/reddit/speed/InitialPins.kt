@@ -2,10 +2,10 @@ package app.tweakbox.patches.reddit.speed
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.packageMetadata
 import app.morphe.patcher.util.findFreeRegister
 import app.morphe.patcher.util.registersUsed
 import app.tweakbox.patches.reddit.signedout.replaceSignedOutBridge
+import app.tweakbox.patches.shared.isLegacyRedditBuild
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
@@ -13,7 +13,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 private const val PINS = "Lapp/tweakbox/extension/reddit/ChatPins;"
 
 internal fun wireInitialPins() {
-    val legacy = packageMetadata.versionName == "2026.49.0"
+    val legacy = isLegacyRedditBuild
     val initial = if (legacy) InitialPinsLegacyFingerprint.match() else InitialPinsFingerprint.match()
     val steps = initial.instructionMatches
     val update = steps[4]

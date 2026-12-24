@@ -77,3 +77,6 @@ nezumi_ic_contact_list.xml
 nezumi_ic_user_circle.xml
 nezumi_ic_cloud.xml
 nezumi_ic_paint_brush.xml
+nezumi_ic_calendar.xml
+nezumi_ic_mobile_data.xml
+nezumi_ic_wifi_off.xml

@@ -8,6 +8,7 @@ import { I, esc, PLAYER_BUTTONS, PREF, section, design, shownTitle, cleanBroken 
 import { OFF_LIST } from "./stories/version.js";
 import { DIRECT_PARENT, PARENT_OF, KIDS, kidVisible, sectionKeys } from "./stories/members.js";
 import { fitLinesSoon, listQuiet } from "./list.js";
+import { sumHtml, summaryFor } from "./list-words.js";
 import { rowHTML, overOf, peekKid, peekPar } from "./list-render.js";
 import { GLIDE_REDUCED, BAND_PILL, bandAttrs, ULK_MS } from "./list-glide.js";
 import { glassPlain } from "./layout.js";
@@ -180,6 +181,8 @@ function areaTitle(t, box) {
   return cap(d.trim() || t);
 }
 let FAMILY = {}, AREA_BOX = [], AREA_OVER = {}, AREA_WORD = {}, AREA_WIDE = {};
+// (what the screen's draw noted here, taken down and put back: ready.js)
+function areasState(s) { if (s) [FAMILY, AREA_BOX, AREA_OVER, AREA_WORD, AREA_WIDE] = s; return [FAMILY, AREA_BOX, AREA_OVER, AREA_WORD, AREA_WIDE]; }
 const areaWordOf = k => AREA_WORD[k]; // setting -> its area box's name; the boxes on the screen drawn last; titles taken from a sub-screen
 const boxable = k => PREF[k]?.type === "boolean" && !KIDS[k] && !OFF_LIST.has(k) && !cleanBroken(k);
 // a switch with sub-settings (a box lists it under its plain switches, gatherAreas)
@@ -495,8 +498,16 @@ function titleClear({ t, row, lh, k }, split, pill) {
 // (Every tap redraws cards and runs this; trying each layout anew cost the page several layouts per tap, more where
 // many titles wrap: Dec 4, the Niconico comments taps on GitHub's machines.)
 const titleFits = new Map();
+// The layout must be the same whichever way a card's switch is (Dec 23, Max: "the 'new' tag shifts to second line of the
+// title from toggling"): a switch may show other words under its title in each position, which makes the card taller or
+// shorter and moves its toggle, so a title that ran past its column was clear of the toggle in one position only. So the
+// words of both positions decide, and the position itself is no part of what the layout is remembered by.
+const sumBoth = row => { const k = row.dataset.row, sm = row.querySelector(":scope > .txt > .sum");
+  return sm && PREF[k]?.type === "boolean" && !sm.querySelector("ul") ? [true, false].map(v => summaryFor(k, v)) : null; };
+// the title and its pieces as far as they take room: not whether its sub-settings are locked or folded
+const roomOf = el => glassPlain(el).replace(/<path[^>]*>(?:<\/path>)?/g, "").replace(/ (?:aria-[a-z]+|title|data-[a-z-]+)="[^"]*"/g, "").replace(/<(\/?)button/g, "<$1span").replace(/ kid(?:off|in)\b/g, "");
 const titleSig = (t, row) => { const sd = row.querySelector(":scope > .side"), sm = row.querySelector(":scope > .txt > .sum");
-  return [row.offsetWidth, t.parentElement.clientWidth, document.documentElement.className, $("phone").className, document.fonts ? document.fonts.status : "", glassPlain(t), sd ? glassPlain(sd) : "", sm ? sm.textContent : ""].join("\u0001"); };
+  return [row.offsetWidth, t.parentElement.clientWidth, $("phone").className.replace(/(?:^|\s)(?!theme-)\S+/g, ""), design, document.fonts ? document.fonts.status : "", roomOf(t), sd ? [...sd.children].filter(c => !c.matches(LENS_NODES)).map(c => `${c.classList[0]} ${c.offsetWidth}x${c.offsetHeight}`).join() : "", sumBoth(row)?.join("\u0001") ?? (sm ? sm.textContent : "")].join("\u0001"); };
 function titleUse(t, f) { titleSet(t, f.ext, f.split, f.pill); if (f.pill) { t.style.setProperty("--tpx", f.tpx); t.style.setProperty("--tpy", f.tpy); } }
 function fitTitles(root) {
   const all = [...root.querySelectorAll(FIT_TITLE)].filter(t => !t.closest(".kin.duo2") && !t.querySelector(".tw"));
@@ -514,7 +525,8 @@ function fitTitles(root) {
     return t.offsetHeight > lh * 1.5 ? { t, row, lh } : null;
   }).filter(Boolean);
   if (!wraps.length) return keep();
-  const open = wraps.map(w => w.row.querySelector(":scope > .txt > .sum.open")).filter(Boolean);
+  // (every description, not only the open one: a card just picked is measured before its description is marked open)
+  const open = wraps.map(w => w.row.querySelector(":scope > .txt > .sum")).filter(Boolean);
   open.forEach(e => { e.style.transition = "none"; e.closest(".row").classList.add("tmeas"); });
   wraps.forEach(w => w.t.classList.add("tone"));
   wraps.forEach(w => {
@@ -538,6 +550,15 @@ function fitTitles(root) {
     now.forEach(([w, [ext, split, pill]]) => titleSet(w.t, ext, split, pill));
     now.filter(([, x]) => x[2]).map(([w]) => [w, titlePillPlace(w)]).forEach(([w, at]) => { if (at) { w.t.style.setProperty("--tpx", at[0].toFixed(1) + "px"); w.t.style.setProperty("--tpy", at[1].toFixed(1) + "px"); } });
     const bad = now.filter(([w, [, split, pill]]) => !titleClear(w, split, pill));
+    // the same with the words of the switch's other position (sumBoth), for those that ran past their column
+    const flip = now.filter(x => x[1][0] > 0 && !bad.includes(x)).map(x => {
+      const row = x[0].row, sm = row.querySelector(":scope > .txt > .sum"), both = sumBoth(row);
+      return both && both[0] !== both[1] ? { x, sm, was: [...sm.childNodes], html: sumHtml(both.find(b => b !== summaryFor(row.dataset.row))) } : null;
+    }).filter(Boolean);
+    flip.forEach(f => { f.sm.innerHTML = f.html; });
+    const no = flip.filter(({ x: [w, [, split, pill]] }) => !titleClear(w, split, pill));
+    flip.forEach(f => f.sm.replaceChildren(...f.was));
+    bad.push(...no.map(f => f.x));
     bad.forEach(([w]) => titleSet(w.t, 0, false, 0));
     left = bad.map(([w]) => w).filter(w => w.tries.length);
   }
@@ -626,35 +647,36 @@ function resumeSlide() {
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
 export { deepKidPill, peeking, kidBtnHTML, kidLock, compactWord, KIDWORD_MIN, PART_WORDS, endWord, kidTitle, dropWord,
-  withWord, areaRowTitle, FAMILY, AREA_OVER, AREA_WIDE, AREA_BOX, areaWordOf, gatherAreas, areaCard, FILE_PICK,
-  fitLines, LENS_NODES, titleWords, titleReflowAll, slideLine };
+  withWord, areaRowTitle, FAMILY, AREA_OVER, AREA_WIDE, AREA_BOX, areasState, areaWordOf, gatherAreas, areaCard,
+  FILE_PICK, fitLines, LENS_NODES, titleWords, titleReflowAll, slideLine };
 expose({ deepKidPill: () => deepKidPill, peeking: () => peeking, kidBtnHTML: () => kidBtnHTML, kidLock: () => kidLock,
   COMPACT_MIN: () => COMPACT_MIN, lastWord: () => lastWord, compactWord: () => compactWord,
   KIDWORD_MIN: () => KIDWORD_MIN, PART_WORDS: () => PART_WORDS, SAYS_ACTION: () => SAYS_ACTION, endWord: () => endWord,
   kidWord: () => kidWord, kidTitle: () => kidTitle, dropWord: () => dropWord, withWord: () => withWord,
   playerAreaKeys: () => playerAreaKeys, AREAS: () => AREAS, AREA_WORDS: () => AREA_WORDS,
   areaRowTitle: () => areaRowTitle, areaTitle: () => areaTitle, FAMILY: () => FAMILY, AREA_BOX: () => AREA_BOX,
-  AREA_OVER: () => AREA_OVER, AREA_WORD: () => AREA_WORD, AREA_WIDE: () => AREA_WIDE, areaWordOf: () => areaWordOf,
-  boxable: () => boxable, boxParent: () => boxParent, gatherAreas: () => gatherAreas, areaCard: () => areaCard,
-  FILE_PICK: () => FILE_PICK, FIT_LINE: () => FIT_LINE, overflows: () => overflows, PACK_COLS: () => PACK_COLS,
-  colOrder: () => colOrder, packCols: () => packCols, TWO_COLS: () => TWO_COLS, packTry: () => packTry,
-  bulletsAfterFont: () => bulletsAfterFont, packBullets: () => packBullets, STD_WORDS: () => STD_WORDS,
-  toggleMeasures: () => toggleMeasures, toggleWidths: () => toggleWidths, evenToggles: () => evenToggles,
-  fitLines: () => fitLines, LOCK_EDGE: () => LOCK_EDGE, fitLocks: () => fitLocks, TITLE_GAP: () => TITLE_GAP,
-  FIT_TITLE: () => FIT_TITLE, titlePill: () => titlePill, titleSet: () => titleSet,
+  AREA_OVER: () => AREA_OVER, AREA_WORD: () => AREA_WORD, AREA_WIDE: () => AREA_WIDE, areasState: () => areasState,
+  areaWordOf: () => areaWordOf, boxable: () => boxable, boxParent: () => boxParent, gatherAreas: () => gatherAreas,
+  areaCard: () => areaCard, FILE_PICK: () => FILE_PICK, FIT_LINE: () => FIT_LINE, overflows: () => overflows,
+  PACK_COLS: () => PACK_COLS, colOrder: () => colOrder, packCols: () => packCols, TWO_COLS: () => TWO_COLS,
+  packTry: () => packTry, bulletsAfterFont: () => bulletsAfterFont, packBullets: () => packBullets,
+  STD_WORDS: () => STD_WORDS, toggleMeasures: () => toggleMeasures, toggleWidths: () => toggleWidths,
+  evenToggles: () => evenToggles, fitLines: () => fitLines, LOCK_EDGE: () => LOCK_EDGE, fitLocks: () => fitLocks,
+  TITLE_GAP: () => TITLE_GAP, FIT_TITLE: () => FIT_TITLE, titlePill: () => titlePill, titleSet: () => titleSet,
   titlePillPlace: () => titlePillPlace, LENS_NODES: () => LENS_NODES, titleInk: () => titleInk,
-  titleClear: () => titleClear, titleFits: () => titleFits, titleSig: () => titleSig, titleUse: () => titleUse,
-  fitTitles: () => fitTitles, titleTokens: () => titleTokens, titleWords: () => titleWords, REFLOW_MS: () => REFLOW_MS,
-  titleReflowAll: () => titleReflowAll, MQ_FADE: () => MQ_FADE, mqLast: () => mqLast, slideLine: () => slideLine,
-  resumeSlide: () => resumeSlide },
+  titleClear: () => titleClear, titleFits: () => titleFits, sumBoth: () => sumBoth, roomOf: () => roomOf,
+  titleSig: () => titleSig, titleUse: () => titleUse, fitTitles: () => fitTitles, titleTokens: () => titleTokens,
+  titleWords: () => titleWords, REFLOW_MS: () => REFLOW_MS, titleReflowAll: () => titleReflowAll,
+  MQ_FADE: () => MQ_FADE, mqLast: () => mqLast, slideLine: () => slideLine, resumeSlide: () => resumeSlide },
   { deepKidPill: v => (deepKidPill = v), kidBtnHTML: v => (kidBtnHTML = v), compactWord: v => (compactWord = v),
   kidWord: v => (kidWord = v), kidTitle: v => (kidTitle = v), areaRowTitle: v => (areaRowTitle = v),
   areaTitle: v => (areaTitle = v), FAMILY: v => (FAMILY = v), AREA_BOX: v => (AREA_BOX = v),
   AREA_OVER: v => (AREA_OVER = v), AREA_WORD: v => (AREA_WORD = v), AREA_WIDE: v => (AREA_WIDE = v),
-  gatherAreas: v => (gatherAreas = v), areaCard: v => (areaCard = v), colOrder: v => (colOrder = v),
-  packCols: v => (packCols = v), packTry: v => (packTry = v), packBullets: v => (packBullets = v),
-  toggleWidths: v => (toggleWidths = v), evenToggles: v => (evenToggles = v), fitLines: v => (fitLines = v),
-  fitLocks: v => (fitLocks = v), titleSet: v => (titleSet = v), titlePillPlace: v => (titlePillPlace = v),
-  titleInk: v => (titleInk = v), titleClear: v => (titleClear = v), titleUse: v => (titleUse = v),
-  fitTitles: v => (fitTitles = v), titleWords: v => (titleWords = v), titleReflowAll: v => (titleReflowAll = v),
-  mqLast: v => (mqLast = v), slideLine: v => (slideLine = v), resumeSlide: v => (resumeSlide = v) });
+  areasState: v => (areasState = v), gatherAreas: v => (gatherAreas = v), areaCard: v => (areaCard = v),
+  colOrder: v => (colOrder = v), packCols: v => (packCols = v), packTry: v => (packTry = v),
+  packBullets: v => (packBullets = v), toggleWidths: v => (toggleWidths = v), evenToggles: v => (evenToggles = v),
+  fitLines: v => (fitLines = v), fitLocks: v => (fitLocks = v), titleSet: v => (titleSet = v),
+  titlePillPlace: v => (titlePillPlace = v), titleInk: v => (titleInk = v), titleClear: v => (titleClear = v),
+  titleUse: v => (titleUse = v), fitTitles: v => (fitTitles = v), titleWords: v => (titleWords = v),
+  titleReflowAll: v => (titleReflowAll = v), mqLast: v => (mqLast = v), slideLine: v => (slideLine = v),
+  resumeSlide: v => (resumeSlide = v) });

@@ -13,6 +13,7 @@ object Constants {
         appIconColor = 0xEE0000,
         targets = listOf(
             AppTarget("22.3.5", versionCode = 576),
+            // No version code: predates the version code rule.
             AppTarget("22.2.5"),
         )
     )

@@ -33,4 +33,6 @@ public class GoogleVoiceOverTranslationPatch {
     public static void reloadTranscript() {
         reloads++;
     }
+
+    public static void onNativeVideoSeekRequested(long targetMs) {}
 }

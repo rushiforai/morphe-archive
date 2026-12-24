@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.23.0",
+  "version": "1.25.0",
   "patches": [
     {
       "name": "AMOLED Black",
@@ -18,12 +18,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "6.52.0",
+              "version": "6.53.0",
               "versionCodes": {
-                "ARM64_V8A": 6428639,
-                "ARMEABI_V7A": 6428639,
-                "X86_64": 6428639,
-                "X86": 6428639
+                "ARM64_V8A": 6428696,
+                "ARMEABI_V7A": 6428696,
+                "X86_64": 6428696,
+                "X86": 6428696
               },
               "isExperimental": false,
               "minSdk": 29,
@@ -50,7 +50,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.10.36-googleplay",
+              "version": "4.10.38-googleplay",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 28,
@@ -76,6 +76,18 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "6.110.2",
+              "versionCodes": {
+                "ARM64_V8A": 2523,
+                "ARMEABI_V7A": 2523,
+                "X86_64": 2523,
+                "X86": 2523
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
             {
               "version": "6.107.4",
               "versionCodes": {
@@ -109,7 +121,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.10.36-googleplay",
+              "version": "4.10.38-googleplay",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 28,
@@ -136,7 +148,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.10.36-googleplay",
+              "version": "4.10.38-googleplay",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 28,
@@ -163,7 +175,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.10.36-googleplay",
+              "version": "4.10.38-googleplay",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 28,
@@ -222,7 +234,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.10.36-googleplay",
+              "version": "4.10.38-googleplay",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 28,
@@ -249,7 +261,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.10.36-googleplay",
+              "version": "4.10.38-googleplay",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 28,
@@ -276,7 +288,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.10.36-googleplay",
+              "version": "4.10.38-googleplay",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 28,
@@ -303,7 +315,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.10.36-googleplay",
+              "version": "4.10.38-googleplay",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 28,
@@ -361,6 +373,18 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "6.110.2",
+              "versionCodes": {
+                "ARM64_V8A": 2523,
+                "ARMEABI_V7A": 2523,
+                "X86_64": 2523,
+                "X86": 2523
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
             {
               "version": "6.107.4",
               "versionCodes": {
@@ -444,6 +468,38 @@
     },
     {
       "name": "Disable tracking",
+      "description": "Stops Firebase Analytics, Crashlytics and Sessions, skips Google's UMP consent flow and AdMob initialisation, hides the app-open and native ad slots, and removes the advertising-ID and install-attribution permissions. Remote and device tools keep working.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "dev.vodik7.atvtools",
+          "name": "atvTools",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#2F2F2F",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 66,
+                "ARMEABI_V7A": 66,
+                "X86_64": 66,
+                "X86": 66
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable tracking",
       "description": "Stops third-party tracking at the source: Sentry crash reporting, performance tracing and session replay, Adjust install attribution, Google Analytics for Firebase, and the ad SDKs' advertising-ID collection. Removes the advertising-ID and install-referrer permissions. Push notifications and sign-in keep working.",
       "default": true,
       "category": null,
@@ -457,6 +513,18 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "6.110.2",
+              "versionCodes": {
+                "ARM64_V8A": 2523,
+                "ARMEABI_V7A": 2523,
+                "X86_64": 2523,
+                "X86": 2523
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
             {
               "version": "6.107.4",
               "versionCodes": {
@@ -522,12 +590,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "6.52.0",
+              "version": "6.53.0",
               "versionCodes": {
-                "ARM64_V8A": 6428639,
-                "ARMEABI_V7A": 6428639,
-                "X86_64": 6428639,
-                "X86": 6428639
+                "ARM64_V8A": 6428696,
+                "ARMEABI_V7A": 6428696,
+                "X86_64": 6428696,
+                "X86": 6428696
               },
               "isExperimental": false,
               "minSdk": 29,
@@ -554,12 +622,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "25.5",
+              "version": "25.5.1",
               "versionCodes": {
-                "ARM64_V8A": 540,
-                "ARMEABI_V7A": 540,
-                "X86_64": 540,
-                "X86": 540
+                "ARM64_V8A": 541,
+                "ARMEABI_V7A": 541,
+                "X86_64": 541,
+                "X86": 541
               },
               "isExperimental": false,
               "minSdk": 26,
@@ -769,15 +837,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.32.0",
+              "version": "3.34.1",
               "versionCodes": {
-                "ARM64_V8A": 457,
-                "ARMEABI_V7A": 457,
-                "X86_64": 457,
-                "X86": 457
+                "ARM64_V8A": 460,
+                "ARMEABI_V7A": 460,
+                "X86_64": 460,
+                "X86": 460
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 31,
               "description": null
             }
           ]
@@ -865,6 +933,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "6.110.2",
+              "versionCodes": {
+                "ARM64_V8A": 2523,
+                "ARMEABI_V7A": 2523,
+                "X86_64": 2523,
+                "X86": 2523
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
               "version": "6.107.4",
               "versionCodes": {
                 "ARM64_V8A": 2510,
@@ -896,7 +976,7 @@
     },
     {
       "name": "Enable Premium",
-      "description": "Unlocks Sleep as Android Premium. Tap Wait I already Paid when Prompted",
+      "description": "Unlocks Sleep as Android Premium. Tap \"Wait I already Paid\" when prompted.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -1038,6 +1118,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "6.110.2",
+              "versionCodes": {
+                "ARM64_V8A": 2523,
+                "ARMEABI_V7A": 2523,
+                "X86_64": 2523,
+                "X86": 2523
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
               "version": "6.107.4",
               "versionCodes": {
                 "ARM64_V8A": 2510,
@@ -1070,15 +1162,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.32.0",
+              "version": "3.34.1",
               "versionCodes": {
-                "ARM64_V8A": 457,
-                "ARMEABI_V7A": 457,
-                "X86_64": 457,
-                "X86": 457
+                "ARM64_V8A": 460,
+                "ARMEABI_V7A": 460,
+                "X86_64": 460,
+                "X86": 460
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 31,
               "description": null
             }
           ]
@@ -1134,7 +1226,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.10.36-googleplay",
+              "version": "4.10.38-googleplay",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 28,
@@ -1289,7 +1381,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.10.36-googleplay",
+              "version": "4.10.38-googleplay",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 28,
@@ -1316,7 +1408,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.10.36-googleplay",
+              "version": "4.10.38-googleplay",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 28,
@@ -1375,7 +1467,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.10.36-googleplay",
+              "version": "4.10.38-googleplay",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 28,
@@ -1402,7 +1494,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.10.36-googleplay",
+              "version": "4.10.38-googleplay",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 28,
@@ -1493,7 +1585,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.10.36-googleplay",
+              "version": "4.10.38-googleplay",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 28,
@@ -1506,11 +1598,12 @@
         {
           "key": "stockfishEngine",
           "title": "Engine build",
-          "description": "Which native ABIs get an engine. Every ABI follows whichever build of the app is installed; picking one leaves out the other 80 MB downloads.",
+          "description": "Which native ABIs get an engine. Automatic picks this device's ABI when patching on the phone, and falls back to every ABI in the app off-device, where the target is unknown. Picking one leaves out the other 80 MB downloads.",
           "required": true,
           "type": "kotlin.String",
-          "default": "every",
+          "default": "auto",
           "values": {
+            "Automatic (this device)": "auto",
             "Every native ABI in the app": "every",
             "arm64-v8a (64-bit ARM phones and tablets)": "arm64-v8a",
             "armeabi-v7a (32-bit ARM phones and tablets)": "armeabi-v7a",
@@ -1544,7 +1637,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.10.36-googleplay",
+              "version": "4.10.38-googleplay",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 28,
@@ -1571,7 +1664,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.10.36-googleplay",
+              "version": "4.10.38-googleplay",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 28,
@@ -1598,7 +1691,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.10.36-googleplay",
+              "version": "4.10.38-googleplay",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 28,
@@ -1624,6 +1717,18 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "6.110.2",
+              "versionCodes": {
+                "ARM64_V8A": 2523,
+                "ARMEABI_V7A": 2523,
+                "X86_64": 2523,
+                "X86": 2523
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
             {
               "version": "6.107.4",
               "versionCodes": {
@@ -1657,12 +1762,44 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "25.5",
+              "version": "25.5.1",
               "versionCodes": {
-                "ARM64_V8A": 540,
-                "ARMEABI_V7A": 540,
-                "X86_64": 540,
-                "X86": 540
+                "ARM64_V8A": 541,
+                "ARMEABI_V7A": 541,
+                "X86_64": 541,
+                "X86": 541
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Premium",
+      "description": "Unlocks all features and removes the ads.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "dev.vodik7.atvtools",
+          "name": "atvTools",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#2F2F2F",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 66,
+                "ARMEABI_V7A": 66,
+                "X86_64": 66,
+                "X86": 66
               },
               "isExperimental": false,
               "minSdk": 26,
@@ -1683,18 +1820,18 @@
           "packageName": "com.calm.android",
           "name": "Calm",
           "description": null,
-          "apkFileType": "APKM",
+          "apkFileType": "XAPK",
           "appIconColor": "#4A90D9",
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "7.7.2",
+              "version": "7.8",
               "versionCodes": {
-                "ARM64_V8A": 4120489,
-                "ARMEABI_V7A": 4120489,
-                "X86_64": 4120489,
-                "X86": 4120489
+                "ARM64_V8A": 4120490,
+                "ARMEABI_V7A": 4120490,
+                "X86_64": 4120490,
+                "X86": 4120490
               },
               "isExperimental": false,
               "minSdk": 29,
@@ -1825,6 +1962,38 @@
       "options": []
     },
     {
+      "name": "Unlock Premium",
+      "description": "Unlocks all premium features.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "app.symfonik.music.player",
+          "name": "Symfonium",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#E22728",
+          "signatures": null,
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "16.0.0 TV",
+              "versionCodes": {
+                "ARM64_V8A": 227964,
+                "ARMEABI_V7A": 227964,
+                "X86_64": 227964,
+                "X86": 227964
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Unlock Premium content",
       "description": "The app's own premium-tier check always answers with the top tier, so content gated on it (lessons, drills, insights, themes, puzzle-rush extras and anything else that reads the account's tier) treats the account as a member. The server still decides what you may actually play online.",
       "default": true,
@@ -1840,7 +2009,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.10.36-googleplay",
+              "version": "4.10.38-googleplay",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 28,
@@ -1899,12 +2068,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "6.52.0",
+              "version": "6.53.0",
               "versionCodes": {
-                "ARM64_V8A": 6428639,
-                "ARMEABI_V7A": 6428639,
-                "X86_64": 6428639,
-                "X86": 6428639
+                "ARM64_V8A": 6428696,
+                "ARMEABI_V7A": 6428696,
+                "X86_64": 6428696,
+                "X86": 6428696
               },
               "isExperimental": false,
               "minSdk": 29,
@@ -1931,15 +2100,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.32.0",
+              "version": "3.34.1",
               "versionCodes": {
-                "ARM64_V8A": 457,
-                "ARMEABI_V7A": 457,
-                "X86_64": 457,
-                "X86": 457
+                "ARM64_V8A": 460,
+                "ARMEABI_V7A": 460,
+                "X86_64": 460,
+                "X86": 460
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 31,
               "description": null
             }
           ]
@@ -1963,7 +2132,34 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.10.36-googleplay",
+              "version": "4.10.38-googleplay",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock all themes",
+      "description": "Every board theme, piece set and sound set in More → Theme can be selected, including the ones chess.com locks behind awards and memberships.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.chess",
+          "name": "Chess.com",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.10.38-googleplay",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 28,
@@ -1990,7 +2186,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.10.36-googleplay",
+              "version": "4.10.38-googleplay",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 28,

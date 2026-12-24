@@ -48,6 +48,8 @@ public final class NezumiPrefs {
     public static final String NOTIFICATION_KEYWORD_FILTER = "notification_keyword_filter";
     /** Notification keyword filter keywords, one per line (trimmed, no empty or 1-character lines). */
     public static final String NOTIFICATION_KEYWORDS = "notification_keywords";
+    /** Custom auto replies: minutes before the same person is answered again. */
+    public static final String AUTO_REPLY_INTERVAL_MINUTES = "auto_reply_interval_minutes";
     public static final String HIDE_MESSAGE_ADS = "hide_message_ads";
     public static final String HIDE_FEED_ADS = "hide_feed_ads";
     /** Hide the Zalo Video tray in the Newsfeed; default on. */

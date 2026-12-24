@@ -89,24 +89,28 @@ val hideSignUpPromptsPatch = bytecodePatch(
             """.trimIndent(),
         )
 
-        // The nudge decider: a static suspend method of the class that holds the nudge
-        // counters, taking that class first.
+        // The nudge decider: a suspend method of the class that holds the nudge
+        // counters. Up to 6.38.0 it is static and takes that class first. From 6.39.0
+        // it is an instance method that takes the nudge and the continuation. The class
+        // also has a one-parameter suspend method that clears the nudge, left alone.
+        fun com.android.tools.smali.dexlib2.iface.Method.isNudgeDecider(owner: String): Boolean {
+            if (returnType != "Ljava/lang/Object;" || implementation == null) return false
+            return if (AccessFlags.STATIC.isSet(accessFlags)) {
+                parameterTypes.size == 3 && parameterTypes[0].toString() == owner
+            } else {
+                parameterTypes.size == 2 && "call to 'resume' before 'invoke' with coroutine" in stringsOf(this)
+            }
+        }
         val keyClass = nudgeKeyClass ?: throw PatchException("Slickdeals nudge settings not found")
         var nudges = 0
         val owners = mutableListOf<String>()
         classDefForEach { classDef ->
             if (classDef.fields.any { it.type == keyClass } &&
-                classDef.methods.any { method ->
-                    AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "Ljava/lang/Object;" &&
-                        method.parameterTypes.size == 3 && method.parameterTypes[0].toString() == classDef.type
-                }
+                classDef.methods.any { it.isNudgeDecider(classDef.type) }
             ) owners += classDef.type
         }
         owners.forEach { owner ->
-            mutableClassDefBy(owner).methods.filter { method ->
-                AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "Ljava/lang/Object;" &&
-                    method.parameterTypes.size == 3 && method.parameterTypes[0].toString() == owner
-            }.forEach {
+            mutableClassDefBy(owner).methods.filter { it.isNudgeDecider(owner) }.forEach {
                 it.returnEarly(returnUnitSmali())
                 nudges++
             }

@@ -354,11 +354,13 @@ final class ChatHistory {
 
     static ChatSearchIndex.Message project(ChatSearchIndex.Message row, ChatSearchIndex.Message edit,
                                             boolean pinned, boolean thread, String portrait) {
-        ChatSearchIndex.Message body = edit == null ? row : edit;
+        if (edit == null) return row.placed(portrait, pinned, thread);
+        ChatSearchIndex.Message body = edit;
         ChatSearchIndex.Message result = new ChatSearchIndex.Message(row.id, row.senderId, row.sender, row.timestamp,
                 body.body, portrait, row.roomId, row.roomName, body.media, body.mediaUrl, body.mediaWidth,
                 body.mediaHeight, pinned);
         result.threadRoot = thread;
+        result.thread = row.thread;
         result.gone = row.gone;
         return result;
     }

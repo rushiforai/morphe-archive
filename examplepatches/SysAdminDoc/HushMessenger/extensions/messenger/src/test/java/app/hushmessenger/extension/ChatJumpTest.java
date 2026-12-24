@@ -1099,4 +1099,26 @@ public class ChatJumpTest {
         tap(date);
         assertEquals(List.of(sent), opened);
     }
+
+    /** 591 puts the date and the message under it in one row: the date still answers a tap, the message never does. */
+    @Test public void aDateSharingItsRowWithAMessageStillOpensTheDayPicker() {
+        on(true);
+        openChat();
+        long sent = ChatJump.midnight(2025, 2, 14) + 9 * 3_600_000L;
+        Bubble row = new Bubble(activity, sent);
+        android.widget.TextView date = new android.widget.TextView(activity);
+        date.setText("NOV 29 AT 7:39 PM");
+        android.widget.TextView message = new android.widget.TextView(activity);
+        message.setText("7:39");
+        message.setClickable(true);
+        row.addView(date);
+        row.addView(message);
+        list.addView(row, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 100));
+        idle(0);
+        row.layout(0, 80, list.getWidth(), 180);
+        date.layout(0, 0, list.getWidth(), 40);
+        message.layout(0, 50, list.getWidth(), 100);
+        assertEquals(sent, ChatJump.dateAt(chat, screenX(date), screenY(date)));
+        assertEquals(0, ChatJump.dateAt(chat, screenX(message), screenY(message)));
+    }
 }

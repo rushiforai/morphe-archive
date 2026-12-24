@@ -21,6 +21,8 @@ import app.reseam.discord.phoenix.rest.AcknowledgePinnedMessages
 import app.reseam.discord.phoenix.rest.AcknowledgeUserFeature
 import app.reseam.discord.phoenix.rest.BulkUpdateReadStates
 import app.reseam.discord.phoenix.rest.CreateMessage
+import app.reseam.discord.phoenix.rest.CreateThread
+import app.reseam.discord.phoenix.rest.EditMessage
 import app.reseam.discord.phoenix.rest.Rest
 import app.reseam.discord.phoenix.rest.TriggerTypingIndicator
 import java.net.URI
@@ -31,14 +33,26 @@ private const val PRESENCE_UPDATE = 3
 @Volatile
 private var pickedStatus = StatusType.ONLINE
 
-fun blockAnalytics(switch: Switch) = switch.gated {
-    // Discord's docs leave the analytics and client metrics routes out.
-    Host.on(Networking.Request) { request ->
-        val analytics = request.method == "POST" && isAnalyticsUrl(request.url)
-        if (analytics) request.respond(204)
-        !analytics
+@Volatile
+private var analyticsSwitch: Switch? = null
+
+fun blockAnalytics(switch: Switch) {
+    analyticsSwitch = switch
+    switch.gated {
+        // Discord's docs leave the analytics and client metrics routes out.
+        Host.on(Networking.Request) { request ->
+            val analytics = request.method == "POST" && isAnalyticsUrl(request.url)
+            if (analytics) request.respond(204)
+            !analytics
+        }
     }
 }
+
+/**
+ * The patch asks this as Discord starts AppsFlyer, which reports each launch through connections of its own. That can
+ * come before Phoenix's features, so it is true until the switch is known.
+ */
+fun blocksAnalytics(): Boolean = analyticsSwitch?.enabled ?: true
 
 @Volatile
 private var crashReportsBlocked = true
@@ -52,7 +66,22 @@ fun blockCrashReports(switch: Switch) {
 fun filterCrashDsn(dsn: String?): String? = if (crashReportsBlocked) "" else dsn
 
 fun cleanOutgoingLinks(switch: Switch) = switch.gated {
-    Rest.edit(CreateMessage) { request -> request.body.content?.let { request.body.content = cleanLinks(it) } }
+    Rest.edit(CreateMessage) { it.body.json.cleanContent() }
+    Rest.edit(EditMessage) { it.body.json.cleanContent() }
+    // A forum post carries its first message.
+    Rest.edit(CreateThread) { it.body.message?.json?.cleanContent() }
+    // Discord's docs leave this route out.
+    Host.edit(Networking.Request) { request ->
+        if ("/users/@me/scheduled-messages" !in request.url) return@edit
+        val message = JSONObject(request.payload.decodeToString().ifEmpty { return@edit })
+        message.cleanContent()
+        request.payload = message.toString().toByteArray()
+    }
+}
+
+/** Cleans the links in a message's text. A message without text, such as a sticker, has none or a JSON null. */
+private fun JSONObject.cleanContent() {
+    (opt("content") as? String)?.let { put("content", cleanLinks(it)) }
 }
 
 // Keeps the status the user picked, which may be Idle itself, when Discord turns idle in the background. The
@@ -102,5 +131,6 @@ fun localReadState(switch: Switch) = switch.gated {
 internal fun isAnalyticsUrl(url: String): Boolean =
     runCatching {
         val path = URI(url).path?.trimEnd('/') ?: return@runCatching false
-        path.endsWith("/science") || path.endsWith("/metrics/v2")
+        // The last one reports how sending the first went.
+        listOf("/science", "/metrics/v2", "/beaker").any(path::endsWith)
     }.getOrDefault(false)

@@ -32,8 +32,9 @@ KazeXor adds no project-specific restrictions under GPLv3 Section 7.
 The template notice above and the separate upstream notices below apply to
 their respective components. See THIRD_PARTY_NOTICES.md for attribution.
 Modified by KazeXor contributors on 2026-12-20. No endorsement is implied.
-The development catalog contains 200 patches for four applications.
-Google Photos (35), Locket Widget (50), Netflix (50), Zalo (65).
+The development catalog contains 211 patches for four applications.
+Google Photos (35), Locket Widget (47), Netflix (50), Zalo (79).
+Photos and Zalo launcher edits include manifest logic attributed to https://github.com/Nezumi-2711/morphe-patches (GPL-3.0).
 Other applications are listed for historical attribution.
 
 Loki Patches by Lokesh Sparrow

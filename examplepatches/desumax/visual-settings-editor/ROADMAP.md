@@ -10,7 +10,7 @@ Pending work, highest priority first. Remove items when done.
    Custom). Possible follow-up: placeholder chips inside the Custom text dialog.
 3. **Still New, not yet reviewed**: Show unblurred thumbnails, Glass thumbnail badges, Scrub thumbnails to preview (dev.10, drawn Dec 11 evening), caption pickers and about notes, AI search type, Flying comments translation provider /
    DeepL key, Unwatched videos screen / about, All bookmarks screen.
-3a. **Draw the 46 new settings of Morphe 2.7.0-dev.6** (keyboard shortcuts, glass player controls, launcher actions,
+3a. **Draw the 55 new settings of Morphe 2.7.0** (keyboard shortcuts, glass player controls, launcher actions,
    music playlists, restore home feed, transcript search...): the list is `WAITING` in
    `editor/tools/regress/checks/08.js` (dec10-every-new-morphe-setting...); take a setting off it when its story is drawn.
 3b. **In the app on Morphe 2.7 the custom theme colours cannot be set**: they have no row there (the theme list's own

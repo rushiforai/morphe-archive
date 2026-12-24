@@ -18,6 +18,7 @@ import app.morphe.extension.shared.settings.BaseSettings;
 import app.morphe.extension.tiktok.feedfilter.RegionFilter;
 import app.morphe.extension.tiktok.follow.VerifyTraffic;
 import app.morphe.extension.tiktok.settings.Settings;
+import app.morphe.extension.tiktok.spoof.sim.NetworkStackSim;
 import app.morphe.extension.tiktok.spoof.sim.SimPreset;
 import app.morphe.extension.tiktok.spoof.sim.SimPresets;
 import app.morphe.extension.tiktok.spoof.sim.SimRotation;
@@ -31,6 +32,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TimeZone;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
 public final class RegionSpoof {
@@ -182,6 +184,8 @@ public final class RegionSpoof {
     private static final long FEED_FILL = 2;
     private static final long LIVE_FEED_FILL = 3;
     private static final long VERIFY_FILL = 4;
+    /** A sign-in with Match region fields off: every field goes out as TikTok built it. */
+    private static final long PLAIN_SIGN_IN_FILL = 5;
     private static final String SIGN_IN_PATH = "passport/";
     private static final String LIVE_FEED_PATH = "webcast/feed";
     /** Which country of LIVE feed countries the next LIVE feed page asks for. */
@@ -246,7 +250,10 @@ public final class RegionSpoof {
 
     /** The kind of fill a request's path asks for, with the switch it needs on. Zero for none. */
     private static long fillOf(@Nullable String path) {
-        if (isSignIn(path)) return Settings.REGION_REQUEST_SPOOF.get() ? SIGN_IN_FILL : 0;
+        if (isSignIn(path)) {
+            if (Settings.REGION_REQUEST_SPOOF.get()) return SIGN_IN_FILL;
+            return Settings.SIM_SPOOF.get() ? PLAIN_SIGN_IN_FILL : 0;
+        }
         if (VerifyTraffic.isVerifyPath(path)) {
             return Settings.REGION_REQUEST_SPOOF.get() || Settings.SIM_SPOOF.get() ? VERIFY_FILL : 0;
         }
@@ -331,6 +338,12 @@ public final class RegionSpoof {
                 && path.regionMatches(end, FEED_PATH_END, 0, FEED_PATH_END.length());
     }
 
+    /** In a marked fill the getters answer the phone's own region, but for a sign-in left as it was. */
+    private static boolean answersTheRealRegion() {
+        long fill = markedFill();
+        return fill != 0 && fill != PLAIN_SIGN_IN_FILL;
+    }
+
     /** The kind of fill this thread is in, or zero. */
     private static long markedFill() {
         if (marked.get() <= 0) return 0;
@@ -342,7 +355,7 @@ public final class RegionSpoof {
     }
 
     private static String selectedCountry() {
-        return markedFill() != 0 ? "" : presetCountry();
+        return answersTheRealRegion() ? "" : presetCountry();
     }
 
     private static String presetCountry() {
@@ -408,6 +421,8 @@ public final class RegionSpoof {
                 verifyFields(params);
                 return;
             }
+            if (fill == PLAIN_SIGN_IN_FILL) return;
+            if (fill != SIGN_IN_FILL) keptNetworkCountry(params);
             if (!Settings.REGION_REQUEST_SPOOF.get()) return;
             if (fill == SIGN_IN_FILL) {
                 // A sign-in goes out with the fields TikTok set, so the account sees the real
@@ -439,6 +454,32 @@ public final class RegionSpoof {
     }
 
     /*
+     * carrier_region_v2 with only Override SIM details on. The SIM getters TikTok reads answer the
+     * preset, but this one is the phone's real network country, and Match region fields in
+     * requests is off unless someone turns it on. Where the network stack keeps the preset too
+     * (NetworkStackSim.keptReason), it was the one field in every request that still named the
+     * real SIM: 250 for Russia next to carrier_region=US and mcc_mnc=310260 (#523). It follows
+     * the preset there. Anywhere else the network stack names the real SIM as well, so it stays,
+     * and a sign-in goes out as TikTok built it.
+     */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private static void keptNetworkCountry(Map params) {
+        if (!Settings.SIM_SPOOF.get()) return;
+        Object network = params.get(NETWORK_COUNTRY_FIELD);
+        if (!(network instanceof String) || !isMcc((String) network)) return;
+        String mcc = presetMcc();
+        if (mcc == null || mcc.equals(network)) return;
+        String kept = NetworkStackSim.keptReason();
+        if (kept == null) return;
+        params.put(NETWORK_COUNTRY_FIELD, mcc);
+        if (KEPT_COUNTRY_LOGGED.compareAndSet(false, true)) {
+            Logger.printInfo(() -> "The network country in requests follows the SIM preset (" + kept + ")");
+        }
+    }
+
+    private static final AtomicBoolean KEPT_COUNTRY_LOGGED = new AtomicBoolean();
+
+    /*
      * For You requests with Keep the For You feed on your real SIM on. TikTok reads the SIM once
      * as it starts, through getters the SIM patch answers with the preset, and keeps the answers
      * for the life of the process, so sticker search and the feed's
@@ -457,10 +498,21 @@ public final class RegionSpoof {
      * region fields TikTok set and the phone's own SIM, as it would without Hushfeed: the security
      * SDK reads the phone for itself too, and a request naming another country than the phone
      * does is one more thing for the check to doubt.
+     *
+     * Where the network stack keeps the preset the SIM fields keep it too (#523): the phone's
+     * traffic, every other request and what the security SDK reads all name the preset there.
      */
     @SuppressWarnings("rawtypes")
     private static void verifyFields(Map params) {
         boolean sim = Settings.SIM_SPOOF.get();
+        String kept = sim ? NetworkStackSim.keptReason() : null;
+        if (kept != null) {
+            keptNetworkCountry(params);
+            liveStartUpFields(params);
+            VerifyTraffic.changed("Override SIM details keeps the preset on puzzle requests, "
+                    + "as TikTok's servers have it (" + kept + ")");
+            return;
+        }
         if (sim) realSimFields(params, "Puzzle request");
         else liveStartUpFields(params);
         VerifyTraffic.letThrough((sim ? "Override SIM details" : "Match region fields in requests")
@@ -685,7 +737,7 @@ public final class RegionSpoof {
 
     public static TimeZone timeZone(TimeZone original) {
         if (original == null) return null;
-        if (markedFill() != 0) {
+        if (answersTheRealRegion()) {
             // A sign-in or a real-SIM feed fill gets the phone's own zone.
             AppliedZone now = applied;
             return now != null && now.id.equals(original.getID()) ? (TimeZone) now.phone.clone() : original;

@@ -1,7 +1,6 @@
 package semicoloncolonel.mobilestream.patches.cnbc.shared
 
 import app.morphe.patcher.patch.ApkFileType
-import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
 
 object Constants {
@@ -9,8 +8,8 @@ object Constants {
         name = "CNBC",
         packageName = "com.cnbc.client",
         description = "The CNBC business news app.",
-        apkFileType = ApkFileType.APKM,
+        apkFileType = ApkFileType.APK,
         appIconColor = 0x005594,
-        targets = listOf(AppTarget("8.8.2")),
+        // No version targets: apply to any build.
     )
 }

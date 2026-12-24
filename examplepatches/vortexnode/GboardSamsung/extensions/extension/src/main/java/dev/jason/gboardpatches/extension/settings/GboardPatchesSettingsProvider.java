@@ -27,6 +27,14 @@ public final class GboardPatchesSettingsProvider extends ContentProvider {
         } catch (Throwable ignored) {
             // Never block provider startup.
         }
+        try {
+            dev.jason.gboardpatches.extension.diagnostics.GboardLogManager
+                    .installCrashHandler(getContext());
+            dev.jason.gboardpatches.extension.diagnostics.GboardLogManager
+                    .isEnabled(getContext());
+        } catch (Throwable ignored) {
+            // Never block provider startup.
+        }
         return true;
     }
 

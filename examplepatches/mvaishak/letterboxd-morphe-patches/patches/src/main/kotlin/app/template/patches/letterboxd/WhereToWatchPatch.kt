@@ -53,7 +53,7 @@ private val watchAlertResources = resourcePatch {
 @Suppress("unused")
 val whereToWatchPatch = bytecodePatch(
     name = "Where to Watch",
-    description = "Shows JustWatch offers for streaming services you select in the film’s Availability page.",
+    description = "Show streaming offers for your selected services and country.",
 ) {
     compatibleWith(
         Compatibility(
@@ -61,7 +61,7 @@ val whereToWatchPatch = bytecodePatch(
             packageName = "com.letterboxd.letterboxd",
             apkFileType = ApkFileType.APK,
             appIconColor = 0xFF8000,
-            targets = listOf(AppTarget(version = "3.6.7"), AppTarget(version = "3.6.9")),
+            targets = listOf(AppTarget(version = "3.6.7"), AppTarget(version = "3.6.9"), AppTarget(version = "3.6.14"), AppTarget(version = "3.6.15")),
         ),
     )
     dependsOn(modSettingsPatch, watchAlertResources, alertHistoryPatch)

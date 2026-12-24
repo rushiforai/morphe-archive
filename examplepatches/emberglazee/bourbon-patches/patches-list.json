@@ -1,0 +1,362 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
+  "version": "1.5.0",
+  "patches": [
+    {
+      "name": "Bypass Play license check (NetMonster)",
+      "description": "Bypasses the Google Play license check on NetMonster 5.0.x.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "cz.mroczis.netmonster",
+          "name": "NetMonster",
+          "description": null,
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": "#00BCD4",
+          "signatures": [],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.0.4",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            },
+            {
+              "version": "5.0.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "5.0.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "5.3.1",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "5.4.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "5.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Free ad rewards (I Love Crosswords)",
+      "description": "Rewarded button grants 25 tokens and 25 coins per tap without a video.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.sgg.mega",
+          "name": "I Love Crosswords",
+          "description": null,
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": "#7E57C2",
+          "signatures": [],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.10",
+              "versionCodes": {
+                "ARM64_V8A": 10,
+                "ARMEABI_V7A": 10,
+                "X86_64": 10,
+                "X86": 10
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Free coin & token packs (I Love Crosswords)",
+      "description": "Credits coin and token packs instantly without Play Billing.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.sgg.mega",
+          "name": "I Love Crosswords",
+          "description": null,
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": "#7E57C2",
+          "signatures": [],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.10",
+              "versionCodes": {
+                "ARM64_V8A": 10,
+                "ARMEABI_V7A": 10,
+                "X86_64": 10,
+                "X86": 10
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Google Maps API key (NetMonster)",
+      "description": "Optional: sets your own Google Maps API key in the manifest.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "cz.mroczis.netmonster",
+          "name": "NetMonster",
+          "description": null,
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": "#00BCD4",
+          "signatures": [],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.0.4",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            },
+            {
+              "version": "5.0.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "5.0.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "5.3.1",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "5.4.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "5.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "maps-api-key",
+          "title": "Google Maps API key",
+          "description": "Your own 'Maps SDK for Android' key (Google Cloud Console). Optional: tested builds render the map without a key even when re-signed. Leave empty to leave the manifest untouched.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Remove ads (I Love Crosswords)",
+      "description": "Blocks AdMob, UMP consent, and Second Gear Games house ads.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.sgg.mega",
+          "name": "I Love Crosswords",
+          "description": null,
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": "#7E57C2",
+          "signatures": [],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.10",
+              "versionCodes": {
+                "ARM64_V8A": 10,
+                "ARMEABI_V7A": 10,
+                "X86_64": 10,
+                "X86": 10
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Spoof install source (Wplace)",
+      "description": "Skips Wplace's startup \"get this app from Google Play\" check by reporting Google Play as the install source.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "live.wplace.twa",
+          "name": "Wplace",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#1C61E7",
+          "signatures": [],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.33",
+              "versionCodes": {
+                "ARM64_V8A": 33,
+                "ARMEABI_V7A": 33,
+                "X86_64": 33,
+                "X86": 33
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Pro (SD Maid SE)",
+      "description": "Unlocks SD Maid SE Pro in both the GitHub FOSS and Google Play builds.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "eu.darken.sdmse",
+          "name": "SD Maid SE",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#4CAF50",
+          "signatures": [],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.3.0-rc0",
+              "versionCodes": {
+                "ARM64_V8A": 20300000,
+                "ARMEABI_V7A": 20300000,
+                "X86_64": 20300000,
+                "X86": 20300000
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock premium (NetMonster)",
+      "description": "Unlocks NetMonster Premium without a subscription.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "cz.mroczis.netmonster",
+          "name": "NetMonster",
+          "description": null,
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": "#00BCD4",
+          "signatures": [],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.0.4",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            },
+            {
+              "version": "5.0.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "5.0.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "5.3.1",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "5.4.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "5.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    }
+  ]
+}

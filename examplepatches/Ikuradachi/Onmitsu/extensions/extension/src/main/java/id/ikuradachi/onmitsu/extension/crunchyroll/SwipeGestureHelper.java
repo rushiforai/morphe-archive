@@ -34,6 +34,9 @@ public final class SwipeGestureHelper {
     public static final int MASK_VOLUME = 1 << 1;
 
     private static final int HUD_TAG = 0x7e110001;
+    private static final int HUD_ICON_TAG = 0x7e110011;
+    private static final int HUD_LABEL_TAG = 0x7e110012;
+    private static final int HUD_PROGRESS_TAG = 0x7e110013;
     private static final long HUD_HIDE_DELAY_MS = 850L;
     private static final float EDGE_INSET_DP = 24f;
     private static final float GESTURE_RANGE_FRACTION = 0.65f;
@@ -62,7 +65,8 @@ public final class SwipeGestureHelper {
         float startBrightness;
         int startVolume;
         int maxVolume;
-        float volumeAccumulator;
+        boolean brightnessModified;
+        boolean detachHooked;
         LinearLayout hudRoot;
         TextView hudIcon;
         TextView hudLabel;
@@ -79,11 +83,15 @@ public final class SwipeGestureHelper {
         if (container == null || getEnabledSwipeMask() == 0) {
             return;
         }
+        GestureState state;
         synchronized (STATES) {
-            if (!STATES.containsKey(container)) {
-                STATES.put(container, new GestureState(container.getContext()));
+            state = STATES.get(container);
+            if (state == null) {
+                state = new GestureState(container.getContext());
+                STATES.put(container, state);
             }
         }
+        ensureDetachHook(container, state);
         ensureHud(container);
     }
 
@@ -104,6 +112,7 @@ public final class SwipeGestureHelper {
                 STATES.put(container, state);
             }
         }
+        ensureDetachHook(container, state);
 
         int action = event.getActionMasked();
         if (event.getPointerCount() > 1) {
@@ -212,11 +221,9 @@ public final class SwipeGestureHelper {
             if (am != null) {
                 state.maxVolume = Math.max(1, am.getStreamMaxVolume(AudioManager.STREAM_MUSIC));
                 state.startVolume = am.getStreamVolume(AudioManager.STREAM_MUSIC);
-                state.volumeAccumulator = state.startVolume;
             } else {
                 state.maxVolume = 15;
                 state.startVolume = 0;
-                state.volumeAccumulator = 0f;
             }
         }
     }
@@ -230,6 +237,7 @@ public final class SwipeGestureHelper {
                 WindowManager.LayoutParams lp = window.getAttributes();
                 lp.screenBrightness = target;
                 window.setAttributes(lp);
+                state.brightnessModified = true;
             }
         }
         int percent = Math.round(target * 100f);
@@ -251,10 +259,65 @@ public final class SwipeGestureHelper {
         showHud(container, state, icon, percent + "%", percent);
     }
 
+    private static void ensureDetachHook(final ViewGroup container, final GestureState state) {
+        if (state.detachHooked) {
+            return;
+        }
+        state.detachHooked = true;
+        container.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override
+            public void onViewAttachedToWindow(View v) {
+            }
+
+            @Override
+            public void onViewDetachedFromWindow(View v) {
+                if (state.hideRunnable != null) {
+                    MAIN_HANDLER.removeCallbacks(state.hideRunnable);
+                    state.hideRunnable = null;
+                }
+                if (state.hudRoot != null) {
+                    state.hudRoot.animate().cancel();
+                    state.hudRoot.setVisibility(View.GONE);
+                }
+                if (state.brightnessModified) {
+                    state.brightnessModified = false;
+                    Activity activity = findActivity(container.getContext());
+                    if (activity != null) {
+                        Window window = activity.getWindow();
+                        if (window != null) {
+                            WindowManager.LayoutParams lp = window.getAttributes();
+                            lp.screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
+                            window.setAttributes(lp);
+                        }
+                    }
+                }
+            }
+        });
+    }
+
     private static void ensureHud(ViewGroup container) {
+        GestureState state;
+        synchronized (STATES) {
+            state = STATES.get(container);
+        }
+
         View existing = container.findViewById(HUD_TAG);
         if (existing instanceof LinearLayout) {
-            return;
+            if (state != null && state.hudRoot == null) {
+                View icon = existing.findViewById(HUD_ICON_TAG);
+                View label = existing.findViewById(HUD_LABEL_TAG);
+                View bar = existing.findViewById(HUD_PROGRESS_TAG);
+                if (icon instanceof TextView && label instanceof TextView && bar instanceof ProgressBar) {
+                    state.hudRoot = (LinearLayout) existing;
+                    state.hudIcon = (TextView) icon;
+                    state.hudLabel = (TextView) label;
+                    state.hudProgress = (ProgressBar) bar;
+                    return;
+                }
+                container.removeView(existing);
+            } else {
+                return;
+            }
         }
 
         Context context = container.getContext();
@@ -275,12 +338,14 @@ public final class SwipeGestureHelper {
         hud.setBackground(bg);
 
         TextView iconView = new TextView(context);
+        iconView.setId(HUD_ICON_TAG);
         iconView.setTextColor(Color.WHITE);
         iconView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f);
         iconView.setGravity(Gravity.CENTER);
         hud.addView(iconView);
 
         TextView labelView = new TextView(context);
+        labelView.setId(HUD_LABEL_TAG);
         labelView.setTextColor(Color.WHITE);
         labelView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
         labelView.setGravity(Gravity.CENTER);
@@ -293,6 +358,7 @@ public final class SwipeGestureHelper {
         hud.addView(labelView, labelLp);
 
         ProgressBar progress = new ProgressBar(context, null, android.R.attr.progressBarStyleHorizontal);
+        progress.setId(HUD_PROGRESS_TAG);
         progress.setMax(100);
         LinearLayout.LayoutParams barLp = new LinearLayout.LayoutParams(
                 dpToPxInt(context, 108f),
@@ -307,10 +373,6 @@ public final class SwipeGestureHelper {
         );
         container.addView(hud, lp);
 
-        GestureState state;
-        synchronized (STATES) {
-            state = STATES.get(container);
-        }
         if (state != null) {
             state.hudRoot = hud;
             state.hudIcon = iconView;

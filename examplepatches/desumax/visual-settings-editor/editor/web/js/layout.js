@@ -300,7 +300,7 @@ const LENS_WHEEL = { band: 9, amount: 8.5 }; // the wheel: the numbers pulled we
 // follows it): the pill jumped between three places under the finger and the tap was lost.
 const GLASS_LOOK_PROPS = ["background-color", "background-image", "box-shadow", "border-color", "-webkit-backdrop-filter", "backdrop-filter"]; // (the look liquid.js takes off a part)
 const GLASS_NODES = LENS_NODES; // ".lqbub, .lenscopy" (list-fit.js, which runs first)
-const GLASS_CLASSES = new Set(["lensin", "lqhold", "lqhide", "lqsnap", "lensing", "lqbtn", "lqflat", "lqcopy"]);
+const GLASS_CLASSES = new Set(["touchwait", "lensin", "lqhold", "lqhide", "lqsnap", "lensing", "lqbtn", "lqflat", "lqcopy"]);
 const GLASS_ANY = GLASS_NODES + ", " + [...GLASS_CLASSES].map(c => "." + c).join(", ");
 const glassStyled = new WeakSet(); // parts whose inline style the glass writes (liquid.js lqUnpick, the settled look)
 const glassLookProp = k => GLASS_LOOK_PROPS.includes(k) || /^border-(top|right|bottom|left)-color$/.test(k);
@@ -660,7 +660,7 @@ window.addEventListener("resize", () => { if (window.innerWidth > 860) applyDevi
 export { theme, setTheme, UI_DESIGNS, applyTheme, glassTier, glassForced, GLASS_TIER_NAMES, uiOff, uiNo, uiPick,
   glassLowEnd, layoutPos, lensDefs, lensDisp, lensOnly, lensMap, lensSplit, lensInstance, LENS_MOTION, LENS_WHEEL,
   GLASS_LOOK_PROPS, glassStyled, glassOwns, glassPlain, motionLensOK, lensCopyOf, liquidSync, liquidSoon, glassSample,
-  applyAppColors, applyLayout, DEVICES, device_, setDevice_, applyDevice };
+  ytDark, applyAppColors, applyLayout, DEVICES, device_, uiScale, setDevice_, applyDevice };
 expose({ theme: () => theme, setTheme: () => setTheme, UI_DESIGNS: () => UI_DESIGNS, applyTheme: () => applyTheme,
   glassTier: () => glassTier, glassCap: () => glassCap, glassForced: () => glassForced,
   GLASS_CAP_KEY: () => GLASS_CAP_KEY, GLASS_WIN_KEY: () => GLASS_WIN_KEY, GLASS_UP_KEY: () => GLASS_UP_KEY,

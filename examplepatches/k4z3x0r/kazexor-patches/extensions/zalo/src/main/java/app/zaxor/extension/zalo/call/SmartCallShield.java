@@ -73,6 +73,7 @@ public final class SmartCallShield {
 
     public static final int SCOPE_STRANGERS_ONLY = 0;
     public static final int SCOPE_ALL_NON_VIP = 1;
+    public static final int SCOPE_BLOCKLIST_ONLY = 2;
 
     public static final int DEFAULT_START_HOUR = 22;
     public static final int DEFAULT_END_HOUR = 7;
@@ -104,6 +105,7 @@ public final class SmartCallShield {
 
     private static String cachedAccountSuffix;
     private static ShieldState cachedState;
+    private static final Runnable CHECK_INCOMING = () -> evaluateIncomingRuntime(ZaloEnv.appContext(Patch.CALL_RECORDING));
     private static volatile boolean ringMutedByShield;
     private static final Runnable RESTORE_RING_RUNNABLE = () -> restoreRingStream(
         ZaloEnv.appContext(Patch.CALL_RECORDING));
@@ -212,6 +214,7 @@ public final class SmartCallShield {
         if (isVip) return Decision.ALLOW;
         Decision shieldAction = actionMode == MODE_DECLINE ? Decision.DECLINE : Decision.SILENCE;
         if (isExplicitlyBlocked) return shieldAction;
+        if (scope == SCOPE_BLOCKLIST_ONLY) return Decision.ALLOW;
         if (quietOnly && !withinQuiet) return Decision.ALLOW;
         if (scope == SCOPE_ALL_NON_VIP) {
             return shieldAction;
@@ -442,11 +445,13 @@ public final class SmartCallShield {
         Context context = ZaloEnv.appContext(Patch.CALL_RECORDING);
         if (context == null || ZaxorPrefs.isMasterPaused(context)) return;
         if (!ZaxorPrefs.bool(context, ZaxorPrefs.CALL_SHIELD_ENABLED, false)) return;
-        MAIN.postDelayed(() -> evaluateIncomingRuntime(context), INCOMING_EVAL_DELAY_MS);
+        MAIN.removeCallbacks(CHECK_INCOMING);
+        MAIN.postDelayed(CHECK_INCOMING, INCOMING_EVAL_DELAY_MS);
     }
 
     /** Called by {@link CallRecorder#onCallState(int)} / {@link CallRecorder#onCallEnded()} to restore ring audio. */
     public static void onCallTerminatedOrAnswered() {
+        MAIN.removeCallbacks(CHECK_INCOMING);
         if (ringMutedByShield) {
             restoreRingStream(ZaloEnv.appContext(Patch.CALL_RECORDING));
         }
@@ -469,14 +474,16 @@ public final class SmartCallShield {
                 mergedVips.addAll(ZaloWorkQuietSchedule.load(context).vipSenders);
             }
             boolean isVip = matchesIdentityList(callerUid, callerName, mergedVips);
-            boolean isBlocked = matchesIdentityList(callerUid, callerName, state.blocked);
+            int scope = ZaxorPrefs.integer(context, ZaxorPrefs.CALL_SHIELD_SCOPE, SCOPE_ALL_NON_VIP);
+            boolean isBlocked = scope == SCOPE_BLOCKLIST_ONLY
+                ? selected(callerUid, callerName, state.blocked)
+                : matchesIdentityList(callerUid, callerName, state.blocked);
 
             boolean quietOnly = ZaxorPrefs.bool(context, ZaxorPrefs.CALL_SHIELD_QUIET_ONLY, true);
             int startH = ZaxorPrefs.integer(context, ZaxorPrefs.CALL_SHIELD_START_HOUR, DEFAULT_START_HOUR);
             int endH = ZaxorPrefs.integer(context, ZaxorPrefs.CALL_SHIELD_END_HOUR, DEFAULT_END_HOUR);
             int nowHour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
             boolean withinQuiet = isWithinQuietWindow(nowHour, startH, endH);
-            int scope = ZaxorPrefs.integer(context, ZaxorPrefs.CALL_SHIELD_SCOPE, SCOPE_ALL_NON_VIP);
             int mode = ZaxorPrefs.integer(context, ZaxorPrefs.CALL_SHIELD_MODE, MODE_SILENCE);
 
             Decision decision = evaluate(enabled, false, quietOnly, withinQuiet, scope,
@@ -523,11 +530,24 @@ public final class SmartCallShield {
         }
     }
 
+    static boolean selected(String uid, String name, List<String> list) {
+        if (list == null) return false;
+        for (String raw : list) {
+            if (raw == null || raw.trim().isEmpty()) continue;
+            String key = raw.trim();
+            if (key.matches("[0-9]+")) {
+                if (!"0".equals(key) && key.equals(uid)) return true;
+            } else if (name != null && key.equalsIgnoreCase(name.trim())) return true;
+        }
+        return false;
+    }
+
     private static void muteRingStreamTemporarily(Context context) {
         if (context == null) return;
         try {
             AudioManager am = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
-            if (am == null) return;
+            if (am == null || am.isStreamMute(AudioManager.STREAM_RING)
+                    || am.getRingerMode() != AudioManager.RINGER_MODE_NORMAL) return;
             am.adjustStreamVolume(AudioManager.STREAM_RING, AudioManager.ADJUST_MUTE, 0);
             ringMutedByShield = true;
             MAIN.removeCallbacks(RESTORE_RING_RUNNABLE);
@@ -544,7 +564,7 @@ public final class SmartCallShield {
         if (context == null) return;
         try {
             AudioManager am = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
-            if (am != null) {
+            if (am != null && am.isStreamMute(AudioManager.STREAM_RING)) {
                 am.adjustStreamVolume(AudioManager.STREAM_RING, AudioManager.ADJUST_UNMUTE, 0);
             }
         } catch (RuntimeException failure) {
@@ -588,7 +608,8 @@ public final class SmartCallShield {
         String modeTxt = mode == MODE_DECLINE
             ? (vi ? "Từ chối" : "Decline")
             : (vi ? "Tắt chuông" : "Silence");
-        return (vi ? "Đang BẬT · " : "ON · ") + modeTxt + " · " + formatWindow(quietOnly, startH, endH)
+        return (vi ? "Đang BẬT · " : "ON · ") + modeTxt + " · " + (prefs.getInt(ZaxorPrefs.CALL_SHIELD_SCOPE, SCOPE_ALL_NON_VIP) == SCOPE_BLOCKLIST_ONLY
+                ? (vi ? "Chỉ danh sách chặn" : "Blocklist only") : formatWindow(quietOnly, startH, endH))
             + " · " + st.vips.size() + " VIP";
     }
 
@@ -622,15 +643,15 @@ public final class SmartCallShield {
             ZaloUi.setRowNote(modeLabel, modeTitle,
                 m == MODE_DECLINE
                     ? (vi ? "Tự động từ chối cuộc gọi" : "Auto-decline incoming call")
-                    : (vi ? "Tắt chuông êm ái (An toàn · mặc định)" : "Silence ringer safely (Default)"),
+                    : (vi ? "Tạm tắt chuông toàn máy (mặc định)" : "Temporarily mute device ringer (default)"),
                 darkMode);
         };
         refreshMode.run();
         modeRow.setOnClickListener(v -> {
             int cur = prefs.getInt(ZaxorPrefs.CALL_SHIELD_MODE, MODE_SILENCE);
             String[] opts = vi
-                ? new String[] { "Tắt chuông êm ái (An toàn)", "Tự động từ chối cuộc gọi" }
-                : new String[] { "Silence ringer safely", "Auto-decline incoming call" };
+                ? new String[] { "Tạm tắt chuông toàn máy", "Tự động từ chối cuộc gọi" }
+                : new String[] { "Temporarily mute device ringer", "Auto-decline incoming call" };
             new AlertDialog.Builder(context, dialogTheme(darkMode))
                 .setTitle(modeTitle)
                 .setSingleChoiceItems(opts, cur == MODE_DECLINE ? 1 : 0, (dlg, which) -> {
@@ -647,10 +668,14 @@ public final class SmartCallShield {
         String scopeTitle = vi ? "Phạm vi cuộc gọi bị chắn" : "Protected caller scope";
         View scopeRow = ZaloUi.row(context, scopeTitle, ZaloUi.zdsIcon(context, "group", darkMode), true, darkMode, null);
         TextView scopeLabel = ZaloUi.rowTitle(scopeRow);
+        String schedTitle = vi ? "Khung giờ yên tĩnh" : "Quiet-hours schedule";
+        View schedRow = ZaloUi.row(context, schedTitle, ZaloUi.zdsIcon(context, "history", darkMode), true, darkMode, null);
         Runnable refreshScope = () -> {
             int s = prefs.getInt(ZaxorPrefs.CALL_SHIELD_SCOPE, SCOPE_ALL_NON_VIP);
+            schedRow.setVisibility(s == SCOPE_BLOCKLIST_ONLY ? View.GONE : View.VISIBLE);
             ZaloUi.setRowNote(scopeLabel, scopeTitle,
-                s == SCOPE_STRANGERS_ONLY
+                s == SCOPE_BLOCKLIST_ONLY ? (vi ? "Chỉ danh sách chặn · cả ngày, trừ VIP" : "Blocklist only · all day except VIPs")
+                : s == SCOPE_STRANGERS_ONLY
                     ? (vi ? "Chỉ người lạ / OA / danh sách chặn" : "Strangers / OAs / Blocklist only")
                     : (vi ? "Tất cả cuộc gọi ngoài danh sách VIP" : "All non-VIP callers during schedule"),
                 darkMode);
@@ -659,13 +684,13 @@ public final class SmartCallShield {
         scopeRow.setOnClickListener(v -> {
             int cur = prefs.getInt(ZaxorPrefs.CALL_SHIELD_SCOPE, SCOPE_ALL_NON_VIP);
             String[] opts = vi
-                ? new String[] { "Chỉ người lạ / OA / danh sách chặn", "Tất cả cuộc gọi ngoài danh sách VIP" }
-                : new String[] { "Strangers / OAs / Blocklist only", "All non-VIP callers during schedule" };
+                ? new String[] { "Chỉ người lạ / OA / danh sách chặn", "Tất cả cuộc gọi ngoài danh sách VIP", "Chỉ danh sách chặn" }
+                : new String[] { "Strangers / OAs / Blocklist only", "All non-VIP callers during schedule", "Blocklist only" };
             new AlertDialog.Builder(context, dialogTheme(darkMode))
                 .setTitle(scopeTitle)
-                .setSingleChoiceItems(opts, cur == SCOPE_STRANGERS_ONLY ? 0 : 1, (dlg, which) -> {
+                .setSingleChoiceItems(opts, cur >= 0 && cur < opts.length ? cur : SCOPE_ALL_NON_VIP, (dlg, which) -> {
                     prefs.edit().putInt(ZaxorPrefs.CALL_SHIELD_SCOPE,
-                        which == 0 ? SCOPE_STRANGERS_ONLY : SCOPE_ALL_NON_VIP).apply();
+                        which).apply();
                     refreshScope.run();
                     notifyChanged.run();
                     dlg.dismiss();
@@ -675,8 +700,6 @@ public final class SmartCallShield {
         list.addView(scopeRow);
 
         // Quiet schedule preset row
-        String schedTitle = vi ? "Khung giờ yên tĩnh" : "Quiet-hours schedule";
-        View schedRow = ZaloUi.row(context, schedTitle, ZaloUi.zdsIcon(context, "history", darkMode), true, darkMode, null);
         TextView schedLabel = ZaloUi.rowTitle(schedRow);
         Runnable refreshSched = () -> {
             boolean qo = prefs.getBoolean(ZaxorPrefs.CALL_SHIELD_QUIET_ONLY, true);

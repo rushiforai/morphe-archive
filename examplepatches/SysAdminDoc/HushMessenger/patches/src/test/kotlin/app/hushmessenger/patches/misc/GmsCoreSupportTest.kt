@@ -1,6 +1,6 @@
 package app.hushmessenger.patches.misc
 
-import app.hushmessenger.patches.MessengerTarget
+import app.hushmessenger.patches.stockApksByCode
 import app.hushmessenger.patches.controls.fixtureClass
 import app.hushmessenger.patches.controls.fixtureMethod
 import app.hushmessenger.patches.controls.hookId
@@ -20,7 +20,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstructio
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableField
 import com.android.tools.smali.dexlib2.immutable.value.ImmutableStringEncodedValue
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.w3c.dom.Document
 import org.w3c.dom.Element
 import org.xml.sax.InputSource
@@ -47,6 +46,8 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
+import app.hushmessenger.patches.StockFixtureCache
 
 private const val AVAILABILITY = "LX/1qi;->A01(Landroid/content/Context;I)I"
 private const val PROVIDER = "LX/btj;"
@@ -304,15 +305,11 @@ class GmsCoreSupportTest {
     }
 
     /** Every supported stock build has exactly one of each check and still asks for a token both ways. */
-    @Test fun everyStockBuildPlansTheSameReroute() {
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        assertEquals(MessengerTarget.VERSION_CODES.size, apks.size)
+    @Tag("native") @Test fun everyStockBuildPlansTheSameReroute() {
+        val apks = stockApksByCode().values
         val problems = mutableListOf<String>()
         for (apk in apks) {
-            val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val classes = dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes }
+            val classes = StockFixtureCache.classes(apk)
             val plan = runCatching { planGmsCore(classes) }.getOrElse { problems += "${apk.fileName}: ${it.message}"; continue }
             val rewritten = plan.texts.map { it.text }.toSet()
             for (text in GMS_CORE_REQUIRED_TEXTS) if (gmsCoreText(text) !in rewritten) problems += "${apk.fileName}: $text kept"
@@ -325,11 +322,8 @@ class GmsCoreSupportTest {
      * signatures, so the certificates are read out of the APK signing block: the oldest of them is the one pinned.
      * 589's 347826175 is signed with v2 alone, by that same first certificate, so it carries just the one.
      */
-    @Test fun everyStockBuildIsSignedFirstWithThePinnedCertificate() {
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        assertEquals(MessengerTarget.VERSION_CODES.size, apks.size)
+    @Tag("native") @Test fun everyStockBuildIsSignedFirstWithThePinnedCertificate() {
+        val apks = stockApksByCode().values
         for (apk in apks) {
             val certificates = signingBlockCertificates(apk)
             assertTrue(certificates.isNotEmpty(), "${apk.fileName}: no certificates")

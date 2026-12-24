@@ -2,7 +2,7 @@
 
 package app.edbfi.patches.syncforreddit
 
-import app.edbfi.extension.syncforreddit.imageserver.bindings.ImageServer
+import app.edbfi.extension.syncforreddit.bindings.ImageServer
 import app.reseam.patch.ExtMethod
 import app.reseam.patch.RunList
 import app.reseam.patch.before
@@ -61,8 +61,6 @@ private val imageClientBuild = imageClientMethod.points("Build the image client"
  */
 val imageClient = patch {
     compatibleWith(syncForReddit)
-
-    execute { imageClientBuild.index }
 
     afterDependents {
         val added = parts.values.sortedBy { it.first }

@@ -1,6 +1,7 @@
 # Duolingo
 
-Package `com.duolingo`, supported target `6.107.4` (APKM, versionCode 2510, minSdk 29).
+Package `com.duolingo`, supported targets `6.110.2` (beta, APKM, versionCode 2523, minSdk 29)
+and `6.107.4` (stable fallback, APKM, versionCode 2510, minSdk 29).
 Source: [`patches/src/main/kotlin/dev/hyzor/patches/duolingo/`](../../patches/src/main/kotlin/dev/hyzor/patches/duolingo/).
 
 | Patch | Default | What it does |
@@ -24,6 +25,29 @@ between 6.98.4 and 6.104.3:
 | `SubscriptionFeatures` | `com.duolingo.core.subscription.models` | `com.duolingo.data.subscription.models` |
 | `VideoCallTabCtaButtonState` upsell fields | label directly followed by `iget-boolean` | label, `append`, then `iget-boolean`, so the filter uses `MatchAfterAnywhere` |
 | `User.toString()` field labels | label, `append`, field | two labels and the field batched into a helper call; the field is still two instructions after the label |
+
+## What moved in 6.110.2
+
+6.110.2 (beta) keeps every fingerprint working with no code change; only the obfuscated names
+moved again:
+
+| Hook | 6.107.4 | 6.110.2 |
+|---|---|---|
+| Email login builder | `ahn.b(String, String, String)` (static) | `Lf8n;->b(String, String, String)` (static) |
+| `LoggedIn` state constructor | `bhc0.<init>(User)` | `Lese0.<init>(User)` |
+| `User` premium fields | `U0`, `z`, `E0`, `T0` | unchanged for the MAX variant (`U0`, `z`, `E0`, `T0`) |
+| computed paid helper | re-resolved by shape | re-resolved by shape |
+| `MaxHooksUserData` | matched by `MaxHooksUserData(isAdmin=` literal | unchanged |
+| `EnergyConfig` constructors | unchanged (matched by parameter lists) | unchanged |
+| RampUp state classes | unchanged (not obfuscated) | unchanged |
+| debug `BuildTarget` class | `ku3`, field `a` | `Lux3`, field `a` |
+| login signal / empty singleton | `Lfe20;` / `Lce20;.a` | `Lga40;` / `Lda40;.a` |
+| dark palette `<clinit>` | `Lo0m;` | `Ld1n;` |
+| dark scrim `<clinit>` | `Lse5;` | `Lcl5;` |
+| dark/light page ternaries | `Lhe90;`, `Lq3e;` | `Lzre;->b`, `Lg9f;->c` |
+
+6.110.2 is a beta, so `6.107.4` stays in `Constants.kt` as the stable fallback target; the
+same structural fingerprints cover both.
 
 ## What moved in 6.107.4
 
@@ -74,7 +98,7 @@ the helpers that read them (the paid-bit field-usage shape for `U0`, the `MaxHoo
 constructor for `T0`) instead of through `toString()`.
 
 The values are written into the `User` instance that the `LoggedIn` state wraps
-(`bhc0.<init>(User)` in 6.107.4, `us90` in 6.104.5), so only the signed-in account is
+(`Lese0.<init>(User)` in 6.110.2, `bhc0.<init>(User)` in 6.107.4, `us90` in 6.104.5), so only the signed-in account is
 affected — opening a friend's profile still shows their real state — and the fields are set
 again every time the state is rebuilt from a fresh server user. `EnergyConfig`'s primary
 constructor gets `move p1, p2` and its Kotlinx default-args constructor gets `move p2, p3`
@@ -101,11 +125,11 @@ Ported from [hxreborn/morphe-patches](https://github.com/hxreborn/morphe-patches
 (GPL-3.0-only). Duolingo's dark theme is dark grey (`#131f22` page, `#202f36` cards); the
 patch makes it pure black in three places:
 
-| Anchor | 6.107.4 | Change |
+| Anchor | 6.110.2 / 6.107.4 | Change |
 |---|---|---|
-| dark palette `<clinit>` | `Lo0m;` | first literal `#ff131f22` (page) → `#ff000000` |
-| dark scrim `<clinit>` | `Lse5;` | first literal `#cc131f22` (scrim) → `#cc000000` |
-| dark/light page ternaries | `Lhe90;`, `Lq3e;` | the dark branch constant `-0xece0de` (`#ff131f22`) → `-0x1000000` (`#ff000000`) |
+| dark palette `<clinit>` | `Ld1n;` / `Lo0m;` | first literal `#ff131f22` (page) → `#ff000000` |
+| dark scrim `<clinit>` | `Lcl5;` / `Lse5;` | first literal `#cc131f22` (scrim) → `#cc000000` |
+| dark/light page ternaries | `Lzre;->b`, `Lg9f;->c` / `Lhe90;`, `Lq3e;` | the dark branch constant `-0xece0de` (`#ff131f22`) → `-0x1000000` (`#ff000000`) |
 | `res/values-night/colors.xml` | `juicySnow`, `juicySnow50`, `juicySnow70` | `#131f22` / `#80131f22` / `#b3131f24` → black / `#80000000` / `#b3000000` |
 
 The literals are matched as raw values (wide `const` palette/scrim, 32-bit `const` page
@@ -118,7 +142,9 @@ so the port ships without it and defaults off (a pure-black theme is a matter of
 
 ## Disable tracking
 
-Duolingo 6.107.4's third-party tracking surface, all covered by one default-on patch:
+Duolingo 6.110.2's third-party tracking surface (same SDK set as 6.107.4), all covered by one
+default-on patch. The SDK anchors (`SentryAndroid.init`, `AdjustInstance.initSdk`) are
+unobfuscated and unchanged; the app-side caller names in the table are from 6.107.4:
 
 | SDK | What it is | Hook |
 |---|---|---|
@@ -135,20 +161,62 @@ Facebook login SDK and Firebase Messaging (push) alone. Duolingo's first-party e
 
 ## First-run onboarding
 
-A fresh install opens Duolingo's intro flow (welcome/personalisation pages) and then requires
-an account. The email-login path is the one the port depends on: **Disable login integrity**
-exists because a re-signed sideload fails Play attestation and the stock email login is
-rejected, so signing in with username + password through this build is itself a check.
+A fresh install (6.110.2, walked on a clean install) opens a welcome page titled
+**Learn for free. Forever.** with two buttons: **GET STARTED** and **I ALREADY HAVE AN
+ACCOUNT**. The email-login path is the one the port depends on: tap **I ALREADY HAVE AN
+ACCOUNT** to reach the **Enter your details** sign-in screen (Username or email / Password /
+**SIGN IN**, with **FORGOT PASSWORD**, **SIGN IN WITH GOOGLE** and **SIGN IN WITH FACEBOOK**
+below). **Disable login integrity** exists because a re-signed sideload fails Play attestation
+and the stock email login is rejected, so signing in with username + password through this
+build is itself a check; the flow needs a throwaway account.
 
-Once signed in, cold start goes to the learning tree/home screen, which is where the Super
-Dashboard and profile badge are checked.
-
-FILL: the intro pages and login screens were walked during verification but not recorded by
-title; 6.107.4 was only an in-place update over a signed-in install, so the next clean install
-should list them, including which page offers "Log in" versus "Get started", and note that the
-flow needs a throwaway account.
+After the sign-in lands on the **Welcome back, …!** screen, tap **START MINI REVIEW** (opens a
+lesson; BACK returns) and dismiss any seasonal prompt (**NOT NOW** on the year-in-review
+prompt) to reach the learning-tree home screen, which is where the Super Dashboard and
+profile badge are checked. On the home screen, the top-left **Profile** button opens the
+profile; its **Settings** gear sits close to the status bar — tap the lower half of the gear
+(around y≈200 on a 1080×2424 screen) because a tap at y≈160 is swallowed by the status bar
+region and did not open Settings.
 
 ## Verification
+
+Static, on the 6.110.2 APKM (arm64-v8a + 480/640dpi, versionCode 2523) with the built bundle
+(Morphe Desktop v2.8.0, all six patches, `--validate`):
+
+| Check | Result |
+|---|---|
+| `tools/verify_fingerprints.py` | all four pinned class/method anchors resolve |
+| Apply with `--validate` | all six patches apply (Super variant; 14 of 92714 classes made mutable; MAX variant 30 of 92714) |
+| Login constructor | `sget-object Lda40;->a` replaces the supplied `Lga40` signal before the field write |
+| Login builder | static `Lf8n;->b(String, String, String)` is the only match |
+| `LoggedIn(user)` | `Lese0.<init>` sets `U0` and `z`, `E0` = `PREMIUM`; MAX variant also sets `T0` and `E0` = `GOLD` |
+| `EnergyConfig` | primary constructor starts `move p1, p2`, default-args constructor `move p2, p3` |
+| RampUp timer | both `RampupTimerState$Paused` and `$Tick` constructors start with `const p1, 0xe10` |
+| Debug mode | `Lux3.<init>` gets `const/4 v0, 1` + `iput-boolean … .a:Z` |
+| AMOLED DEX | `Ld1n` page literal → `const-wide 0xff000000L`, `Lcl5` scrim → `0xcc000000L`, `Lzre->b` / `Lg9f->c` dark branches → `const -0x1000000` |
+| AMOLED resources | `values-night` `juicySnow*` are `#000000` / `#80000000` / `#b3000000` |
+| Tracking DEX | `SentryAndroid.init(Context, ILogger, OptionsConfiguration)` and `AdjustInstance.initSdk` start with `return-void` |
+| Tracking manifest | all five ad/attribution permissions gone; the Adjust/FB-ads/AdMob/IronSource×2/Vungle providers, the two measurement services + `AdService` and the measurement receiver disabled; `firebase_analytics_collection_deactivated` = `true` added |
+| Launcher | manifest goes from 218 `activity-alias` / 216 `LAUNCHER` entries to 4 / 2 (the second launcher entry is a stock `HOME`-category activity, not an icon alias) |
+| MAX variant DEX | `T0` = true and `E0` = `GOLD`; three `VIDEO_CALL_IN_PATH` / `VIDEO_CALL_IN_PRACTICE_HUB` checks forced to `const/16 …, 1`; `Lzvf0` (`VideoCallTabCtaButtonState`) constructor zeroes the two upsell boolean parameters |
+
+6.110.2 device round, on the physical Pixel 9 (`48050DLAQ007ZS`, Android 17), Super variant,
+clean install — the old 6.104.3 install (older key) was uninstalled first, so this round also
+covers the clean-install login path and records the first-run flow above:
+
+| Surface | Result |
+|---|---|
+| Install / cold start | `adb install` succeeds; cold start lands on the signed-in home, no `FATAL EXCEPTION`; `dumpsys package` reports 6.110.2 (2523) |
+| Email login | clean install signed in with username + password through the re-signed build (login integrity holds) |
+| Home header | the top-right button is **Super Dashboard** instead of the Super upsell |
+| Super dashboard | member view: “SUPER duolingo”, **Manage Features** with **Unlimited energy** checked, **No ads** |
+| Profile | the **SUPER** badge is on the avatar card; profile body pure black |
+| Settings | pure black; **DEBUG OPTIONS** opens `DebugActivity` — `6.110.2 (2523) built Dec 18 11:40 AM ET` |
+| Tracking | cold start with no `FATAL EXCEPTION`; logcat shows `App measurement deactivated via the manifest`, zero Sentry output and only Adjust's "Adjust not initialized" warnings; `dumpsys package` declares no `AD_ID`, `ACCESS_ADSERVICES_*` or install-referrer permission; home and a start of the Spanish review lesson still work |
+
+Not exercised on 6.110.2: the MAX variant on device, the RampUp timer (test account has no
+RampUp challenge) and the dynamic-icon patch on device (verified by the manifest check).
+The 6.110.2 screenshots are in `.tmp/duolingo/6.110.2/screenshots/`.
 
 Static, on the supplied 6.107.4 APKM with the built bundle (all six patches, `--validate`):
 
@@ -201,8 +269,7 @@ kept — the sign-in itself therefore carried over rather than being re-walked):
 Not exercised on 6.107.4: a clean-install email login (the session carried over; the login
 path is covered statically — the constructor signal swap — plus the 6.104.5 on-device
 round), the MAX variant on device, the RampUp timer (test account has no RampUp challenge)
-and the dynamic-icon patch on device (verified by the manifest check). The first-run
-onboarding section above is still unrecorded by screen title for 6.107.4.
+and the dynamic-icon patch on device (verified by the manifest check).
 
 ## Limitations
 

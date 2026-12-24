@@ -12,7 +12,7 @@ folding (also beyond ASCII), whole-word matching and blocks winning over highlig
 Twitch's login and display name stand for Kick's name shown in chat and kick.com handle.
 
 Timestamps: Twitch's native chat formats with SimpleDateFormat and the pattern TwitchChat.timestampPattern returns for
-its stock "H:mm" (the patch requires that pattern in Twitch's code); its React Native chat's 12-hour time comes from
+its stock "H:mm" (the patch requires that pattern in Twitch's code); its React Native chat's times come from
 Lurk's chat.js. Kick's chat page writes times in its config's locale and Lurk's chat page script rewrites them
 (tests/kick/test_chat_parity.js runs the real script in Node). For each moment, both clocks and six page locales,
 Kick's time must equal Twitch's.
@@ -76,19 +76,15 @@ STUBS = {
     'android/content/res/AssetManager.java': '''package android.content.res; public class AssetManager {
         public java.io.InputStream open(String name)throws java.io.IOException{throw new java.io.FileNotFoundException(name);} }''',
     # Chat font's look at the phone's own font: not reached by Chat filters or the clock.
-    'android/R.java': '''package android; public final class R {
-        public static final class style {public static final int Theme_DeviceDefault=1,TextAppearance_DeviceDefault=2;}
-        public static final class attr {public static final int fontFamily=1;} }''',
-    'android/content/res/TypedArray.java': '''package android.content.res; public class TypedArray {
-        public String getString(int i){return null;} public void recycle(){} }''',
-    'android/view/ContextThemeWrapper.java': '''package android.view; public class ContextThemeWrapper extends android.content.Context {
-        public ContextThemeWrapper(android.content.Context c,int theme){}
-        public android.content.res.TypedArray obtainStyledAttributes(int style,int[] attrs){return new android.content.res.TypedArray();} }''',
+    PACKAGE + 'AppFont.java': '''package io.github.jordanwoodson.extension.shared; public final class AppFont {
+        public static final String TEXT="app_font",EMOJI="emoji_font";
+        public static String phoneFamily(android.content.Context c){return null;} }''',
     # Chat font's file: only its class and method names, for the same reason.
     'android/util/Base64.java': '''package android.util; public class Base64 {
         public static final int NO_WRAP=2; public static String encodeToString(byte[] b,int at,int n,int f){return "";} }''',
     PACKAGE + 'FontFile.java': '''package io.github.jordanwoodson.extension.shared; public final class FontFile {
         public static String kept(android.content.Context c,String key){return null;}
+        public static final String SYMBOLS="symbols"; public static boolean fitsPage(android.content.Context c,String key){return false;}
         public static byte[] read(android.content.Context c,String key){return null;} }''',
     'android/net/Uri.java': '''package android.net; public class Uri {
         private final java.net.URI uri; private Uri(java.net.URI u){uri=u;}
@@ -289,8 +285,9 @@ def main():
             for locale, times in pages['kick'].items():
                 if times[clock] != twitch[clock]:
                     failures.append(f'clock {clock}, Kick page in {locale}: {times[clock]} but Twitch shows {twitch[clock]}')
-        if pages['twitchRn']['1'] != twitch['1']:
-            failures.append(f"Twitch's React Native 12-hour clock {pages['twitchRn']['1']} differs from its native {twitch['1']}")
+        for clock in ('0', '1'):
+            if pages['twitchRn'][clock] != twitch[clock]:
+                failures.append(f"clock {clock}, Twitch's React Native chat: {pages['twitchRn'][clock]} but its native chat shows {twitch[clock]}")
         for failure in failures:
             print('FAIL ' + failure)
         if failures:

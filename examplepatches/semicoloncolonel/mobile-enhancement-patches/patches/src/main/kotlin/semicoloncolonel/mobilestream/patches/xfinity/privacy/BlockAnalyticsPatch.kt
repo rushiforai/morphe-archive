@@ -29,7 +29,7 @@ private const val SIFT = "Lcom/xfinity/dh/analytics/sift/AnalyticsProcessor;"
 
 @Suppress("unused")
 val blockAnalyticsPatch = bytecodePatch(
-    name = "Block analytics & tracking",
+    name = "Block Xfinity analytics & tracking",
     description = "Stops the app's analytics, ad measurement, and marketing services.",
     default = false,
 ) {

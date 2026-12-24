@@ -16,7 +16,7 @@ import java.util.Map;
 /** One preference per film. Profile choices use a separate namespace keyed by member ID. */
 public final class ArtworkStore {
     public enum Type {
-        POSTER("poster"), BACKDROP("backdrop");
+        POSTER("poster"), BACKDROP("backdrop"), LOGO("logo");
 
         public final String label;
 
@@ -140,8 +140,7 @@ public final class ArtworkStore {
         if (!ArtworkRules.validId(id)) return;
         JSONObject data = entry(id);
         if (type == null) {
-            data.remove(Type.POSTER.label);
-            data.remove(Type.BACKDROP.label);
+            for (Type slot : Type.values()) data.remove(slot.label);
         } else {
             data.remove(type.label);
         }
@@ -160,15 +159,14 @@ public final class ArtworkStore {
         ArtworkHooks.refreshProfiles();
     }
 
-    /** A null type clears both film image types. Profile removal is current-account only. */
+    /** A null type clears all film artwork. Profile removal is current-account only. */
     public void clear(Type type, boolean films, String account) {
         SharedPreferences.Editor editor = preferences.edit();
         if (films) {
             for (Film film : films()) {
                 JSONObject data = entry(film.id);
                 if (type == null) {
-                    data.remove(Type.POSTER.label);
-                    data.remove(Type.BACKDROP.label);
+                    for (Type slot : Type.values()) data.remove(slot.label);
                 } else {
                     data.remove(type.label);
                 }
@@ -403,7 +401,10 @@ public final class ArtworkStore {
     }
 
     private static boolean hasArtwork(JSONObject data) {
-        return data.has(Type.POSTER.label) || data.has(Type.BACKDROP.label);
+        for (Type type : Type.values()) {
+            if (data.has(type.label)) return true;
+        }
+        return false;
     }
 
     private static SharedPreferences.Editor write(SharedPreferences.Editor editor, String id, JSONObject data) {

@@ -1,14 +1,16 @@
 {
   "schemaVersion": 1,
-  "generatedUtc": "2026-12-21T19:36:04.138097+00:00",
+  "generatedUtc": "2026-12-23T07:00:53.405184+00:00",
   "repository": "https://github.com/k4z3x0r/kazexor-patches",
-  "catalogVersion": "1.160.0-dev.4",
+  "catalogVersion": "1.161.0",
   "summary": {
     "totalApps": 4,
-    "totalPatches": 200,
+    "totalPatches": 211,
     "singleTargetPerAppEnforced": false,
     "reaVerifiedApps": 4,
-    "deviceVerifiedApps": 1
+    "deviceVerifiedApps": 0,
+    "deviceTestedApps": 0,
+    "deviceLaunchPassedApps": 0
   },
   "apps": [
     {
@@ -19,7 +21,7 @@
       "activeBaseline": {
         "versionName": "8.4.0.1038368332",
         "versionCode": 52841733,
-        "minSdk": null,
+        "minSdk": 32,
         "targetSdk": 37,
         "baseApkSha256": "1771d384d9ec1e61e082dcb67491191aafdc76868331d2fc499cc48a63b1e512",
         "splitCount": 4,
@@ -36,10 +38,9 @@
         "constantsFile": "patches/src/main/kotlin/app/zaxor/patches/photos/shared/PhotosConstants.kt"
       },
       "verification": {
-        "status": "PHYSICAL_DEVICE_VERIFIED",
-        "deviceTested": true,
-        "reaCompatibilityRisk": "LOW",
-        "note": "Verified on physical Android device (SIDE_BY_SIDE_CLONE_ISOLATED, ART dex2oat -m verify PASS, 0 crashes, 0 ANRs)."
+        "status": "REAL_DEVICE_TEST_REQUIRED",
+        "deviceTested": false,
+        "note": "Restored bundle has not been device tested."
       },
       "historicalVersions": [
         "8.3.0.1035852144"
@@ -54,7 +55,7 @@
       "activeBaseline": {
         "versionName": "2.6.2",
         "versionCode": 688,
-        "minSdk": null,
+        "minSdk": 32,
         "targetSdk": null,
         "baseApkSha256": "1b7b2868c935472312e6373013adf2e58762a803b83b8cb4d7a33c2793972c47",
         "splitCount": 3,
@@ -64,7 +65,7 @@
         ]
       },
       "patchRegistry": {
-        "patchCount": 50,
+        "patchCount": 47,
         "declaredStableVersions": [
           "2.6.2",
           "2.6.0"
@@ -72,10 +73,9 @@
         "constantsFile": "patches/src/main/kotlin/app/zaxor/patches/locket/shared/LocketConstants.kt"
       },
       "verification": {
-        "status": "REA_BASELINE_VERIFIED",
+        "status": "REAL_DEVICE_TEST_REQUIRED",
         "deviceTested": false,
-        "reaCompatibilityRisk": "HIGH",
-        "note": "Stock baseline and limited device checks documented in engineering/2026-12-20-locket-262-integration.md. Four-app build untested."
+        "note": "Restored bundle has not been device tested."
       },
       "historicalVersions": [
         "2.4.1",
@@ -91,7 +91,7 @@
       "activeBaseline": {
         "versionName": "9.96.1 build 16 74920",
         "versionCode": 74920,
-        "minSdk": null,
+        "minSdk": 28,
         "targetSdk": 37,
         "baseApkSha256": "f0511d591cec4b6662aaf171505997027a39c5f4e9204e840b3695b455f1fb56",
         "splitCount": 3,
@@ -108,10 +108,9 @@
         "constantsFile": "patches/src/main/kotlin/app/zaxor/patches/netflix/shared/NetflixConstants.kt"
       },
       "verification": {
-        "status": "REA_BASELINE_VERIFIED",
+        "status": "REAL_DEVICE_TEST_REQUIRED",
         "deviceTested": false,
-        "reaCompatibilityRisk": "LOW",
-        "note": "Target APK baseline verified via stock APK + static REA; real-device runtime validation tracked per release."
+        "note": "Restored bundle has not been device tested. Earlier Netflix clone failed on Android 15."
       },
       "historicalVersions": [],
       "researchPath": "research/apps/netflix"
@@ -122,30 +121,28 @@
       "appName": "Zalo",
       "packageName": "com.zing.zalo",
       "activeBaseline": {
-        "versionName": "26.12.02",
-        "versionCode": 261202901,
-        "minSdk": null,
+        "versionName": "26.12.01",
+        "versionCode": 261201901,
+        "minSdk": 32,
         "targetSdk": 37,
-        "baseApkSha256": "ec910259f89f1aa1c57da2f5d14742c29a8a3b8efd3d230a88ec52389f992f96",
+        "baseApkSha256": "ed05c24edb0fc3ce3e752a9cf3ebe0bd6d89ab1bbbde47467f0b3857b5fa6b20",
         "splitCount": 2,
-        "totalDexCount": 7,
+        "totalDexCount": 6,
         "abis": [
           "arm64-v8a"
         ]
       },
       "patchRegistry": {
-        "patchCount": 65,
+        "patchCount": 79,
         "declaredStableVersions": [
-          "26.12.02",
           "26.12.01"
         ],
         "constantsFile": "patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloPolicyKernel.kt"
       },
       "verification": {
-        "status": "REA_BASELINE_VERIFIED",
+        "status": "REAL_DEVICE_TEST_REQUIRED",
         "deviceTested": false,
-        "reaCompatibilityRisk": "LOW",
-        "note": "Target APK baseline verified via stock APK + static REA; real-device runtime validation tracked per release."
+        "note": "Restored bundle has not been device tested."
       },
       "historicalVersions": [],
       "researchPath": "research/apps/zalo"

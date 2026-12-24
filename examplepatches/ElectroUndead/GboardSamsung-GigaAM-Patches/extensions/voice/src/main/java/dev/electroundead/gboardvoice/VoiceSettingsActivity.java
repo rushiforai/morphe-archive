@@ -296,6 +296,20 @@ public final class VoiceSettingsActivity extends Activity {
                     refreshDictStatus();
                 });
 
+        addDivider(extrasCard);
+        addSwitchRow(
+                extrasCard,
+                "Скрывать стоковые подсказки Gboard",
+                "Не показывать подсказки Gboard рядом со словарём YDIC (в паролях не скрывает)",
+                dev.electroundead.gboardvoice.yandexdict.GboardYandexDictSettings.isHideStockSuggestions(this),
+                c -> dev.electroundead.gboardvoice.yandexdict.GboardYandexDictSettings.setHideStockSuggestions(this, c));
+
+        addDivider(extrasCard);
+        addSwitchRow(extrasCard, "Автозамена по пробелу (YDIC)",
+                "Исправлять опечатки по словарю. Чтобы отменить замену, нажмите удаление.",
+                dev.electroundead.gboardvoice.yandexdict.GboardYandexDictSettings.isAutocorrectEnabled(this),
+                c -> dev.electroundead.gboardvoice.yandexdict.GboardYandexDictSettings.setAutocorrectEnabled(this, c));
+
         LinearLayout dictBox = new LinearLayout(this);
         dictBox.setOrientation(LinearLayout.VERTICAL);
         dictBox.setPadding(dp(16), 0, dp(16), dp(14));

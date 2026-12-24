@@ -28,9 +28,4 @@ final class GoVehicleState {
    return navigation?State.NOT_ABOARD:State.UNKNOWN;
   }catch(ReflectiveOperationException|RuntimeException e){return State.UNKNOWN;}
  }
- static Boolean vehicleMembership(Object vehicle) {
-  if(vehicle==null)return null;
-  try {Object v=get(vehicle,"getContainsCurrentUser");return v instanceof Boolean?(Boolean)v:null;}
-  catch(ReflectiveOperationException|RuntimeException e){return null;}
- }
 }

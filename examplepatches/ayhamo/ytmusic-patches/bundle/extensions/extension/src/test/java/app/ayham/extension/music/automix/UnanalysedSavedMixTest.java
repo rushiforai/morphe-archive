@@ -8,7 +8,7 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 /**
- * A saved mix and a song not analysed yet (editor.md §6, extension 8556df1; The Hills -> After Hours,
+ * A saved mix and a song not analysed yet (editor.md §6, extension 4de0bf3; The Hills -> After Hours,
  * 2026-12-03): the mix as saved, on its window in seconds and its file's tempo, without beat match, with
  * a note; planned again with beat match once both songs are analysed.
  */

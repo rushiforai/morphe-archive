@@ -4,7 +4,7 @@ import static org.junit.Assert.assertEquals;
 
 import org.junit.Test;
 
-/** The stats-for-nerds Automix line, in BitChord's wording (CrossfadeController describeAutomix). */
+/** The stats-for-nerds Automix line, in upstream's wording (CrossfadeController describeAutomix). */
 public class StatsTextTest {
 
     private static Planner.LoopSide side(int bars, double bpm, String by) {

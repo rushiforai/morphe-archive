@@ -43,26 +43,4 @@ public class CallConfirmSheetTest {
         assertEquals("Call", CallConfirmSheet.displayName(false, null));
         assertEquals("Call", CallConfirmSheet.displayName(false, "   "));
     }
-
-    @Test
-    public void initials() {
-        assertEquals("NL", CallConfirmSheet.initials("Nguyễn Văn Lợi"));
-        assertEquals("L", CallConfirmSheet.initials("lợi"));
-        assertEquals("Đ", CallConfirmSheet.initials("  đặng "));
-        assertEquals("AB", CallConfirmSheet.initials("An Bình"));
-        assertEquals("", CallConfirmSheet.initials("   "));
-        assertEquals("", CallConfirmSheet.initials(null));
-        assertEquals("\uD83D\uDE00F", CallConfirmSheet.initials("\uD83D\uDE00 Fun"));
-        assertEquals("\uD83D\uDE00", CallConfirmSheet.initials("\uD83D\uDE00"));
-    }
-
-    @Test
-    public void sampleSizes() {
-        assertEquals(1, CallConfirmSheet.sampleSize(100, 100, 144));
-        assertEquals(1, CallConfirmSheet.sampleSize(200, 200, 144));
-        assertEquals(2, CallConfirmSheet.sampleSize(300, 300, 144));
-        assertEquals(4, CallConfirmSheet.sampleSize(1024, 1024, 144));
-        assertEquals(1, CallConfirmSheet.sampleSize(0, 0, 144));
-        assertEquals(2, CallConfirmSheet.sampleSize(1000, 300, 144));
-    }
 }

@@ -12,9 +12,13 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.TimeZone;
 
 import app.zaxor.extension.zalo.call.CallRecordingIndex;
@@ -186,9 +190,13 @@ public class ZaloUltimateWaveTest {
 
         String[] presetsVi = ZaloPrivacyMosaicStudio.purposePresets(true);
         assertEquals(4, presetsVi.length);
-        String stamp = ZaloPrivacyMosaicStudio.formatCccdStamp(presetsVi[1], true, 1797129000000L);
-        assertTrue(stamp.contains("NGÂN HÀNG"));
-        assertTrue(stamp.contains("13/12/2026"));
+        Instant instant = Instant.parse("2026-12-13T02:30:00Z");
+        // The watermark uses the device's local date, regardless of the preset language.
+        String localDate = instant.atZone(ZoneId.systemDefault()).toLocalDate()
+            .format(DateTimeFormatter.ofPattern("dd/MM/uuuu", Locale.US));
+        String stamp = ZaloPrivacyMosaicStudio.formatCccdStamp(presetsVi[1], true, instant.toEpochMilli());
+        assertTrue(presetsVi[1].contains("NGÂN HÀNG"));
+        assertEquals(presetsVi[1] + " • " + localDate, stamp);
     }
 
     @Test

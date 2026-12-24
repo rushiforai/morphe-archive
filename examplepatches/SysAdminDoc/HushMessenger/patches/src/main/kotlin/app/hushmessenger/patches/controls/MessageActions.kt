@@ -36,6 +36,8 @@ internal const val MESSAGE_ACTIONS_MARK = "menuItems"
 private const val ACTIONS_COPY = "Lcom/google/common/collect/ImmutableList;->copyOf(Ljava/util/Collection;)Lcom/google/common/collect/ImmutableList;"
 private const val ACTIONS_LIST = "Lcom/google/common/collect/ImmutableList;"
 private const val ACTIONS_LIST_BUILDER = "Lcom/google/common/collect/ImmutableList\$Builder;"
+/** What the sorted list's static build takes: 591's arm64 adds the last items first, its armeabi-v7a hands them in too. */
+private val ACTIONS_LIST_BUILDS = setOf(listOf(ACTIONS_LIST_BUILDER), listOf(ACTIONS_LIST_BUILDER, "Ljava/lang/Iterable;"))
 private const val ACTIONS_ENUM_MAP = "Ljava/util/EnumMap;"
 private val ACTIONS_MOVES = setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16)
 /** Where a straight path ends: nothing falls through past these. */
@@ -131,10 +133,10 @@ private class ActionsMoreSite(val at: Int, val list: Int, val scratch: Int, val 
 /**
  * The held message's More sheet, the one method that names [MORE_SHEET_TAG]. It reads the list it was handed off its
  * own ImmutableList field, then either sorts it into a new list or goes straight on. Both ways meet at the new row
- * builder, right after the sorted list's result, and only the skip lands there by a branch. The sort folds its last
- * addAll into the static build, `build(builder, rest)`. The builder's register is free before it's made, and the
- * register the field was read through still holds the sheet there, so the handed list can be read again. 586 kept a
- * copy of the handed list and built with `build(builder)`.
+ * builder, right after the sorted list's result, and only the skip lands there by a branch. The sort adds everything to
+ * one list builder and hands it to a static `build(builder)`, which on armeabi-v7a takes the last items along with it,
+ * `build(builder, rest)`. The row builder's register is free before it's made, and the register the field was read
+ * through still holds the sheet there, so the handed list can be read again.
  */
 private fun Method.actionsMoreSite(): ActionsMoreSite? {
     if (!isMoreSheetShape()) return null
@@ -158,7 +160,7 @@ private fun Method.actionsMoreSite(): ActionsMoreSite? {
     if (sorted.opcode != Opcode.MOVE_RESULT_OBJECT || (sorted as OneRegisterInstruction).registerA != list) return null
     val built = code[at - 2].actionCall()
     if (code[at - 2].opcode != Opcode.INVOKE_STATIC || built?.returnType != ACTIONS_LIST ||
-        built.parameterTypes.map { it.toString() } != listOf(ACTIONS_LIST_BUILDER, "Ljava/lang/Iterable;")) return null
+        built.parameterTypes.map { it.toString() } !in ACTIONS_LIST_BUILDS) return null
     if (list > 15 || scratch > 15 || sheet > 15 || setOf(list, scratch, sheet).size != 3) return null
     if (code.subList(read + 1, at).any { it.actionWrites(sheet) }) return null
     val landings = code.indices.count {

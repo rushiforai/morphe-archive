@@ -1,0 +1,60 @@
+/*
+ * Copyright (C) 2026 piko <https://github.com/crimera/piko>
+ *
+ * See the included NOTICE file for GPLv3 §7(b) terms that apply to this code.
+*/
+
+package app.morphe.extension.instagram.patches.overflowMenuButton.reels;
+
+import static app.morphe.extension.instagram.utils.IgStr.str;
+
+import android.content.Context;
+import android.view.View;
+
+import java.lang.reflect.Method;
+
+import app.morphe.extension.crimera.ObjectBrowser;
+import app.morphe.extension.instagram.constants.UI;
+import app.morphe.extension.instagram.entity.MediaData;
+import app.morphe.extension.instagram.patches.download.DownloadUtils;
+import app.morphe.extension.instagram.patches.feed.MoreOptionsOnPostPatch;
+import app.morphe.extension.instagram.utils.Pref;
+import app.morphe.extension.shared.Logger;
+import app.morphe.extension.shared.ResourceType;
+import app.morphe.extension.shared.ResourceUtils;
+
+public class AddReelButton {
+    // The patch replaces the first string in this method with Instagram's button builder method name.
+    private static void addReelButton(Context context, Object helperObject, String iconName,
+                                      String label, View.OnClickListener onClick) {
+        try {
+            int icon = ResourceUtils.getIdentifier(ResourceType.DRAWABLE, iconName);
+            Method method = helperObject.getClass().getDeclaredMethod(
+                    "A01", Context.class, View.OnClickListener.class, String.class, int.class);
+            method.setAccessible(true);
+            method.invoke(helperObject, context, onClick, label, icon);
+        } catch (Exception e) {
+            Logger.printException(() -> "Error at addReelButton", e);
+        }
+    }
+
+    public static void includeCustomReelOverflowButtons(Context context, Object helperObject,
+                                                        Object mediaObject, int currentMediaIndex) {
+        if (Pref.pikoDebug()) {
+            addReelButton(context, helperObject, UI.DRAWABLE_DEBUG_ICON, str("piko_debug"),
+                    view -> ObjectBrowser.browseObject(context, new MediaData(mediaObject)));
+        }
+        if (Pref.enableDownload()) {
+            addReelButton(context, helperObject, UI.DRAWABLE_DOWNLOAD_ICON, str("piko_download_options"),
+                    view -> DownloadUtils.showDownloadOptions(context, null, mediaObject, currentMediaIndex));
+        }
+        if (Pref.downloadWithExternalDownloader()) {
+            addReelButton(context, helperObject, UI.DRAWABLE_DOWNLOAD_ICON, str("piko_download_with_external_downloader"),
+                    view -> DownloadUtils.externalDownloader(mediaObject, currentMediaIndex));
+        }
+        if (Pref.moreOptionsOnPost()) {
+            addReelButton(context, helperObject, UI.DRAWABLE_BLUB_ICON, str("piko_more_options"),
+                    view -> MoreOptionsOnPostPatch.postMoreOptions(context, null, mediaObject, currentMediaIndex));
+        }
+    }
+}

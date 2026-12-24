@@ -3,6 +3,7 @@ package semicoloncolonel.mobilestream.patches.bumble.shared
 import app.morphe.patcher.patch.ApkFileType
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
+import semicoloncolonel.mobilestream.patches.shared.misc.devTarget
 
 object Constants {
     val COMPATIBILITY = Compatibility(
@@ -15,11 +16,12 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0xFFC629,
         targets = listOf(
-            // 5.495.0 ships under two version codes, 4158 and 4159 (the
-            // Android 12L and later build). A target holds one code per ABI and
-            // a version can be listed only once, so no code is pinned and both
-            // builds are accepted.
+            // No version code: Bumble ships one version under more than one code,
+            // such as 4158 and 4159 (Android 12L and later) for 5.495.0.
             AppTarget("5.495.0"),
+            // No version code: Bumble ships one version under more than one code,
+            // such as 4158 and 4159 (Android 12L and later) for 5.495.0.
+            devTarget("5.496.0"),
         )
     )
 

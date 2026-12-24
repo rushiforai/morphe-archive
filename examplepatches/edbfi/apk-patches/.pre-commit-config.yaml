@@ -108,11 +108,17 @@ repos:
         language: pygrep
         entry: '^import (static )?(?!(static |(java|javax\.xml\.parsers|org\.(json|w3c\.dom|xml\.sax|junit)|app\.edbfi\.behaviour)\.))'
         files: ^behaviour/.*\.java$
+      - id: facades-export-only
+        name: No edition APIs in facades/ but Reseam's @Export
+        language: pygrep
+        entry: '\bapp\.(morphe\.|reseam\.(?!runtime\.Export;))'
+        files: ^facades/.*\.java$
+        exclude: ^facades/export/
       - id: shared-java-not-kotlin
-        name: No Kotlin in behaviour/ or runtime/
+        name: No Kotlin in behaviour/, runtime/ or facades/
         language: fail
-        entry: "behaviour/ and runtime/ hold Java only; Kotlin stays in the editions."
-        files: ^(behaviour|runtime)/.*\.kts?$
+        entry: "behaviour/, runtime/ and facades/ hold Java only; Kotlin stays in the editions."
+        files: ^(behaviour|runtime|facades)/.*\.kts?$
       - id: no-apps-or-bundles
         name: No APKs, bundles or keystores
         language: fail

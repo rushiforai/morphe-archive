@@ -52,6 +52,16 @@ import app.hushgram.extension.shared.settings.PauseForTests;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = {28, 37})
 public class ChatBackgroundTest {
+    @Test public void tintSkipsTransparentAndUnsupportedPictures() {
+        Bitmap image = Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888);
+        image.eraseColor(Color.BLUE);
+        android.graphics.drawable.BitmapDrawable picture = new android.graphics.drawable.BitmapDrawable(
+                android.content.res.Resources.getSystem(), image);
+        org.junit.Assert.assertEquals(Color.BLUE, ChatBackground.sample(picture));
+        image.eraseColor(Color.TRANSPARENT);
+        org.junit.Assert.assertEquals(0, ChatBackground.sample(picture));
+        org.junit.Assert.assertEquals(0, ChatBackground.sample(new ColorDrawable(Color.RED)));
+    }
     public static final String ME = "17841400000000001";
     private static final int ROOT_ID = 0x7f000001;
     private static final int LIST_ID = 0x7f000002;

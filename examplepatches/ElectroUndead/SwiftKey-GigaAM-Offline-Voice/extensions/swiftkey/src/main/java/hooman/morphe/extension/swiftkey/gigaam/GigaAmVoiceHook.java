@@ -65,6 +65,7 @@ public final class GigaAmVoiceHook {
                     (p, method, args) -> {
                         if ("dispatchTouchEvent".equals(method.getName()) && args != null && args.length == 1 && args[0] instanceof MotionEvent) {
                             MotionEvent ev = (MotionEvent) args[0];
+                            app.morphe.extension.swiftkey.mods.visual.KeysCafeEffects.handleWindowTouch(ims, win, ev);
                             if (app.morphe.extension.swiftkey.mods.editor.TextEditOverlay.handleWindowTouch(ims, win, ev)) {
                                 return true;
                             }

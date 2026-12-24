@@ -4,10 +4,7 @@
 # main (vX.Y.Z) or dev (vX.Y.Z-dev.N).
 #
 # Required CI/CD variables (Settings -> CI/CD -> Variables, masked):
-#   GITHUB_TOKEN  - GitHub token with read:packages access (Morphe plugin deps)
 #   GITLAB_TOKEN  - project access token with api scope (release + manifest push)
-# Optional:
-#   GITHUB_ACTOR  - GitHub account owning the token (defaults to the token owner)
 
 stages:
   - build
@@ -20,25 +17,11 @@ workflow:
 
 variables:
   GRADLE_USER_HOME: "$CI_PROJECT_DIR/.gradle/user-home"
-  # GitHub Packages authenticates by token only; the username is arbitrary.
-  # A project CI/CD variable with the same name overrides this default.
-  GITHUB_ACTOR: "token"
 
 build:
   stage: build
   image: mingc/android-build-box:latest
   before_script:
-    - |
-      if [ -z "$GITHUB_TOKEN" ]; then
-        echo "GITHUB_TOKEN is not available to this job."
-        echo "Check the CI/CD variable: it must not be 'Protected' unless the"
-        echo "pipeline runs for a protected ref (protected tag 'v*' or branch 'main')."
-        exit 1
-      fi
-      echo "GITHUB_TOKEN present (length ${#GITHUB_TOKEN})"
-      if [ -z "$GITHUB_ACTOR" ]; then
-        echo "GITHUB_ACTOR not set; GitHub Packages may reject anonymous usernames."
-      fi
     - |
       for candidate in /usr/lib/jvm/temurin-21* /usr/lib/jvm/java-21* /usr/lib/jvm/temurin-17* /usr/lib/jvm/java-17*; do
         if [ -d "$candidate" ]; then

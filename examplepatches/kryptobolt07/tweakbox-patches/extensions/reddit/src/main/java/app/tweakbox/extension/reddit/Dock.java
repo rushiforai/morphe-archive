@@ -17,7 +17,43 @@ public final class Dock {
     private static final String BOTTOM_NAV_SCREEN = "com.reddit.launch.bottomnav.BottomNavScreen";
     private static volatile WeakReference<Object> builder = new WeakReference<>(null);
 
+    /** Whether the bar holds our Chat tab. Null until Reddit has built its first bar. */
+    private static volatile Boolean chat;
+
     private Dock() {}
+
+    /**
+     * The tab Reddit's chat list belongs to. Reddit files it under Notifications, where it has no tab of its own, and
+     * a restored bar links each tab to the screen that names it: Notifications would then open Chat.
+     */
+    public static Object chatTab(Object reddit) {
+        return reddit instanceof Enum && hasChat() ? named((Enum<?>) reddit, "Chat") : reddit;
+    }
+
+    /** Discover, opened from the chat list, must not take the Chat tab over from it. */
+    public static Object nestedChatTab(Object reddit) {
+        return hasChat() ? null : reddit;
+    }
+
+    static Object named(Enum<?> tab, String name) {
+        for (Object other : tab.getDeclaringClass().getEnumConstants()) {
+            if (((Enum<?>) other).name().equals(name)) return other;
+        }
+        return tab;
+    }
+
+    private static boolean hasChat() {
+        Boolean built = chat;
+        if (built != null) return built;
+        try {
+            // A restored screen can ask before the first bar is built.
+            Context context = AppContext.get();
+            return context != null && ExtraFeatures.enabled(context, ExtraFeatures.DOCK)
+                    && DockSettings.customized(context) && DockSettings.shown(context).contains("Chat");
+        } catch (RuntimeException unreadable) {
+            return false;
+        }
+    }
 
     /** Reddit starts building the list. Its builder holds a model for every tab it may show. */
     public static void begin(Object owner) {
@@ -62,6 +98,7 @@ public final class Dock {
 
     /** Reddit's list, just before Reddit freezes it. */
     public static void arrange(List<Object> tabs) {
+        boolean ownChat = false;
         try {
             if (tabs.isEmpty()) return;
             List<String> reddit = new ArrayList<>();
@@ -73,20 +110,24 @@ public final class Dock {
             List<String> wanted = DockSettings.shown(context);
             Map<String, Object> models = models(tabs, wanted, context);
             List<Object> arranged = new ArrayList<>();
-            boolean reachable = false;
+            boolean reachable = false, placedChat = false;
             for (String name : wanted) {
                 Object model = models.get(name);
                 if (model != null && arranged.size() < DockSettings.MAX_SHOWN) {
                     arranged.add(model);
                     reachable |= DockSettings.route(name);
+                    placedChat |= "Chat".equals(name);
                 }
             }
             if (!reachable) return;
             tabs.clear();
             tabs.addAll(arranged);
+            ownChat = placedChat;
             if (Diagnostics.RECORDING) Diagnostics.event("navigation delegated tabs=" + arranged.size());
         } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
             Log.w(TAG, "Could not arrange the navigation bar", failure);
+        } finally {
+            chat = ownChat;
         }
     }
 

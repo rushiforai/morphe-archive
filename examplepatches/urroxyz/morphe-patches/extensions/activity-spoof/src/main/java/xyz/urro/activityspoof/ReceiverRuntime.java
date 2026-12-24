@@ -10,52 +10,70 @@ import org.json.*;
 
 /** Subscription registry and virtual activity state, independent of the host application's code. */
 public final class ReceiverRuntime {
- private static Context app;
+ private static Context app;private static boolean started;
  private static final Handler main=new Handler(Looper.getMainLooper());
  private static final Map<String,Subscription> subscriptions=new LinkedHashMap<>();
  private static final Map<String,Claim> claims=new HashMap<>();
  private static final Map<String,Long> lastSequences=new LinkedHashMap<>();
- private static final Map<CallbackKey,Long> generations=new HashMap<>();
- private static long generation,order,dispatchCount,lastDispatch;
- private static Object lastRealSample;
+ private static long order,dispatchCount,lastDispatch;
+ private static byte[] lastRealSample;
  private static final Set<Integer> realActivities=new LinkedHashSet<>();
  private static final Map<ComponentName,ServiceConnection> probes=new HashMap<>();
  private ReceiverRuntime(){}
- public static synchronized void init(Context c){if(app==null){app=c.getApplicationContext();Trace.write(app,"receiver_init","protocol=1");recoverStored();}}
- static synchronized Context context(){if(app==null)throw new IllegalStateException("Activity receiver has not initialized");return app;}
- static boolean permitted(){return Build.VERSION.SDK_INT<29||context().checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION)==PackageManager.PERMISSION_GRANTED;}
- private static final class CallbackKey {
-  final PendingIntent callback;final boolean transition;
-  CallbackKey(PendingIntent callback,boolean transition){this.callback=callback;this.transition=transition;}
-  public int hashCode(){return callback.hashCode()*31+(transition?1:0);}
-  public boolean equals(Object other){return other instanceof CallbackKey&&((CallbackKey)other).transition==transition&&((CallbackKey)other).callback.equals(callback);}
+ public static synchronized void init(Context c){
+  if(started)return;
+  if(app==null){Context host=c.getApplicationContext();app=host==null?c:host;}
+  started=true;recoverStored();
  }
- private static CallbackKey key(PendingIntent p,boolean transition){return new CallbackKey(p,transition);}
- static synchronized long pending(PendingIntent p,boolean transition){long next=++generation;generations.put(key(p,transition),next);return next;}
- static void complete(PendingIntent p,boolean transition,boolean remove,long token,long interval,int[] filters){
-  main.post(()->{synchronized(ReceiverRuntime.class){
-   if(!Objects.equals(generations.get(key(p,transition)),token))return;
-   Subscription old=null;for(Subscription s:subscriptions.values())if(s.transition==transition&&s.callback.equals(p)){old=s;break;}
-   if(old!=null){subscriptions.remove(old.id);old.recovery.cancel();}
-   if(remove){persist();Trace.write(app,"unsubscribe","transition="+transition);hello();return;}
-   if(p.getCreatorUid()!=android.os.Process.myUid()){Trace.write(app,"subscription_rejected","foreign_callback");return;}
-   Subscription s=new Subscription(UUID.randomUUID().toString(),p,transition,interval,filters);
-   subscriptions.put(s.id,s);persist();Trace.write(app,"subscribe","transition="+transition+" count="+subscriptions.size());
-   Claim winner=winner();if(winner!=null)deliver(s,-1,winner.activity,winner.confidence);
-   hello();
-  }});
+ /** Null only before the process has an application. Providers don't start in secondary processes. */
+ static synchronized Context context(){
+  if(app==null)try{app=(Context)Class.forName("android.app.ActivityThread").getMethod("currentApplication").invoke(null);}
+  catch(ReflectiveOperationException e){Trace.failed("context",e);}
+  return app;
+ }
+ private static boolean secondary(){return Build.VERSION.SDK_INT>=28&&!context().getApplicationInfo().processName.equals(android.app.Application.getProcessName());}
+ static boolean permitted(){return Build.VERSION.SDK_INT<29||context().checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION)==PackageManager.PERMISSION_GRANTED;}
+ /** Runs after Play services accepted a subscription change, on whichever thread sent it. */
+ static void changed(Codec.Call call){
+  if(context()==null)return;
+  JSONObject factory=CallbackFactories.describe(call.callback);
+  main.post(()->apply(call,factory));
+ }
+ private static synchronized void apply(Codec.Call call,JSONObject factory){
+  if(call.callback.getCreatorUid()!=android.os.Process.myUid())return;
+  // Overrides arrive in the main process, so subscriptions made in any other one are handed over.
+  if(secondary()){
+   Subscription s=new Subscription("",call.callback,call.transition,call.interval,call.filters,factory);
+   app.sendBroadcast(new Intent(app,RecoveryReceiver.class).putExtra(call.remove?"removed":"requested",s.save()));return;
+  }
+  change(call.callback,call.transition,call.remove,call.interval,call.filters,factory);
+ }
+ private static synchronized void change(PendingIntent callback,boolean transition,boolean remove,long interval,int[] filters,JSONObject factory){
+  Subscription old=find(callback,transition);
+  if(old!=null){subscriptions.remove(old.id);if(remove)old.recovery.cancel();}
+  if(remove){if(old!=null)persist();return;}
+  Subscription s=new Subscription(old==null?UUID.randomUUID().toString():old.id,callback,transition,interval,filters,factory);
+  subscriptions.put(s.id,s);persist();
+  Claim winner=winner();if(winner!=null)deliver(s,-1,winner.activity,winner.confidence);
+  hello();
+ }
+ private static Subscription find(PendingIntent callback,boolean transition){for(Subscription s:subscriptions.values())if(s.transition==transition&&s.callback.equals(callback))return s;return null;}
+ private static JSONObject factory(Bundle b){try{String value=b.getString("factory");return value==null?null:new JSONObject(value);}catch(JSONException e){return null;}}
+ static synchronized void handover(Bundle b,boolean remove){
+  if(b==null)return;PendingIntent callback=b.getParcelable("callback");
+  if(callback!=null&&callback.getCreatorUid()==android.os.Process.myUid())change(callback,b.getBoolean("transition"),remove,b.getLong("interval"),b.getIntArray("filters"),factory(b));
  }
  private static void persist(){
   try{
    JSONArray records=new JSONArray();
    for(Subscription s:subscriptions.values()){
-    JSONObject factory=CallbackFactories.describe(s.callback);
-    if(factory==null){Trace.write(app,"cold_recovery_unavailable","callback_factory_not_observed");continue;}
+    JSONObject factory=s.factory;
+    if(factory==null)continue; // Created by framework code we can't see; live delivery still works.
     JSONArray filters=new JSONArray();for(int value:s.filters)filters.put(value);
     records.put(new JSONObject().put("id",s.id).put("factory",factory).put("transition",s.transition).put("interval",s.interval).put("filters",filters));
    }
    app.getSharedPreferences("xyz.urro.activityspoof.registry",0).edit().putString("subscriptions",records.toString()).apply();
-  }catch(Exception e){Trace.write(app,"registry_save_failed",e.getClass().getSimpleName());}
+  }catch(Exception e){Trace.failed("registry_save",e);}
  }
  private static void recoverStored(){
   try{
@@ -64,28 +82,30 @@ public final class ReceiverRuntime {
     JSONObject r=records.getJSONObject(i);PendingIntent callback=CallbackFactories.reacquire(app,r.getJSONObject("factory"));
     if(callback==null||callback.getCreatorUid()!=android.os.Process.myUid())continue;
     JSONArray values=r.getJSONArray("filters");int[] filters=new int[values.length()];for(int j=0;j<filters.length;j++)filters[j]=values.getInt(j);
-    Subscription s=new Subscription(r.getString("id"),callback,r.getBoolean("transition"),r.getLong("interval"),filters);
-    subscriptions.put(s.id,s);Trace.write(app,"subscription_reacquired","transition="+s.transition);
+    Subscription s=new Subscription(r.getString("id"),callback,r.getBoolean("transition"),r.getLong("interval"),filters,r.getJSONObject("factory"));
+    subscriptions.put(s.id,s);
    }
    if(!subscriptions.isEmpty())main.post(ReceiverRuntime::hello);
-  }catch(Exception e){Trace.write(app,"registry_recovery_failed",e.getClass().getSimpleName());}
+  }catch(Exception e){Trace.failed("registry_recovery",e);}
  }
  private static final class Subscription {
-  final String id;final PendingIntent callback,recovery;final boolean transition;final long interval;final int[] filters;
+  final String id;final PendingIntent callback,recovery;final boolean transition;final long interval;final int[] filters;final JSONObject factory;
   int virtual=-1;boolean entered;
-  Subscription(String id,PendingIntent p,boolean transition,long interval,int[] filters){
-   this.id=id;callback=p;this.transition=transition;this.interval=interval;this.filters=filters==null?new int[0]:filters.clone();
+  Subscription(String id,PendingIntent p,boolean transition,long interval,int[] filters,JSONObject factory){
+   this.id=id;this.factory=factory;callback=p;this.transition=transition;this.interval=interval;this.filters=filters==null?new int[0]:filters.clone();
+   if(id.isEmpty()){recovery=null;return;}
    Bundle saved=save();Intent intent=new Intent(app,RecoveryReceiver.class).setData(Uri.parse("activity-spoof://recovery/"+id)).putExtra("subscription",saved);
    recovery=PendingIntent.getBroadcast(app,0,intent,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
   }
-  Bundle save(){Bundle b=new Bundle();b.putString("id",id);b.putParcelable("callback",callback);b.putBoolean("transition",transition);b.putLong("interval",interval);b.putIntArray("filters",filters);return b;}
+  Bundle save(){Bundle b=new Bundle();b.putString("id",id);b.putParcelable("callback",callback);b.putBoolean("transition",transition);b.putLong("interval",interval);b.putIntArray("filters",filters);if(factory!=null)b.putString("factory",factory.toString());return b;}
   boolean wants(int activity,int event){for(int i=0;i+1<filters.length;i+=2)if(filters[i]==activity&&filters[i+1]==event)return true;return false;}
  }
  static synchronized void restore(Bundle b){
   if(b==null)return;String id=b.getString("id");PendingIntent callback=b.getParcelable("callback");
   if(id==null||callback==null||subscriptions.containsKey(id)||callback.getCreatorUid()!=android.os.Process.myUid())return;
-  Subscription s=new Subscription(id,callback,b.getBoolean("transition"),b.getLong("interval"),b.getIntArray("filters"));
-  subscriptions.put(id,s);Trace.write(app,"subscription_restored","transition="+s.transition);Claim winner=winner();if(winner!=null)deliver(s,-1,winner.activity,winner.confidence);
+  if(find(callback,b.getBoolean("transition"))!=null)return;
+  Subscription s=new Subscription(id,callback,b.getBoolean("transition"),b.getLong("interval"),b.getIntArray("filters"),factory(b));
+  subscriptions.put(id,s);persist();Claim winner=winner();if(winner!=null)deliver(s,-1,winner.activity,winner.confidence);
  }
  static synchronized Bundle capabilities(){Bundle b=new Bundle();ArrayList<PendingIntent> tokens=new ArrayList<>();for(Subscription s:subscriptions.values())tokens.add(s.recovery);b.putParcelableArrayList("recovery",tokens);b.putInt("count",tokens.size());Claim winner=winner();b.putInt("effective_activity",winner==null?-1:winner.activity);b.putLong("dispatch_count",dispatchCount);b.putLong("last_dispatch_ms",lastDispatch);return b;}
  private static final class Claim {
@@ -111,28 +131,23 @@ public final class ReceiverRuntime {
    claims.put(source,next);
   }
   Claim after=winner();int current=after==null?-1:after.activity;
-  Trace.write(app,"claim","activity="+current+" sources="+claims.size()+" sequence="+sequence);
   if(previous!=current||before!=null&&after!=null&&previousConfidence!=after.confidence)
    for(Subscription s:new ArrayList<>(subscriptions.values()))deliver(s,previous,current,after==null?0:after.confidence);
  }
- private static synchronized void gone(String source){Claim before=winner();Claim removed=claims.remove(source);if(removed==null)return;Claim after=winner();int previous=before==null?-1:before.activity,current=after==null?-1:after.activity;Trace.write(app,"source_died","remaining="+claims.size());if(previous!=current)for(Subscription s:new ArrayList<>(subscriptions.values()))deliver(s,previous,current,after==null?0:after.confidence);}
+ private static synchronized void gone(String source){Claim before=winner();Claim removed=claims.remove(source);if(removed==null)return;Claim after=winner();int previous=before==null?-1:before.activity,current=after==null?-1:after.activity;if(previous!=current)for(Subscription s:new ArrayList<>(subscriptions.values()))deliver(s,previous,current,after==null?0:after.confidence);}
  private static Claim winner(){Claim best=null;for(Claim c:claims.values())if(best==null||c.priority>best.priority)best=c;return best;}
- static synchronized void realTransitions(Object result){
-  if(result==null)return;
-  try{for(Object event:(List<?>)Sdk.call(result,"getTransitionEvents")){
-   int type=((Number)Sdk.call(event,"getActivityType")).intValue();
-   int direction=((Number)Sdk.call(event,"getTransitionType")).intValue();
-   if(direction==0)realActivities.add(type);else realActivities.remove(type);
-  }}catch(Exception e){Trace.write(app,"real_transition_cache_failed",e.getClass().getSimpleName());}
+ static synchronized void realTransitions(int[] events){
+  for(int i=0;i+1<events.length;i+=2)if(events[i+1]==0)realActivities.add(events[i]);else realActivities.remove(events[i]);
  }
  static synchronized boolean active(){return winner()!=null&&permitted();}
- static synchronized Object sampleOverride(Object genuine)throws Exception{
-  if(genuine!=null)lastRealSample=genuine;Claim c=winner();return c==null||!permitted()||genuine==null?genuine:Sdk.sample(c.activity,c.confidence);
+ /** Bytes to show the app instead of a genuine sample, or null to leave it alone. */
+ static synchronized byte[] sampleOverride(byte[] genuine){
+  if(genuine!=null)lastRealSample=genuine;Claim c=winner();return c==null||!permitted()?null:Codec.sample(c.activity,c.confidence);
  }
  private static void deliver(Subscription s,int previous,int current,int confidence){
-  if(!permitted()){Trace.write(app,"dispatch_suppressed","physical_activity_permission_missing");return;}
+  if(!permitted())return;
   try{
-   Object result;
+   byte[] result;
    if(s.transition){
     ArrayList<int[]> events=new ArrayList<>();
     if(s.entered&&s.virtual!=current&&s.wants(s.virtual,1))events.add(new int[]{s.virtual,1});
@@ -141,12 +156,11 @@ public final class ReceiverRuntime {
     if(current<0)for(int real:realActivities)if(s.wants(real,0))events.add(new int[]{real,0});
     s.entered=current>=0;s.virtual=current;
     if(events.isEmpty())return;
-    result=Sdk.transitions(events);
-   }else{if(current<0){if(lastRealSample==null)return;result=lastRealSample;}else result=Sdk.sample(current,confidence);s.virtual=current;}
-   s.callback.send(app,0,Sdk.payload(result,s.transition));dispatchCount++;lastDispatch=SystemClock.elapsedRealtime();
-   Trace.write(app,"callback_dispatched","transition="+s.transition+" activity="+current);
-  }catch(PendingIntent.CanceledException e){subscriptions.remove(s.id);s.recovery.cancel();persist();Trace.write(app,"subscription_cancelled","transition="+s.transition);}
-   catch(Exception e){Trace.write(app,"dispatch_failed",e.getClass().getSimpleName()+":"+e.getMessage());}
+    result=Codec.transitions(events);
+   }else{if(current<0){if(lastRealSample==null)return;result=lastRealSample;}else result=Codec.sample(current,confidence);s.virtual=current;}
+   s.callback.send(app,0,new Intent().putExtra(s.transition?Codec.TRANSITION:Codec.SAMPLE,result).putExtra(Wire.SYNTHETIC,true));dispatchCount++;lastDispatch=SystemClock.elapsedRealtime();
+  }catch(PendingIntent.CanceledException e){subscriptions.remove(s.id);s.recovery.cancel();persist();}
+   catch(Exception e){Trace.failed("dispatch",e);}
  }
  /** Registration notification is a short query; it doesn't keep an inactive transmitter alive. */
  private static void hello(){
@@ -158,7 +172,7 @@ public final class ReceiverRuntime {
     public void onServiceConnected(ComponentName n,IBinder binder){
      try{Bundle query=Wire.request("hello");query.putParcelable("receiver",new ComponentName(app,Endpoint.class));Bundle state=Wire.call(binder,query);if(state.getBoolean("active")){
       int uid=app.getPackageManager().getPackageUid(n.getPackageName(),0);claim(uid,state);
-     }}catch(Exception e){Trace.write(app,"hello_failed",e.getClass().getSimpleName());}
+     }}catch(Exception e){Trace.failed("hello",e);}
      finally{close();}
     }
     void close(){try{app.unbindService(this);}catch(RuntimeException ignored){}probes.remove(name);}

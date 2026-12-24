@@ -10,6 +10,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewOutlineProvider;
 import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -68,6 +69,12 @@ final class ConversationInfoPage implements HarpyPage {
 
     private boolean destroyed;
     private boolean blocking;
+
+    private final List<BackendTypes.ChatThemeItem> serverThemes =
+            new ArrayList<BackendTypes.ChatThemeItem>();
+    private boolean serverThemesLoaded;
+    private boolean serverThemesLoading;
+    private String selectedServerThemeId = "";
 
     private LinearLayout rootView;
     private LinearLayout contentContainer;
@@ -356,6 +363,7 @@ final class ConversationInfoPage implements HarpyPage {
                     @Override
                     public void onClick(View v) {
                         boolean next = DmLocalPrefs.toggleConversationMuted(activity, convId);
+                        HarpyBackend.get().dm().setConversationMuted(convId, next, null);
                         HarpyToast.show(activity, theme,
                                 next ? HarpyI18n.t("dm.conv_muted", "notifications muted")
                                         : HarpyI18n.t("dm.conv_unmuted", "notifications unmuted"),
@@ -477,6 +485,7 @@ final class ConversationInfoPage implements HarpyPage {
                 @Override
                 public void onClick(View v) {
                     DmLocalPrefs.setChatThemeIndex(activity, convId, idx);
+                    HarpyBackend.get().dm().setChatTheme(convId, String.valueOf(idx), null);
                     renderBody();
                 }
             });
@@ -486,6 +495,11 @@ final class ConversationInfoPage implements HarpyPage {
             swatches.addView(wrap, new LinearLayout.LayoutParams(0, dp(42), 1f));
         }
         card.addView(swatches, topMargin(dp(10)));
+
+        loadServerThemesIfNeeded();
+        if (!serverThemes.isEmpty()) {
+            card.addView(buildServerThemesRow(), topMargin(dp(10)));
+        }
 
         addDivider(card, dp(14));
 
@@ -553,6 +567,7 @@ final class ConversationInfoPage implements HarpyPage {
                 @Override
                 public void onClick(View v) {
                     DmLocalPrefs.setVanishSeconds(activity, convId, seconds);
+                    HarpyBackend.get().dm().setDisappearingTimer(convId, seconds, null);
                     renderBody();
                 }
             });
@@ -562,6 +577,160 @@ final class ConversationInfoPage implements HarpyPage {
         }
         card.addView(vanishChips, topMargin(dp(10)));
         return card;
+    }
+
+    private void loadServerThemesIfNeeded() {
+        if (serverThemesLoaded || serverThemesLoading || destroyed) return;
+        serverThemesLoading = true;
+        HarpyBackend.get().dm().fetchChatThemes(
+                new BackendTypes.Callback<List<BackendTypes.ChatThemeItem>>() {
+                    @Override
+                    public void onSuccess(final List<BackendTypes.ChatThemeItem> result) {
+                        activity.runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                serverThemesLoading = false;
+                                serverThemesLoaded = true;
+                                if (destroyed) return;
+                                serverThemes.clear();
+                                if (result != null) {
+                                    for (int i = 0; i < result.size(); i++) {
+                                        BackendTypes.ChatThemeItem item = result.get(i);
+                                        if (item != null && item.id != null
+                                                && !item.id.isEmpty() && item.selectable) {
+                                            serverThemes.add(item);
+                                        }
+                                    }
+                                }
+                                if (!serverThemes.isEmpty()) {
+                                    renderBody();
+                                }
+                            }
+                        });
+                    }
+
+                    @Override
+                    public void onError(BackendTypes.Error err) {
+                        activity.runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                serverThemesLoading = false;
+                                serverThemesLoaded = true;
+                            }
+                        });
+                    }
+                });
+    }
+
+    private View buildServerThemesRow() {
+        HorizontalScrollView hsv = new HorizontalScrollView(activity);
+        hsv.setHorizontalScrollBarEnabled(false);
+
+        LinearLayout row = new LinearLayout(activity);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+
+        for (int i = 0; i < serverThemes.size(); i++) {
+            final BackendTypes.ChatThemeItem item = serverThemes.get(i);
+            final String themeId = item.id;
+            final String label = (item.name != null && !item.name.isEmpty())
+                    ? item.name : item.id;
+            final boolean selected = themeId.equals(selectedServerThemeId);
+
+            int dotColor = parseHexColor(item.tintColor,
+                    parseHexColor(item.sentBubbleColor, theme.primary));
+
+            LinearLayout chip = new LinearLayout(activity);
+            chip.setOrientation(LinearLayout.HORIZONTAL);
+            chip.setGravity(Gravity.CENTER_VERTICAL);
+            chip.setPadding(dp(10), dp(6), dp(12), dp(6));
+            chip.setBackground(HarpyButtons.rippleSurface(
+                    activity, theme,
+                    selected ? HarpyTheme.withAlpha(dotColor, 0x28) : Color.TRANSPARENT,
+                    selected ? dotColor : HarpyTheme.withAlpha(theme.divider, 0x44),
+                    Math.max(1, dp(selected ? 1.5f : 1)),
+                    999,
+                    HarpyTheme.withAlpha(dotColor, 0x24)));
+            chip.setClickable(true);
+            chip.setFocusable(true);
+            HarpyA11y.tab(chip, label, selected);
+
+            View dot = new View(activity);
+            GradientDrawable dotBg = new GradientDrawable();
+            dotBg.setShape(GradientDrawable.OVAL);
+            dotBg.setColor(dotColor);
+            dot.setBackground(dotBg);
+            chip.addView(dot, new LinearLayout.LayoutParams(dp(12), dp(12)));
+
+            TextView tv = new TextView(activity);
+            tv.setText(label);
+            tv.setTextSize(12);
+            tv.setTypeface(Fonts.comfortaa(activity, selected));
+            tv.setTextColor(selected ? theme.text : theme.subtext);
+            tv.setSingleLine(true);
+            LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-2, -2);
+            tlp.leftMargin = dp(6);
+            chip.addView(tv, tlp);
+
+            chip.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    HarpyBackend.get().dm().setChatTheme(convId, themeId,
+                            new BackendTypes.Callback<Boolean>() {
+                                @Override
+                                public void onSuccess(Boolean ok) {
+                                    activity.runOnUiThread(new Runnable() {
+                                        @Override
+                                        public void run() {
+                                            if (destroyed) return;
+                                            selectedServerThemeId = themeId;
+                                            HarpyToast.show(activity, theme,
+                                                    HarpyI18n.tf("dm.theme_applied",
+                                                            "theme set to %s", label),
+                                                    false);
+                                            renderBody();
+                                        }
+                                    });
+                                }
+
+                                @Override
+                                public void onError(BackendTypes.Error err) {
+                                    activity.runOnUiThread(new Runnable() {
+                                        @Override
+                                        public void run() {
+                                            if (destroyed) return;
+                                            HarpyToast.show(activity, theme,
+                                                    HarpyI18n.t("common.failed",
+                                                            "action failed"),
+                                                    true);
+                                        }
+                                    });
+                                }
+                            });
+                }
+            });
+
+            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-2, -2);
+            if (i > 0) clp.leftMargin = dp(8);
+            row.addView(chip, clp);
+        }
+
+        hsv.addView(row, new HorizontalScrollView.LayoutParams(-2, -2));
+        return hsv;
+    }
+
+    private static int parseHexColor(String hex, int fallback) {
+        if (hex == null) return fallback;
+        String trimmed = hex.trim();
+        if (trimmed.isEmpty()) return fallback;
+        if (!trimmed.startsWith("#")) {
+            trimmed = "#" + trimmed;
+        }
+        try {
+            return Color.parseColor(trimmed);
+        } catch (IllegalArgumentException ignored) {
+            return fallback;
+        }
     }
 
     private View buildPinnedMessagesCard() {
@@ -763,12 +932,68 @@ final class ConversationInfoPage implements HarpyPage {
 
         card.addView(buildActionRow(HarpyIcons.Icon.LINK,
                 HarpyI18n.t("dm.group_invite_link", "group invite link"),
-                HarpyI18n.t("dm.manage_in_x", "opens conversation settings in X"),
+                HarpyI18n.t("dm.create_or_disable_invite", "create or disable invite link"),
                 theme.text,
                 new View.OnClickListener() {
                     @Override
                     public void onClick(View v) {
-                        NavIntents.openUrl(activity, messagesUrl());
+                        new HarpyDialog.Builder(activity, theme)
+                                .title(HarpyI18n.t("dm.group_invite_link", "group invite link"))
+                                .negativeButton(HarpyI18n.t("dm.disable_invite", "disable"),
+                                        new View.OnClickListener() {
+                                            @Override
+                                            public void onClick(View dv) {
+                                                HarpyBackend.get().dm().disableGroupInvite(convId,
+                                                        new BackendTypes.Callback<Boolean>() {
+                                                            @Override
+                                                            public void onSuccess(Boolean ok) {
+                                                                HarpyToast.show(activity, theme,
+                                                                        HarpyI18n.t("dm.invite_disabled",
+                                                                                "invite link disabled"),
+                                                                        false);
+                                                            }
+
+                                                            @Override
+                                                            public void onError(BackendTypes.Error err) {
+                                                                HarpyToast.show(activity, theme,
+                                                                        HarpyI18n.t("common.failed",
+                                                                                "action failed"),
+                                                                        false);
+                                                            }
+                                                        });
+                                            }
+                                        })
+                                .positiveButton(HarpyI18n.t("dm.create_invite", "create link"), false,
+                                        new View.OnClickListener() {
+                                            @Override
+                                            public void onClick(View cv) {
+                                                HarpyBackend.get().dm().createInviteLink(
+                                                        new BackendTypes.Callback<String>() {
+                                                            @Override
+                                                            public void onSuccess(String url) {
+                                                                android.content.ClipboardManager cm =
+                                                                        (android.content.ClipboardManager)
+                                                                                activity.getSystemService(
+                                                                                        android.content.Context.CLIPBOARD_SERVICE);
+                                                                if (cm != null) {
+                                                                    cm.setPrimaryClip(
+                                                                            android.content.ClipData
+                                                                                    .newPlainText("invite", url));
+                                                                }
+                                                                HarpyToast.show(activity, theme,
+                                                                        HarpyI18n.t("dm.invite_copied",
+                                                                                "invite link copied"),
+                                                                        false);
+                                                            }
+
+                                                            @Override
+                                                            public void onError(BackendTypes.Error err) {
+                                                                NavIntents.openUrl(activity, messagesUrl());
+                                                            }
+                                                        });
+                                            }
+                                        })
+                                .show();
                     }
                 }));
 

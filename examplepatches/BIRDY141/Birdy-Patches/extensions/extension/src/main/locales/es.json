@@ -343,5 +343,12 @@
   "subs.search.empty": "No se encontraron canales",
   "subs.search.no_channels": "Desplázate por Suscripciones para cargar tus canales",
   "subs.search.setting_title": "Buscar canales en Suscripciones",
-  "subs.search.setting_summary": "Añade un botón de Buscar canales en la lista de canales de Suscripciones para encontrar canales rápidamente"
+  "subs.search.setting_summary": "Añade un botón de Buscar canales en la lista de canales de Suscripciones para encontrar canales rápidamente",
+  "appearance.sidebar_order.title": "Orden del menú lateral",
+  "appearance.sidebar_order.summary": "Reordena Buscar, Inicio, Suscripciones, Biblioteca, Shorts y pestañas de temas en el menú izquierdo",
+  "appearance.sidebar_order.default": "Predeterminado",
+  "appearance.sidebar_order.custom": "Personalizado",
+  "appearance.sidebar_order.hint": "Pulsa OK para tomar una pestaña, Arriba/Abajo para moverla y OK para soltarla",
+  "appearance.sidebar_order.save": "Guardar",
+  "appearance.sidebar_order.reset": "Restablecer"
 }

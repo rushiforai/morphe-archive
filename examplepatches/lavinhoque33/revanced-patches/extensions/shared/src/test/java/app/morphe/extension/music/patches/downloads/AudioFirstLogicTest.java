@@ -408,6 +408,20 @@ public class AudioFirstLogicTest {
                 AudioFirstLogic.decide("ATV_PREFERRED_USER_TRIGGERED", null, 0, 99_000, TTL, true));
     }
 
+    @Test public void coldSongResumeKeepsTheSongDisplayUntilTheUserChoosesVideo() {
+        boolean preferred = AudioFirstLogic.restoredSong("ATV_PREFERRED", "song", "clip");
+        assertEquals("ATV_PREFERRED", AudioFirstLogic.decide("OMV_PREFERRED", null, 0, 11_000, TTL, preferred));
+        assertEquals(USER_VIDEO, AudioFirstLogic.decide(USER_VIDEO, null, 0, 12_000, TTL, preferred));
+
+        preferred = AudioFirstLogic.songPreferredAfterMode(preferred, USER_VIDEO);
+        assertEquals("OMV_PREFERRED", AudioFirstLogic.decide("OMV_PREFERRED", null, 0, 13_000, TTL, preferred));
+        assertFalse(AudioFirstLogic.restoredSong(USER_VIDEO, "song", "clip"));
+        assertFalse(AudioFirstLogic.restoredSong("OMV_PREFERRED", "song", "clip"));
+        assertFalse(AudioFirstLogic.restoredSong("ATV_PREFERRED", "clip", "clip"));
+        assertFalse(AudioFirstLogic.restoredSong("ATV_PREFERRED", "song", null));
+        assertFalse(AudioFirstLogic.restoredSong("ATV_PREFERRED", "", "clip"));
+    }
+
     @Test public void theUsersPillPressDecidesWhetherTheSongDisplayHolds() {
         assertTrue(AudioFirstLogic.songPreferredAfterMode(false, "ATV_PREFERRED_USER_TRIGGERED"));
         assertFalse(AudioFirstLogic.songPreferredAfterMode(true, "OMV_PREFERRED_USER_TRIGGERED"));

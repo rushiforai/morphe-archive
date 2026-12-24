@@ -23,8 +23,9 @@ def cmap(codes, form):
     return struct.pack('>HHIII', 12, 0, 16 + len(groups), 0, len(codes)) + groups
 
 
-def font(text, advance=3000, form=4, padding=0):
-    """A font (1000 units to the em) whose only characters are those of text. padding adds bytes nothing reads."""
+def font(text, advance=3000, form=4, padding=0, weights=None):
+    """A font (1000 units to the em) whose only characters are those of text. padding adds bytes nothing reads;
+    weights, a lowest and a highest one, makes it a variable font that has a width axis too."""
     codes = {ord(char) for char in text}
     platform = (3, 10) if form == 12 else (3, 1) if form == 4 else (1, 0)
     box = struct.pack('>hhhhhHH', 1, 0, 0, 800, 700, 3, 0) + bytes([1] * 4)
@@ -50,6 +51,10 @@ def font(text, advance=3000, form=4, padding=0):
     }
     if padding:
         tables[b'zzzz'] = bytes(padding)
+    if weights:
+        axes = [(b'wdth', 75, 100, 125), (b'wght', weights[0], 400, weights[1])]
+        tables[b'fvar'] = struct.pack('>HHHHHHHH', 1, 0, 16, 2, len(axes), 20, 0, 12) + b''.join(
+            tag + struct.pack('>iiiHH', *(value << 16 for value in values), 0, 1) for tag, *values in axes)
     count = len(tables)
     power = 1 << (count.bit_length() - 1)
     head = struct.pack('>IHHHH', 0x10000, count, 16 * power, power.bit_length() - 1, 16 * (count - power))

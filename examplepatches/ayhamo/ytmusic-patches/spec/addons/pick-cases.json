@@ -1,5 +1,5 @@
 {
- "_about": "Our pick rules on top of BitChord's matcher (protocol.md §3, §4, §7), as data: every port's tests read this file. Rows and answers are an addon's raw JSON. rowsToOpen: open is in order; refused is in the order the rules refuse.",
+ "_about": "The pick rules on top of the track matcher (protocol.md §3, §4, §7), as data: every port's tests read this file. Rows and answers are an addon's raw JSON. rowsToOpen: open is in order; refused is in the order the rules refuse.",
  "rowsToOpen": [
   {
    "name": "a matching row opens",
@@ -1240,7 +1240,7 @@
    ]
   },
   {
-   "name": "LOW: no low option: the high one (ours; BitChord: the first)",
+   "name": "LOW: no low option: the high one",
    "manifest": {
     "id": "case.5",
     "settings": [
@@ -1549,7 +1549,7 @@
     "url": "https://cdn/x.flac",
     "codec": "flac",
     "headers": {
-     "User-Agent": "BitChord/v1.9.1",
+     "User-Agent": "SomeApp/v1.9.1",
      "range": "bytes=5-",
      "Accept-Encoding": "gzip",
      "X-Key": "k"

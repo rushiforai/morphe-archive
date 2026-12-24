@@ -3,7 +3,7 @@
  * https://github.com/rushiranpise/morphe-patches
  *
  * Ported from the nzb360 "Unlock All Access" patch in rushiranpise/morphe-patches
- * (GPLv3), re-resolved for 25.5.
+ * (GPLv3), re-resolved for 25.5.1.
  */
 
 package dev.hyzor.patches.nzb360.unlock
@@ -19,7 +19,7 @@ import dev.hyzor.patches.nzb360.shared.Constants.UPGRADE_CENTER_STATE
  * `NZB360LicenseHelper.isAASubscriptionActive()Z` — the cached "All Access is active" flag.
  *
  * It is a plain `sget-boolean` of the private `subscriptionActive` field, written from the
- * `account_status` preference and from the Play Billing result. Seven call sites read it,
+ * `account_status` preference and from the Play Billing result. Eight call sites read it,
  * most importantly [IsUnlockedFingerprint], and the Upgrade Center uses it to decide whether
  * the account already has All Access.
  */
@@ -52,7 +52,7 @@ object IsUnlockedFingerprint : Fingerprint(
 
 /**
  * `NZB360LicenseHelper.isLocked(Service)Z` — the one-argument overload, used by the dashboard
- * and module screens (153 `isLocked` call sites in 25.5). In 25.5 it delegates to
+ * and module screens (153 `isLocked` call sites in 25.5.1). In 25.5.1 it delegates to
  * `isUnlocked$default(..., false, ...)` and inverts the result.
  */
 object IsLockedOneArgFingerprint : Fingerprint(
@@ -96,8 +96,9 @@ object IsSubscribedFingerprint : Fingerprint(
  * `$default` ints between builds, and the `"Monthly"` const-string is unique to this method
  * in `UpgradeCenterKt`. The Compose state helper the seed flows into is not pinned either:
  * 25.4 repackaged it (`androidx.compose.runtime.m.i` returning `Lra4;`, was
- * `androidx.compose.runtime.l.h` returning `Lc74;`) and 25.5 kept `m.i` but changed its
- * return type to `Lxc4;`, so the patch matches the data flow.
+ * `androidx.compose.runtime.l.h` returning `Lc74;`), 25.5 kept `m.i` but changed its return
+ * type to `Lxc4;`, and 25.5.1 changed the return type again to `Ljd4;`, so the patch matches
+ * the data flow.
  */
 object SubscriptionSectionFingerprint : Fingerprint(
     definingClass = UPGRADE_CENTER,

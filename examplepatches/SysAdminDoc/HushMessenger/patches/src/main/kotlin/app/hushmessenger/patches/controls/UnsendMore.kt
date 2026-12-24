@@ -155,9 +155,19 @@ private fun Method.unsendLabelSite(): UnsendLabelSite? {
     return UnsendLabelSite(at, label)
 }
 
-/** The middle button's handler: an instance ()V of the confirm dialog with a local for the extension's answer. */
+/**
+ * The middle button's handler: an instance ()V of the confirm dialog that does nothing, as 591's arm64 builds leave it
+ * for its subclasses to fill in. The armeabi-v7a builds fold those subclasses' own handlers into it instead, so it asks
+ * which dialog it is first and has a local for the extension's answer.
+ */
 private fun Method.isUnsendPick() = definingClass == CONFIRM_DIALOG && name != "<init>" && returnType == "V" && parameterTypes.isEmpty() &&
-    isInstance() && unsendLocals() >= 1
+    isInstance() && (isEmptyUnsendPick() || isMergedUnsendPick())
+
+private fun Method.isEmptyUnsendPick() = unsendCode().singleOrNull()?.opcode == Opcode.RETURN_VOID
+
+private fun Method.isMergedUnsendPick() = unsendCode().firstOrNull()?.let {
+    it.opcode == Opcode.INSTANCE_OF && (it as TwoRegisterInstruction).registerB == parameterRegister(0)
+} == true && unsendLocals() >= 1 && unsendCode().none { it.unsendType() == UNSEND_DIALOG }
 
 /** The unsend callback's success method, with two locals for the callback and the answer. */
 private fun Method.isUnsendSuccess() = name == "onSuccess" && returnType == "V" && parameterTypes.isEmpty() && isInstance() && unsendLocals() >= 2
@@ -400,8 +410,8 @@ internal fun MutableMethod.validateUnsendMore() {
 }
 
 /**
- * The dialog's params get the extension's label for the middle button (null leaves it off), the middle button asks the
- * extension first, and the unsend's success and failure each tell it how the unsend went. A second pass changes nothing.
+ * The dialog's params get the extension's label for the middle button (null leaves it off), the middle button tells
+ * the extension it was tapped, and the unsend's success and failure each tell it how the unsend went. A second pass changes nothing.
  */
 internal fun MutableMethod.injectUnsendMore() {
     validateUnsendMore()
@@ -412,7 +422,9 @@ internal fun MutableMethod.injectUnsendMore() {
             invoke-static/range {p0 .. p0}, $UNSEND_MORE_LABEL
             move-result-object v${label.label}
         """.trimIndent())
-        isUnsendPick() -> addInstructionsWithLabels(0, """
+        // The empty handler only returns, so there's nothing to skip and no local to hold the extension's answer.
+        isUnsendPick() -> if (isEmptyUnsendPick()) addInstructions(0, "invoke-static/range {p0 .. p0}, $UNSEND_MORE_PICKED")
+        else addInstructionsWithLabels(0, """
             invoke-static/range {p0 .. p0}, $UNSEND_MORE_PICKED
             move-result v0
             if-eqz v0, :stock_pick

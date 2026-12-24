@@ -1,0 +1,15 @@
+[files]
+# Commit hashes and generated lists are not prose.
+extend-exclude = ["CHANGELOG.md", "PATCHES.md", "patches-list.json", "docs/BUGS.md", "docs/archive/**", ".tmp/**"]
+
+[default.extend-words]
+# Real identifiers, hex byte tokens and DEX opcodes from the target apps and the codebase.
+ba = "ba"
+oder = "oder"
+iput = "iput"
+lke = "lke"
+ot = "ot"
+unparseable = "unparseable"
+
+[default.extend-identifiers]
+lighTheme = "lighTheme"

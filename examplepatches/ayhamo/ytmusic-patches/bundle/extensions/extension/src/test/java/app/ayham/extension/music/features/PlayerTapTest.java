@@ -7,7 +7,7 @@ import org.junit.Test;
 
 import java.util.Collections;
 
-/** The stream line, as BitChord's: codec · sample rate · bitrate · channels, no itag. */
+/** The stream line, as upstream's: codec · sample rate · bitrate · channels, no itag. */
 public class PlayerTapTest {
 
     @Test

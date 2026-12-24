@@ -1,3 +1,50 @@
+## [1.6.0](https://github.com/darkbyteprojects/darkbyte-patches/compare/v1.5.0...v1.6.0) (2026-12-23)
+
+### ✨ New Features
+
+* **Crex:** Add `MicroG support` patch ([13f7c2e](https://github.com/darkbyteprojects/darkbyte-patches/commit/13f7c2e165d02ae3dfa03c3fda391691ca1628b6))
+* **Crex:** Add `Unlock Premium` patch ([b2cd086](https://github.com/darkbyteprojects/darkbyte-patches/commit/b2cd0860a095a25399deae4547025b690d3c3d46))
+* **HabitKit - Unlock Premium:** Unlock `LIFETIME` subscription ([a61ec04](https://github.com/darkbyteprojects/darkbyte-patches/commit/a61ec04e9ea5ffdd5a523d5c97e9dccf5404d54e))
+* **HabitKit:** Add `MicroG support` patch ([5fb9144](https://github.com/darkbyteprojects/darkbyte-patches/commit/5fb914444d6dcd417de0a675a303745df82aebfe))
+* **HabitKit:** Add `Unlock Premium` patch ([c8d8d86](https://github.com/darkbyteprojects/darkbyte-patches/commit/c8d8d862d6182c0b20dc8ec8d9215206be610dc4))
+* **Hindu Calendar:** Add `Disable ads and trackers` patch ([a605a0a](https://github.com/darkbyteprojects/darkbyte-patches/commit/a605a0a2463b5a2fec3db643e8fa43b0d225efda))
+
+## [1.6.0-dev.6](https://github.com/darkbyteprojects/darkbyte-patches/compare/v1.6.0-dev.5...v1.6.0-dev.6) (2026-12-23)
+
+### ✨ New Features
+
+* **HabitKit:** Add `MicroG support` patch ([5fb9144](https://github.com/darkbyteprojects/darkbyte-patches/commit/5fb914444d6dcd417de0a675a303745df82aebfe))
+
+## [1.6.0-dev.5](https://github.com/darkbyteprojects/darkbyte-patches/compare/v1.6.0-dev.4...v1.6.0-dev.5) (2026-12-23)
+
+### ✨ New Features
+
+* **HabitKit - Unlock Premium:** Unlock `LIFETIME` subscription ([a61ec04](https://github.com/darkbyteprojects/darkbyte-patches/commit/a61ec04e9ea5ffdd5a523d5c97e9dccf5404d54e))
+
+## [1.6.0-dev.4](https://github.com/darkbyteprojects/darkbyte-patches/compare/v1.6.0-dev.3...v1.6.0-dev.4) (2026-12-23)
+
+### ✨ New Features
+
+* **Hindu Calendar:** Add `Disable ads and trackers` patch ([a605a0a](https://github.com/darkbyteprojects/darkbyte-patches/commit/a605a0a2463b5a2fec3db643e8fa43b0d225efda))
+
+## [1.6.0-dev.3](https://github.com/darkbyteprojects/darkbyte-patches/compare/v1.6.0-dev.2...v1.6.0-dev.3) (2026-12-22)
+
+### ✨ New Features
+
+* **Crex:** Add `MicroG support` patch ([13f7c2e](https://github.com/darkbyteprojects/darkbyte-patches/commit/13f7c2e165d02ae3dfa03c3fda391691ca1628b6))
+
+## [1.6.0-dev.2](https://github.com/darkbyteprojects/darkbyte-patches/compare/v1.6.0-dev.1...v1.6.0-dev.2) (2026-12-22)
+
+### ✨ New Features
+
+* **HabitKit:** Add `Unlock Premium` patch ([c8d8d86](https://github.com/darkbyteprojects/darkbyte-patches/commit/c8d8d862d6182c0b20dc8ec8d9215206be610dc4))
+
+## [1.6.0-dev.1](https://github.com/darkbyteprojects/darkbyte-patches/compare/v1.5.0...v1.6.0-dev.1) (2026-12-22)
+
+### ✨ New Features
+
+* **Crex:** Add `Unlock Premium` patch ([b2cd086](https://github.com/darkbyteprojects/darkbyte-patches/commit/b2cd0860a095a25399deae4547025b690d3c3d46))
+
 ## [1.5.0](https://github.com/darkbyteprojects/darkbyte-patches/compare/v1.4.0...v1.5.0) (2026-12-22)
 
 ### ✨ New Features

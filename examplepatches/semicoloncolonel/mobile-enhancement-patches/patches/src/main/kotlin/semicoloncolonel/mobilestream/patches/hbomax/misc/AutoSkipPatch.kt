@@ -35,8 +35,8 @@ private fun stub(name: String) = Fingerprint(definingClass = AUTO_SKIP, name = n
 @Suppress("unused")
 val autoSkipPatch = bytecodePatch(
     name = "Auto-skip intro and recap (experimental)",
-    description = "Automatically presses Skip Intro and Skip Recap. Each can be turned off on its " +
-        "own. Experimental and not yet confirmed on a device.",
+    description = "Automatically presses Skip Intro, Skip Recap, and the Skip button on the promos " +
+        "HBO Max plays before a title. Each can be turned off on its own. Experimental.",
     default = false,
 ) {
     category("Playback")
@@ -56,6 +56,14 @@ val autoSkipPatch = bytecodePatch(
         default = true,
         title = "Skip recaps",
         description = "Automatically presses Skip Recap.",
+        required = true,
+    )
+
+    val promos by booleanOption(
+        key = "skipPromos",
+        default = true,
+        title = "Skip promos",
+        description = "Automatically skips the promos for other HBO Max titles that play before a movie or episode.",
         required = true,
     )
 
@@ -84,5 +92,6 @@ val autoSkipPatch = bytecodePatch(
         )
         bool("skipIntros", intros)
         bool("skipRecaps", recaps)
+        bool("skipPromos", promos)
     }
 }

@@ -9,7 +9,7 @@ import org.junit.Test;
 /**
  * The effect lane's filters (editor.md §3, ruled 2026-12-12 [all]): every two-deck filter takes Spotify's
  * half-window shape, A's flat to the centre and then closing, B's open by the centre (DJ club pairs 34
- * and 84, BitChord bef2c9d24); the one-deck lpIn and lpOut still run over the whole window.
+ * and 84, upstream bef2c9d24); the one-deck lpIn and lpOut still run over the whole window.
  */
 public class FilterShapeTest {
     private static final double D = 16;

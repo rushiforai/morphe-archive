@@ -11,7 +11,7 @@ import org.junit.Before;
 import org.junit.Test;
 
 /**
- * Automix v2 (the extension's ff58096 and 569ba50, versions.md "Tempo", "Beatmatch or do nothing",
+ * Automix v2 (the extension's 22b0677 and e4af409, versions.md "Tempo", "Beatmatch or do nothing",
  * "Tempo too far apart"): the glide up to 12%, and an effect before the hand-over.
  */
 public class EffectBeforeHandoverTest {

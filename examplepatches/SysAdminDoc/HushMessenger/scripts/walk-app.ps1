@@ -444,23 +444,36 @@ function Test-WalkOlderThanFixtures([AllowEmptyString()][string]$InstalledCode, 
     return $true
 }
 
+function Test-WalkArm64Apk([string]$Path) {
+    # Whether the APK carries 64-bit ARM libraries.
+    try { $zip = [IO.Compression.ZipFile]::OpenRead($Path) } catch { return $false }
+    try { foreach ($entry in $zip.Entries) { if ($entry.FullName.StartsWith('lib/arm64-v8a/', [StringComparison]::Ordinal)) { return $true } }; return $false }
+    finally { $zip.Dispose() }
+}
+
+function Get-WalkNewestFixture([IO.FileInfo[]]$Fixtures) {
+    # The newest 64-bit build, since 591's highest version code is a 32-bit one, which a phone runs under a warning. Else the newest.
+    foreach ($fixture in $Fixtures) { if (Test-WalkArm64Apk $fixture.FullName) { return $fixture.FullName } }
+    return $Fixtures[0].FullName
+}
+
 function Select-WalkFixtureApk {
     <#
     .SYNOPSIS
         The stock APK in -Directory to patch for a device that has build -InstalledCode: the
         messenger-<version>-<code>.apk of that same build, so the install neither downgrades it
         (INSTALL_FAILED_VERSION_DOWNGRADE) nor swaps its ABI or density. With nothing installed, the
-        newest fixture by name. -AllowUpgrade also takes the newest one for a build older than every
+        newest 64-bit fixture by name. -AllowUpgrade also takes the newest one for a build older than every
         fixture, moving a device a retarget left behind up in place. Throws when no fixture fits.
     #>
     param([string]$Directory, [AllowEmptyString()][string]$InstalledCode, [switch]$AllowUpgrade)
     $fixtures = @(Get-ChildItem -LiteralPath $Directory -File -Filter 'messenger-*.apk' | Sort-Object Name -Descending)
     if ($fixtures.Count -eq 0) { throw "$Directory has no messenger-*.apk. Pass -Apk." }
-    if (-not $InstalledCode) { return $fixtures[0].FullName }
+    if (-not $InstalledCode) { return Get-WalkNewestFixture $fixtures }
     $same = @($fixtures | Where-Object { $_.Name -cmatch ('^messenger-[\d.]+-' + [regex]::Escape($InstalledCode) + '\.apk\z') })
     if ($same.Count -eq 1) { return $same[0].FullName }
     $codes = @($fixtures | ForEach-Object { if ($_.Name -cmatch '-(\d+)\.apk\z') { $Matches[1] } } | Sort-Object)
-    if ($AllowUpgrade -and (Test-WalkOlderThanFixtures -InstalledCode $InstalledCode -FixtureCodes $codes)) { return $fixtures[0].FullName }
+    if ($AllowUpgrade -and (Test-WalkOlderThanFixtures -InstalledCode $InstalledCode -FixtureCodes $codes)) { return Get-WalkNewestFixture $fixtures }
     throw "The device has Messenger build $InstalledCode, and $Directory has no messenger-*-$InstalledCode.apk (it has $($codes -join ', ')). Pass -Apk with the stock APK to install."
 }
 
@@ -957,6 +970,11 @@ function Invoke-WalkApp {
             }
             if (-not $problem -and ($launch.Stdout -join "`n") -notmatch '(?m)^Status:\s*ok\r?$') { $problem = "$($definition.Id) wouldn't start" }
             $activity = Read-WalkResumedComponent @((Invoke-WalkAdb @('shell', 'dumpsys', 'activity', 'activities')).Stdout)
+            # A cold start of 591 shows the inbox for several seconds before the chat link lands, longer on a busy PC.
+            for ($landing = 0; $definition.Kind -ceq 'chat' -and $landing -lt 10 -and $activity -notmatch $definition.Activity; $landing++) {
+                Start-Sleep -Seconds 2
+                $activity = Read-WalkResumedComponent @((Invoke-WalkAdb @('shell', 'dumpsys', 'activity', 'activities')).Stdout)
+            }
             $name = $definition.Id -replace '[^\w.-]', '_'
             $xmlFile = Join-Path $evidenceDir "$name.xml"
             $pngFile = Join-Path $evidenceDir "$name.png"

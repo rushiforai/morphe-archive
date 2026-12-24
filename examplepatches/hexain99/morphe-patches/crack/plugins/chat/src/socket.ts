@@ -25,6 +25,7 @@
 // server also sends "characterMessageGenerating" with each piece of the reply and
 // "characterMessageGenerated" when the reply is written, which is when blocks leave their messages.
 // These three events come in any order, and messages.ts keeps track of them for each message.
+// "storyEventEntered" says that a story event's scene was added after the newest reply.
 //
 // A story chat's reroll is socket.emit("reroll", { chatId, ... }, ack), and a pull of the list or
 // ▶ on an empty input is socket.emit("autoPlay", { chatId, ... }, ack). Neither names a message.
@@ -90,6 +91,7 @@ export interface SocketHooks {
 const MESSAGE_STORED = 'userMessageCreated';
 const REPLY_PIECE = 'characterMessageGenerating';
 const REPLY_FINISHED = 'characterMessageGenerated';
+const EVENT_ENTERED = 'storyEventEntered';
 /** How many messages of one chat wait for their stored message at most. One Crack never answered gets none. */
 const AWAITED = 4;
 /** How long a stopped plugin still waits for the stored messages of what went out with blocks. */
@@ -249,7 +251,10 @@ export function createSocketHooks(deps: SocketDeps): SocketHooks {
   function received(this: unknown, args: Array<unknown>): void {
     const [event, payload] = args;
     if (
-      (event !== MESSAGE_STORED && event !== REPLY_PIECE && event !== REPLY_FINISHED) ||
+      (event !== MESSAGE_STORED &&
+        event !== REPLY_PIECE &&
+        event !== REPLY_FINISHED &&
+        event !== EVENT_ENTERED) ||
       life.at === 'stopped' ||
       (life.at === 'draining' && event !== MESSAGE_STORED) ||
       !isRecord(payload) ||
@@ -269,6 +274,9 @@ export function createSocketHooks(deps: SocketDeps): SocketHooks {
         guarded('a piece of a reply', () => deps.messages.chunk(room));
       }
       return;
+    }
+    if (event === EVENT_ENTERED) {
+      return publish({ kind: 'staged', room });
     }
     if (event === REPLY_FINISHED) {
       guarded('a reply', () => deps.messages.replied(room));

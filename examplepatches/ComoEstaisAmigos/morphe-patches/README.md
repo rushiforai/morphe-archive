@@ -5,7 +5,7 @@ Patches for use with Morphe.
 ## 🚀 How to use these patches
 
 Click here to add them to Morphe:
-https://morphe.software/add-source?github=ComoEstaisAmigos/morphe-patches
+https://morphe.software/add-source?github=Adebiisi/morphe-patches
 
 Use the latest Morphe Manager or Desktop. What to feed it is in the table: a bundle with the
 OBB when that column says required.
@@ -27,7 +27,7 @@ Required OBB doesn't mean you need to put the OBB file manually. If you provide 
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> **[v1.4.0](https://github.com/ComoEstaisAmigos/morphe-patches/releases/tag/v1.4.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;22 patches total
+> **[v1.4.0](https://github.com/Adebiisi/morphe-patches/releases/tag/v1.4.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;22 patches total
 <details>
 <summary>📦 CK Zombies&nbsp;&nbsp;•&nbsp;&nbsp;12 patches</summary>
 <br>

@@ -23,7 +23,9 @@ fun main(args: Array<String>) {
     val loadedPatches = loadPatchesFromJar(patchFiles)
     val version = JarFile(bundle).use { requireNotNull(it.manifest.mainAttributes.getValue("Version")) }
     val output = File(args[1])
-    val metadata = output.parentFile.resolve("patches-bundle.json").reader().use {
+    val candidate = output.parentFile.resolve("patches-bundle-$version.json")
+    val source = if (candidate.isFile) candidate else output.parentFile.resolve("patches-bundle.json")
+    val metadata = source.reader().use {
         JsonParser.parseReader(it).asJsonObject
     }
     // Match the Manager's ReleaseAsset LocalDateTime serializer, not Instant.

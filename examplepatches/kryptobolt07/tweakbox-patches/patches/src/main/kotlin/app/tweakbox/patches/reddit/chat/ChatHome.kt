@@ -4,6 +4,7 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.util.registersUsed
+import app.tweakbox.patches.shared.body
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -131,7 +132,7 @@ private fun bindHomeScreen(
     viewStateType: String,
     viewModelType: String,
 ) {
-    val instructions = match.method.implementation!!.instructions
+    val instructions = match.method.body.instructions
     val castIndex = instructions.indexOfFirst {
         it.opcode == Opcode.CHECK_CAST && ((it as ReferenceInstruction).reference as TypeReference).type == viewStateType
     }
@@ -153,7 +154,7 @@ private fun bindHomeScreen(
     val moveResult = instructions[vmInvokeIndex + 1]
     check(moveResult.opcode == Opcode.MOVE_RESULT_OBJECT)
     val vmReg = (moveResult as OneRegisterInstruction).registerA
-    val screenReg = match.method.implementation!!.registerCount - match.method.parameterTypes.size - 1
+    val screenReg = match.method.body.registerCount - match.method.parameterTypes.size - 1
 
     check(stateReg < 16 && vmReg < 16 && screenReg < 16) {
         "Unexpected high registers in ${match.method}: state=$stateReg vm=$vmReg screen=$screenReg"

@@ -15,7 +15,7 @@ Hyperthymesia stores authored rules, learned facts, settings, and cached vectors
 - **Format:** a first line naming the format (`hyperthymesia-memories`), followed by gzipped JSON as base64 (because Crack saves and opens files as text; roughly a third the size of plain JSON on the test room). The schema version (`1`) is checked and mismatched versions are refused.
 - **Optional password encryption:** typing a password writes the gzipped JSON as an ASCII-armored [age](https://age-encryption.org/v1) passphrase file that `age -d` also opens. `scrypt` and `ChaCha20-Poly1305` run in Java through the bridge. Because `scrypt` fills 128 × N × 8 bytes of the Java heap, files are written at N = 2^15 (32 MiB) instead of `age`'s default 2^18, and files asking more than 2^16 (64 MiB) are refused (so files written by `age -p` itself do not import). Reading an encrypted file without the password, or with the wrong one, reports an error.
 - **Included tables:** `checkpoint` (with causes and times), `node`, `collection`, `revision`, `role`, `span`, `evidence`, `cue`, `pin`, and `room`.
-- **Excluded data:** chat opt-in/switches, shared settings, AI connections, chosen encoder, cached vectors, `extractionWork`, and delivery records.
+- **Excluded data:** chat names, chat opt-in/switches, shared settings, AI connections, chosen encoder, cached vectors, `extractionWork`, and delivery records.
 - **Import semantics:** after a confirmation dialog listing how many chats and collections the file holds, import replaces each chat and collection in the file with the file's chain in one transaction while leaving everything else untouched. Imported checkpoints, revisions, and excerpts receive new IDs past every ID this device has used, so cached vectors and anything else remembering an ID never collide with new rows under old IDs. Replaced chains are deleted on the next app start unless another chat still reads them.
 - A chat imported with matching messages continues learning where the file left off; one with different messages rewinds on its next wake once it learns.
 
@@ -41,6 +41,12 @@ A revision's link to a vector (`vector_ref`) stays while the revision is retaine
 
 **"이 채팅의 기억 초기화"** under "기억 관리" on a chat's page confirms once and gives that chat a new root checkpoint (`cause = 'reset'`) that pins the releases the chat used. It counts as learned through no message, so the chat learns its history again from the first message if learning is on, and a fork never picks up checkpoints after the reset. Switches, learning settings, the encoder, and delivery records stay. Nothing is deleted immediately: the old chain is removed on the next start unless a fork's head or a rewind it shows still reaches it, and the change history starts at the reset. A fork that has not yet adopted its original's checkpoints finds only the reset after the original resets.
 
+The same action under "채팅별 기억 관리" (`clear` in `src/app.ts`) resets the chat the same way but wakes no learning.
+
+### Removing a chat Crack no longer has
+
+**"기억 삭제"** in a chat's ⋮ menu under "채팅별 기억 관리" shows for a chat Crack answers 404 for. It confirms once, then deletes the chat's `room` row with its learning under way, its delivery records, which hold the text of the memories its messages were sent with, and its kept name. Its chain goes at the next start unless a fork still reads it. Its switches stay: they hold no memory, and the chat may belong to another account.
+
 ### Deleting a collection
 
 **"규칙 모음 삭제"** on a collection's page under "규칙 모음 관리" confirms once, then deletes the `collection` row and every pin of it in one transaction (`deleteCollection` in `src/store/graph.ts`).
@@ -55,10 +61,11 @@ A revision's link to a vector (`vector_ref`) stays while the revision is retaine
 
 ### Not deleted
 
-Nothing belonging to a chat deleted inside Crack is deleted (the plugin is not notified when a chat is deleted), and per-chat switches and delivery records stay. Nothing limits the database's size.
+Nothing belonging to a chat deleted inside Crack is deleted by itself (the plugin is not notified when a chat is deleted): the player removes it under "채팅별 기억 관리". Per-chat switches stay. Nothing limits the database's size.
 
 ## Differences from the SQLite reference
 
+- `chat_name` holds the name Crack last gave a room's chat.
 - `opt_in` holds the per-room choice for rooms the player switched, separate from the graph.
 - `collection` holds a collection's title and newest release (left open by the reference).
 - Saving a rule from a chat moves that chat's pin to the new release when it was on the release edited. Every other chat stays on the release it pinned and is offered "새 버전 쓰기".

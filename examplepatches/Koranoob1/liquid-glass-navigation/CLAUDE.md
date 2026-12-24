@@ -33,7 +33,7 @@
 - **코드 배포**: `git checkout -B main-apply origin/main` → 변경 커밋(또는 작업 브랜치 커밋 cherry-pick) → `git push origin HEAD:refs/heads/main` → Actions에 새 run 번호가 붙었는지 확인 → `git checkout -B dev-apply origin/dev` → `git cherry-pick <main 커밋>` → 변경 파일 sha256이 main과 같은지 확인 → `git push origin HEAD:refs/heads/dev` → 두 run 완료 대기(약 3–5분) → 양쪽 manifest의 version/upstream_tag/description의 소스 SHA/public_key, Release(draft=false, 자산 7개) 확인 → 세션 로그·STATE 갱신.
 - 코드 빌드 run이 끝나 manifest 커밋이 올라오기 전에는 main/dev에 문서 커밋도 push하지 않는다. 브랜치가 앞서가면 publish 단계가 stale로 판단해 배포를 건너뛴다. 이 경우 빌드 완료 후 `workflow_dispatch`로 재실행한다.
 - main/dev에 다른 세션·사용자 커밋이 있어 fast-forward가 안 되면 최신 HEAD 위에 cherry-pick한다. force push 금지.
-- **로컬 검증**(이 클라우드 환경에서는 dl.google.com 차단으로 Android SDK/Gradle 컴파일 불가):
+- **로컬 검증**(dl.google.com이 열려 있으면 scratchpad에 Android SDK 36을 설치해 `:patches:buildAndroid`까지 로컬로 확인한다. 막혀 있으면 아래 javac 구문 검사만 하고 Actions에서 컴파일을 확인한다):
   - 공식 소스를 scratchpad에 태그별로 얕게 clone: `git clone --depth 1 --branch v2.5.0 https://github.com/MorpheApp/morphe-patches up-v2.5.0` (현재 Prerelease 태그도 동일).
   - 복사본에 `python3 -I liquid-glass/apply.py <복사본>`을 두 번 실행(멱등성).
   - 패치된 Java 파일에 `javac -proc:none --release 21` 실행 후 `cannot find symbol/does not exist/cannot access`를 제외한 error가 없으면 구문 OK. 실제 컴파일은 Actions에서만 확인된다 — 이를 구분해 보고한다.
@@ -165,7 +165,7 @@ logcat -d -v threadtime -s LiquidGlassNavigation
 - Morphe Manager는 manifest 옆(브랜치 루트) `CHANGELOG.md`를 변경 내역으로 읽고, 없을 때만 Release 본문을 쓴다. 루트 `CHANGELOG.md`는 publish 단계가 `release_notes.py`로 MPP 버전 항목을 앞에 추가하며 채널별로 다르다(손으로 수정·cherry-pick 금지). 사용자에게 보이는 변경은 `liquid-glass/CHANGELOG.md`에 `## [V…] (YYYY-MM-DD)`, `### ✨ New Features`/`### 🐛 Bug Fixes`, `* **YouTube - <패치>:** 내용` 형식으로 섹션을 추가한다. 이미 실린 항목은 HTML 주석 표식으로 추적한다.
 - 번들이 그대로면 배포하지 않는다: publish 단계가 `liquid-glass/same_bundle.py`로 manifest의 upstream_commit·source_commit(없으면 설명의 빌드 문장)과 비교한다. 공식 upstream 커밋이 같고 liquid-glass/의 번들 파일(.md, release_notes.py, same_bundle.py 제외) blob도 같으면 컴파일만 하고 Release를 만들지 않는다. 강제로 배포할 때는 `workflow_dispatch`의 `force`를 쓴다.
 - `patches-bundle.json`은 성공적인 서명·배포 이후 Actions가 갱신한다. 수동으로 버전을 올리거나 ZIP의 오래된 manifest로 덮어쓰지 않는다. 기존 공개키를 변경하지 않는다. 빌드 실패 시 이전 정상 배포 유지.
-- track-upstream.yml의 cron은 UTC `17 */3 * * *`. 공식 공개 Release 변경 시 채널별 빌드를 실행하고 중복을 피한다.
+- track-upstream.yml의 cron은 UTC `23 * * * *`(GitHub가 예약 실행을 자주 늦추거나 건너뛰어 매시간으로 둔다). 공식 공개 Release 변경 시 채널별 빌드를 실행하고 중복을 피한다.
 - ZIP 반영 시 무결성, 실제 변경 파일, Git blob 해시, 최신 브랜치 충돌을 확인한다. 사용자가 그대로 반영하라고 하면 기능 코드를 임의 수정하지 않는다.
 - 빌드 실패는 실제 Actions job 로그에서 실패 단계와 오류를 먼저 확인한다. 공식 양쪽 tag의 anchor를 검증한다. 소스 오류와 일시적인 네트워크 오류를 구분한다.
 

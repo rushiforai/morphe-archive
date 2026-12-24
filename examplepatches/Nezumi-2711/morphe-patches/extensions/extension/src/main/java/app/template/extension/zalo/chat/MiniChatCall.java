@@ -1,0 +1,134 @@
+package app.template.extension.zalo.chat;
+
+import android.app.Activity;
+import android.os.Handler;
+import android.os.Looper;
+
+import java.lang.ref.WeakReference;
+import java.util.Collections;
+import java.util.Set;
+import java.util.WeakHashMap;
+
+import app.template.extension.zalo.buglog.NezumiLog;
+import app.template.extension.zalo.buglog.Patch;
+
+/**
+ * Lets mini chat work while a call is in picture-in-picture. Zalo hides the chat heads while any of its
+ * screens is started, and a call minimised to picture-in-picture is paused but never stopped, so Zalo
+ * stays "in the foreground". While the call is in picture-in-picture and no other Zalo screen is started,
+ * mini chat behaves as if Zalo were in the background.
+ */
+public final class MiniChatCall {
+    private static final String TAG = "MiniChatCall";
+    private static final int EVENT_START = 2;
+    private static final int EVENT_STOP = 5;
+
+    // Guarded by the class lock: the foreground flag is also read on notification threads.
+    private static final Set<Activity> started = Collections.newSetFromMap(new WeakHashMap<>());
+    private static WeakReference<Activity> call;
+    private static boolean pipCall;
+
+    private MiniChatCall() { }
+
+    /** Hooked at the start of Zalo's screen start/stop tracker, shared by its screens and both call screens. */
+    public static void onScreenTracked(int event, Activity activity) {
+        try {
+            if (activity == null) return;
+            if (event == EVENT_START) {
+                screenStarted(activity);
+            } else if (event == EVENT_STOP && screenStopped(activity)) {
+                // Posted so it runs after Zalo's own handling of this stop.
+                new Handler(Looper.getMainLooper()).post(() -> {
+                    try {
+                        if (callInBackground()) setVisible(null, true);
+                    } catch (RuntimeException e) {
+                        NezumiLog.w(Patch.CHAT_HEADS_INSTEAD_OF_ANDROID_BUBBLES, TAG, "Showing mini chat failed", e);
+                    }
+                });
+            }
+        } catch (RuntimeException e) {
+            NezumiLog.w(Patch.CHAT_HEADS_INSTEAD_OF_ANDROID_BUBBLES, TAG, "Screen tracking failed", e);
+        }
+    }
+
+    /** Hooked at the start of both call screens' {@code onPictureInPictureModeChanged}. */
+    public static void onPictureInPictureChanged(Activity activity, boolean inPip) {
+        try {
+            if (inPip) {
+                enterPictureInPicture(activity);
+                if (callInBackground()) setVisible(null, true);
+            } else if (expandToFullScreen(activity)) {
+                setVisible(null, false);
+                collapse(null);
+            }
+        } catch (RuntimeException e) {
+            NezumiLog.w(Patch.CHAT_HEADS_INSTEAD_OF_ANDROID_BUBBLES, TAG, "Picture-in-picture change failed", e);
+        }
+    }
+
+    /** Applied to the mini chat's reads of Zalo's "app is in background" flag. */
+    public static boolean isAppInBackground(boolean appInBackground) {
+        return appInBackground || callInBackground();
+    }
+
+    /**
+     * Hooked at the start of the chat head show/hide method. The call in picture-in-picture is started
+     * again after the screen turns back on, which must not hide the chat heads.
+     */
+    public static boolean isVisible(boolean visible) {
+        return visible || callInBackground();
+    }
+
+    private static synchronized void screenStarted(Activity activity) {
+        started.add(activity);
+        Activity current = call == null ? null : call.get();
+        if (activity != current && (current == null || current.isFinishing() || current.isDestroyed())) {
+            setPipCall(false);
+        }
+    }
+
+    private static synchronized boolean screenStopped(Activity activity) {
+        started.remove(activity);
+        return callInBackground();
+    }
+
+    private static synchronized void enterPictureInPicture(Activity activity) {
+        call = new WeakReference<>(activity);
+        setPipCall(true);
+    }
+
+    /**
+     * True when the call left picture-in-picture for full screen. A dismissed picture-in-picture window
+     * stops the activity first, and the state must stay then.
+     */
+    private static synchronized boolean expandToFullScreen(Activity activity) {
+        if (!started.contains(activity)) return false;
+        setPipCall(false);
+        return true;
+    }
+
+    private static synchronized void setPipCall(boolean value) {
+        if (pipCall == value) return;
+        pipCall = value;
+        NezumiLog.i(Patch.CHAT_HEADS_INSTEAD_OF_ANDROID_BUBBLES, TAG, "Call in picture-in-picture: " + value);
+    }
+
+    private static synchronized boolean callInBackground() {
+        if (!pipCall) return false;
+        Activity current = call == null ? null : call.get();
+        for (Activity activity : started) {
+            if (activity != current) return false;
+        }
+        return true;
+    }
+
+    // ---- Zalo bridge: bodies generated by the patch. Parameters are scratch registers for it. ----
+
+    /** Shows or hides all chat heads. */
+    private static void setVisible(Object scratch, boolean visible) {
+    }
+
+    /** Collapses the open mini chat. */
+    private static void collapse(Object scratch) {
+    }
+}

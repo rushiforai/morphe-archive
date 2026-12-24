@@ -17,7 +17,7 @@ val hidePromptsAndPopupsPatch: BytecodePatch = bytecodePatch(
 ) {
     category("Interface")
     compatibleWith(Constants.COMPATIBILITY)
-    dependsOn(hidePopupsPatch)
+    dependsOn(hidePopupsPatch, hideListDealsBannerPatch)
     extendWith("extensions/extension.mpe")
 
     booleanOption(
@@ -30,7 +30,13 @@ val hidePromptsAndPopupsPatch: BytecodePatch = bytecodePatch(
         key = "popUps",
         default = true,
         title = "Pop-ups",
-        description = "Removes surveys, review and feedback requests, tooltips, nudges, and the holiday splash.",
+        description = "Removes surveys, review and feedback requests, tooltips, nudges, the notification prompt, and the holiday splash.",
+    )
+    booleanOption(
+        key = "dealsBanner",
+        default = true,
+        title = "List deals banner",
+        description = "Removes the banner at the bottom of deal lists that links to more deals. The deals on your list items stay.",
     )
 
     execute {

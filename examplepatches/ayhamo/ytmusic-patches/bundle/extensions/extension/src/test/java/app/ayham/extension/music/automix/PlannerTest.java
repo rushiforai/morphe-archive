@@ -37,7 +37,7 @@ public class PlannerTest {
 
     /**
      * spotify-mixes.md rule 10: B stays at speedIn through the mix, so tempos too far apart at
-     * playlist speeds get no echo out (a blend at x1); BitChord audit 1a #1.
+     * playlist speeds get no echo out (a blend at x1); upstream audit 1a #1.
      */
     /** The first engine, retired in the app: the tests of the parts every engine shares (ramps, decks, lanes) count on its numbers. */
     static Planner.Settings original() {
@@ -362,7 +362,7 @@ public class PlannerTest {
         return b;
     }
 
-    // versions.md "Loop mix", the extension's ff58096: a music video loops on the beat model's own
+    // versions.md "Loop mix", the extension's 22b0677: a music video loops on the beat model's own
     // downbeats only (no constant grid), and its vocal mask stands in for the song's synced lyrics
     @Test
     public void musicVideoLoopsOnItsOwnDownbeatsAndMask() {

@@ -10,7 +10,41 @@ export interface RawChatMessage {
   id: string;
   role: string;
   content: string;
+  /** `eventDirection` or `eventEntry` for a story event's own messages, which are not the player's or a reply. */
+  kind?: string;
 }
+
+/** Whether a message is one a story event added to a story chat, not a line of the player's or a reply. */
+export const isEventMessage = (message: { kind?: string }): boolean =>
+  message.kind === 'eventDirection' || message.kind === 'eventEntry';
+
+/** Where the player's newest message is among messages oldest first, or -1. */
+export const lastOfPlayer = (messages: ReadonlyArray<{ role: string; kind?: string }>): number =>
+  messages.map((message) => (isEventMessage(message) ? '' : message.role)).lastIndexOf('user');
+
+/**
+ * The markdown a stored message shows: its content, or for a story event's direction message without
+ * any, its event's direction, as Crack's getEventDirectionBlocks takes it (module 8117).
+ */
+export function markdownOf(message: { content?: unknown; event?: unknown }): string {
+  if (typeof message.content === 'string' && message.content) {
+    return message.content;
+  }
+  const direction = isRecord(message.event) ? message.event.direction : null;
+  return isRecord(direction) && typeof direction.markdown === 'string' ? direction.markdown : '';
+}
+
+/**
+ * A page of a chat's messages, newest first, with each story event's direction message as a message
+ * of its own. Crack's API lists none: the reply the event was entered from holds it, as
+ * `directionMessage`, and it comes after that reply.
+ */
+export const withDirections = (messages: ReadonlyArray<unknown>): Array<unknown> =>
+  messages.flatMap((message) =>
+    isRecord(message) && isRecord(message.directionMessage)
+      ? [message.directionMessage, message]
+      : [message],
+  );
 
 /** What Crack itself remembers of a chat, by kind of memory. */
 export interface ChatMemories {
@@ -46,6 +80,11 @@ export interface CrackChat {
   ): Promise<{ ok: boolean; status: number; error?: string }>;
   /** The chat's title, or '' when it cannot be read. */
   title(chatId: string): Promise<string>;
+  /**
+   * The chat's name as Crack's chat list shows it, '' when it has none, or null when Crack answers
+   * that it has no such chat, asked only of the API of the chat's kind. Rejects when Crack did not say.
+   */
+  listedName(chatId: string): Promise<string | null>;
   /** The name of the persona the user plays in the chat, or null. */
   personaName(chatId: string): Promise<string | null>;
   /** The link that opens the chat in Crack, as its share links do, or null when it cannot be read. */
@@ -89,12 +128,21 @@ const MEMORY_REQUESTS: Record<
   ],
 };
 
-/** The HTTP status an error of Crack's API client carries, or 0. */
+/**
+ * The HTTP status an error of Crack's API client carries, or 0. The client rejects with its own
+ * NetworkError, which holds the status as `metadata.statusCode`.
+ */
 export function statusOf(error: unknown): number {
   if (!isRecord(error)) {
     return 0;
   }
-  return Number(error.status || (isRecord(error.response) && error.response.status)) || 0;
+  return (
+    Number(
+      error.status ||
+        (isRecord(error.response) && error.response.status) ||
+        (isRecord(error.metadata) && error.metadata.statusCode),
+    ) || 0
+  );
 }
 
 // What Crack's API answers with, as far as the plugins read it.
@@ -177,7 +225,12 @@ export function toMessage(raw: Json): RawChatMessage | null {
   if ((typeof id !== 'string' && typeof id !== 'number') || content === null) {
     return null;
   }
-  return { id: String(id), role: typeof raw.role === 'string' ? raw.role : '', content };
+  return {
+    id: String(id),
+    role: typeof raw.role === 'string' ? raw.role : '',
+    content,
+    ...(typeof raw.kind === 'string' ? { kind: raw.kind } : null),
+  };
 }
 
 /** The `_id` of an object of Crack's, or the ID it is itself, or ''. */
@@ -264,9 +317,10 @@ export function createCrackChat(
           if (!page) {
             throw new Error('크랙 API 응답 형식 오류');
           }
-          for (const raw of page.messages) {
+          for (const raw of withDirections(page.messages)) {
             const message = isRecord(raw) ? toMessage(raw) : null;
-            // Empty messages are placeholders for a reply that is still being written.
+            // Empty messages are placeholders for a reply that is still being written, or a story
+            // event's direction message whose text Crack keeps in its `event` instead.
             if (message && message.content.length && newestFirst.push(message) >= maxCount) {
               break;
             }
@@ -344,6 +398,27 @@ export function createCrackChat(
       } catch {
         return '';
       }
+    },
+
+    async listedName(chatId) {
+      let body: unknown;
+      try {
+        body = await request('CrackGen', 'get', BASES[kinds.get(chatId) || 'episode'](chatId));
+      } catch (error) {
+        if (statusOf(error) === 404) {
+          return null;
+        }
+        throw error;
+      }
+      const data = payload(body, isRoom);
+      if (!data) {
+        throw new Error('크랙 API 응답 형식 오류');
+      }
+      return (
+        (typeof data.title === 'string' && data.title.trim()) ||
+        nameOf(data.story) ||
+        nameOf(data.character)
+      );
     },
 
     async personaName(chatId) {
@@ -427,8 +502,8 @@ function isApiClient(value: unknown): value is ApiClient {
   return isRecord(value) && typeof value.get === 'function' && typeof value.patch === 'function';
 }
 
-/** Shows new text for a message in the chat on screen. False when the chat does not hold the message. */
-export type ShowMessage = (messageId: string, content: string) => boolean;
+/** Shows new text for a message in the chat's screen, and in no other chat's. False when the chat does not hold the message. */
+export type ShowMessage = (chatId: string, messageId: string, content: string) => boolean;
 
 function isQueryClient(value: unknown): value is QueryClient {
   return (
@@ -471,11 +546,13 @@ export function withMessageContent(data: unknown, messageId: string, content: st
 /**
  * Shows an edited message on the device. Both chat products keep the messages on screen in
  * react-query, as pages of `{ messages }`, under the client Crack's root provider module exports
- * as `queryClient` (Crack 2.2.12). Crack updates a message there the same way, so its screens
- * render the new text at once.
+ * as `queryClient`. Crack updates a message there the same way, so its screens
+ * render the new text at once. The key of a chat's messages is `[name, { chatId, sortOrder }]`, and
+ * one chat can have a query per sort order. A branch keeps the IDs of the messages it copies, so
+ * only the queries of the chat itself are changed.
  */
 export function nativeShowMessage(): ShowMessage {
-  return (messageId, content) => {
+  return (chatId, messageId, content) => {
     const [exports] = palace.modules.lookupModule(palace.modules.withProps('queryClient'));
     const client = isRecord(exports) ? exports.queryClient : undefined;
     if (!isQueryClient(client)) {
@@ -483,6 +560,10 @@ export function nativeShowMessage(): ShowMessage {
     }
     let shown = false;
     for (const query of client.getQueryCache().getAll()) {
+      const params: unknown = query.queryKey[1];
+      if (!isRecord(params) || params.chatId !== chatId) {
+        continue;
+      }
       if (withMessageContent(query.state.data, messageId, content) === query.state.data) {
         continue;
       }

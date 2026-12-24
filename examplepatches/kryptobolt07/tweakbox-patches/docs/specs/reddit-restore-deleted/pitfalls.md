@@ -1,7 +1,7 @@
 # Reddit — Restore Deleted Content — Dead ends
 
 - **Parent:** [README](README.md)
-- **Updated:** `2026-12-21`
+- **Updated:** `2026-12-23`
 - **Summary:** Rejected approaches and version-specific constraints.
 
 ## Dead ends
@@ -31,3 +31,5 @@
 - @v2026.49.0 `Instant.parse` rejects Reddit's `+0000` (no colon) ISO offsets, silently dropping all `SearchPosts`/`SearchComments` rows. Always parse via `ThreadRecovery.epochSeconds`.
 - @v2026.49.0 Overriding the profile search click with a standalone `ProfileActivity` dialog feels non-native; project recovered/archived content directly into Reddit's native Search responses instead.
 - @v2026.49.0 Hijacking `CreditBarModerationStatus.Blocked` without suppressing the text label renders the word `"Blocked"` beside the icon; use icon-only rendering (forcing the `showLabel` flag off or drawing the icon directly).
+- @v2026.50.0 Letting a row with an unknown community through a community filter shows wrong communities: the card finds the name later from the comment's link. Find it before filtering (`CommentCommunities`).
+- @v2026.50.0 A map with weak view keys still leaks when its value refers to the view. Keep such state on the view (`SettingsToggle`).

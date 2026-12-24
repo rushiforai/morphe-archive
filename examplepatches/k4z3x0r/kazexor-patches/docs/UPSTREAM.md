@@ -2,7 +2,7 @@
 
 > 2026-12-20 · See [component notices](MORPHE_NOTICES.md) and the [Locket review](LOCKET_PROVENANCE.md) for the current scope. Earlier assessments do not establish release clearance.
 
-> **Scope:** Historical inventory. See the [current registry](provenance-registry.json) for the four active applications and 200 patches.
+> **Scope:** Historical inventory. See the [current registry](provenance-registry.json) for the four active applications and 211 patches.
 > **Companion Documents:** [`README.md`](../README.md#license) · [`docs/PROVENANCE_AUDIT.md`](PROVENANCE_AUDIT.md) · [`docs/LICENSE_COMPLIANCE.md`](LICENSE_COMPLIANCE.md) · [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md) · [`NOTICE`](../NOTICE)
 
 ## 1. Framework & Shared Ecosystem Infrastructure
@@ -18,20 +18,22 @@
 | **SponsorBlock API** | https://sponsor.ajay.app | `CC BY-NC-SA 4.0` / `LGPL-3.0` | Optional runtime podcast segment API queried by Spotify podcast skipper. |
 | **LRCLIB.net** | https://lrclib.net | `MIT` | Optional runtime synced lyrics API queried by Spotify Lyrics Studio. |
 
-## 2. Four active applications · 200 patches
+## 2. Four active applications · 211 patches
 
 ### Google Photos (`com.google.android.apps.photos` · `8.4.0.1038368332` · 35 patches · `VERIFIED_UPSTREAM_DERIVED`)
 - **Provenance Summary:** Timeline SQL rewriting, clean feed, and DCIM/media hooks derived from credited GPL-3.0 community repos (@bed01b4c), combined with original KazeXor storage hygiene, EXIF HUD, viewer gestures, and MicroG-RE MDD bridge.
 - **Attributed Upstream Repositories:** [Akash-Sriram/morphe-google-photos](https://github.com/Akash-Sriram/morphe-google-photos), [bearinmindcat/morphe-patches](https://github.com/bearinmindcat/morphe-patches), [lokesh-sparrow/loki-patches](https://github.com/lokesh-sparrow/loki-patches), [rushiforai/morphe-patches](https://github.com/rushiforai/morphe-patches), [RookieEnough/De-Vanced](https://github.com/RookieEnough/De-Vanced), [hmy0901/GPhotos-MediaScanner](https://github.com/hmy0901/GPhotos-MediaScanner), [MorpheApp/MicroG-RE](https://github.com/MorpheApp/MicroG-RE)
 
-### Locket Widget (2.6.2 and 2.6.0, 50 patches, VERIFIED_UPSTREAM_DERIVED)
+The Photos launcher alias implementation also credits [Nezumi](https://github.com/Nezumi-2711/morphe-patches). See [implementation evidence](PROVENANCE_AUDIT.md).
+
+### Locket Widget (2.6.2 and 2.6.0, 47 patches, VERIFIED_UPSTREAM_DERIVED)
 - Earlier releases contain work from toidicakhia and RyuuseiAkira. See [historical credits and scope](LOCKET_PROVENANCE.md). The [current feature lookup](../engineering/2026-12-20-locket-current-lineage.md) retains code from RyuuseiAkira under GPLv3.
 
-### Netflix (`com.netflix.mediaclient` · `9.96.1 build 16 74920` · 50 patches · `VERIFIED_UPSTREAM_DERIVED`)
+### Netflix (Android 15 clone launch failure reported, `com.netflix.mediaclient` · `9.96.1 build 16 74920` · 50 patches · `VERIFIED_UPSTREAM_DERIVED`)
 - **Provenance Summary:** 10 playback/tamper/category patch & extension files derived from semicoloncolonel/mobile-morphe-patches (GPL-3.0); native/kxguard/ (libkxguard.so), kazexor_genre_catalog.json, and player studios are original KazeXor implementations.
 - **Attributed Upstream Repositories:** [semicoloncolonel/mobile-morphe-patches](https://github.com/semicoloncolonel/mobile-morphe-patches), [ajstrick81/morphe-androidtv-patches](https://github.com/ajstrick81/morphe-androidtv-patches)
 
-### Zalo (`com.zing.zalo` · `26.12.02` · 65 patches · `VERIFIED_UPSTREAM_DERIVED`)
+### Zalo (`com.zing.zalo` · `26.12.01` · 79 patches · `VERIFIED_UPSTREAM_DERIVED`)
 - **Provenance Summary:** Core Zalo foundation and MicroG/Drive/LiquidGlass components derived from GPL-3.0/MIT community repositories (commit efc20d2c, ef7fd346) combined with original KazeXor Vietnamese studios (VietQR, Bill Splitter, Local AES-256-GCM .kxv Vault, Privacy Mosaic, Aurora Hub). The Java audio capture session and portions of the recalled-message implementation retain Nezumi-2711 lineage through the initial Zalo import.
 - **Attributed Upstream Repositories:** [Nezumi-2711/morphe-patches](https://github.com/Nezumi-2711/morphe-patches), [zeldrisho/morphe-patches](https://github.com/zeldrisho/morphe-patches), [QWEA0/Liquid-Glass-Android](https://github.com/QWEA0/Liquid-Glass-Android), [PATCoder97/morphe-zalo-tp75](https://github.com/PATCoder97/morphe-zalo-tp75), [segfawlt/morphe-patches-zalo](https://github.com/segfawlt/morphe-patches-zalo), [MrZen287/zensetting-patches](https://github.com/MrZen287/zensetting-patches), [rustybrozen/anhpan-patches](https://github.com/rustybrozen/anhpan-patches), [mnhqngl/quang-patches](https://github.com/mnhqngl/quang-patches), [ElectroHeavenVN/morphe-patches](https://github.com/ElectroHeavenVN/morphe-patches)
 

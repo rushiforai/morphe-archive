@@ -9,6 +9,7 @@ import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.Toast;
 
+import app.template.extension.digits.ArabicDigitsRuntime;
 import app.template.extension.ui.GboardUi;
 
 /**
@@ -67,6 +68,19 @@ public class LwPatchHubActivity extends Activity {
                     OTP_ACTIVITY));
             rows++;
         }
+        if (hasDigitsPatch()) {
+            LinearLayout row = ui.row(GboardUi.ICON_DIGITS, "English digits on Arabic keyboard",
+                    "Arabic keys show and type 123, with ١٢٣ on long press");
+            GboardUi.M3Switch toggle = ui.switchView(ArabicDigitsRuntime.isEnabled(this));
+            row.addView(toggle);
+            row.setOnClickListener(v -> {
+                boolean enabled = !toggle.isChecked();
+                toggle.setChecked(enabled, true);
+                ArabicDigitsRuntime.setEnabled(this, enabled);
+            });
+            group.add(row);
+            rows++;
+        }
         if (rows == 0) {
             group.add(ui.row(GboardUi.ICON_NONE, "Nothing here",
                     "No screens of this patch are enabled."));
@@ -74,6 +88,18 @@ public class LwPatchHubActivity extends Activity {
 
         ui.addScrolling(root, column);
         setContentView(root);
+    }
+
+    /** The digits patch marks the manifest; the extension code alone does not mean it is on. */
+    private boolean hasDigitsPatch() {
+        try {
+            android.os.Bundle meta = getPackageManager()
+                    .getApplicationInfo(getPackageName(),
+                            PackageManager.GET_META_DATA).metaData;
+            return meta != null && meta.getBoolean("lw_arabic_digits", false);
+        } catch (PackageManager.NameNotFoundException e) {
+            return false;
+        }
     }
 
     private boolean exists(String className) {

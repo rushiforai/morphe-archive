@@ -34,14 +34,6 @@ Patch both the phone XAPK and the watch APKM with the same keystore (for example
 adb -s <watch-ip>:<port> install -r facer-watch-patched.apk
 ```
 
-## How the unlock works
-
-Facer checks `isUserPremium` / `isUserPlus` on its local user state (`DomainUserState` and `User` on both phone and watch). The patch forces those flags to `true` and disables the AdMob init provider, so ads and local premium gates disappear without faking any server purchase.
-
-## How Google sign-in works with Wear OS
-
-**GmsCore support** redirects Google Sign-In to microG RE (`app.revanced.android.gms`) with Facer's original signing certificate SHA-1, then restores the Wearable SDK (`com.google.android.gms.wearable.*`, `GoogleApiAvailabilityLight`, `UidVerifier`, and `GoogleSignatureVerifier`) back to real Google Play services (`com.google.android.gms`). Sign in with Google works through microG RE without breaking watchface syncing to Wear OS.
-
 ## Build
 
 See the [repo README](../../README.md).

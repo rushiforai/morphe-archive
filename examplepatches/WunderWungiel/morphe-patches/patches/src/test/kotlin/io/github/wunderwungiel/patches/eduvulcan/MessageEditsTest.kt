@@ -40,8 +40,8 @@ class MessageEditsTest {
             0xe491dc until 0xe491e0, // Message notification details
             0xeeb050 until 0xeeb054, // Messages widget selector tap
             0x129e3a0 until 0x129e3c4, // Widget selector code in executable segment padding
-            0xd0 until 0xe0, // Extend executable segment to include widget selector code
-            0x12a02f8 until 0x12a0300, // Extend text section to include widget selector code
+            0xd0 until 0xe0, // Extend executable segment for added native code
+            0x12a02f8 until 0x12a0300, // Extend text section for added native code
             0x126cb1c until 0x126cb20, // Message push deep link
             0xe40164 until 0xe4016c, // name in the Deleted list
         )

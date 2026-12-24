@@ -13,6 +13,7 @@ import app.morphe.patcher.util.registersUsed
 import app.tweakbox.patches.reddit.settings.tweakboxSettingsPatch
 import app.tweakbox.patches.reddit.signedout.replaceSignedOutBridge
 import app.tweakbox.patches.shared.Constants.COMPATIBILITY_REDDIT
+import app.tweakbox.patches.shared.executeNamed
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
@@ -63,7 +64,7 @@ val copyPostTextPatch = patch(
     extendWith("extensions/reddit.mpe")
     dependsOn(tweakboxSettingsPatch)
 
-    execute {
+    executeNamed("Copy post text") {
         checkNotNull(PostsResources::class.java.getResourceAsStream("/reddit/posts/values/strings.xml")).use { source ->
             readXml(source).use { strings ->
                 resourceXml("res/values/strings.xml").use { destination ->

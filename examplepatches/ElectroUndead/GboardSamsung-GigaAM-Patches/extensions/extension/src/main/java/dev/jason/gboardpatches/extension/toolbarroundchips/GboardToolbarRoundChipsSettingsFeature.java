@@ -73,6 +73,8 @@ public final class GboardToolbarRoundChipsSettingsFeature
             boolean smoothEnabled = GboardToolbarRoundChipsSettings.readSmoothSuggestionsEnabled(context);
             boolean highlightSmooth = GboardNewSettingsHighlight.isItemHighlighted(
                     context, GboardNewSettingsHighlight.ITEM_SMOOTH_SUGGESTIONS);
+            boolean liquidGlassActive = dev.jason.gboardpatches.extension.liquidglass
+                    .GboardLiquidGlassSettings.isEnabled(context);
             return buildScreenForState(
                     enabled,
                     value -> GboardToolbarRoundChipsSettings.writeEnabled(context, value),
@@ -84,7 +86,8 @@ public final class GboardToolbarRoundChipsSettingsFeature
                         GboardNewSettingsHighlight.markItemViewed(
                                 context, GboardNewSettingsHighlight.ITEM_SMOOTH_SUGGESTIONS);
                         GboardToolbarRoundChipsSettings.writeSmoothSuggestionsEnabled(context, value);
-                    });
+                    },
+                    !liquidGlassActive);
         } catch (Throwable failure) {
             Log.w(TAG, "Failed to render toolbar round chips settings", failure);
             return errorScreen();
@@ -97,7 +100,8 @@ public final class GboardToolbarRoundChipsSettingsFeature
             boolean menuGridEnabled,
             GboardPatchesSettingsContract.ToggleAction menuGridToggleAction) {
         return buildScreenForState(enabled, toggleAction, menuGridEnabled, menuGridToggleAction,
-                GboardToolbarRoundChipsSettings.DEFAULT_SMOOTH_SUGGESTIONS_ENABLED, false, value -> { });
+                GboardToolbarRoundChipsSettings.DEFAULT_SMOOTH_SUGGESTIONS_ENABLED, false, value -> { },
+                true);
     }
 
     GboardPatchesSettingsContract.Screen buildScreenForState(
@@ -108,6 +112,19 @@ public final class GboardToolbarRoundChipsSettingsFeature
             boolean smoothEnabled,
             boolean highlightSmooth,
             GboardPatchesSettingsContract.ToggleAction smoothToggleAction) {
+        return buildScreenForState(enabled, toggleAction, menuGridEnabled, menuGridToggleAction,
+                smoothEnabled, highlightSmooth, smoothToggleAction, true);
+    }
+
+    GboardPatchesSettingsContract.Screen buildScreenForState(
+            boolean enabled,
+            GboardPatchesSettingsContract.ToggleAction toggleAction,
+            boolean menuGridEnabled,
+            GboardPatchesSettingsContract.ToggleAction menuGridToggleAction,
+            boolean smoothEnabled,
+            boolean highlightSmooth,
+            GboardPatchesSettingsContract.ToggleAction smoothToggleAction,
+            boolean controlsEnabled) {
         GboardPatchesSettingsContract.ToggleRow smoothRow =
                 new GboardPatchesSettingsContract.ToggleRow(
                         smoothSuggestionsTitle,
@@ -131,14 +148,14 @@ public final class GboardToolbarRoundChipsSettingsFeature
                                 new GboardPatchesSettingsContract.ToggleRow(
                                         enabledTitle,
                                         enabledSummary,
-                                        true,
-                                        enabled,
+                                        controlsEnabled,
+                                        controlsEnabled && enabled,
                                         toggleAction),
                                 new GboardPatchesSettingsContract.ToggleRow(
                                         menuGridTitle,
                                         menuGridSummary,
-                                        true,
-                                        menuGridEnabled,
+                                        controlsEnabled,
+                                        controlsEnabled && menuGridEnabled,
                                         menuGridToggleAction)))));
     }
 

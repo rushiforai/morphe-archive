@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.13.3",
+  "version": "1.13.4",
   "patches": [
     {
       "name": "Chat only",
@@ -157,7 +157,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "1.17.121",
+              "version": "1.17.129",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

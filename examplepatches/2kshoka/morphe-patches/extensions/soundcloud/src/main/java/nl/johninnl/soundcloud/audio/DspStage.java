@@ -8,6 +8,10 @@ interface DspStage {
 
     void reset();
 
+    default void onSeekFlush() {
+        reset();
+    }
+
     void onNewTrack();
 
     void process(double[] interleaved, int frames, int channels, AudioSettingsSnapshot params);

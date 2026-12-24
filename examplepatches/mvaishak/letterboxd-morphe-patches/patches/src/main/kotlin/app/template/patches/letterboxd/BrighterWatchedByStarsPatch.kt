@@ -1,34 +1,55 @@
 package app.template.patches.letterboxd
 
+import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
-import app.template.patches.shared.Constants.COMPATIBILITY_LETTERBOXD
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import org.w3c.dom.Element
 
-@Suppress("unused")
-val brighterWatchedByStarsPatch = resourcePatch(
-    name = "Brighter Watched-by stars",
-    description = "Other people's star ratings in a film's \"Watched by\" row use a very dark grey " +
-        "(#445566) that is hard to read, especially on a black theme. This switches them to the " +
-        "lighter grey (#99AABB) the rest of the app already uses for other people's ratings. " +
-        "A small legibility fix, on by default.",
-    default = true,
-) {
-    compatibleWith(COMPATIBILITY_LETTERBOXD)
+private const val RATING = "Lcom/letterboxd/letterboxd/ui/views/RatingView;"
 
+private val ratingConstructor = Fingerprint(
+    definingClass = RATING,
+    name = "<init>",
+    returnType = "V",
+    parameters = listOf("Landroid/content/Context;", "Landroid/util/AttributeSet;", "I"),
+)
+
+private val watchedByStarResources = resourcePatch {
     execute {
+        document("res/values/colors.xml").use { document ->
+            document.documentElement.appendChild(document.createElement("color").apply {
+                setAttribute("name", "morphe_watched_by_stars")
+                textContent = "#99AABB"
+            })
+        }
         document("res/layout/item_member_film_relationship_icon.xml").use { document ->
-            val ratingViews =
-                document.getElementsByTagName("com.letterboxd.letterboxd.ui.views.RatingView")
-            if (ratingViews.length == 0) {
-                throw PatchException(
-                    "No <com.letterboxd.letterboxd.ui.views.RatingView> in " +
-                        "res/layout/item_member_film_relationship_icon.xml",
-                )
-            }
-            for (i in 0 until ratingViews.length) {
-                (ratingViews.item(i) as Element).setAttribute("app:starColor", "@color/gray99AABB")
+            val views = document.getElementsByTagName("com.letterboxd.letterboxd.ui.views.RatingView")
+            if (views.length == 0) throw PatchException("Watched-by rating view not found.")
+            for (i in 0 until views.length) {
+                (views.item(i) as Element).setAttribute("app:starColor", "@color/morphe_watched_by_stars")
             }
         }
+    }
+}
+
+// The marker resource scopes the preference to Watched-by stars; other ratings stay unchanged.
+internal val brighterWatchedByStarsPatch = bytecodePatch {
+    dependsOn(watchedByStarResources)
+    execute {
+        val constructor = ratingConstructor.method
+        val store = constructor.implementation!!.instructions.withIndex().last { (_, instruction) ->
+            instruction.opcode == Opcode.IPUT &&
+                (instruction as? ReferenceInstruction)?.reference.toString() == "$RATING->starColor:I"
+        }
+        val color = (store.value as OneRegisterInstruction).registerA
+        constructor.addInstructions(store.index, """
+            invoke-static {p0, v$color}, Lapp/template/extension/WatchedByStars;->colorResource(Landroid/view/View;I)I
+            move-result v$color
+        """)
     }
 }

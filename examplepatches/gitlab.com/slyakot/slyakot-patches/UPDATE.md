@@ -1,7 +1,7 @@
 # Maintainer guide: updating patches and building releases
 
 This document is for maintaining the patch bundle. End-user instructions live in
-[README.md](README.md). The bundle supports multiple apps (Child Growth Tracker,
+[README.md](README.md). The bundle supports multiple apps (Child Growth Tracker, Codewords,
 LogicGames, TuneIn Radio, Unolingo); each app has its own package under
 `patches/src/main/kotlin/io/github/slyakotdev/patches/<app>/` and its own
 supported-version file in `scripts/` (see `scripts/check_app_update.py`).
@@ -45,6 +45,7 @@ app's supported-version file:
   `latest-logicgames5-version.txt`, `latest-parksseasons-version.txt`,
   `latest-townandcountry-version.txt` for the rest of the LogicGames family)
 - Unolingo: `scripts/latest-unolingo-version.txt`
+- Codewords: `scripts/latest-codewords-version.txt`
 
 When a store reports a different version, it opens (or reuses) a GitLab issue per
 app titled `App update available: <app> <version>`, which notifies by email and
@@ -164,6 +165,107 @@ patches depend on:
 - **Unolingo** `1.9.8` (not obfuscated): `UnolingoDatabase.onCreate(SQLiteDatabase)`
   (seed strings `CREATE TABLE levels/puzzles/...`, `loadStoreTables` calls) and
   the `purchased` flag handling in `UnolingoProvider.onCreate()Z`.
+- **Codewords** `4.12` (R8-obfuscated; `net.lrstudios.codewords`):
+  - **Unlock all puzzles**: `Lqx;->c(Ljava/lang/String;)Z` forced true. This is the
+    single pack-ownership check (`"unlock_all_packs"` product or the pack SKU via
+    `Lpg0;->K`, a SharedPreferences-backed purchased flag) behind the puzzle list
+    (`Lit0;->Y()`), the "next pack" footer (`Lk61;->Y()`), the store list
+    (`Lcm1;->Y()`) and the discount banner (`Lx12;->c(...)`). Pack catalog lives in
+    `CWApp.J` (`vo0` series `level_1`..`level_4`, 10 `uo0` packs each: base pack
+    free/bundled in `assets/packs/<lang>/`, `level_N_ext1..9` extension packs are
+    purchasable SKUs whose data downloads from the public
+    `https://storage.googleapis.com/codewords-app.appspot.com/packs/<lang>/<sku>.dat`
+    bucket — no purchase token — when first opened, same path as for paying users).
+  - **Remove ads**: `Luu;->j()Z` (the `remove_all_ads` purchase check via
+    `Lpg0;->K`) forced true. This feeds the ad manager's "has purchased no ads" gate
+    `Le5;->i()Z`, consulted before showing banners (`Le5;->t(...)`, placements
+    `BANNER_MAIN_SCREEN`/`BANNER_PUZZLE_LIST` from `Log0;` case 7), interstitials
+    (`Le5;->c()`/`f(...)` from `GameActivity.onEvent(d61)`) and app-open ads
+    (`Le5;->d(...)`), and before loading interstitials (`Le5;->m("INTERSTITIAL")`).
+    There are no rewarded placements. Forcing it also switches the privacy-consent
+    text to the no-ads variant and hides the cross-promo app list, as for a real
+    purchase.
+  - **True black OLED**: adds a tenth theme, `true_black` ("True Black OLED"),
+    to the built-in theme list. Resources: `CWAppTheme.TrueBlack` (parent
+    `CWAppTheme.Nightlife`; `windowBackground`/`puzzleBackgroundColor`/
+    `cwPadBorderColor` #000000, black chrome (`colorPrimary`/`colorPrimaryDark`
+    #000000 — the inherited Nightlife purple toolbar was the top complaint) with
+    a single steel-blue accent (`colorAccent`/`padLetterCodeSetColor` #64B5F6,
+    selected cells #1E3A5F, cursor #3D6FA8 (brightened after StrawDroid
+    testing showed #2B5485 indistinguishable from selected cells) — the
+    cursor paint is a solid fill,
+    so bright orange behind #ddd letters was illegible; palette from a
+    Gemini Neon / Claude Opus / GPT-6 Luna design consult, Dec 2026),
+    `notificationTutorialBackgroundColor` #262626, clue numbers dimmed to
+    #9e9e9e (letters dominate), `CWPadLayout.TrueBlack` with dark-grey key faces
+    (#1e1e1e on black gaps — the pad's other colors are key *text* colors:
+    disabled #555555, revealed #777777, letter #f0f0f0, erase #B8B8B8),
+    `CWPuzzleViewStyle.TrueBlack` with grey grid lines/borders (#3d3d3d) and
+    shaded blocked cells (#262626) — Nightlife's black grid elements on its
+    light-purple puzzle background would be invisible on black, making empty
+    vs blocked cells indistinguishable, device-tested) and
+    string `app_theme_true_black`
+    in `values/styles.xml`/`values/strings.xml`. Bytecode: the extension helper
+    `io.github.slyakotdev.extension.codewords.ThemeHelper.addTrueBlackTheme`
+    appends an `Lnp1;` descriptor (reflectively constructed; style/string IDs
+    resolved by name at runtime, so patch-time IDs are not needed) to the themes
+    array in `Lx12;->onCreate` after the `filled-new-array` of nine; the hardcoded
+    theme-count bound 9 is replaced with `array-length` in both consumers —
+    `AppActivity.w()` (scan by stored `app_theme` pref) and the Settings builder
+    `Lrh1;->X(Ljava/lang/String;)V` (theme loop head; the same register holds 9 for
+    the nine-language loop earlier in that method, which must stay 9). Selecting
+    the theme in Settings → Theme applies/recreates via the app's own flow; the
+    patch is on by default but the theme is inactive until selected.
+    Nightlife itself is a light-screens theme (white window background, hardcoded
+    `#fff`/`#222`/`#777` main-screen surfaces), so TrueBlack additionally: sets
+    `android:textColorPrimary/Secondary/Tertiary/Hint` (+inverse) to light colors
+    and `android:colorForeground` to `#e8e8e8` (Settings/preference text was
+    black-on-black otherwise — device-tested); routes `MainActivity`'s
+    code-set window background (`R.color.card_container_background`) through
+    `ThemeHelper.windowBackground` (black only for `true_black`, via the
+    `app_theme` preference); runs the hardcoded `#222222`/`#777777` pack-row
+    title/description colors in `Lit0;` through `ThemeHelper.adjustColor`
+    before `Color.parseColor`; and calls `ThemeHelper.darkenRow` at pack-row
+    bind (`Lit0;` manual rows + daily items + group headers, `Lat0;`/`dt0`
+    RecyclerView rows) to blacken the panel, any CardView ancestor and dark
+    subtree text. The helper finds a fragment's Context reflectively via the
+    obfuscated accessors (`j()`/`R()` on the merged Fragment class `Lpc0;`) —
+    `Fragment.getContext()` does not exist by that name in this build
+    (device-tested: the first version silently no-op'd on rows). Layout
+    XML attribute values cannot be set to `?attr` references through Morphe's
+    binary-XML validator ("Incompatible attribute value"), hence the code-side
+    route. Cosmetic remainders when TrueBlack is on: the store button panel
+    (`#fff`) and daily date label stay as shipped (readable).
+    Stats-chart axis labels are hardcoded black in this MPChart fork
+    (renderer constructor + per-draw reset in `Le32;->i1`), so those constants
+    route through `ThemeHelper.axisLabelColor` (renderer→chart→Context by
+    field scan); the difficulty spinner's white drawable background is
+    replaced via `ThemeHelper.darkenSpinner`, and About buttons (light
+    DayNight button faces) get dark backgrounds/light text/icons in
+    `darkenAboutView`. (Morphe's singular `replaceInstruction(String)` keeps
+    only the first instruction of a multi-line replacement — use
+    `replaceInstructions` for sequences; a dropped `move-result` here
+    VerifyError-crashed the stats dialog, caught on StrawDroid.)
+    AppCompat alert dialogs (puzzle-completed `Lgf0;`, privacy consent) used a
+    hardcoded white window background (`abc_dialog_material_background`), which
+    with the light `textColorPrimary` made their text invisible (device-tested);
+    TrueBlack points `android:alertDialogTheme` at `CWDialog.TrueBlack`
+    (`ThemeOverlay.AppCompat.Dialog` with `android:windowBackground`
+    `@drawable/mtrl_dialog_background` + `colorBackgroundFloating` #1e1e1e, and
+    `colorSurface` #1e1e1e in the theme). Whites are softened vs pure white
+    (`textColorPrimary` #dedede, puzzle letters #d4d4d4, pad letters #e3e3e3)
+    per device feedback. The dialog theme item must be the plain appcompat
+    `alertDialogTheme` (an `android:`-prefixed name is silently ignored —
+    device-tested). Remaining surfaces covered the same way (code-side, since
+    the binary-XML validator rejects `?attr` layout values): overflow popup
+    (`ThemeHelper.applyPopupTheme` from `LRActivity.setContentView` — the
+    toolbar layout pins `ThemeOverlay.AppCompat.Light`), About screen
+    (`AboutActivity` extends `LRActivity`, not `AppActivity`, so it missed
+    `setTheme(w())`; patched to apply the selected theme plus
+    `ThemeHelper.darkenAboutScreen` for its light `@color/about_page_*`
+    surfaces), daily-stats chart (`ThemeHelper.darkenChart` from `Lhx;->Y()`;
+    MPAndroidChart axis/data colors default to black), and the store screen
+    (`ThemeHelper.darkenLightSurfaces` from `Lcm1;->M(...)`).
 - **LogicGames family** (Xamarin/.NET for Android; same developer/code base, per-app IL
   sites in `logicgames/pro/AppProfiles.kt`, selected at patch time by
   `detectLogicGamesProfile` from the assembly name in `assemblies/assemblies.manifest`):
@@ -307,6 +409,7 @@ current `gradle.properties` version; the release pipeline bumps it.)
 
 ```text
 extensions/extension/src/main/java/io/github/slyakotdev/extension/
+├── codewords/    ThemeHelper.java
 ├── logicgames/   InsetsHelper.java
 └── tunein/       StationShortcutHelper.java, StreamRequestHelper.java
 
@@ -324,6 +427,10 @@ patches/src/main/kotlin/io/github/slyakotdev/patches/
 ├── logicgames/
 │   ├── pro/      RemoveAdsPatch.kt, QolPatch.kt (+ AssembliesBlob.kt shared blob editing, Fingerprints.kt; patches assemblies/assemblies.blob + manifest, hooks insets helper)
 │   ├── theme/    TrueBlackOledPatch.kt
+│   └── shared/   Constants.kt
+├── codewords/
+│   ├── pro/      UnlockAllPuzzlesPatch.kt, RemoveAdsPatch.kt (+ fingerprints)
+│   ├── theme/    TrueBlackOledPatch.kt (+ fingerprints)
 │   └── shared/   Constants.kt
 └── unolingo/
     ├── pro/      UnlockAllPuzzlesPatch.kt (+ fingerprints)

@@ -4,6 +4,7 @@ import app.morphe.patcher.patch.patch
 import app.tweakbox.patches.reddit.settings.enablePatch
 import app.tweakbox.patches.reddit.settings.tweakboxSettingsPatch
 import app.tweakbox.patches.shared.Constants.COMPATIBILITY_REDDIT
+import app.tweakbox.patches.shared.executeNamed
 
 @Suppress("unused")
 val chatPrivacyPatch = patch(
@@ -15,7 +16,7 @@ val chatPrivacyPatch = patch(
     extendWith("extensions/reddit.mpe")
     dependsOn(tweakboxSettingsPatch)
 
-    execute {
+    executeNamed("Hide chat typing indicator") {
         installChatPrivacy()
         enablePatch("chatPrivacy")
     }

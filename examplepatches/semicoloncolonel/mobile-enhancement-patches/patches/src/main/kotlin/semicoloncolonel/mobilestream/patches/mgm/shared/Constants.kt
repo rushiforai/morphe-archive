@@ -3,7 +3,6 @@ package semicoloncolonel.mobilestream.patches.mgm.shared
 import app.morphe.patcher.patch.ApkFileType
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
-import semicoloncolonel.mobilestream.patches.shared.misc.devTarget
 
 object Constants {
     val COMPATIBILITY = Compatibility(
@@ -13,6 +12,7 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0xC9A227,
         targets = listOf(
+            // No version code: predates the version code rule.
             AppTarget("240.0.2026240000"),
         )
     )
@@ -25,6 +25,9 @@ object Constants {
         description = "The MGM+ phone app (formerly Epix).",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0xC9A227,
-        targets = listOf(devTarget("243.0.2026243000", minSdk = 32)),
+        targets = listOf(
+            // No version code: predates the version code rule.
+            AppTarget("243.0.2026243000", minSdk = 32),
+        ),
     )
 }

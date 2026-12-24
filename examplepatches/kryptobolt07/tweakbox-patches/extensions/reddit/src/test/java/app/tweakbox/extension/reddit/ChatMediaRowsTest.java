@@ -142,7 +142,7 @@ public class ChatMediaRowsTest {
         assertEquals(90, ChatMediaRows.height(160, 1920, 1080));
         assertEquals(240, ChatMediaRows.height(160, 2, 3));
         assertEquals("file.jpg", ChatMediaRows.caption("caption\nfile.jpg", "sender"));
-        assertEquals(494, ChatMediaRows.size(1000, ChatMediaRows.GUTTER_DP));
+        assertEquals(492, ChatMediaRows.size(1000, ChatMediaRows.GUTTER_DP));
         assertEquals(1, ChatMediaRows.size(0, ChatMediaRows.GUTTER_DP));
     }
 

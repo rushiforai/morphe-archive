@@ -12,6 +12,7 @@
  * See the included NOTICE file for GPLv3 §7(b) and §7(c) terms that apply to Morphe contributions.
  *
  * Modified by lavinhoque33, 2026-11-25, 2026-12-10, 2026-12-11.
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.extension.youtube.shared;
@@ -428,6 +429,8 @@ public final class NavigationBar {
          * Only shown when 'Show Watch later' is turned on.
          */
         WATCH_LATER("WATCH_LATER", "WATCH_LATER_FILLED", "WATCH_LATER_CAIRO"),
+        DOWNLOADS("OFFLINE_DOWNLOAD", "OFFLINE_DOWNLOAD_CAIRO"),
+        HISTORY("WATCH_HISTORY", "WATCH_HISTORY_CAIRO"),
         SUBSCRIPTIONS("PIVOT_SUBSCRIPTIONS", "TAB_SUBSCRIPTIONS_CAIRO"),
         /**
          * Notifications tab.  Only present when
@@ -519,7 +522,9 @@ public final class NavigationBar {
                 NavigationButton.EXPLORE,
                 NavigationButton.SEARCH,
                 NavigationButton.SETTINGS,
-                NavigationButton.WATCH_LATER
+                NavigationButton.WATCH_LATER,
+                NavigationButton.DOWNLOADS,
+                NavigationButton.HISTORY
         );
         List<NavigationButton> serverOrder = serverNavigationButtonOrder;
         if (serverOrder.isEmpty()) return knownButtons;

@@ -55,7 +55,19 @@ val renameAppPatch = resourcePatch(
             if (application.getAttribute("android:label") != value) {
                 throw PatchException("Rename app: could not set the label (was '$before')")
             }
-            println("Rename app: label '$before' -> '$value'")
+            var updated = 0
+            for (tag in listOf("activity-alias", "service")) {
+                val nodes = doc.getElementsByTagName(tag)
+                for (i in 0 until nodes.length) {
+                    val el = nodes.item(i) as? Element ?: continue
+                    val compAttr = el.getAttributeNode("android:label") ?: continue
+                    if (compAttr.nodeValue == before) {
+                        compAttr.nodeValue = value
+                        updated++
+                    }
+                }
+            }
+            println("Rename app: label '$before' -> '$value' (+$updated component labels)")
         }
     }
 }

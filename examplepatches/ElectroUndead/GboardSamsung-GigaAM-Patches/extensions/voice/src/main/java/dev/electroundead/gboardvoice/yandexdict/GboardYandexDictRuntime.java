@@ -54,6 +54,7 @@ public final class GboardYandexDictRuntime {
     private static volatile boolean passwordFieldActive;
     private static volatile String dismissedForText;
     private static volatile String lastRenderedText;
+    private static volatile boolean sHidToolbarForStrip = false;
     private static final AtomicBoolean LOADING = new AtomicBoolean(false);
 
     private static final Runnable REFRESH_RUNNABLE = GboardYandexDictRuntime::refreshSuggestions;
@@ -71,10 +72,14 @@ public final class GboardYandexDictRuntime {
 
     public static void onSettingChanged(Context context, boolean enabled) {
         if (!enabled) {
-            hideStrip();
+            hideStrip(false);
             return;
         }
         reloadAsync(context);
+        scheduleRefresh();
+    }
+
+    public static void onHideStockSettingChanged() {
         scheduleRefresh();
     }
 
@@ -111,6 +116,7 @@ public final class GboardYandexDictRuntime {
                 reloadAsync(ims);
             }
         }
+        clearCorrectionUndo();
         passwordFieldActive = isPasswordEditor(editorInfo);
         if (passwordFieldActive) {
             hideStrip();
@@ -124,7 +130,31 @@ public final class GboardYandexDictRuntime {
         ViewGroup host = findCandidatesAreaHost(softKeyView);
         if (host != null) {
             candidatesHostRef = new WeakReference<>(host);
+            if (isHideStockActive(softKeyView.getContext())) {
+                scheduleRefresh();
+            }
+        } else if (hasTagContaining(softKeyView, ".for-candidate-key")
+                || hasTagContaining(softKeyView, ".candidates-area")) {
+            softKeyView.post(() -> {
+                ViewGroup h = findCandidatesAreaHost(softKeyView);
+                if (h != null) {
+                    candidatesHostRef = new WeakReference<>(h);
+                    scheduleRefresh();
+                }
+            });
         }
+        // Directly hide newly bound candidate keys when "hide stock" is ON
+        if (hasTagContaining(softKeyView, ".for-candidate-key") && isHideStockActive(softKeyView.getContext())) {
+            softKeyView.setAlpha(0f);
+            softKeyView.setVisibility(View.INVISIBLE);
+        }
+    }
+
+    private static boolean isHideStockActive(Context context) {
+        return !passwordFieldActive
+                && context != null
+                && GboardYandexDictSettings.isEnabled(context)
+                && GboardYandexDictSettings.isHideStockSuggestions(context);
     }
 
     public static void onInputEvent(Object service) {
@@ -135,6 +165,102 @@ public final class GboardYandexDictRuntime {
             }
         }
         scheduleRefresh();
+    }
+
+    private static final int AUTOCORRECT_MIN_SCORE = 13000;
+    private static final long AUTOCORRECT_UNDO_WINDOW_MS = 5000L;
+    private static String lastCorrectedText;
+    private static String lastCorrectionOriginal;
+    private static long lastCorrectionTimeMs;
+
+    /**
+     * Autocorrect on space / punctuation: replaces an unknown trailing Cyrillic word with the
+     * best dictionary candidate. Backspace right after a correction restores the typed word.
+     * Returns true when the key event was consumed.
+     */
+    public static boolean maybeHandleInputEvent(
+            InputMethodService service, boolean backspace, String trigger, boolean typed) {
+        if (service == null || passwordFieldActive || !GboardYandexDictSettings.isEnabled(service)
+                || !GboardYandexDictSettings.isAutocorrectEnabled(service)) return false;
+        InputConnection ic = service.getCurrentInputConnection();
+        if (ic == null) return false;
+        if (backspace) return maybeUndoCorrection(ic);
+        if (trigger == null) {
+            if (typed) clearCorrectionUndo();
+            return false;
+        }
+        if (!" ".equals(trigger)) return false;
+        YandexDictEngine eng = engine;
+        if (eng == null) {
+            return false;
+        }
+        CharSequence before = ic.getTextBeforeCursor(48, 0);
+        if (before == null || before.length() == 0) {
+            return false;
+        }
+        String text = before.toString();
+        String word = extractTrailingCyrillicWord(text);
+        if (word == null || word.length() < 3 || word.indexOf('-') >= 0) {
+            return false;
+        }
+        if (word.length() > 1 && Character.isUpperCase(word.charAt(1))) {
+            return false;
+        }
+        String correction;
+        try {
+            correction = eng.findCorrection(word, AUTOCORRECT_MIN_SCORE);
+        } catch (Throwable t) {
+            return false;
+        }
+        if (correction == null || correction.equalsIgnoreCase(word)) {
+            return false;
+        }
+        correction = matchFirstCharCase(word, correction);
+        String committed = correction + trigger;
+        ic.beginBatchEdit();
+        try {
+            ic.finishComposingText();
+            ic.deleteSurroundingText(word.length(), 0);
+            ic.commitText(committed, 1);
+        } finally {
+            ic.endBatchEdit();
+        }
+        lastCorrectedText = committed;
+        lastCorrectionOriginal = word + trigger;
+        lastCorrectionTimeMs = android.os.SystemClock.uptimeMillis();
+        activeServiceRef = new WeakReference<>(service);
+        scheduleRefresh();
+        return true;
+    }
+
+    private static boolean maybeUndoCorrection(InputConnection ic) {
+        String corrected = lastCorrectedText;
+        String original = lastCorrectionOriginal;
+        long at = lastCorrectionTimeMs;
+        clearCorrectionUndo();
+        if (corrected == null || original == null
+                || android.os.SystemClock.uptimeMillis() - at > AUTOCORRECT_UNDO_WINDOW_MS) {
+            return false;
+        }
+        CharSequence before = ic.getTextBeforeCursor(corrected.length(), 0);
+        if (before == null || !corrected.contentEquals(before)) {
+            return false;
+        }
+        ic.beginBatchEdit();
+        try {
+            ic.finishComposingText();
+            ic.deleteSurroundingText(corrected.length(), 0);
+            ic.commitText(original, 1);
+        } finally {
+            ic.endBatchEdit();
+        }
+        scheduleRefresh();
+        return true;
+    }
+
+    private static void clearCorrectionUndo() {
+        lastCorrectedText = null;
+        lastCorrectionOriginal = null;
     }
 
     private static void scheduleRefresh() {
@@ -150,11 +276,11 @@ public final class GboardYandexDictRuntime {
         InputMethodService service = activeServiceRef.get();
         ViewGroup host = candidatesHostRef.get();
         if (service == null || host == null || !host.isAttachedToWindow() || passwordFieldActive) {
-            hideStrip();
+            hideStrip(false);
             return;
         }
         if (!GboardYandexDictSettings.isEnabled(service)) {
-            hideStrip();
+            hideStrip(false);
             return;
         }
         YandexDictEngine eng = engine;
@@ -318,8 +444,8 @@ public final class GboardYandexDictRuntime {
         });
         strip.addView(closeBtn, closeLp);
 
-        setSiblingsAlpha(parent, strip, 0f);
         strip.setVisibility(View.VISIBLE);
+        setSiblingsHidden(parent, strip, true);
         strip.bringToFront();
     }
 
@@ -344,6 +470,15 @@ public final class GboardYandexDictRuntime {
     }
 
     private static void hideStrip() {
+        InputMethodService service = activeServiceRef.get();
+        boolean keepHidden = !passwordFieldActive
+                && service != null
+                && GboardYandexDictSettings.isEnabled(service)
+                && GboardYandexDictSettings.isHideStockSuggestions(service);
+        hideStrip(keepHidden);
+    }
+
+    private static void hideStrip(boolean keepStockHidden) {
         ViewGroup host = candidatesHostRef.get();
         if (host == null) return;
         ViewGroup parent = (host instanceof FrameLayout)
@@ -354,14 +489,87 @@ public final class GboardYandexDictRuntime {
         if (strip != null) {
             strip.setVisibility(View.GONE);
         }
-        setSiblingsAlpha(parent, strip, 1f);
+        setSiblingsHidden(parent, strip, keepStockHidden);
     }
 
-    private static void setSiblingsAlpha(ViewGroup parent, View exclude, float alpha) {
+    private static void setSiblingsHidden(ViewGroup parent, View exclude, boolean hidden) {
+        boolean stripVisible = exclude != null && exclude.getVisibility() == View.VISIBLE;
+        if (hidden && stripVisible) {
+            for (int i = 0; i < parent.getChildCount(); i++) {
+                View child = parent.getChildAt(i);
+                if (child == exclude) continue;
+                if (isToolbarOrOtherHeaderChild(child) && child.getVisibility() == View.VISIBLE) {
+                    sHidToolbarForStrip = true;
+                }
+                child.setAlpha(0f);
+                child.setVisibility(View.INVISIBLE);
+            }
+            return;
+        }
         for (int i = 0; i < parent.getChildCount(); i++) {
             View child = parent.getChildAt(i);
-            if (child != exclude) {
-                child.setAlpha(alpha);
+            if (child == exclude) continue;
+            if (hidden) {
+                if (isStockCandidateHolder(child)) {
+                    child.setAlpha(0f);
+                    child.setVisibility(View.INVISIBLE);
+                } else if (isToolbarOrOtherHeaderChild(child) && sHidToolbarForStrip) {
+                    child.setAlpha(1f);
+                    child.setVisibility(View.VISIBLE);
+                }
+            } else {
+                if (isStockCandidateHolder(child)) {
+                    child.setAlpha(1f);
+                    child.setVisibility(View.VISIBLE);
+                    if (child instanceof ViewGroup vg) {
+                        restoreCandidateChildren(vg);
+                    }
+                } else if (isToolbarOrOtherHeaderChild(child) && sHidToolbarForStrip) {
+                    child.setAlpha(1f);
+                    child.setVisibility(View.VISIBLE);
+                }
+            }
+        }
+        if (!stripVisible) {
+            sHidToolbarForStrip = false;
+        }
+    }
+
+    private static boolean isStockCandidateHolder(View view) {
+        if (view == null) return false;
+        String cls = view.getClass().getSimpleName();
+        if (cls != null && cls.contains("Candidates")) {
+            return true;
+        }
+        if (hasTagContaining(view, ".for-candidate-key") || hasTagContaining(view, ".candidates-area")) {
+            return true;
+        }
+        try {
+            if (view.getId() != View.NO_ID) {
+                String entry = view.getResources().getResourceEntryName(view.getId());
+                if ("softkey_holder_fixed_candidates".equals(entry)) {
+                    return true;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
+    private static boolean isToolbarOrOtherHeaderChild(View view) {
+        if (view == null) return false;
+        String cls = view.getClass().getSimpleName();
+        return cls != null && cls.contains("AccessPointsBar");
+    }
+
+    private static void restoreCandidateChildren(ViewGroup group) {
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View child = group.getChildAt(i);
+            if (hasTagContaining(child, ".for-candidate-key")) {
+                child.setAlpha(1f);
+                child.setVisibility(View.VISIBLE);
+            } else if (child instanceof ViewGroup nested) {
+                restoreCandidateChildren(nested);
             }
         }
     }

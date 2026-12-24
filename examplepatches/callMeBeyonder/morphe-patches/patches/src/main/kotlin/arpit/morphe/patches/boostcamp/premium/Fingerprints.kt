@@ -1,6 +1,8 @@
 package arpit.morphe.patches.boostcamp.premium
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.string
+import com.android.tools.smali.dexlib2.AccessFlags
 
 /**
  * Matches `EntitlementInfosMapperKt.map(EntitlementInfos)` of RevenueCat's
@@ -25,4 +27,27 @@ object EntitlementsMapperFingerprint : Fingerprint(
     name = "map",
     parameters = listOf("Lcom/revenuecat/purchases/EntitlementInfos;"),
     returnType = "Ljava/util/Map;",
+)
+
+/**
+ * Matches the obfuscated `CustomerInfo -> java.util.Map` converter used by Boostcamp 273.
+ *
+ * In 273 R8 renamed and inlined RevenueCat's `hybridcommon` mappers, so
+ * [EntitlementsMapperFingerprint] no longer exists. The customer-info converter
+ * (`LF/c;->y(LMg/u;)Ljava/util/Map;` in 273) still exposes the same bridge schema keys, and
+ * its `return-object` holds the complete map handed to React Native. The slot for
+ * `entitlements` is overwritten there by [morpheInjectEntitlements].
+ *
+ * The fingerprint anchors on the bridge contract strings in their source order rather than on
+ * the obfuscated class or method name. Verified against 273 `classes2.dex`:
+ * `.method public static final y(LMg/u;)Ljava/util/Map;` with `.registers 57`.
+ */
+object CustomerInfoMapperFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),
+    returnType = "Ljava/util/Map;",
+    filters = listOf(
+        string("entitlements"),
+        string("activeSubscriptions"),
+        string("allPurchasedProductIdentifiers"),
+    ),
 )

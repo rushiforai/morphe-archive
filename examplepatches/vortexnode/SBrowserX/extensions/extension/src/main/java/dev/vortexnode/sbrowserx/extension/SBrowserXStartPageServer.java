@@ -59,6 +59,21 @@ public final class SBrowserXStartPageServer {
     public static final String WALLPAPER_ONLINE = "online";
     public static final String WALLPAPER_SAMSUNG = "samsung";
 
+    public static final String ONLINE_SRC_BING = "bing";
+    public static final String ONLINE_SRC_SPOTLIGHT = "spotlight";
+    public static final String ONLINE_SRC_NASA = "nasa";
+    public static final String ONLINE_SRC_MIX = "mix";
+
+    public static final String WP_INTERVAL_DAILY = "daily";
+    public static final String WP_INTERVAL_6H = "6h";
+    public static final String WP_INTERVAL_12H = "12h";
+    public static final String WP_INTERVAL_LAUNCH = "launch";
+    public static final String WP_INTERVAL_MANUAL = "manual";
+
+    private static final int SEEN_STORIES_MAX = 500;
+    private static volatile boolean sCheckedOnLaunch = false;
+    private static volatile int sLastLaunchActivityId = 0;
+
     private static volatile boolean sStarted = false;
     private static volatile boolean sExplicitlyStopped = false;
     private static volatile int sPort = PREFERRED_PORT;
@@ -1608,112 +1623,169 @@ public final class SBrowserXStartPageServer {
         return urlBase;
     }
 
+    private static java.util.LinkedHashSet<String> readSeenStories(android.content.SharedPreferences sp) {
+        java.util.LinkedHashSet<String> seenSet = new java.util.LinkedHashSet<>();
+        String seenRaw = sp.getString("sbx_bing_seen_stories", "");
+        if (seenRaw != null && !seenRaw.isEmpty()) {
+            for (String s : seenRaw.split("\\|")) {
+                if (!s.isEmpty()) seenSet.add(s);
+            }
+        }
+        return seenSet;
+    }
+
+    private static void saveSeenStoriesAndLast(android.content.SharedPreferences sp,
+                                               java.util.LinkedHashSet<String> seenSet,
+                                               String storyKey) {
+        if (storyKey != null && !storyKey.isEmpty()) {
+            seenSet.remove(storyKey); // Move to most-recent position
+            seenSet.add(storyKey);
+        }
+        while (seenSet.size() > SEEN_STORIES_MAX) {
+            java.util.Iterator<String> it = seenSet.iterator();
+            if (it.hasNext()) { it.next(); it.remove(); } else break;
+        }
+        StringBuilder sbSeen = new StringBuilder();
+        for (String s : seenSet) {
+            if (sbSeen.length() > 0) sbSeen.append('|');
+            sbSeen.append(s);
+        }
+        android.content.SharedPreferences.Editor ed = sp.edit()
+                .putString("sbx_bing_seen_stories", sbSeen.toString());
+        if (storyKey != null && !storyKey.isEmpty()) {
+            ed.putString("sbx_bing_last_story", storyKey);
+        }
+        ed.apply();
+    }
+
+    private static void notifyStartPageWallpaperUpdated(Context ctx) {
+        try {
+            SBrowserXPrefs.bumpStartPageWallpaperVersion(ctx);
+            SBrowserXNativeStartPageView.invalidateWallpaperBitmapCache();
+            SBrowserXHooks.refreshStartPageBackdropIfActive();
+            SBrowserXNativeStartPageView.refreshAllAttachedViews();
+        } catch (Throwable ignored) {}
+    }
+
+    public static boolean shouldAutoRefreshOnlineWallpaper(Context ctx) {
+        if (ctx == null) return false;
+        String interval = SBrowserXPrefs.getStartPageWallpaperInterval(ctx);
+        if (WP_INTERVAL_MANUAL.equals(interval)) return false;
+        if (WP_INTERVAL_LAUNCH.equals(interval)) return !sCheckedOnLaunch;
+        long now = System.currentTimeMillis();
+        long lastTs = SBrowserXPrefs.getStartPageOnlineWallpaperLastTs(ctx);
+        if (WP_INTERVAL_6H.equals(interval)) {
+            return lastTs <= 0L || (now - lastTs) >= 6L * 3600_000L;
+        }
+        if (WP_INTERVAL_12H.equals(interval)) {
+            return lastTs <= 0L || (now - lastTs) >= 12L * 3600_000L;
+        }
+        // Default: daily (calendar day change)
+        String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date(now));
+        String lastDate = SBrowserXPrefs.getStartPageOnlineWallpaperDate(ctx);
+        return !today.equals(lastDate);
+    }
+
     public static boolean fetchNextOnlineWallpaper(Context ctx, boolean advanceIndex) {
         if (ctx == null) return false;
         try {
+            sCheckedOnLaunch = true;
             android.content.SharedPreferences sp = SBrowserXPrefs.prefs(ctx);
             String lastStory = sp.getString("sbx_bing_last_story", "");
-            String seenRaw = sp.getString("sbx_bing_seen_stories", "");
-            java.util.LinkedHashSet<String> seenSet = new java.util.LinkedHashSet<>();
-            if (!seenRaw.isEmpty()) {
-                for (String s : seenRaw.split("\\|")) {
-                    if (!s.isEmpty()) seenSet.add(s);
-                }
-            }
-            int mktCursor = SBrowserXPrefs.getStartPageOnlineWallpaperIndex(ctx) % (BING_MARKETS.length * 2);
-            String relUrl = "";
-            String urlBase = "";
-            String storyKey = "";
-            String fallbackRel = "";
-            String fallbackBase = "";
-            String fallbackStory = "";
+            java.util.LinkedHashSet<String> seenSet = readSeenStories(sp);
+            String source = SBrowserXPrefs.getStartPageOnlineWallpaperSource(ctx);
 
-            for (int step = 0; step < BING_MARKETS.length * 2; step++) {
-                int batch = (mktCursor + step) % (BING_MARKETS.length * 2);
-                int mktIdx = batch / 2;
-                int idxOffset = (batch % 2) * 8;
-                String apiUrl = "https://www.bing.com/HPImageArchive.aspx?format=js&idx=" + idxOffset + "&n=8&mkt=" + BING_MARKETS[mktIdx];
-                String jsonStr = httpGetString(apiUrl, 6000);
-                JSONObject root = new JSONObject(jsonStr);
-                JSONArray images = root.optJSONArray("images");
-                if (images == null) continue;
-                for (int i = 0; i < images.length(); i++) {
-                    JSONObject imgObj = images.optJSONObject(i);
-                    if (imgObj == null) continue;
-                    String candRel = imgObj.optString("url", "");
-                    String candBase = imgObj.optString("urlbase", candRel);
-                    String candStory = extractBingStoryKey(candBase);
-                    if (candRel.isEmpty() || candStory.isEmpty()) continue;
-                    if (fallbackRel.isEmpty() && !candStory.equals(lastStory)) {
-                        fallbackRel = candRel;
-                        fallbackBase = candBase;
-                        fallbackStory = candStory;
-                    }
-                    if (!advanceIndex || (!candStory.equals(lastStory) && !seenSet.contains(candStory))) {
-                        relUrl = candRel;
-                        urlBase = candBase;
-                        storyKey = candStory;
-                        SBrowserXPrefs.setStartPageOnlineWallpaperIndex(ctx, (batch + 1) % (BING_MARKETS.length * 2));
-                        break;
+            BingWallpaperEntry chosen = null;
+            if (ONLINE_SRC_MIX.equals(source)) {
+                String[] order = new String[] { ONLINE_SRC_BING, ONLINE_SRC_SPOTLIGHT, ONLINE_SRC_NASA };
+                int cursor = SBrowserXPrefs.getStartPageOnlineWallpaperMixCursor(ctx) % order.length;
+                String todayCompact = new SimpleDateFormat("yyyyMMdd", Locale.US).format(new Date());
+                // Cache fetched lists so Pass 1 and Pass 2 never hit the network twice
+                java.util.List<BingWallpaperEntry>[] cachedLists = new java.util.List[order.length];
+                // Pass 1: prioritize any unseen wallpaper published today (starting from mixCursor)
+                if (advanceIndex) {
+                    for (int step = 0; step < order.length; step++) {
+                        int idx = (cursor + step) % order.length;
+                        cachedLists[idx] = fetchCandidatesForSource(ctx, order[idx]);
+                        BingWallpaperEntry todayCand = pickFromList(cachedLists[idx], lastStory, seenSet, true, todayCompact);
+                        if (todayCand != null) {
+                            chosen = todayCand;
+                            SBrowserXPrefs.setStartPageOnlineWallpaperMixCursor(ctx, (idx + 1) % order.length);
+                            break;
+                        }
                     }
                 }
-                if (!relUrl.isEmpty()) break;
-            }
-
-            if (relUrl.isEmpty() && !fallbackRel.isEmpty()) {
-                seenSet.clear();
-                if (!lastStory.isEmpty()) seenSet.add(lastStory);
-                relUrl = fallbackRel;
-                urlBase = fallbackBase;
-                storyKey = fallbackStory;
-            }
-            if (relUrl.isEmpty()) return false;
-
-            byte[] bytes = null;
-            if (!urlBase.isEmpty()) {
-                String uhdUrl = urlBase.startsWith("http")
-                        ? (urlBase + "_UHD.jpg")
-                        : ("https://www.bing.com" + urlBase + "_UHD.jpg");
-                try {
-                    byte[] uhdBytes = httpGetBytes(uhdUrl, 12000);
-                    if (uhdBytes != null && uhdBytes.length >= 16384) {
-                        bytes = uhdBytes;
+                // Pass 2: normal Mix cycle (Bing -> Spotlight -> NASA), picking freshest unseen
+                if (chosen == null) {
+                    for (int step = 0; step < order.length; step++) {
+                        int idx = (cursor + step) % order.length;
+                        if (cachedLists[idx] == null) {
+                            cachedLists[idx] = fetchCandidatesForSource(ctx, order[idx]);
+                        }
+                        BingWallpaperEntry cand = pickFromList(cachedLists[idx], lastStory, seenSet, advanceIndex, null);
+                        if (cand != null) {
+                            chosen = cand;
+                            SBrowserXPrefs.setStartPageOnlineWallpaperMixCursor(ctx, (idx + 1) % order.length);
+                            break;
+                        }
                     }
-                } catch (Throwable ignored) {}
-            }
-            if (bytes == null) {
-                String imgUrl = relUrl.startsWith("http") ? relUrl : ("https://www.bing.com" + relUrl);
-                bytes = httpGetBytes(imgUrl, 12000);
-            }
-            if (bytes == null || bytes.length < 1024) return false;
-            if (!storyKey.isEmpty()) {
-                seenSet.add(storyKey);
-                while (seenSet.size() > 60) {
-                    java.util.Iterator<String> it = seenSet.iterator();
-                    if (it.hasNext()) { it.next(); it.remove(); } else break;
                 }
-                StringBuilder sbSeen = new StringBuilder();
-                for (String s : seenSet) {
-                    if (sbSeen.length() > 0) sbSeen.append('|');
-                    sbSeen.append(s);
-                }
-                sp.edit()
-                        .putString("sbx_bing_last_story", storyKey)
-                        .putString("sbx_bing_seen_stories", sbSeen.toString())
-                        .apply();
+            } else {
+                chosen = pickFromList(fetchCandidatesForSource(ctx, source), lastStory, seenSet, advanceIndex, null);
             }
+
+            if (chosen == null) {
+                Log.i(TAG, "No unseen fresh online wallpaper available for source=" + source);
+                return false;
+            }
+
+            byte[] bytes = downloadBestWallpaperBytes(chosen);
+            if (bytes == null) return false;
 
             File outFile = getOnlineWallpaperFile(ctx);
             saveOptimizedWallpaperBytes(ctx, bytes, outFile);
             invalidateWallpaperCache();
-            String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
+
+            saveSeenStoriesAndLast(sp, seenSet, chosen.storyKey);
+            long now = System.currentTimeMillis();
+            String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date(now));
             SBrowserXPrefs.setStartPageOnlineWallpaperDate(ctx, today);
-            SBrowserXPrefs.bumpStartPageWallpaperVersion(ctx);
+            SBrowserXPrefs.setStartPageOnlineWallpaperLastTs(ctx, now);
+            notifyStartPageWallpaperUpdated(ctx);
+            Log.i(TAG, "Online wallpaper updated: source=" + chosen.source + " key=" + chosen.storyKey);
             return true;
         } catch (Throwable t) {
             Log.w(TAG, "fetchNextOnlineWallpaper failed", t);
             return false;
         }
+    }
+
+    private static java.util.List<BingWallpaperEntry> fetchCandidatesForSource(Context ctx, String source) {
+        if (ONLINE_SRC_SPOTLIGHT.equals(source)) {
+            return fetchSpotlightEntries(20);
+        }
+        if (ONLINE_SRC_NASA.equals(source)) {
+            return fetchNasaEntries(20);
+        }
+        // Fresh-first: idx=0 only, sorted newest startdate DESC
+        return fetchBingEntriesSorted(ctx, 16, false);
+    }
+
+    private static BingWallpaperEntry pickFromList(java.util.List<BingWallpaperEntry> candidates,
+                                                   String lastStory,
+                                                   java.util.LinkedHashSet<String> seenSet,
+                                                   boolean skipSeen,
+                                                   String requireSortKey) {
+        if (candidates == null) return null;
+        for (BingWallpaperEntry e : candidates) {
+            if (e == null || e.storyKey == null || e.storyKey.isEmpty()) continue;
+            if (requireSortKey != null && !requireSortKey.equals(e.sortKey)) continue;
+            if (!skipSeen) return e;
+            if (!e.storyKey.equals(lastStory) && !seenSet.contains(e.storyKey)) {
+                return e;
+            }
+        }
+        return null;
     }
 
     public static final class BingWallpaperEntry {
@@ -1723,19 +1795,30 @@ public final class SBrowserXStartPageServer {
         public final String dateFormatted;
         public final String previewUrl;
         public final String uhdUrl;
+        public final String source;
+        final String sortKey;
 
         public BingWallpaperEntry(String storyKey, String title, String copyright,
                                   String dateFormatted, String previewUrl, String uhdUrl) {
+            this(storyKey, title, copyright, dateFormatted, previewUrl, uhdUrl, ONLINE_SRC_BING, "");
+        }
+
+        public BingWallpaperEntry(String storyKey, String title, String copyright,
+                                  String dateFormatted, String previewUrl, String uhdUrl,
+                                  String source, String sortKey) {
             this.storyKey = storyKey;
             this.title = title;
             this.copyright = copyright;
             this.dateFormatted = dateFormatted;
             this.previewUrl = previewUrl;
             this.uhdUrl = uhdUrl;
+            this.source = source != null ? source : ONLINE_SRC_BING;
+            this.sortKey = sortKey != null ? sortKey : "";
         }
     }
 
-    public static java.util.List<BingWallpaperEntry> fetchBingWallpaperGallery(Context ctx, int maxCount) {
+    private static java.util.List<BingWallpaperEntry> fetchBingEntriesSorted(
+            Context ctx, int maxCount, boolean includeArchivePages) {
         java.util.ArrayList<BingWallpaperEntry> result = new java.util.ArrayList<>();
         if (ctx == null) return result;
         java.util.LinkedHashSet<String> seenKeys = new java.util.LinkedHashSet<>();
@@ -1747,15 +1830,18 @@ public final class SBrowserXStartPageServer {
             String tag = (country != null && !country.isEmpty()) ? (lang + "-" + country) : lang;
             markets.add(tag);
         }
-        for (String m : BING_MARKETS) {
-            if (!markets.contains(m)) markets.add(m);
+        if (includeArchivePages) {
+            for (String m : BING_MARKETS) {
+                if (!markets.contains(m)) markets.add(m);
+            }
+        } else {
+            if (!markets.contains("en-US")) markets.add("en-US");
         }
+        int pages = includeArchivePages ? 2 : 1;
         SimpleDateFormat inFmt = new SimpleDateFormat("yyyyMMdd", Locale.US);
         SimpleDateFormat outFmt = new SimpleDateFormat("d MMM yyyy", def);
         for (String mkt : markets) {
-            if (result.size() >= maxCount) break;
-            for (int page = 0; page < 2; page++) {
-                if (result.size() >= maxCount) break;
+            for (int page = 0; page < pages; page++) {
                 int idxOffset = page * 8;
                 try {
                     String apiUrl = "https://www.bing.com/HPImageArchive.aspx?format=js&idx="
@@ -1765,7 +1851,6 @@ public final class SBrowserXStartPageServer {
                     JSONArray images = root.optJSONArray("images");
                     if (images == null) continue;
                     for (int i = 0; i < images.length(); i++) {
-                        if (result.size() >= maxCount) break;
                         JSONObject imgObj = images.optJSONObject(i);
                         if (imgObj == null) continue;
                         String candRel = imgObj.optString("url", "");
@@ -1801,12 +1886,181 @@ public final class SBrowserXStartPageServer {
                             uhdUrl = candRel.startsWith("http") ? candRel : ("https://www.bing.com" + candRel);
                         }
                         result.add(new BingWallpaperEntry(
-                                storyKey, title, copyright, dateFormatted, previewUrl, uhdUrl));
+                                storyKey, title, copyright, dateFormatted, previewUrl, uhdUrl,
+                                ONLINE_SRC_BING, startDateRaw));
                     }
                 } catch (Throwable ignored) {}
             }
+            if (result.size() >= maxCount && !includeArchivePages) break;
+        }
+        // Sort newest startdate DESC so fresh photos always come first!
+        java.util.Collections.sort(result, (a, b) -> b.sortKey.compareTo(a.sortKey));
+        if (result.size() > maxCount) {
+            return new java.util.ArrayList<>(result.subList(0, maxCount));
         }
         return result;
+    }
+
+    private static java.util.List<BingWallpaperEntry> fetchSpotlightEntries(int maxCount) {
+        java.util.ArrayList<BingWallpaperEntry> result = new java.util.ArrayList<>();
+        try {
+            int n = Math.max(8, Math.min(30, maxCount));
+            String jsonStr = httpGetString("https://peapix.com/spotlight/feed?n=" + n, 7000);
+            JSONArray arr = new JSONArray(jsonStr);
+            java.util.LinkedHashSet<String> seenKeys = new java.util.LinkedHashSet<>();
+            for (int i = 0; i < arr.length() && result.size() < maxCount; i++) {
+                JSONObject obj = arr.optJSONObject(i);
+                if (obj == null) continue;
+                String imageUrl = obj.optString("imageUrl", "").trim();
+                String fullUrl = obj.optString("fullUrl", imageUrl).trim();
+                String thumbUrl = obj.optString("thumbUrl", fullUrl).trim();
+                String pageUrl = obj.optString("pageUrl", "").trim();
+                if (imageUrl.isEmpty() && fullUrl.isEmpty()) continue;
+                String id = pageUrl;
+                int slash = pageUrl.lastIndexOf('/');
+                if (slash >= 0 && slash + 1 < pageUrl.length()) {
+                    id = pageUrl.substring(slash + 1);
+                }
+                if (id.isEmpty()) {
+                    id = Integer.toHexString((imageUrl.isEmpty() ? fullUrl : imageUrl).hashCode());
+                }
+                String storyKey = "spotlight_" + id;
+                if (!seenKeys.add(storyKey)) continue;
+                String title = obj.optString("title", "").trim();
+                String copyright = obj.optString("copyright", "").trim();
+                result.add(new BingWallpaperEntry(
+                        storyKey,
+                        title,
+                        copyright,
+                        "Windows Spotlight",
+                        thumbUrl.isEmpty() ? fullUrl : thumbUrl,
+                        imageUrl.isEmpty() ? fullUrl : imageUrl,
+                        ONLINE_SRC_SPOTLIGHT,
+                        ""));
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "fetchSpotlightEntries failed", t);
+        }
+        return result;
+    }
+
+    private static java.util.List<BingWallpaperEntry> fetchNasaEntries(int maxCount) {
+        java.util.ArrayList<BingWallpaperEntry> result = new java.util.ArrayList<>();
+        try {
+            String xml = httpGetString("https://www.nasa.gov/feeds/iotd-feed/", 8000);
+            if (xml == null || xml.isEmpty()) return result;
+            org.xmlpull.v1.XmlPullParser parser = android.util.Xml.newPullParser();
+            parser.setFeature(org.xmlpull.v1.XmlPullParser.FEATURE_PROCESS_NAMESPACES, false);
+            parser.setInput(new java.io.StringReader(xml));
+            SimpleDateFormat rssIn = new SimpleDateFormat("EEE, dd MMM yyyy HH:mm:ss Z", Locale.US);
+            SimpleDateFormat outFmt = new SimpleDateFormat("d MMM yyyy", Locale.getDefault());
+            SimpleDateFormat sortFmt = new SimpleDateFormat("yyyyMMdd", Locale.US);
+            java.util.LinkedHashSet<String> seenKeys = new java.util.LinkedHashSet<>();
+
+            boolean inItem = false;
+            String tag = "";
+            String title = "";
+            String desc = "";
+            String pubDate = "";
+            String imgUrl = "";
+
+            int event = parser.getEventType();
+            while (event != org.xmlpull.v1.XmlPullParser.END_DOCUMENT && result.size() < maxCount) {
+                if (event == org.xmlpull.v1.XmlPullParser.START_TAG) {
+                    tag = parser.getName();
+                    if ("item".equalsIgnoreCase(tag)) {
+                        inItem = true;
+                        title = "";
+                        desc = "";
+                        pubDate = "";
+                        imgUrl = "";
+                    } else if (inItem && "enclosure".equalsIgnoreCase(tag)) {
+                        String type = parser.getAttributeValue(null, "type");
+                        String url = parser.getAttributeValue(null, "url");
+                        if (url != null && !url.isEmpty()
+                                && (type == null || type.isEmpty() || type.startsWith("image/"))) {
+                            imgUrl = url.trim();
+                        }
+                    }
+                } else if (event == org.xmlpull.v1.XmlPullParser.TEXT && inItem) {
+                    String text = parser.getText();
+                    if (text != null) {
+                        if ("title".equalsIgnoreCase(tag)) title += text;
+                        else if ("description".equalsIgnoreCase(tag)) desc += text;
+                        else if ("pubDate".equalsIgnoreCase(tag)) pubDate += text;
+                    }
+                } else if (event == org.xmlpull.v1.XmlPullParser.END_TAG) {
+                    String endTag = parser.getName();
+                    if ("item".equalsIgnoreCase(endTag) && inItem) {
+                        inItem = false;
+                        if (!imgUrl.isEmpty()) {
+                            String slug = imgUrl;
+                            int q = slug.indexOf('?');
+                            if (q > 0) slug = slug.substring(0, q);
+                            int sl = slug.lastIndexOf('/');
+                            if (sl >= 0 && sl + 1 < slug.length()) slug = slug.substring(sl + 1);
+                            String storyKey = "nasa_" + slug.replaceAll("[^A-Za-z0-9_\\-]", "_");
+                            if (seenKeys.add(storyKey)) {
+                                String cleanDesc = desc.replaceAll("<[^>]*>", " ")
+                                        .replaceAll("\\s+", " ").trim();
+                                String dateFormatted = "NASA";
+                                String sortKey = "";
+                                try {
+                                    Date d = rssIn.parse(pubDate.trim());
+                                    if (d != null) {
+                                        dateFormatted = outFmt.format(d);
+                                        sortKey = sortFmt.format(d);
+                                    }
+                                } catch (Throwable ignored) {}
+                                result.add(new BingWallpaperEntry(
+                                        storyKey,
+                                        title.trim(),
+                                        cleanDesc,
+                                        dateFormatted,
+                                        imgUrl,
+                                        imgUrl,
+                                        ONLINE_SRC_NASA,
+                                        sortKey));
+                            }
+                        }
+                    }
+                    tag = "";
+                }
+                event = parser.next();
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "fetchNasaEntries failed", t);
+        }
+        return result;
+    }
+
+    public static java.util.List<BingWallpaperEntry> fetchOnlineWallpaperGallery(
+            Context ctx, String source, int maxCount) {
+        if (ONLINE_SRC_SPOTLIGHT.equals(source)) {
+            return fetchSpotlightEntries(maxCount);
+        }
+        if (ONLINE_SRC_NASA.equals(source)) {
+            return fetchNasaEntries(maxCount);
+        }
+        if (ONLINE_SRC_MIX.equals(source)) {
+            int perSource = Math.max(6, (maxCount + 2) / 3);
+            java.util.List<BingWallpaperEntry> bing = fetchBingEntriesSorted(ctx, perSource, true);
+            java.util.List<BingWallpaperEntry> spot = fetchSpotlightEntries(perSource);
+            java.util.List<BingWallpaperEntry> nasa = fetchNasaEntries(perSource);
+            java.util.ArrayList<BingWallpaperEntry> mixed = new java.util.ArrayList<>();
+            int maxLen = Math.max(bing.size(), Math.max(spot.size(), nasa.size()));
+            for (int i = 0; i < maxLen && mixed.size() < maxCount; i++) {
+                if (i < bing.size() && mixed.size() < maxCount) mixed.add(bing.get(i));
+                if (i < spot.size() && mixed.size() < maxCount) mixed.add(spot.get(i));
+                if (i < nasa.size() && mixed.size() < maxCount) mixed.add(nasa.get(i));
+            }
+            return mixed;
+        }
+        return fetchBingEntriesSorted(ctx, maxCount, true);
+    }
+
+    public static java.util.List<BingWallpaperEntry> fetchBingWallpaperGallery(Context ctx, int maxCount) {
+        return fetchOnlineWallpaperGallery(ctx, SBrowserXPrefs.getStartPageOnlineWallpaperSource(ctx), maxCount);
     }
 
     public static byte[] fetchPreviewBytes(String urlStr) {
@@ -1845,34 +2099,16 @@ public final class SBrowserXStartPageServer {
             invalidateWallpaperCache();
 
             android.content.SharedPreferences sp = SBrowserXPrefs.prefs(ctx);
-            String seenRaw = sp.getString("sbx_bing_seen_stories", "");
-            java.util.LinkedHashSet<String> seenSet = new java.util.LinkedHashSet<>();
-            if (!seenRaw.isEmpty()) {
-                for (String s : seenRaw.split("\\|")) {
-                    if (!s.isEmpty()) seenSet.add(s);
-                }
-            }
-            if (!entry.storyKey.isEmpty()) {
-                seenSet.add(entry.storyKey);
-                while (seenSet.size() > 60) {
-                    java.util.Iterator<String> it = seenSet.iterator();
-                    if (it.hasNext()) { it.next(); it.remove(); } else break;
-                }
-                StringBuilder sbSeen = new StringBuilder();
-                for (String s : seenSet) {
-                    if (sbSeen.length() > 0) sbSeen.append('|');
-                    sbSeen.append(s);
-                }
-                sp.edit()
-                        .putString("sbx_bing_last_story", entry.storyKey)
-                        .putString("sbx_bing_seen_stories", sbSeen.toString())
-                        .apply();
-            }
+            java.util.LinkedHashSet<String> seenSet = readSeenStories(sp);
+            saveSeenStoriesAndLast(sp, seenSet, entry.storyKey);
 
+            sCheckedOnLaunch = true;
             SBrowserXPrefs.setStartPageWallpaperMode(ctx, WALLPAPER_ONLINE);
-            String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
+            long now = System.currentTimeMillis();
+            String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date(now));
             SBrowserXPrefs.setStartPageOnlineWallpaperDate(ctx, today);
-            SBrowserXPrefs.bumpStartPageWallpaperVersion(ctx);
+            SBrowserXPrefs.setStartPageOnlineWallpaperLastTs(ctx, now);
+            notifyStartPageWallpaperUpdated(ctx);
             return true;
         } catch (Throwable t) {
             Log.w(TAG, "applyOnlineWallpaperEntry failed", t);
@@ -1889,7 +2125,7 @@ public final class SBrowserXStartPageServer {
                     ? entry.storyKey.replaceAll("[^A-Za-z0-9_\\-]", "_")
                     : String.valueOf(System.currentTimeMillis());
             if (safeKey.isEmpty()) safeKey = String.valueOf(System.currentTimeMillis());
-            String fileName = "SBrowserX_Bing_" + safeKey + ".jpg";
+            String fileName = "SBrowserX_" + safeKey + ".jpg";
             ContentResolver resolver = ctx.getContentResolver();
             ContentValues values = new ContentValues();
             values.put(MediaStore.Images.Media.DISPLAY_NAME, fileName);
@@ -1913,6 +2149,28 @@ public final class SBrowserXStartPageServer {
         }
     }
 
+    public static void onBrowserActivityResume(Context ctx) {
+        if (ctx == null) return;
+        int id = System.identityHashCode(ctx);
+        if (sLastLaunchActivityId != 0 && sLastLaunchActivityId != id) {
+            sCheckedOnLaunch = false;
+        }
+        sLastLaunchActivityId = id;
+        triggerOnlineWallpaperCheckAsync(ctx);
+    }
+
+    public static void triggerOnlineWallpaperCheckAsync(Context ctx) {
+        if (ctx == null) return;
+        if (!WALLPAPER_ONLINE.equals(SBrowserXPrefs.getStartPageWallpaperMode(ctx))) return;
+        if (!shouldAutoRefreshOnlineWallpaper(ctx)) return;
+        if (sDailyRefreshing.compareAndSet(false, true)) {
+            final Context appCtx = ctx.getApplicationContext();
+            sExecutor.execute(() -> {
+                try { fetchNextOnlineWallpaper(appCtx, true); } finally { sDailyRefreshing.set(false); }
+            });
+        }
+    }
+
     private static byte[] loadWallpaperBytes(Context ctx) {
         if (ctx == null) return null;
         String mode = SBrowserXPrefs.getStartPageWallpaperMode(ctx);
@@ -1924,17 +2182,9 @@ public final class SBrowserXStartPageServer {
         }
         if (WALLPAPER_ONLINE.equals(mode)) {
             File f = getOnlineWallpaperFile(ctx);
-            String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
-            String lastDate = SBrowserXPrefs.getStartPageOnlineWallpaperDate(ctx);
-            boolean autoDaily = SBrowserXPrefs.isStartPageDailyWallpaperEnabled(ctx);
             if (f.exists() && f.length() > 0L) {
-                // Never block Start Page load on Bing network I/O: serve cached bytes immediately, refresh async!
-                if (autoDaily && !today.equals(lastDate) && sDailyRefreshing.compareAndSet(false, true)) {
-                    final Context appCtx = ctx.getApplicationContext();
-                    sExecutor.execute(() -> {
-                        try { fetchNextOnlineWallpaper(appCtx, true); } finally { sDailyRefreshing.set(false); }
-                    });
-                }
+                // Serve cached bytes immediately and refresh async if due (live-swaps Start Page on completion!)
+                triggerOnlineWallpaperCheckAsync(ctx);
                 return readFileBytesCached(ctx, f);
             }
             fetchNextOnlineWallpaper(ctx, false);

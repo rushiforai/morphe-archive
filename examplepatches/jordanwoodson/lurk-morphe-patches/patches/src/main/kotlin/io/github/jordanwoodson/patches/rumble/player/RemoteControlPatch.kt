@@ -2,18 +2,14 @@ package io.github.jordanwoodson.patches.rumble.player
 
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
-import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
-import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
-import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import io.github.jordanwoodson.patches.rumble.settings.rumbleSettings
 import io.github.jordanwoodson.patches.rumble.settings.settingsPatch
 import io.github.jordanwoodson.patches.rumble.shared.Constants.COMPATIBILITY_RUMBLE
 import io.github.jordanwoodson.patches.rumble.shared.RUMBLE
 import io.github.jordanwoodson.patches.rumble.shared.RUMBLE_REMOTE
+import io.github.jordanwoodson.patches.shared.Dispatch
 import io.github.jordanwoodson.patches.shared.Locators
-import io.github.jordanwoodson.patches.shared.addInstructions
+import io.github.jordanwoodson.patches.shared.askBefore
 import io.github.jordanwoodson.patches.shared.bridge
 import io.github.jordanwoodson.patches.shared.settings.Section
 import io.github.jordanwoodson.patches.shared.settings.SwitchSetting
@@ -21,7 +17,6 @@ import io.github.jordanwoodson.patches.shared.settings.SwitchSetting
 /** Video info while paused sits under this switch. */
 internal const val REMOTE_KEYS = "remote_keys"
 private const val MAIN_ACTIVITY = "Lcom/rumble/battles/landing/RumbleMainActivity;"
-private const val KEY_EVENT = "Landroid/view/KeyEvent;"
 
 @Suppress("unused")
 val remoteControlPatch = bytecodePatch(
@@ -58,37 +53,7 @@ val remoteControlPatch = bytecodePatch(
 
         // Keys reach the main activity (named in the manifest) before its views: it gets a dispatchKeyEvent that
         // asks the extension first and otherwise dispatches as Activity does.
-        val activity = mutableClassDefBy(MAIN_ACTIVITY)
-        if (activity.methods.any { it.name == "dispatchKeyEvent" }) {
-            throw RUMBLE.error("RumbleMainActivity has its own dispatchKeyEvent now; hook it instead")
-        }
-        val superclass = activity.superclass ?: throw RUMBLE.error("RumbleMainActivity has no superclass")
-        activity.methods.add(
-            ImmutableMethod(
-                activity.type,
-                "dispatchKeyEvent",
-                listOf(ImmutableMethodParameter(KEY_EVENT, null, null)),
-                "Z",
-                AccessFlags.PUBLIC.value,
-                null,
-                null,
-                MutableMethodImplementation(3),
-            ).toMutable().apply {
-                addInstructions(
-                    0,
-                    """
-                        invoke-static { p0, p1 }, $RUMBLE_REMOTE->dispatch(Landroid/app/Activity;$KEY_EVENT)Z
-                        move-result v0
-                        if-eqz v0, :dispatch
-                        return v0
-                        :dispatch
-                        invoke-super { p0, p1 }, $superclass->dispatchKeyEvent($KEY_EVENT)Z
-                        move-result v0
-                        return v0
-                    """,
-                )
-            },
-        )
+        mutableClassDefBy(MAIN_ACTIVITY).askBefore(Dispatch.KEY, RUMBLE_REMOTE, "Rumble")
 
         leaveFixedLandscape()
 

@@ -547,9 +547,9 @@ val gboardCursorMagnifierPatch = gboardPublicResourcePatch(
 val gboardShiftCaseCyclingPatch = gboardPublicResourcePatch(
     featureId = "shift_case_cycling",
     name = "Shift Case Cycling",
-    description = "Port from Microsoft SwiftKey: cycle the case of selected text by tapping Shift repeatedly (lowercase, capitalized, ALL CAPS).\n" +
-        "Перенос фичи из Microsoft SwiftKey: позволяет переключать регистр выделенного слова повторным нажатием Shift (строчные, с заглавной буквы, все заглавные).",
-    default = true,
+    description = "Port from Microsoft SwiftKey: cycle the case of the word at the cursor by tapping Shift without selection (lowercase, capitalized, ALL CAPS). Disabled by default.\n" +
+        "Перенос фичи из Microsoft SwiftKey: переключает регистр слова у курсора тапом по Shift без выделения (строчные, с заглавной буквы, все заглавные). Выключено по умолчанию.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
 

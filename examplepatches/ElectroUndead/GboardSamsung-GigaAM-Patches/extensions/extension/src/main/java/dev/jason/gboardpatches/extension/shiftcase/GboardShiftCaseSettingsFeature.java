@@ -51,6 +51,7 @@ public final class GboardShiftCaseSettingsFeature
             GboardPatchesSettingsContract.FeatureHost host) {
         Context ctx = host.getContext();
         boolean enabled = GboardShiftCaseSettings.readEnabled(ctx);
+        boolean selectionOnly = GboardShiftCaseSettings.readSelectionOnly(ctx);
         String mode = GboardShiftCaseSettings.readMode(ctx);
         boolean cycleSelected = GboardShiftCaseSettings.MODE_CYCLE.equals(mode);
         boolean capitalizeSelected = GboardShiftCaseSettings.MODE_CAPITALIZE.equals(mode);
@@ -60,7 +61,18 @@ public final class GboardShiftCaseSettingsFeature
                 text(ctx, R.string.gboard_patches_shift_case_summary),
                 true,
                 enabled,
-                value -> GboardShiftCaseSettings.writeEnabled(ctx, value));
+                value -> {
+                    GboardShiftCaseSettings.writeEnabled(ctx, value);
+                    GboardPatchesSettingsContract.refresh(host);
+                });
+
+        GboardPatchesSettingsContract.ToggleRow selectionOnlyToggle =
+                new GboardPatchesSettingsContract.ToggleRow(
+                        text(ctx, R.string.gboard_patches_shift_case_selection_only_title),
+                        text(ctx, R.string.gboard_patches_shift_case_selection_only_summary),
+                        enabled,
+                        selectionOnly,
+                        value -> GboardShiftCaseSettings.writeSelectionOnly(ctx, value));
 
         GboardPatchesSettingsContract.ToggleRow cycleOption =
                 new GboardPatchesSettingsContract.ToggleRow(
@@ -91,7 +103,7 @@ public final class GboardShiftCaseSettingsFeature
                 Arrays.asList(
                         new GboardPatchesSettingsContract.Section(
                                 text(ctx, R.string.gboard_patches_shift_case_title),
-                                Collections.singletonList(toggle)),
+                                Arrays.asList(toggle, selectionOnlyToggle)),
                         new GboardPatchesSettingsContract.Section(
                                 text(ctx, R.string.gboard_patches_shift_case_mode_section),
                                 Arrays.asList(cycleOption, capitalizeOption))));

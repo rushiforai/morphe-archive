@@ -1,11 +1,11 @@
-// The row "외부 이미지" in the settings of story and character chats, and the screens it leads to:
+// The row "외부 이미지" in the settings of story and character chats and in the menu of a story's page
+// (story-menu.tsx), and the screens it leads to:
 // the gallery when the room's saved setup (its story's, in a story chat) makes one, else the room's editor, which the gallery's
 // settings button also opens, and the AI draft. A Crack whose components cannot be found gets no row.
 // The screens that show a story chat's images are blanked in Recents as the chat's own screen is,
 // when the hide-adult-recents plugin is in the app and the story is for adults.
 import type { Ai } from '../../ai/src/api.ts';
 import { registerChatSettingRow } from '../../lib/chat-screen.ts';
-import type { ScreenChat } from '../../lib/chat-screen.ts';
 import { crackIcon } from '../../lib/crack.ts';
 import { Fragment, h } from '../../lib/react.ts';
 import type { Node } from '../../lib/react.ts';
@@ -16,7 +16,8 @@ import { DraftScreen } from './draft-screen.tsx';
 import { EditorScreen, TITLE } from './editor.tsx';
 import { GalleryScreen, galleryOf, GroupScreen, ViewerScreen } from './gallery.tsx';
 import type { Seen } from './seen.ts';
-import type { Store } from './store.ts';
+import type { GalleryRoom, Store } from './store.ts';
+import { addStoryMenuItem } from './story-menu.tsx';
 
 /** The section the row gets above "채팅방 설정". */
 const SECTION = '이미지';
@@ -32,15 +33,19 @@ const RowIcon = crackIcon([
 ]);
 
 /**
- * A screen of the room's images, with hide-adult-recents' watch in a story chat. Asks for the
+ * A screen of the room's images, with hide-adult-recents' watch for a story's. Asks for the
  * plugin as the screen renders, so one that has stopped watches nothing.
  */
-function watched(room: ScreenChat, screen: Node): Node {
+function watched(room: GalleryRoom, screen: Node): Node {
   const recents = room.kind === 'episode' ? getHideAdultRecents() : undefined;
   return recents ? (
     <Fragment>
       {screen}
-      <recents.AdultChatWatch chatId={room.chatId} />
+      {'isAdult' in room ? (
+        <recents.AdultStoryWatch isAdult={room.isAdult} />
+      ) : (
+        <recents.AdultChatWatch chatId={room.chatId} />
+      )}
     </Fragment>
   ) : (
     screen
@@ -49,7 +54,7 @@ function watched(room: ScreenChat, screen: Node): Node {
 
 /** Adds the screens and the row. Returns the undo. */
 export function installUi(ai: Ai, get: CrackGet, store: Store, seen: Seen): () => void {
-  const viewer = defineScreen<{ room: ScreenChat; group: number; index: number }>(
+  const viewer = defineScreen<{ room: GalleryRoom; group: number; index: number }>(
     'external-images/image',
     (props) =>
       watched(
@@ -63,7 +68,7 @@ export function installUi(ai: Ai, get: CrackGet, store: Store, seen: Seen): () =
         />,
       ),
   );
-  const group = defineScreen<{ room: ScreenChat; group: number }>(
+  const group = defineScreen<{ room: GalleryRoom; group: number }>(
     'external-images/group',
     (props) => {
       const { room, group: at } = props.route.params;
@@ -81,8 +86,8 @@ export function installUi(ai: Ai, get: CrackGet, store: Store, seen: Seen): () =
       );
     },
   );
-  const gallery = defineScreen<ScreenChat>('external-images/gallery', (props) => {
-    const chat = props.route.params;
+  const gallery = defineScreen<{ room: GalleryRoom }>('external-images/gallery', (props) => {
+    const chat = props.route.params.room;
     return watched(
       chat,
       <GalleryScreen
@@ -97,20 +102,17 @@ export function installUi(ai: Ai, get: CrackGet, store: Store, seen: Seen): () =
       />,
     );
   });
-  const draft = defineScreen<{ chatId: string; storyId: string }>(
-    'external-images/draft',
-    (props) => (
-      <DraftScreen
-        {...props.route.params}
-        ai={ai}
-        get={get}
-        store={store}
-        navigation={props.navigation}
-      />
-    ),
-  );
+  const draft = defineScreen<{ storyId: string }>('external-images/draft', (props) => (
+    <DraftScreen
+      {...props.route.params}
+      ai={ai}
+      get={get}
+      store={store}
+      navigation={props.navigation}
+    />
+  ));
   /** `overGallery` when the gallery opened it, which 미리보기 then goes back to. */
-  const editor = defineScreen<{ chat: ScreenChat; overGallery?: boolean }>(
+  const editor = defineScreen<{ chat: GalleryRoom; overGallery?: boolean }>(
     'external-images/editor',
     (props) => {
       const { chat, overGallery } = props.route.params;
@@ -119,12 +121,21 @@ export function installUi(ai: Ai, get: CrackGet, store: Store, seen: Seen): () =
           chat={chat}
           store={store}
           navigation={props.navigation}
-          openDraft={(storyId) => draft.open({ chatId: chat.chatId, storyId })}
-          openGallery={() => (overGallery ? props.navigation.goBack() : gallery.open(chat))}
+          openDraft={(storyId) => draft.open({ storyId })}
+          openGallery={() =>
+            overGallery ? props.navigation.goBack() : gallery.open({ room: chat })
+          }
         />
       );
     },
   );
+
+  /** Opens the room's gallery, or its editor while it has none. */
+  const open = (chat: GalleryRoom) =>
+    void store.setup(chat).then(
+      () => (galleryOf(store, chat) ? gallery.open({ room: chat }) : editor.open({ chat })),
+      () => editor.open({ chat }),
+    );
 
   const undos = [viewer, group, gallery, draft, editor].map((screen) => screen.register());
   undos.push(
@@ -132,12 +143,9 @@ export function installUi(ai: Ai, get: CrackGet, store: Store, seen: Seen): () =
       section: SECTION,
       title: TITLE,
       icon: RowIcon,
-      onPress: (chat) =>
-        void store.setup(chat).then(
-          () => (galleryOf(store, chat) ? gallery.open(chat) : editor.open({ chat })),
-          () => editor.open({ chat }),
-        ),
+      onPress: open,
     }),
+    addStoryMenuItem({ title: TITLE, icon: RowIcon, onPress: open }),
   );
   return () => undos.reverse().forEach((undo) => undo());
 }

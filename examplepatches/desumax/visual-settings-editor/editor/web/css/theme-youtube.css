@@ -13,7 +13,7 @@
 }
 .theme-yt .appbar { padding: 6px 8px 6px 4px; }
 .theme-yt .secpill { background: transparent; padding: 0 6px 0 4px; gap: 4px; }
-.theme-yt .secpill:hover { background: rgba(255,255,255,.08); }
+@media (hover: hover) { .theme-yt .secpill:hover { background: rgba(255,255,255,.08); } }
 .theme-yt .secpill .lbl { font-size: calc(18px * var(--tx, 1)); font-weight: 500; }
 .theme-yt .secpill svg:not(.chev) { fill: #f1f1f1; } /* no title, so the screen icon shows */
 .theme-yt .picker { background: var(--m-c-high, #212121); border-radius: 12px; }
@@ -91,7 +91,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .theme-yt .dlg .acts.cpacts > .dbtn { height: 36px; }
 .theme-yt .dbtn.neg, .theme-yt .dbtn.primary.neg { color: #ff6b6b; background: transparent; }
 .theme-yt .dbtn, .theme-yt .dbtn.primary, .theme-yt .dbtn.tonal { height: 36px; padding: 0 14px; border-radius: 18px; background: transparent; color: #3ea6ff; font-weight: 500; font-size: calc(14px * var(--tx, 1)); }
-.theme-yt .dbtn:hover { background: rgba(62,166,255,.12); }
+@media (hover: hover) { .theme-yt .dbtn:hover { background: rgba(62,166,255,.12); } }
 .theme-yt .dlglist { background: transparent; margin: 4px -22px 0; border-top: 1px solid rgba(255,255,255,.1); border-bottom: 1px solid rgba(255,255,255,.1); border-radius: 0; }
 .goto.more { opacity: .9; }
 .dlglist .kidbtn { display: none; }

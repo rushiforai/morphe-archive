@@ -11,6 +11,8 @@ By default, drafting, `@` search, word-based recall, and on-device semantic sear
 | Memories | 기억 | **대화에서 배우기** (`learn`): sends up to 120 known rows with their IDs: all of them, or in a chat that knows more the ones its batch is most about ([Learning](learning.md#which-known-rows-a-request-holds)). With "에이전트 학습", also the rows the model's searches and reads return, from the same chat ([Agentic learning](learning.md#agentic-learning)). **판단 모델 확인** (`checks`): the link check and continuity check send the candidate memory statements. **의미 검색** (`semantic`): when a cloud encoder pack is chosen, sends each room entry's title and body (32 per call). |
 | Replies | 답변 | **답변을 기억과 대조** (`replies`): sends the checked reply's sentences (with surrounding sentences and the player's last message) to the decision connection. **의미 검색** (`semantic`): when a cloud encoder pack is chosen **and** either shared switch "AI 답변으로도 기억 찾기" or "답변을 기억과 대조" is on, sends the reply (once per reply for reply recall) or its sentences (for continuity check) to that pack's connection. |
 
+A prompt the player edited goes with the requests it belongs to, on the same connection. The note of the `[OOC 기억]` block goes to Crack with the message ([Prompts](settings.md#prompts)).
+
 ## Routing and fallback rules
 
 - **Learning (`대화에서 배우기`):** sends only from chats where learning is on (shared setting or per-chat override). If the chosen connection was removed (`learnerGone`), nothing is learned and the shared screen displays an error note.

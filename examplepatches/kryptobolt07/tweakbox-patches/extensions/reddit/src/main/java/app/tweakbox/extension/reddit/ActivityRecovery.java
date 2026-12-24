@@ -305,6 +305,7 @@ final class ActivityRecovery {
         if (community && scope == null && !filterActive) return false;
         JSONObject parent = data.optJSONObject(parent(op));
         JSONObject connection = ActivityRows.connection(op, data);
+        if (COMMENTS.equals(op) && connection != null) CommentCommunities.resolve(connection.optJSONArray("edges"), filter);
         if (!recover) return filterNative(parent, name, op, community, connection, filter);
         boolean archived = scope != null && scope.archived;
         boolean oldestFirst = filter != null && filter.oldestFirst && archive.active();
@@ -394,6 +395,16 @@ final class ActivityRecovery {
             return true;
         }
         return changed;
+    }
+
+    /** Applies only the chosen filters to Reddit's page. Returns whether that removed anything. */
+    boolean filterOnly(String op, JSONObject vars, JSONObject data) throws JSONException {
+        String name = name(op, vars);
+        if (name == null || !feed(op)) return false;
+        boolean community = FEED.equals(op);
+        ActivityFilters.State filter = ActivityFilters.forFeed(name, community, COMMENTS.equals(op));
+        return filter != null && !filter.isDefault() && filterNative(data.optJSONObject(parent(op)), name, op, community,
+                ActivityRows.connection(op, data), filter);
     }
 
     private boolean filterNative(JSONObject parent, String name, String op, boolean community,
@@ -645,7 +656,20 @@ final class ActivityRecovery {
 
     /** Public search could not answer a continuation page (rate limit, timeout or error); Reddit may retry it. */
     static final class Unavailable extends Exception {
-        Unavailable() { super("Public activity search unavailable"); }
+        /** Reddit's rows are all shown and only the archive, which has given nothing yet, did not answer. */
+        final boolean complete;
+
+        Unavailable(boolean complete) {
+            super("Public activity search unavailable");
+            this.complete = complete;
+        }
+
+        static boolean complete(Throwable failure) {
+            for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+                if (cause instanceof Unavailable) return ((Unavailable) cause).complete;
+            }
+            return false;
+        }
     }
 
     private String remember(Cursor cursor) {

@@ -2,6 +2,7 @@
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
  * Written by lavinhoque33, 2026-12-10.
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.extension.youtube.patches.overlaybutton;
@@ -91,6 +92,44 @@ public final class OverlayButtonOrder {
         }
         merged.addAll(defaultOrder);
         return new ArrayList<>(merged);
+    }
+
+    /** A vertical bar separates the rows. Older orders contain only bottom buttons. */
+    public record Rows(List<OverlayButton> buttons, int topCount) {
+        public String encode(List<OverlayButton> defaults) {
+            var top = buttons.subList(0, topCount);
+            var bottom = buttons.subList(topCount, buttons.size());
+            var original = rows("", defaults);
+            if (top.equals(original.buttons.subList(0, original.topCount))) {
+                return serialize(bottom, original.buttons.subList(original.topCount, defaults.size()));
+            }
+            return serialize(top, List.of()) + "|" + serialize(bottom, List.of());
+        }
+    }
+
+    public static Rows rows(String saved, List<OverlayButton> defaults) {
+        int split = saved.indexOf('|');
+        Set<OverlayButton> remaining = new LinkedHashSet<>(defaults);
+        List<OverlayButton> top = new ArrayList<>();
+        List<OverlayButton> bottom = new ArrayList<>();
+        if (split >= 0) {
+            for (String key : parse(saved.substring(0, split))) {
+                OverlayButton button = OverlayButton.fromKey(key);
+                if (remaining.remove(button)) top.add(button);
+            }
+        }
+        for (String key : parse(saved.substring(split + 1))) {
+            OverlayButton button = OverlayButton.fromKey(key);
+            if (button != null && (split >= 0 || !button.startsOnTop()) && remaining.remove(button)) {
+                bottom.add(button);
+            }
+        }
+        for (OverlayButton button : remaining) {
+            (button.startsOnTop() ? top : bottom).add(button);
+        }
+        int topCount = top.size();
+        top.addAll(bottom);
+        return new Rows(top, topCount);
     }
 
     /** @return The order the settings screen starts from, for the buttons the build has. */

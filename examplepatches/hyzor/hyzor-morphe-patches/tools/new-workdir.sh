@@ -23,6 +23,7 @@ the folder where the stock APK/APKM/XAPK should be placed.
 
 Example:
     tools/new-workdir.sh solid_explorer 3.6.5
+    tools/new-workdir.sh symfonium "16.0.0 TV"
 EOF
 }
 
@@ -46,14 +47,27 @@ case "$app" in
         ;;
 esac
 case "$version" in
-    "" | "." | ".." | *[!A-Za-z0-9._+-]*)
+    "" | "." | ".." | */* | *\\* | *[[:cntrl:]]*)
+        echo "error: invalid version: $version" >&2
+        exit 1
+        ;;
+esac
+
+# Match tools/download_app.py version_dir_name(): whitespace becomes `_` (so
+# "16.0.0 TV" uses .tmp/<app>/16.0.0_TV/), other separators become `-`.
+version_component=$(
+    printf '%s' "$version" |
+        sed -E 's/[[:space:]]+/_/g; s/[^A-Za-z0-9._+-]+/-/g; s/^[-.]+//; s/[-.]+$//'
+)
+case "$version_component" in
+    "" | "." | "..")
         echo "error: invalid version: $version" >&2
         exit 1
         ;;
 esac
 
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-base="$root/.tmp/$app/$version"
+base="$root/.tmp/$app/$version_component"
 
 mkdir -p "$base"/in "$base"/out "$base"/decompiled "$base"/harness "$base"/screenshots
 

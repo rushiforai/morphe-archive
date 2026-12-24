@@ -443,7 +443,10 @@ public final class SBrowserXSettingsActivity extends Activity {
         if (startPageDot != null) {
             boolean spNew = SBrowserXPrefs.isFeatureNew(this, SBrowserXPrefs.FEATURE_ADDR_BAR_SHORTCUTS)
                     || SBrowserXPrefs.isFeatureNew(this, SBrowserXPrefs.FEATURE_WEATHER_DYNAMIC_BG)
-                    || SBrowserXPrefs.isFeatureNew(this, SBrowserXPrefs.FEATURE_ONLINE_WP_GALLERY);
+                    || SBrowserXPrefs.isFeatureNew(this, SBrowserXPrefs.FEATURE_ONLINE_WP_GALLERY)
+                    || SBrowserXPrefs.isFeatureNew(this, SBrowserXPrefs.FEATURE_ONLINE_WP_SOURCE_165)
+                    || SBrowserXPrefs.isFeatureNew(this, SBrowserXPrefs.FEATURE_ONLINE_WP_INTERVAL_165)
+                    || SBrowserXPrefs.isFeatureNew(this, SBrowserXPrefs.FEATURE_ONLINE_WP_GALLERY_165);
             startPageDot.setVisibility(spNew ? View.VISIBLE : View.GONE);
         }
         setDot(amoledDot, SBrowserXPrefs.FEATURE_AMOLED);

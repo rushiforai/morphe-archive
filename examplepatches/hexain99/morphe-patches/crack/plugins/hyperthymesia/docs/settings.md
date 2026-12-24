@@ -39,10 +39,41 @@ The shared screen manages everything chats have in common:
 - **"AI 학습"**: "대화에서 배우기" (chats may override under "이 채팅만 따로"), the shared AI connection and model, "에이전트 학습" (see [Agentic learning](learning.md#agentic-learning)), "자동으로 배우기", "몇 턴마다 배울지(턴)" (1 to 20, default 4), and "지금 배우기에서 최근 제외(턴)" (0 to 50, default 0).
 - **"의미 검색"**: chooses one encoder model for every chat (see [Semantic search](semantic-search.md)).
 - **"판단 모델"**: chooses "판단 모델 연결" (default "AI 학습 연결과 같음") and "판단 모델" (default the connection's default decision model) used by both the link check and the continuity check.
+- **"프롬프트"**: edits what the AI models are told (see [Prompts](#prompts)).
 - **"기기 공통 관리"**:
+  - **"채팅별 기억 관리"**: lists every chat with memories on this device (see [Every chat's memories](#every-chats-memories)).
   - **"의미 검색 모델·연결"**: downloads or removes on-device encoder packs and chooses each cloud model's AI connection.
   - **"규칙 모음 관리"**: creates and deletes collections and edits their rules. Deleting one confirms once and takes it out of every chat (see [Storage and backups](storage-and-backups.md#deleting-a-collection)). Editing a collection from a chat's page moves that chat to the new release when it was on the release edited; editing it from Crack's settings moves no chat.
   - **"기억 내보내기·가져오기"**: exports and imports every chat's memory as one file (see [Storage and backups](storage-and-backups.md#export-and-import)).
+
+## Prompts
+
+"프롬프트" on the shared screen lists the prompts Hyperthymesia uses (`src/prompts.ts`). For each, the player may write a text in place of the default ("문구"), add instructions after it ("덧붙일 지시"), or both. They apply to every chat. An app without the `ai` plugin lists only the note.
+
+| Row | What the player may replace | What is always sent |
+| --- | --- | --- |
+| "학습 프롬프트" | What to report and when a line restates a known fact (`LEARN_TEXT` in `src/learn/prompt.ts`), for standard and agentic learning alike | How the input reads, the answer's format, the types and roles, the use of the tools, and for an edited prompt the lengths the checks take |
+| "연결된 기억 확인 프롬프트" | The criteria of the link check (`RELEVANCE` in `src/compose/relevance.ts`) | A yes-or-no question about the memory and the draft |
+| "답변 대조 프롬프트" | The criteria of the continuity check (`CONTRADICTION` in `src/check/continuity.ts`) | A yes-or-no question about the memory, the sentence, and what is around it |
+| "기억 안내 문구" | The note a message's `[OOC 기억]` block starts with (`NOTE` in `src/compose/preview.ts`), up to 300 code points with what is added, on one line | The marks `[OOC 기억: ` … `]` and `[/OOC 기억]` |
+
+- **Unedited:** each request is the plugin's own, and an app update may change it. A text the player wrote stays as written through updates.
+- **Back to the default:** "기본 문구로 되돌리기" puts the default in the field, and "저장" stores it. An empty text, or one equal to the default, is stored as no text. What was added stays until it is cleared.
+- **No judgment:** the code checks only the note's length. It never judges what the player wrote. An answer in a wrong format is refused by the same checks as always, so it stores nothing.
+- **When it applies:** saving the learning prompt cancels requests under way and asks again with the new one, also in a chat paused after unusable answers. What was learned stays. Saving another prompt drops its answers and flags and works out open drafts again.
+
+Not offered: the descriptions of the agentic tools and the texts of their errors, which say how the code works, and the prefixes of the semantic search models, which each model was trained with and which every stored vector was made with.
+
+## Every chat's memories
+
+**"채팅별 기억 관리"** on the shared screen lists the chats whose chain holds a learned memory or a change to one, last changed first. A chat that only uses rules is not listed: rules belong to their collections.
+
+- **Row:** the chat's name, how many learned memories it holds, when they last changed, and the titles of its three newest ones, which tell chats of one story apart. A chat whose memories are all gone but whose change history is not says so.
+- **Actions:** pressing a row opens the chat's memories, or its change history when that is all it has left. Its ⋮ button opens a menu with "변경 기록 보기" and a red "기억 초기화", which confirms once. A Crack without the menu component shows both as buttons under the row.
+- **No learning starts here:** the list reads only this device and asks Crack only for names. After a reset here, a chat that learns starts from its first message when it is opened again, not before.
+- **Names:** the list shows at once with the names kept in `chat_name`, then asks Crack for each chat (`GET /v3/chats/<chatId>`), four at a time. A name is kept when the list shows and whenever the learner changes a chat's memories, because Crack cannot name a deleted chat. A chat never named says "이름을 모르는 채팅".
+- **Gone or not loaded:** only HTTP 404 means Crack does not have the chat, which then moves to "크랙에서 찾을 수 없는 채팅". That also covers a chat of another account, so the screen does not claim it was deleted. Any other error or an unreadable answer leaves the chat in the main list, counts it in a note, and offers "다시 확인".
+- **Removing a gone chat:** "기억 삭제" takes the place of the reset in the menu (see [Removing a chat Crack no longer has](storage-and-backups.md#removing-a-chat-crack-no-longer-has)).
 
 ## Importing a story's wiki
 
@@ -86,8 +117,8 @@ Hyperthymesia keeps which chats the player switched on or off by chat ID in memo
 
 ## Stored settings
 
-Settings persistence lives in `src/room/consent.ts`, `src/room/choice.ts`, `src/room/learning.ts`, and `src/room/decider.ts`:
+Settings persistence lives in `src/room/consent.ts`, `src/room/choice.ts`, `src/room/learning.ts`, `src/room/decider.ts`, and `src/prompts.ts`:
 
 - `opt_in`: per-room opt-in/opt-out for rooms the player explicitly switched.
-- `setting`: values shared by every room (`opt_in.default`, `inline`, `rerolls`, `recall_check`, `reply_recall`, `reply_check`, `learn`, `learn.auto`, `learn.turns`, `learn.hold_back`, `learn.agent`, `learn.credential`, `learn.model`, `learn.reasoning`, `learn.reasoning_budget`, `decide.credential`, `decide.model`, `encoder`, and `embed.credential.<pack>`).
+- `setting`: values shared by every room (`opt_in.default`, `inline`, `rerolls`, `recall_check`, `reply_recall`, `reply_check`, `learn`, `learn.auto`, `learn.turns`, `learn.hold_back`, `learn.agent`, `learn.credential`, `learn.model`, `learn.reasoning`, `learn.reasoning_budget`, `decide.credential`, `decide.model`, `encoder`, `embed.credential.<pack>`, and `prompt.<name>.own` and `prompt.<name>.added` for `learn`, `links`, `replies`, and `note`).
 - `chat_override`: a room's own `inline` or `learn` value where it differs from the shared setting.

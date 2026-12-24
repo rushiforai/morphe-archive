@@ -22,13 +22,11 @@ public final class Transmitter {
   init(c);main.post(()->{
    if(active&&activity==type&&confidence==probability)return;
    synchronized(Transmitter.class){active=true;activity=type;confidence=probability;sequence++;}
-   Trace.write(context,"assert","activity="+type+" sequence="+sequence);
    discover();for(Peer peer:new ArrayList<>(peers.values()))peer.send();
   });
  }
  public static void clear(Context c){init(c);main.post(()->{
   synchronized(Transmitter.class){if(!active)return;active=false;sequence++;}
-  Trace.write(context,"withdraw","sequence="+sequence);
   for(Peer peer:new ArrayList<>(peers.values())){peer.send();peer.close();}peers.clear();
  });}
  public static boolean valid(int type){return type>=0&&type<=5||type==7||type==8;}
@@ -47,7 +45,7 @@ public final class Transmitter {
   if(peers.containsKey(component)||!Wire.trusted(context,component))return;
   Peer peer=new Peer(component);peers.put(component,peer);
   try{peer.bound=context.bindService(new Intent().setComponent(component),peer,Context.BIND_AUTO_CREATE);if(!peer.bound)peers.remove(component);}
-  catch(RuntimeException e){peers.remove(component);Trace.write(context,"bind_failed",e.getClass().getSimpleName());}
+  catch(RuntimeException e){peers.remove(component);Trace.failed("bind",e);}
  }
  private static final class Peer implements ServiceConnection {
   final ComponentName name;IBinder binder;boolean bound;
@@ -65,8 +63,7 @@ public final class Transmitter {
     Wire.call(binder,snapshot());
     ArrayList<PendingIntent> tokens=Wire.call(binder,Wire.request("subscriptions")).getParcelableArrayList("recovery");
     if(tokens!=null)recovery=tokens;
-    Trace.write(context,"delivered","receivers="+peers.size()+" subscriptions="+recovery.size());
-   }catch(RemoteException|RuntimeException e){Trace.write(context,"delivery_failed",e.getClass().getSimpleName());}
+   }catch(RemoteException|RuntimeException e){Trace.failed("delivery",e);}
   }
   public void onServiceDisconnected(ComponentName n){binder=null;}
   public void onBindingDied(ComponentName n){binder=null;close();peers.remove(name);if(active)connect(name);}

@@ -41,6 +41,10 @@ public final class LocketSettings {
     public static final String KEY_CAMERA_TIMER_SEC = "camera_timer_sec"; // 3, 5, 10
     public static final String KEY_FILM_STYLE_ID = "film_style_id";
     public static final String KEY_CAMERA_FRAME_ID = "camera_frame_id";
+    public static final String KEY_ANIMATED_FRAME_ID = "animated_frame_id";
+    public static final String KEY_FRAME_SIGNATURE = "frame_signature";
+    public static final String KEY_BEAUTY_PRESET = "beauty_preset";
+    public static final String KEY_RECORD_MIC_AUDIO = "record_mic_audio";
     public static final String KEY_PHOTOBOOTH_COUNT = "photobooth_count"; // 0=off, 2, 3, 4, 6
     public static final String KEY_PHOTOBOOTH_LAYOUT = "photobooth_layout"; // 0=auto, 1=strip, 2=grid
     public static final String KEY_PHOTOBOOTH_FRAME_COLOR = "photobooth_frame_color"; // dark, white, gold, pastel
@@ -234,6 +238,36 @@ public final class LocketSettings {
 
     public static void setCameraFrameId(String id) {
         setString(KEY_CAMERA_FRAME_ID, id == null ? "none" : id);
+    }
+
+    public static String getAnimatedFrameId() {
+        if (!cameraPatchRegistered()) return "none";
+        return getString(KEY_ANIMATED_FRAME_ID, "none");
+    }
+
+    public static void setAnimatedFrameId(String id) {
+        setString(KEY_ANIMATED_FRAME_ID, id == null ? "none" : id);
+    }
+
+    public static String getFrameSignature() {
+        return getString(KEY_FRAME_SIGNATURE, "");
+    }
+
+    public static void setFrameSignature(String signature) {
+        setString(KEY_FRAME_SIGNATURE, signature == null ? "" : signature.trim());
+    }
+
+    public static String getBeautyPresetId() {
+        if (!cameraPatchRegistered()) return "none";
+        return getString(KEY_BEAUTY_PRESET, "none");
+    }
+
+    public static void setBeautyPresetId(String id) {
+        setString(KEY_BEAUTY_PRESET, id == null ? "none" : id);
+    }
+
+    public static boolean isRecordMicAudioEnabled() {
+        return getBool(KEY_RECORD_MIC_AUDIO, true);
     }
 
     public static int getPhotoboothCount() {

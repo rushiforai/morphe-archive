@@ -1,0 +1,112 @@
+# Patching tooling
+
+Stdlib-only Python helpers for the loop **device -> analysed tree ->
+fingerprints -> build -> apply -> install -> A/B -> verify**. These scripts are
+ported from [`franticg33k/morphe-patches`](https://github.com/franticg33k/morphe-patches)
+under GPL-3.0. See `LICENSE` and `NOTICE` in this directory.
+
+Requires `adb` and a JVM on `PATH`, plus `apktool` (on `PATH` or a standalone
+jar). Windows, Linux and macOS are supported.
+
+## Quick start
+
+```bash
+python tools/pipeline.py doctor --fix
+
+python tools/intake.py --package <package>
+python tools/blutter_stage.py --package <package>
+# ... run blutter yourself, then:
+python tools/blutter_stage.py --package <package> --check
+
+# write the patch and tools/appdata/<key>.yml
+
+python tools/verify.py --app <key> --no-build --no-clean
+python tools/patch.py --package <package>
+python tools/device.py ab --plan <key> --stock apks/<key> --patched apks/<key>-patched
+```
+
+One command for build, gate, apply, install and A/B:
+
+```bash
+python tools/pipeline.py loop --package <package> --install --ab
+```
+
+## Commands
+
+| Command | Does |
+|---|---|
+| `pipeline.py doctor [--fix]` | Environment check with a fix per failure; `--fix` fetches the pinned desktop CLI |
+| `pipeline.py loop --package P [--install] [--ab]` | Build -> static gate -> apply -> install -> A/B |
+| `intake.py --package P` | Pull all splits, apktool the base, stage natives, find AOT magic, ad-SDK census |
+| `intake.py --package P --census-only` | Census without a device |
+| `fingerprints.py --list` | List apps and fingerprint counts |
+| `fingerprints.py --app K` | Assert each fingerprint resolves exactly once |
+| `fingerprints.py --app K --bundle x.mpp` | Also check compiled literals in a bundle |
+| `desktop.py --setup` / `--which` | Download/sha256-verify the pinned Morphe desktop CLI / print what runs |
+| `desktop.py run <args...>` | Run the desktop CLI directly |
+| `patch.py --package P` | Merge splits, patch, graft changed entries back, align, sign |
+| `patch.py --apk A` / `--splits D` | Same for one APK / a split directory |
+| `patch.py --package P --list` | List compatible patches without patching |
+| `device.py ab --plan K --stock D --patched D2` | Install stock, run scripted pass, install patched, run again, diff markers |
+| `device.py pass --plan K --label L` | One scripted pass against the installed app |
+| `device.py install --dir D [--fresh]` | Install an APK or split set |
+| `device.py shot` / `markers --plan K --log F` | One screenshot / count markers in a log |
+| `verify.py --all` | Parser tests, clean, `buildAndroid` last, bundle/dex checks, all fingerprints |
+| `verify.py --all --no-build` | Same checks against the newest existing bundle |
+| `blutter_stage.py --package P` | Stage natives, write `BLUTTER.md`, summarise blutter output |
+| `test_dexdesc.py`, `test_miniyaml.py`, `test_platform.py` | Unit tests for the hand-rolled parsers and platform resolvers |
+
+## App data
+
+`tools/appdata/<key>.yml` mirrors each app's fingerprint set so the harness can
+check it independently of the Kotlin source. Create it per app; see
+`appdata/README.md`.
+
+`tools/testplans/<key>.json` drives the scripted device pass. See
+`testplans/README.md`.
+
+## Platform resolution
+
+Each platform choice is a candidate list plus an override, resolved in
+`common.py` and printed by `doctor`:
+
+| What | Order tried | Override |
+|---|---|---|
+| JVM | Android Studio JBR for this platform, then `java` on `PATH` | `MORPHE_JBR` |
+| Android SDK | `ANDROID_HOME`, `ANDROID_SDK_ROOT`, platform defaults | either env var |
+| build-tools | newest stable directory under `<sdk>/build-tools` | - |
+| apktool | `apktool` on `PATH`, then a standalone jar | `PATH` or `~/Downloads/apktool.jar` |
+| gradle | `gradlew.bat` on Windows, `./gradlew` elsewhere | - |
+| device | `--serial`, `ANDROID_SERIAL`, then the only attached device | either |
+
+The JBR is a preference, not a requirement: JDK 17 or 21 works, but a JDK
+newer than 21 can break the release build.
+
+## Reverse-engineering reminders
+
+- Anchor on strings and signatures, not on `definingClass` (R8 renames it).
+- Never "first match wins"; assert exactly once.
+- Stub the callee; do not remove call sites.
+- `accessFlags` is exact int equality, not a mask.
+- Dart `print()` is stripped in release AOT; use observable state instead.
+- Prefer stopping the request over stopping the show.
+
+## Layout
+
+```text
+tools/
+  common.py          shared paths, platform resolvers, adb, gradle, SDK, smali, zip
+  dexdesc.py         dex descriptor tokeniser          <- tested
+  miniyaml.py        tiny YAML subset                  <- tested
+  test_platform.py   per-platform resolver branches    <- tested
+  fingerprints.py    fingerprint harness
+  intake.py          device -> analysed tree + ad census
+  blutter_stage.py   stage Flutter natives, write BLUTTER.md
+  desktop.py         locate/verify/download the pinned desktop CLI
+  patch.py           merge splits -> patch -> graft -> zipalign -> sign
+  device.py          scripted device pass + stock/patched A/B marker diff
+  pipeline.py        doctor + the whole loop
+  verify.py          pre-commit gate
+  appdata/<key>.yml  per-app fingerprints
+  testplans/<key>.json per-app device pass
+```

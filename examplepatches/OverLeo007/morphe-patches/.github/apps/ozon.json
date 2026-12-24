@@ -1,0 +1,22 @@
+{
+  "name": "Ozon",
+  "package": "ru.ozon.app.android",
+  "apkUrl": "https://ir.ozone.ru/s3/release-app/ozonapp_android/stable.apk",
+  "signerSha256": "c8fe81752c60f867f7801e4059a9989c660351d459323f22d9bc949182fd6d61",
+  "minSdk": 26,
+  "versionParts": 3,
+  "patches": [
+    "Disable Ozon Sentry reports",
+    "Hide Ozon ad widgets",
+    "Hide Ozon floating promo",
+    "Hide Ozon grid banners",
+    "Hide Ozon one-ruble hint",
+    "Limit AppsFlyer attribution"
+  ],
+  "extensions": [
+    "extensions/layout.mpe"
+  ],
+  "requiredClasses": [
+    "Llocal/ozon/FeedLayout;"
+  ]
+}

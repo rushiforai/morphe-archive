@@ -37,6 +37,7 @@ final class UserDictTracker {
     private static volatile long cachedMtime = Long.MIN_VALUE;
     private static volatile long cachedLen = -1L;
     private static volatile List<Entry> cachedEntries = Collections.emptyList();
+    private static volatile int cachedWords = -1;  // WordStore's version in cachedEntries
 
     private UserDictTracker() {}
 
@@ -84,19 +85,15 @@ final class UserDictTracker {
         String dataDir = ctx.getApplicationInfo().dataDir;
         if (dataDir == null || dataDir.isEmpty()) return Collections.emptyList();
         File file = new File(new File(dataDir, ".mozc"), "user_dictionary.db");
-        if (!file.isFile()) {
-            cachedMtime = Long.MIN_VALUE;
-            cachedLen = -1L;
-            cachedEntries = Collections.emptyList();
-            MeltypeBridge.updateUserDictKeys(Collections.emptyList());
+        long mtime = file.isFile() ? file.lastModified() : 0L;
+        long len = file.isFile() ? file.length() : 0L;
+        int words = WordStore.version(ctx);
+        if (mtime == cachedMtime && len == cachedLen && words == cachedWords) {
             return cachedEntries;
         }
-        long mtime = file.lastModified();
-        long len = file.length();
-        if (mtime == cachedMtime && len == cachedLen) {
-            return cachedEntries;
-        }
-        List<Entry> parsed = parseStorageFile(file, len);
+        List<Entry> parsed = new ArrayList<>(parseStorageFile(file, len));
+        for (WordStore.Entry e : WordStore.list(ctx)) parsed.add(new Entry(e.reading, e.value, 1));
+        cachedWords = words;
         cachedMtime = mtime;
         cachedLen = len;
         cachedEntries = parsed;

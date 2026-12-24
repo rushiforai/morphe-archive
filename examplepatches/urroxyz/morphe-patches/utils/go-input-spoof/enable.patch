@@ -1,6 +1,21 @@
+Binary files /dev/null and b/cls/xyz/urro/transit/Failures.class differ
+Binary files /dev/null and b/cls/xyz/urro/transit/GoActivityTransmitter.class differ
+Binary files /dev/null and b/cls/xyz/urro/transit/GoComposeReminders.class differ
+Binary files /dev/null and b/cls/xyz/urro/transit/GoLiveRide$Snapshot.class differ
+Binary files /dev/null and b/cls/xyz/urro/transit/GoLiveRide.class differ
+--- a/extensions/extension/src/main/java/xyz/urro/transit/GoActivityTransmitter.java
++++ b/extensions/extension/src/main/java/xyz/urro/transit/GoActivityTransmitter.java
+@@ -68,6 +68,7 @@ public final class GoActivityTransmitter {
+  }
+  /** Every Transit model callback passes here; only the trip model matters. */
+  public static void onModel(Object model){
++  GoInputSpoof.inspectModelForStops(model);
+   if(model!=null&&model.getClass().getName().equals("djinni.java.src.TripDetails"))schedule();
+  }
+  private static void schedule(){
 --- /dev/null
 +++ b/extensions/extension/src/main/java/xyz/urro/transit/GoInputSpoof.java
-@@ -0,0 +1,161 @@
+@@ -0,0 +1,159 @@
 +package xyz.urro.transit;
 +
 +import android.location.Location;
@@ -102,7 +117,6 @@
 +    }
 +
 +    public static boolean loadFromMapContent(Object mapContent) {
-+        GoActivityTransmitter.onMap(mapContent);
 +        if (mapContent == null) return false;
 +        try {
 +            Object list = mapContent.getClass().getMethod("getPlacemarks").invoke(mapContent);
@@ -124,7 +138,6 @@
 +            if (sameRoute(stops)) return true; // map refreshes must not reset the stop index
 +            setRoute(stops);
 +            android.util.Log.i("TransitMorphe", "spoof_route_loaded stops=" + stops.size());
-+            GoModelDiagnostics.trace("spoof_route_loaded", "stops=" + stops.size());
 +            return true;
 +        } catch (ReflectiveOperationException | RuntimeException e) {
 +            return false;
@@ -164,16 +177,16 @@
 +}
 --- a/extensions/extension/src/main/java/xyz/urro/transit/TransitHooks.java
 +++ b/extensions/extension/src/main/java/xyz/urro/transit/TransitHooks.java
-@@ -35,6 +35,8 @@
-  static boolean bikeFeature(){return bikeFeature;}
-  static boolean motionFeature(){return motionFeature;}
+@@ -32,6 +32,8 @@ public final class TransitHooks {
+  public static void enableActivity(){activityFeature=true;}
+  static boolean activityFeature(){return activityFeature;}
   public static void init(Application a){
 +  // Keeps the input-spoof entry points linked: patch hooks call them, but no other code does.
 +  if (System.nanoTime() < 0) { GoInputSpoof.rewriteFix(null); GoInputSpoof.motion(null); }
-   if(app!=null)return;app=a;GoActivityTransmitter.init(a);
-   if(GoSimulation.enabled)a.getSystemService(android.app.NotificationManager.class).cancel("go-simulation",0x47534d);
-   prefs().registerOnSharedPreferenceChangeListener(PREF_LISTENER);
-@@ -169,6 +171,11 @@
+   if(app!=null)return;app=a;
+   try{
+    GoActivityTransmitter.init(a);
+@@ -153,6 +155,11 @@ public final class TransitHooks {
      Object[] h=parts(heading,10);h[0]="xyz.urro.transit.heading";h[7]=null;h[8]=label(h[8],"MORPHE");out.add(copy(heading,h));
      if(bikeFeature)out.add(rowButton(template,"editor","Bike mode settings","Customize reminders; previews and reset to defaults"));
      if(activityFeature)out.add(toggle(template,"activity_spoof","Spoof Physical Activity","Tells patched receiver apps IN_VEHICLE while GO confirms you are aboard",prefs().getBoolean("activity_spoof",false)));
@@ -182,10 +195,10 @@
 +     out.add(toggle(template,"spoof_boarded","Spoof: Boarded vehicle","Simulates boarding the vehicle with automotive motion & speed",GoInputSpoof.isBoarded()));
 +     out.add(rowButton(template,"spoof_advance","Spoof: Next stop ("+GoInputSpoof.getStopIndex()+"/"+GoInputSpoof.getStopCount()+")","Advance simulated location to next stop"));
 +    }
-     if(GoSimulation.enabled)out.add(rowButton(template,"simulation","GO Simulation / Developer Testing","Local GO model replay; not real navigation"));
-     out.add(rowButton(template,"diagnostics","GO diagnostics","Opt-in troubleshooting traces; no locations or stop names"));
     }
-@@ -182,6 +189,18 @@
+    return out;
+   }catch(ReflectiveOperationException|LinkageError|RuntimeException e){Failures.report("Settings entries",e);return original;}
+@@ -164,6 +171,18 @@ public final class TransitHooks {
     if(!id.startsWith("xyz.urro.transit."))return false;
     if(id.equals("xyz.urro.transit.bike"))prefs().edit().putBoolean("bike",!prefs().getBoolean("bike",false)).apply();
     else if(id.equals("xyz.urro.transit.activity_spoof"))prefs().edit().putBoolean("activity_spoof",!prefs().getBoolean("activity_spoof",false)).apply();
@@ -202,22 +215,11 @@
 +    Activity a=activity.get();if(a!=null)a.recreate();
 +   }
     else if(id.equals("xyz.urro.transit.editor")){Activity a=activity.get();if(a!=null)a.runOnUiThread(()->editor(a));}
-    else if(id.equals("xyz.urro.transit.simulation")){Activity a=activity.get();if(a!=null)a.runOnUiThread(()->GoSimulation.show(a));}
-    else if(id.equals("xyz.urro.transit.diagnostics")){Activity a=activity.get();if(a!=null)a.runOnUiThread(()->diagnostics(a));}
---- a/extensions/extension/src/main/java/xyz/urro/transit/GoModelDiagnostics.java
-+++ b/extensions/extension/src/main/java/xyz/urro/transit/GoModelDiagnostics.java
-@@ -30,6 +30,7 @@
-   if(type.startsWith("djinni.java.src.GO")||type.endsWith(".EndOfRide"))trace("go_model_callback",type);
-   if(type.equals("djinni.java.src.TripDetails"))capture("trip_details",model);
-   else if(enabled())capture("model_"+model.getClass().getSimpleName(),model);
-+  GoInputSpoof.inspectModelForStops(model);
-  }
-  public static void onLiveModel(Object model){if(model!=null)capture("go_live_model",model);}
-  private static void capture(String source,Object model){
+    return true;
+   }catch(ReflectiveOperationException|LinkageError|RuntimeException e){Failures.report("Settings action",e);return false;}
 --- a/patches/src/main/kotlin/xyz/urro/transit/TransitGoPatch.kt
 +++ b/patches/src/main/kotlin/xyz/urro/transit/TransitGoPatch.kt
-@@ -22,7 +22,10 @@
- private val modelCallback = Fingerprint(definingClass="Lcom/thetransitapp/droid/shared/service/ViperModuleProtocolService\$getModelFlow\$1\$callback\$1;",name="onResponse",returnType="V",parameters=listOf("Ljava/lang/Object;"))
+@@ -23,6 +23,9 @@ private val modelCallback = Fingerprint(definingClass="Lcom/thetransitapp/droid/
  private val goNotification = Fingerprint(definingClass="Lcom/thetransitapp/droid/shared/service/GoService;",name="a",returnType="Landroid/app/Notification;",parameters=listOf("Ldjinni/java/src/GOLiveActivityPlatformData;"))
  private val serviceDestroy = Fingerprint(definingClass="Ltr5;",name="onDestroy",returnType="V",parameters=emptyList())
  private val goCommand = Fingerprint(definingClass="Lcom/thetransitapp/droid/shared/service/GoService;",name="onStartCommand",returnType="I",parameters=listOf("Landroid/content/Intent;","I","I"))
@@ -227,20 +229,20 @@
  private val dispatch = Fingerprint(definingClass="Lcom/thetransitapp/droid/shared/view_model/d;",name="f",returnType="V",parameters=listOf("Lcom/thetransitapp/droid/shared/model/cpp/UserAction;","Z"))
  
  internal val transitCompatibility = Compatibility(name="Transit",packageName="com.thetransitapp.droid",apkFileType=ApkFileType.APKM,appIconColor=0x00aa77,
-@@ -33,6 +36,16 @@
-  extendWith("extensions/extension.mpe")
-  execute {
-   app.method.addInstructions(0,"invoke-static {p0}, $HOOK->init(Landroid/app/Application;)V")
+@@ -51,6 +54,16 @@ internal val transitBasePatch = bytecodePatch {
+   requireShape(m.implementation!!.registerCount==1&&body.size==2&&body[0].opcode==Opcode.IGET_OBJECT&&body[1].opcode==Opcode.RETURN_OBJECT,"The settings sheet")
+   requireShape(settings.classDef.methods.any{it.name=="component3"&&it.parameterTypes.isEmpty()&&it.returnType=="Ljava/util/ArrayList;"},"The settings list")
+   target(app,"the app's startup").addInstructions(0,"invoke-static {p0}, $HOOK->init(Landroid/app/Application;)V")
 +  // Opt-in input override: replaces the position and motion the native engine receives. Passthrough when off.
-+  locationFeed.method.addInstructions(0,"""
++  target(locationFeed,"the location feed").addInstructions(0,"""
 +    invoke-static/range {p1 .. p1}, Lxyz/urro/transit/GoInputSpoof;->rewriteFix(Landroid/location/Location;)V
 +  """)
-+  motionFeed.method.addInstructions(0,"""
++  target(motionFeed,"the motion feed").addInstructions(0,"""
 +    invoke-static {p1}, Lxyz/urro/transit/GoInputSpoof;->motion([I)[I
 +    move-result-object p1
 +  """)
 +  // Trip map placemarks (stop coordinates) arrive here, not on the GO model stream.
-+  mapCallback.method.addInstructions(0,"invoke-static/range {p1 .. p1}, Lxyz/urro/transit/GoInputSpoof;->loadFromMapContent(Ljava/lang/Object;)Z")
-   modelCallback.method.addInstructions(0,"invoke-static/range {p1 .. p1}, Lxyz/urro/transit/GoModelDiagnostics;->onModel(Ljava/lang/Object;)V")
-   goNotification.method.addInstructions(0,"invoke-static/range {p0 .. p1}, Lxyz/urro/transit/LiveReminders;->notification(Ljava/lang/Object;Ljava/lang/Object;)V")
-   goCommand.method.addInstructions(0,"invoke-static/range {p1 .. p1}, Lxyz/urro/transit/GoActivityTransmitter;->serviceCommand(Landroid/content/Intent;)V")
++  target(mapCallback,"the trip map").addInstructions(0,"invoke-static/range {p1 .. p1}, Lxyz/urro/transit/GoInputSpoof;->loadFromMapContent(Ljava/lang/Object;)Z")
+   target(modelCallback,"the trip model callback").addInstructions(0,"invoke-static/range {p1 .. p1}, $TRANSMITTER->onModel(Ljava/lang/Object;)V")
+   target(goNotification,"the GO notification").addInstructions(0,"invoke-static/range {p0 .. p1}, $REMINDERS->notification(Ljava/lang/Object;Ljava/lang/Object;)V")
+   target(goCommand,"the GO service").addInstructions(0,"invoke-static/range {p1 .. p1}, $TRANSMITTER->serviceCommand(Landroid/content/Intent;)V")

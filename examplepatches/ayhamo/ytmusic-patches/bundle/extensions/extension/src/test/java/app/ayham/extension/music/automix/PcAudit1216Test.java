@@ -106,7 +106,7 @@ public class PcAudit1216Test {
         List<String> notes = new ArrayList<>();
         AnalyseQueue.run(s, Arrays.asList("a", "b"), h, st -> notes.add(AnalyseQueue.text(st)), 100, 300000, 0);
         assertTrue(s.stopped);
-        assertEquals("Automix is off", s.why);
+        assertEquals("Automix v2 is off", s.why);
         assertFalse(notes.get(notes.size() - 1), notes.get(notes.size() - 1).contains("Queue analysed"));
     }
 }

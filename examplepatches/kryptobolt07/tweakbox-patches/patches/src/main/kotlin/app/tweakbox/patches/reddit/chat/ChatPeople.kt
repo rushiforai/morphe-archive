@@ -1,6 +1,7 @@
 package app.tweakbox.patches.reddit.chat
 
 import app.morphe.patcher.Fingerprint
+import app.tweakbox.patches.shared.body
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Field
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -29,7 +30,7 @@ internal fun installChatPeople(fields: Iterable<Field>, session: String): Naviga
         returnType = "Ljava/lang/Object;",
     ).originalMethod
     // The room state reads a flow through Compose, then casts its value to the power-level wrapper.
-    val refs = state.implementation!!.instructions.filterIsInstance<ReferenceInstruction>().map { it.reference }
+    val refs = state.body.instructions.filterIsInstance<ReferenceInstruction>().map { it.reference }
     val levels = refs.windowed(4).filter { window ->
         (window.first() as? FieldReference)?.type == joined.type &&
             (window.last() as? TypeReference)?.type == level.definingClass

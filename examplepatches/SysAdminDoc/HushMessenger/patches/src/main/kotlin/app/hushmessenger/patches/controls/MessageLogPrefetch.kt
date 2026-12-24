@@ -27,6 +27,7 @@ internal const val MESSAGE_LOG_PREFETCH = "message_log_prefetch"
 /** The name Messenger's media prefetch queues its tasks under. */
 internal const val MEDIA_PREFETCH_TASK = "ForegroundPrefetchMediaMessages"
 private const val PREFETCH_TEXT = "Ljava/lang/String;"
+private const val PREFETCH_NUMBER = "Ljava/lang/Integer;"
 private const val PREFETCH_RUNNABLE = "Ljava/lang/Runnable;"
 internal const val ENCRYPTED_MEDIA_PREFETCH_QUEUED = "$SETTINGS->encryptedMediaPrefetchQueued(Ljava/lang/Object;)V"
 
@@ -36,20 +37,21 @@ internal class MessageLogPrefetchSite(val built: Int, val task: Int)
 private fun ReferenceInstruction.loadsPrefetchText(text: String) = (reference as? StringReference)?.string == text
 
 /**
- * The prefetcher's (message, attachment) method as every 588 build writes it: an instance method taking two strings,
- * queuing under [MEDIA_PREFETCH_TASK], that makes one task of a new class whose constructor takes the prefetcher and
- * both strings, then puts that task in a Runnable field. The task's register fits four bits.
+ * The prefetcher's (number, message, attachment) method as 591 writes it: an instance method taking an Integer and two
+ * strings, queuing under [MEDIA_PREFETCH_TASK], that makes one task of a new class whose constructor takes the prefetcher
+ * and all three, then puts that task in a Runnable field. The task's register fits four bits.
  */
 internal fun Method.messageLogPrefetchSite(): MessageLogPrefetchSite? {
     if (AccessFlags.STATIC.isSet(accessFlags) || returnType != "V") return null
-    if (parameterTypes.map(CharSequence::toString) != listOf(PREFETCH_TEXT, PREFETCH_TEXT)) return null
+    val taken = listOf(PREFETCH_NUMBER, PREFETCH_TEXT, PREFETCH_TEXT)
+    if (parameterTypes.map(CharSequence::toString) != taken) return null
     val code = implementation?.instructions?.toList() ?: return null
     if (code.none { (it as? ReferenceInstruction)?.loadsPrefetchText(MEDIA_PREFETCH_TASK) == true }) return null
     val built = code.indices.filter { at ->
         val call = code[at]
         val reference = (call as? ReferenceInstruction)?.reference as? MethodReference
         call.opcode == Opcode.INVOKE_DIRECT && reference != null && reference.name == "<init>" &&
-            reference.parameterTypes.map(CharSequence::toString) == listOf(definingClass, PREFETCH_TEXT, PREFETCH_TEXT)
+            reference.parameterTypes.map(CharSequence::toString) == listOf(definingClass) + taken
     }.singleOrNull() ?: return null
     val constructor = (code[built] as ReferenceInstruction).reference as MethodReference
     val task = (code[built] as FiveRegisterInstruction).registerC

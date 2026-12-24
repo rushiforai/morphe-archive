@@ -11,6 +11,7 @@ import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.packageMetadata
 import app.morphe.patcher.Fingerprint
+import app.morphe.patches.tiktok.misc.follow.followDiagnosticsPatch
 import app.morphe.util.addInstruction
 import app.morphe.patches.tiktok.misc.settings.configurableBytecodePatch as bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -92,7 +93,8 @@ val inboxFilterPatch = bytecodePatch(
         "Turn it on in Hushfeed settings > Inbox.",
 ) {
     category("Inbox")
-    dependsOn(settingsPatch, sharedExtensionPatch)
+    // Say when someone blocks you reads the answers that patch hands over.
+    dependsOn(settingsPatch, sharedExtensionPatch, followDiagnosticsPatch)
 
     compatibleWith(*AppCompatibilities.tiktok())
 
@@ -185,6 +187,13 @@ val inboxFilterPatch = bytecodePatch(
         } catch (problem: Exception) {
             if (packageMetadata.versionName in declaredVersions()) throw problem
             println("[$PATCH_NAME] Left out Following story order on ${packageMetadata.versionName}: ${problem.message}")
+            null
+        }
+        val inboxStoryOrder = try {
+            InboxStoryOrder(InboxStoryState.method, InboxSharedStories.method) { classDefBy(it) }
+        } catch (problem: Exception) {
+            if (packageMetadata.versionName in declaredVersions()) throw problem
+            println("[$PATCH_NAME] Left out Inbox story order on ${packageMetadata.versionName}: ${problem.message}")
             null
         }
         // The viewer's own page list, which builds its pages past both of those on 48.3.3 (#449),
@@ -282,6 +291,14 @@ val inboxFilterPatch = bytecodePatch(
         } catch (problem: Exception) {
             if (packageMetadata.versionName in declaredVersions()) throw problem
             println("[$PATCH_NAME] Left out Show when messages were seen on ${packageMetadata.versionName}: ${problem.message}")
+            null
+        }
+        // The same time inside an open chat, which draws its Seen on its own. Held the same way.
+        val seenInChat = try {
+            seenInChatHooks()
+        } catch (problem: Exception) {
+            if (packageMetadata.versionName in declaredVersions()) throw problem
+            println("[$PATCH_NAME] Left out the time a message was seen inside a chat on ${packageMetadata.versionName}: ${problem.message}")
             null
         }
         // Say when someone blocks you (#550), held the same way by BlockNoticesAnchorsTest.
@@ -456,6 +473,12 @@ val inboxFilterPatch = bytecodePatch(
         if (storyOrder != null) {
             mutableClassDefBy(FEED_STORY_LIST_MODEL).methods.add(storyOrder.bridge)
             storyOrder.install()
+        }
+        if (inboxStoryOrder != null) {
+            mutableClassDefBy(INBOX_STORY_LIST_MODEL).methods.add(inboxStoryOrder.bridge)
+            inboxStoryOrder.install()
+        }
+        if (storyOrder != null || inboxStoryOrder != null) {
             SettingsStatusLoadFingerprint.method.addInstruction(
                 0,
                 "invoke-static {}, Lapp/morphe/extension/tiktok/settings/SettingsStatus;->enableFollowingStoryOrder()V",
@@ -523,6 +546,7 @@ val inboxFilterPatch = bytecodePatch(
         // The time a message was read, in the Seen line under its chat (#754).
         if (seenTimes != null) {
             seenTimes.install(PATCH_NAME)
+            seenInChat?.install(PATCH_NAME)
             SettingsStatusLoadFingerprint.method.addInstruction(
                 0,
                 "invoke-static {}, Lapp/morphe/extension/tiktok/settings/SettingsStatus;->enableSeenTimes()V",

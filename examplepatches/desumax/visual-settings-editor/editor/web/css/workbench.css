@@ -32,7 +32,7 @@ i.anim { background: var(--m-brand-2); } i.shown { background: var(--m-brand-1);
 .big { font-size: calc(30px * var(--tx, 1)); font-weight: 500; font-variant-numeric: tabular-nums; }
 .btnrow { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
 .btn { border: 0; background: var(--m-c-high); border-radius: 999px; height: 36px; padding: 0 16px; font-size: calc(13px * var(--tx, 1)); font-weight: 500; cursor: pointer; transition: background var(--dur) var(--ease); }
-.btn:hover { background: var(--m-c-highest); }
+@media (hover: hover) { .btn:hover { background: var(--m-c-highest); } }
 .btn[aria-pressed="true"] { background: var(--m-primary); color: var(--m-on-primary); }
 .btn.danger { color: var(--m-error); }
 .devices .btnrow { margin-top: 0; }
@@ -72,13 +72,13 @@ pre.json { background: var(--m-c-lowest); border: 1px solid var(--line); border-
 .app.barhidden > .editor { translate: 0 0; }
 .dlg .choice { display: grid; gap: 2px; margin: 4px 0 6px; }
 .dlg .choice button { display: flex; justify-content: space-between; align-items: center; gap: 10px; text-align: left; padding: 12px 10px; border: 0; border-radius: 8px; background: transparent; color: inherit; font: inherit; font-size: calc(14px * var(--tx, 1)); cursor: pointer; }
-.dlg .choice button:hover:not(:disabled) { background: rgba(255,255,255,.06); }
+@media (hover: hover) { .dlg .choice button:hover:not(:disabled) { background: rgba(255,255,255,.06); } }
 .dlg .choice button:disabled { opacity: .4; cursor: default; }
 .dlg .choice small { color: #aaa; font-size: calc(12px * var(--tx, 1)); white-space: nowrap; }
 .app.searching .stick { display: none; }
 .sres { display: flex; flex-direction: column; gap: 1px; padding: 10px 16px; cursor: pointer; }
 .sres + .sres { border-top: 1px solid rgba(67,71,78,.55); }
-.sres:hover { background: rgba(227,226,230,.04); }
+@media (hover: hover) { .sres:hover { background: rgba(227,226,230,.04); } }
 .sres .ttl { font-size: calc(15px * var(--tx, 1)); line-height: 1.3; }
 .sres .ttl mark { background: rgba(164,201,255,.22); color: inherit; border-radius: 3px; }
 .sres .where { font-size: calc(12px * var(--tx, 1)); color: var(--m-primary); }
@@ -89,7 +89,7 @@ pre.json { background: var(--m-c-lowest); border: 1px solid var(--line); border-
 .shint { padding: 18px 20px; font-size: calc(13px * var(--tx, 1)); color: var(--m-on-var); }
 /* reset */
 .resetbtn { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 calc(10px - (var(--tx, 1) - 1) * 14px) 0 calc(8px - (var(--tx, 1) - 1) * 14px); border-radius: 999px; border: 0; background: transparent; color: var(--m-primary); font-size: calc(12.5px * var(--tx, 1)); font-weight: 600; cursor: pointer; transition: opacity var(--dur) var(--ease), background var(--dur) var(--ease); }
-.resetbtn:hover { background: rgba(164,201,255,.08); }
+@media (hover: hover) { .resetbtn:hover { background: rgba(164,201,255,.08); } }
 .resetbtn svg { width: 16px; height: 16px; fill: currentColor; }
 .resetbtn:disabled { opacity: .38; cursor: default; background: transparent; }
 /* rows: compact locked layout */
@@ -161,8 +161,8 @@ pre.json { background: var(--m-c-lowest); border: 1px solid var(--line); border-
   transition: transform var(--spring-dur-l) var(--spring), background-color .32s var(--ease), width var(--spring-dur) var(--spring); }
 .lt7[data-at="r"] > i { transform: translateX(100%); }
 .lt7[data-tone="neg"] > i { background: #5c2b2b; }
-html:not(.touchwait) .lt7:active > i { width: calc(50% + 4px); } /* the thumb stretches a little under the finger */
-html:not(.touchwait) .lt7[data-at="r"]:active > i { transform: translateX(calc(100% - 12px)); }
+html .lt7:active:not(.touchwait) > i { width: calc(50% + 4px); } /* the thumb stretches a little under the finger */
+html .lt7[data-at="r"]:active:not(.touchwait) > i { transform: translateX(calc(100% - 12px)); }
 .lt7 > span { display: grid; place-items: center; min-width: max(34px, var(--lt-half, 0px)); padding: 0 calc(7px - (var(--tx, 1) - 1) * 13px); white-space: nowrap; border-radius: 999px; color: var(--m-on-var, #aaa); transition: color .3s var(--ease); }
 .lt7[data-at="l"] > span:first-of-type, .lt7[data-at="r"] > span:last-of-type { color: var(--on-green-ink); }
 .lt7[data-tone="neg"][data-at="l"] > span:first-of-type, .lt7[data-tone="neg"][data-at="r"] > span:last-of-type { color: #ffd9d6; }
@@ -182,7 +182,8 @@ html:not(.touchwait) .lt7[data-at="r"]:active > i { transform: translateX(calc(1
 .offnew { flex: none; display: inline-flex; align-items: center; gap: 6px; border: 1px solid rgba(255,140,128,.32); background: rgba(255,90,78,.09); color: #f0a49b; font: inherit; font-size: calc(12.5px * var(--tx, 1)); font-weight: 600; padding: 6px 11px 6px 9px; border-radius: 16px; cursor: pointer; text-align: left; line-height: 1.2; }
 .offnew .ofl > span { display: block; white-space: nowrap; }
 .offnew svg { flex: none; width: 16px; height: 16px; fill: currentColor; }
-.offnew:hover, .offnew:focus-visible { color: #ffb4ab; border-color: rgba(255,180,171,.5); }
+.offnew:focus-visible { color: #ffb4ab; border-color: rgba(255,180,171,.5); }
+@media (hover: hover) { .offnew:hover { color: #ffb4ab; border-color: rgba(255,180,171,.5); } }
 .phone.theme-glass .offnew { background-color: color-mix(in srgb, var(--g-ctl) 70%, rgba(255,90,78,.22)); color: #f0a49b; }
 .seg3 { display: inline-flex; flex: none; padding: 3px; border-radius: 999px; background: var(--m-c-highest, #303134); position: relative; isolation: isolate; }
 .seg3 button { border: 0; background: transparent; color: var(--m-on-var, #aaa); font: inherit; font-size: calc(12.5px * var(--tx, 1)); font-weight: 600; padding: 6px calc(12px - (var(--tx, 1) - 1) * 28px); border-radius: 999px; cursor: pointer; transition: color 300ms var(--ease); }
@@ -194,8 +195,15 @@ html:not(.touchwait) .lt7[data-at="r"]:active > i { transform: translateX(calc(1
 .row.segcol .ctl .opt[aria-pressed="true"]:not(.neg, [data-val="ignore"]), .theme-glass .row.segcol .ctl .opt[aria-pressed="true"]:not(.neg, [data-val="ignore"]) { background-color: var(--seg-col); border-color: var(--seg-col); color: var(--seg-ink); }
 .seg3 button[aria-disabled="true"] { opacity: .38; cursor: not-allowed; } /* a choice this device can't use (Glass on an old Android) */
 .kidbtn { display: inline-flex; align-items: center; justify-content: center; gap: 4px; height: 20px; min-width: 51px; padding: 0 8px; margin-left: 6px; border-radius: 10px; border: 0; background: var(--m-c-highest); color: var(--m-on-var); font-size: calc(11px * var(--tx, 1)); line-height: 1; font-weight: 600; cursor: pointer; vertical-align: 2px; }
-.kidbtn svg { display: block; width: 16px; height: 16px; fill: currentColor; transition: transform var(--kid-turn) var(--ease); }
-.kidbtn[aria-expanded="true"] svg { transform: rotate(180deg); }
+/* The arrows turn by an angle of their own, not by a transition of transform: that one gives the arrow a layer while it
+   turns, and with it everything drawn after it, the whole list below. Both layers going at the end of the turn was
+   one more redraw of the whole list as a fold ends (Dec 23, "a fast flash of the settings list": base.css #list,
+   list-glide.js). The pill's strength (--op) moves the same way, for the same reason. */
+@property --turn { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+@property --op { syntax: "<number>"; inherits: false; initial-value: 1; }
+.kidbtn { opacity: var(--op); }
+.kidbtn svg { display: block; width: 16px; height: 16px; fill: currentColor; transform: rotate(var(--turn)); transition: --turn var(--kid-turn) var(--ease); }
+.kidbtn[aria-expanded="true"] svg { --turn: 180deg; }
 /* unlock */
 /* in step with the lock, now .56 s: 20% faster than .7 s. The green comes and goes on a layer of its own
    (opacity), under the card's words: an animated background repainted every unlocking card on every frame, which with a
@@ -317,7 +325,10 @@ html #pickGrid .pick.lifted { transition: scale 160ms cubic-bezier(.2,0,0,1) !im
 #thumbBubble { transition: opacity .2s; }
 #thumbBubble:not(.dragging) > .c:not(.sel):not(.ghost) { opacity: 0; transition: opacity .2s; }
 .stage.dragging, .stage.dragging * { cursor: grabbing !important; user-select: none; }
-.stage [style*="overflow-x:auto"] > * { flex-shrink: 0; }
+/* a row of the preview that scrolls sideways. (By a class, not by [style*="overflow-x:auto"]: with "> *" after it, that
+   rule made the browser style everything inside an element anew whenever a script changed any inline style of it: the
+   whole screen, 369 elements, for the corners of a card that opens, Dec 23) */
+.stage .hs7 > * { flex-shrink: 0; }
 .stage *::-webkit-scrollbar, .canvas *::-webkit-scrollbar, .phone::-webkit-scrollbar, .phone *::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
 
 
@@ -381,12 +392,12 @@ html #pickGrid .pick.lifted { transition: scale 160ms cubic-bezier(.2,0,0,1) !im
 .phone.phone.phone .band::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--band-press); opacity: 0; pointer-events: none; z-index: -1;
   box-shadow: inset 0 2px 5px rgba(0,0,0,.28); transition: opacity .2s var(--ease, ease); }
 .phone.phone.phone.lite .band::before { box-shadow: inset 0 2px 4px rgba(0,0,0,.10); }
-html:not(.touchwait) .phone.phone.phone .band:active::before { opacity: 1; transition-duration: .06s; }
+html .phone.phone.phone .band:active:not(.touchwait)::before { opacity: 1; transition-duration: .06s; }
 .phone.phone.phone .band > .bandbtn { margin-left: auto; min-width: 0; width: 34px; height: 22px; padding: 0; flex: none; }
-.phone.phone.phone .band > .bandbtn svg { width: 16px; height: 16px; transform: rotate(180deg); transition: transform .3s cubic-bezier(.4,0,.2,1); }
-.phone.phone.phone .band[aria-expanded="false"] > .bandbtn svg { transform: none; } /* (as the sub-settings pill: up while open, down while folded) */
-html:not(.touchwait) .phone.phone.phone.theme-glass .band:active > .bandbtn:not(.lift):not(.lifted) { transform: scale(.96); background-color: var(--g-press); }
-html:not(.touchwait) .phone.phone.phone:not(.theme-glass) .band:active > .bandbtn { filter: brightness(1.15); }
+.phone.phone.phone .band > .bandbtn svg { width: 16px; height: 16px; --turn: 180deg; transition: --turn .3s cubic-bezier(.4,0,.2,1); }
+.phone.phone.phone .band[aria-expanded="false"] > .bandbtn svg { --turn: 0deg; } /* (as the sub-settings pill: up while open, down while folded) */
+html .phone.phone.phone.theme-glass .band:active:not(.touchwait) > .bandbtn:not(.lift):not(.lifted) { transform: scale(.96); background-color: var(--g-press); }
+html .phone.phone.phone:not(.theme-glass) .band:active:not(.touchwait) > .bandbtn { filter: brightness(1.15); }
 /* A caption or a group title in the card designs is the rounded top of the card it heads, the same as an area box's
    name (Dec 11 16:50, Max: "Fullscreen > On the player (correct) vs Swipe zones"; "in some areas they appear to have
    different shading and design all together"): the card's colour and rim under the section tint, the card under it

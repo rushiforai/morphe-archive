@@ -26,9 +26,7 @@ val COMPATIBILITY_RTP_MOBILE = Compatibility(
     appIconColor = 0x1E9B4E,
     formFactor = FormFactor.MOBILE,
     targets = listOf(
-        AppTarget(version = "2.0.75"),
-        AppTarget(version = "2.0.76"),
+        AppTarget(version = "2.0.75", description = "Phone and tablet"),
+        AppTarget(version = "2.0.76", description = "Phone and tablet"),
     ),
 )
-
-internal const val STRING = "Ljava/lang/String;"

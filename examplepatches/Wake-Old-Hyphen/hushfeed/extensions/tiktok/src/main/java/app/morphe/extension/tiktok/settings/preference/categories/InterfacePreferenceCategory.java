@@ -53,6 +53,7 @@ public final class InterfacePreferenceCategory extends ConditionalPreferenceCate
                 || SettingsStatus.liteFeedOverlaysEnabled
                 || SettingsStatus.musicDiscSpinEnabled
                 || SettingsStatus.feedTextSizeEnabled
+                || SettingsStatus.hideCaptionExtrasEnabled
                 || SettingsStatus.hideFeedFollowButtonEnabled
                 || SettingsStatus.hideFeedSaveButtonEnabled
                 || SettingsStatus.exactCountsEnabled
@@ -355,6 +356,7 @@ public final class InterfacePreferenceCategory extends ConditionalPreferenceCate
                 || SettingsStatus.authorRegionEnabled
                 || SettingsStatus.engagementRateEnabled
                 || SettingsStatus.feedTextSizeEnabled
+                || SettingsStatus.hideCaptionExtrasEnabled
                 || SettingsStatus.videoOverlaysEnabled
                 || SettingsStatus.liteFeedOverlaysEnabled;
         if (!any) return;
@@ -671,6 +673,26 @@ public final class InterfacePreferenceCategory extends ConditionalPreferenceCate
                     Settings.HIDE_FEED_CAPTION
             ));
         }
+        if (SettingsStatus.hideCaptionExtrasEnabled) {
+            addPreference(new TogglePreference(
+                    context,
+                    "Hide search words in captions",
+                    "TikTok puts a dotted line under some words in a caption, and tapping one opens a search. With this on they're plain text, and a tap on them does what it does on the rest of the caption.",
+                    Settings.HIDE_CAPTION_SEARCH_WORDS
+            ));
+            addPreference(new TogglePreference(
+                    context,
+                    "Hide hashtags in captions",
+                    "Leave the hashtags out of captions, on videos and photo posts. The rest of the text stays, and a caption with nothing but hashtags takes no room.",
+                    Settings.HIDE_CAPTION_HASHTAGS
+            ));
+            addPreference(new TogglePreference(
+                    context,
+                    "Hide See translation under captions",
+                    "Hide the See translation link under captions, on videos and photo posts, and the Translating and See original texts that take its place. A caption TikTok translates by itself still shows translated.",
+                    Settings.HIDE_CAPTION_TRANSLATE_LINK
+            ));
+        }
         if (SettingsStatus.videoOverlaysEnabled) {
             addPreference(new TogglePreference(
                     context,
@@ -791,10 +813,18 @@ public final class InterfacePreferenceCategory extends ConditionalPreferenceCate
                     "Hide the tags above a video's description that name the film, series, anime, book, podcast or game it's about. Location labels and effect tags have their own switches.",
                     Settings.HIDE_TITLE_TAGS
             ));
+            if (SettingsStatus.aiLabelEnabled) {
+                addPreference(new TogglePreference(
+                        context,
+                        "Hide the AI label",
+                        "Hide the line on a video that says it contains AI-generated media. The video stays. To skip those videos, use Hide AI-generated videos.",
+                        Settings.HIDE_AI_LABEL
+                ));
+            }
             addPreference(new TogglePreference(
                     context,
                     "Hide surveys",
-                    "Hide the question cards TikTok slides over a video near its end, and the buttons that ask if you're interested in it.",
+                    "Hide the question cards TikTok slides over a video near its end, and the Not interested, Interested and Follow buttons it puts under some videos.",
                     Settings.HIDE_FEED_SURVEYS
             ));
             if (SettingsStatus.mayKnowTagEnabled) {
@@ -1220,7 +1250,7 @@ public final class InterfacePreferenceCategory extends ConditionalPreferenceCate
             addPreference(new TogglePreference(
                     context,
                     "See-through search bar",
-                    "Take the dark band off the search bar below videos, so the video shows behind its words. You can still tap it to search.",
+                    "Take the dark band off the search bar and the other links below videos, so the video shows behind the words. You can still tap them.",
                     Settings.SEE_THROUGH_SEARCH_BAR
             ));
             // #436: Community and the other pages that stop at the bar, under it.
@@ -1254,8 +1284,14 @@ public final class InterfacePreferenceCategory extends ConditionalPreferenceCate
             addPreference(new TogglePreference(
                     context,
                     "Collapse the bottom bar",
-                    "Tap a small arrow beside Profile to slide the bottom bar away on the main feed. The caption and buttons move down into its place, and the arrow brings the bar back.",
+                    "Tap a small arrow beside Profile to slide the bottom bar away, on the feed and on every other tab. What's on the page moves down into the bar's place. The arrow brings the bar back.",
                     Settings.COLLAPSE_BOTTOM_BAR
+            ));
+            addPreference(new TogglePreference(
+                    context,
+                    "Hide the line above the bottom bar",
+                    "Hide the thin light line along the top edge of the bottom bar, on the feed and on every other tab.",
+                    Settings.HIDE_BOTTOM_BAR_LINE
             ));
             addPreference(new TogglePreference(
                     context,

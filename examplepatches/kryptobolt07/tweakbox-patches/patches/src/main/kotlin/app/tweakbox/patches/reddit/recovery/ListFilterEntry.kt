@@ -9,6 +9,7 @@ import app.morphe.patcher.newInstance
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.tweakbox.patches.reddit.settings.kotlinUnitField
 import app.tweakbox.patches.reddit.signedout.replaceSignedOutBridge
+import app.tweakbox.patches.shared.body
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -133,7 +134,7 @@ private fun installCommentsHeader() {
     val isOwnerMethod = page.classDef.methods.single {
         it.parameterTypes.isEmpty() && it.returnType == "Z"
     }
-    val ownerInsns = isOwnerMethod.implementation!!.instructions.toList()
+    val ownerInsns = isOwnerMethod.body.instructions.toList()
     val getUsernameIdx = ownerInsns.indexOfFirst { insn ->
         insn.opcode == Opcode.INVOKE_INTERFACE &&
             ((insn as ReferenceInstruction).reference as? MethodReference)?.let {
@@ -197,7 +198,7 @@ private fun installCommentsHeader() {
 /** Lets the sort header tap of a pinned list open its sheet. Every other tap keeps Reddit's own event. */
 private fun installSortTap() {
     val match = SortHeaderTapFingerprint.match()
-    val insns = match.method.implementation!!.instructions.toList()
+    val insns = match.method.body.instructions.toList()
     val created = insns.indexOfFirst {
         it.opcode == Opcode.NEW_INSTANCE && ((it as ReferenceInstruction).reference as TypeReference).type == SORT_CLICKED
     }
@@ -360,7 +361,7 @@ private fun installSaved() {
         init.addInstructions(superCall + 1, "invoke-static/range {p0 .. p0}, $PILLS->savedModel(Ljava/lang/Object;)V")
     }
     // The constructor makes the page state as loading, then sets it to the posts page. Set either page on demand.
-    val insns = SavedModelInitFingerprint.originalMethod.implementation!!.instructions.toList()
+    val insns = SavedModelInitFingerprint.originalMethod.body.instructions.toList()
     fun reference(index: Int) = (insns[index] as ReferenceInstruction).reference
     val posts = insns.indices.first {
         insns[it].opcode == Opcode.SGET_OBJECT && (reference(it) as FieldReference).name == "POSTS"

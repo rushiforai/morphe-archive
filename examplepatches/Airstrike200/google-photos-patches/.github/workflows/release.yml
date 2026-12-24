@@ -1,0 +1,85 @@
+name: Release
+
+# Push a tag like v1.4.5 (it must match `version` in gradle.properties). This builds and tests the
+# patches, attaches the .mpp to a GitHub release, and commits the regenerated patches-list.json and
+# patches-bundle.json back to the default branch so Morphe Manager sees the new version.
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  release:
+    name: Build, release & publish bundle metadata
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Check tag matches gradle.properties
+        id: version
+        run: |
+          tag_version="${GITHUB_REF_NAME#v}"
+          file_version="$(sed -n 's/^version *= *//p' gradle.properties)"
+          if [ "$tag_version" != "$file_version" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match gradle.properties version $file_version" >&2
+            exit 1
+          fi
+          echo "version=$tag_version" >> "$GITHUB_OUTPUT"
+
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Install Android SDK 37.1 & Build-Tools 36.0.0
+        run: |
+          yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
+          "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" "build-tools;36.0.0"
+
+      - name: Cache Gradle
+        uses: burrunan/gradle-cache-action@v3
+
+      - name: Build & Verify Patches
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: >
+          ./gradlew
+          :patches:test
+          :extensions:shared:library:testDebugUnitTest
+          :patches:buildAndroid
+          :extensions:shared:library:lintDebug
+          generatePatchesList
+          -Pgpr.user=${{ github.actor }}
+          -Pgpr.key=${{ secrets.GITHUB_TOKEN }}
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "patches/build/libs/patches-${VERSION}.mpp" \
+            --title "$GITHUB_REF_NAME" --generate-notes
+
+      - name: Write bundle metadata and commit it
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          python3 scripts/write-bundle-metadata.py "$VERSION" "$GITHUB_REPOSITORY" \
+            "Google Photos patches v${VERSION}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin "$DEFAULT_BRANCH"
+          git checkout -B "$DEFAULT_BRANCH" "origin/$DEFAULT_BRANCH"
+          git add patches-bundle.json patches-list.json
+          git commit -m "chore(release): bundle metadata for v${VERSION}" || echo "nothing to commit"
+          git push origin "$DEFAULT_BRANCH"

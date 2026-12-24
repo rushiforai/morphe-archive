@@ -68,7 +68,7 @@ final class ExternalRatingsUi {
     private static void sources(ModSettingsActivity context) {
         ThemedDialogPanel panel = new ThemedDialogPanel(context, "External ratings");
         TextView note = panel.text("BodyMedium", panel.secondary);
-        note.setText("Choose the ratings to show below Where to Watch.");
+        note.setText("Choose the ratings to show on film pages. Where to Watch can be hidden separately.");
         note.setPadding(panel.dp(8), panel.dp(8), panel.dp(8), panel.dp(8));
         panel.body.addView(note);
         String[] ids = ExternalRatings.sourceIds(), names = ExternalRatings.sourceNames();

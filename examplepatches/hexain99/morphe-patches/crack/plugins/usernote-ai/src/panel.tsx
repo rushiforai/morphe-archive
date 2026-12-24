@@ -6,7 +6,7 @@ import { SETTINGS_PLACE } from '../../ai/src/api.ts';
 import type { Ai } from '../../ai/src/api.ts';
 import { SelectRow, SliderRow } from '../../lib/kit.tsx';
 import type { Option } from '../../lib/kit.tsx';
-import { Fragment, h, useState } from '../../lib/react.ts';
+import { Fragment, h, useState, useSyncExternalStore } from '../../lib/react.ts';
 import type { Node } from '../../lib/react.ts';
 import {
   applyToNote,
@@ -34,11 +34,22 @@ export interface NoteField {
   set: (text: string) => void;
 }
 
+/**
+ * The stored settings. Until a read succeeds there are none, and no defaults stand in for them: they
+ * would send the note to a connection the user did not choose, and saving them would overwrite the
+ * one they did.
+ */
+export interface SettingsStore {
+  current: () => Settings | 'loading' | 'unreadable';
+  /** Reads the settings again after a read that failed. */
+  retry: () => void;
+  save: (settings: Settings) => void;
+  /** Calls back when `current` changes. Returns the undo. */
+  onChange: (listener: () => void) => () => void;
+}
+
 export interface PanelProps {
-  /** The stored settings. A getter, because they load from a file after the screen may have rendered. */
-  getSettings: () => Settings;
-  /** Stores the settings, which `getSettings` then returns. */
-  saveSettings: (settings: Settings) => void;
+  store: SettingsStore;
   /** The credentials all plugins share, and the requester. */
   ai: Ai;
   note: NoteField;
@@ -256,13 +267,18 @@ function Chevron(props: { up: boolean }) {
 const TITLE = '✨ AI 작성·압축·검토';
 const modeButtonText = (level: Level) => `${LEVEL_LABELS[level]} 압축`;
 
-/** A box under the note that shows its title until pressed, and the AI tools while open. */
-export function UserNoteAiPanel(props: PanelProps) {
+/** The AI tools. They stay mounted while folded, which keeps the result and the unsaved settings. */
+function Tools(props: {
+  open: boolean;
+  settings: Settings;
+  saveSettings: (settings: Settings) => void;
+  ai: Ai;
+  note: NoteField;
+}) {
   const { note } = props;
-  const { Button, Divider, Pressable, Typo, View } = crack();
+  const { Button, Divider, Typo, View } = crack();
 
-  const [open, setOpen] = useState(false);
-  // Null until the settings are edited here, so that settings loaded after the first render still show.
+  // Null until the settings are edited here.
   const [draft, setDraft] = useState<Settings | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsStatus, setSettingsStatus] = useState('');
@@ -271,14 +287,14 @@ export function UserNoteAiPanel(props: PanelProps) {
   const [status, setStatus] = useState({ text: '', error: false });
   const [busy, setBusy] = useState<Purpose | null>(null);
 
-  const shown = draft ?? props.getSettings();
+  const shown = draft ?? props.settings;
   const edit = (change: Partial<Settings>) =>
-    setDraft((current) => ({ ...(current ?? props.getSettings()), ...change }));
+    setDraft((current) => ({ ...(current ?? props.settings), ...change }));
   const say = (text: string, error = false) => setStatus({ text, error });
   /** The settings to use now, stored first when they were edited here. */
   const save = () => {
     if (!draft) {
-      return props.getSettings();
+      return props.settings;
     }
     props.saveSettings(draft);
     return draft;
@@ -351,9 +367,12 @@ export function UserNoteAiPanel(props: PanelProps) {
     }
   }
 
+  if (!props.open) {
+    return null;
+  }
   const level = shown.compressionLevel;
 
-  const body = (
+  return (
     <View gap={8} pb={14}>
       <View row justify="between" items="center">
         <Typo size="xs" fontColor="mutedForeground" flex={1}>
@@ -455,6 +474,48 @@ export function UserNoteAiPanel(props: PanelProps) {
       ) : null}
     </View>
   );
+}
+
+/** What shows in place of the tools while there are no settings to use them with. */
+function NoSettings(props: { unreadable: boolean; onRetry: () => void }) {
+  const { Button, View } = crack();
+  return (
+    <View gap={8} pb={14}>
+      {props.unreadable ? (
+        <Fragment>
+          <Help text="저장된 설정을 읽지 못해 AI를 사용할 수 없음." error />
+          <Buttons>
+            <Button label="다시 읽기" variant="outline" size="small" onPress={props.onRetry} />
+          </Buttons>
+        </Fragment>
+      ) : (
+        <Help text="저장된 설정을 불러오는 중…" />
+      )}
+    </View>
+  );
+}
+
+/** A box under the note that shows its title until pressed, and the AI tools while open. */
+export function UserNoteAiPanel(props: PanelProps) {
+  const { store } = props;
+  const { Pressable, Typo, View } = crack();
+  const [open, setOpen] = useState(false);
+  const settings = useSyncExternalStore(store.onChange, store.current);
+
+  let body: Node = null;
+  if (typeof settings !== 'string') {
+    body = (
+      <Tools
+        open={open}
+        settings={settings}
+        saveSettings={store.save}
+        ai={props.ai}
+        note={props.note}
+      />
+    );
+  } else if (open) {
+    body = <NoSettings unreadable={settings === 'unreadable'} onRetry={store.retry} />;
+  }
 
   return (
     <View border rounded={12} ph={12}>
@@ -474,7 +535,7 @@ export function UserNoteAiPanel(props: PanelProps) {
         </Typo>
         <Chevron up={open} />
       </Pressable>
-      {open ? body : null}
+      {body}
     </View>
   );
 }

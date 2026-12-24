@@ -6,7 +6,7 @@ import semicoloncolonel.mobilestream.patches.shared.privacy.blockTrackers
 import semicoloncolonel.mobilestream.patches.sundancenow.shared.Constants
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Sundance Now 5.0.25.2 — Block analytics & tracking (OPT-IN, default OFF).
+// Sundance Now 5.0.25.2 — Block analytics & tracking.
 //
 // The app's SDKs send through URL.openConnection(), which is checked against
 // the shared blocklist. OkHttp is renamed in this build, so the shared OkHttp
@@ -20,9 +20,8 @@ import semicoloncolonel.mobilestream.patches.sundancenow.shared.Constants
 
 @Suppress("unused")
 val blockAnalyticsPatch = bytecodePatch(
-    name = "Block analytics & tracking",
+    name = "Block Sundance Now analytics & tracking",
     description = "Stops the app's analytics, attribution, and marketing services.",
-    default = false,
 ) {
     category("Privacy")
     compatibleWith(Constants.COMPATIBILITY)

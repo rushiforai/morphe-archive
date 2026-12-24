@@ -52,16 +52,20 @@ import java.util.Locale;
 import java.util.WeakHashMap;
 import java.util.regex.Pattern;
 
+import app.morphe.extension.shared.innertube.utils.AuthUtils;
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.ResourceUtils;
 import app.morphe.extension.shared.utils.StringRef;
 import app.morphe.extension.shared.utils.Utils;
+import app.morphe.extension.youtube.innertube.PlaylistEdit.PlaylistEditAction;
+import app.morphe.extension.youtube.innertube.PlaylistEdit.PlaylistEditActionType;
 import app.morphe.extension.youtube.innertube.queue.PlaylistQueueRenderer;
 import app.morphe.extension.youtube.patches.feed.FeedViewCountPatch;
 import app.morphe.extension.youtube.patches.general.DownloadActionsPatch;
 import app.morphe.extension.youtube.patches.queue.ThumbnailQueueButton;
 import app.morphe.extension.youtube.patches.queue.ThumbnailQueuePatch;
 import app.morphe.extension.youtube.patches.utils.FeedVideoCardsPatch;
+import app.morphe.extension.youtube.patches.utils.requests.PlaylistSearchRequest;
 import app.morphe.extension.youtube.patches.utils.FlyoutUtils;
 import app.morphe.extension.youtube.settings.Settings;
 import app.morphe.extension.youtube.utils.ExtendedUtils;
@@ -74,7 +78,7 @@ import app.morphe.extension.youtube.utils.ExtendedUtils;
  * a 16:9 thumbnail at the top, and the menu button below it on the right.
  * <ul>
  *   <li>Tap and hold anywhere on the video: clicks the menu button of the video.</li>
- *   <li>Watch later button: drawn on the overlay of the root host. Tapping it saves the video to
+ *   <li>Watch later button: drawn on the overlay of the root host. Tapping toggles membership in
  *       Watch later, and tapping and holding it opens the Save to playlist panel. Both run the
  *       command of the app directly, so they do not depend on the menu of the video.</li>
  *   <li>Add to queue button: tapping the upper-left thumbnail button starts or queues its video.</li>
@@ -146,8 +150,14 @@ public final class FeedVideoActionsPatch {
 
     private static final Pattern VIDEO_ID_PATTERN = Pattern.compile("^[\\w-]{11}$");
 
-    /** {@code ACTION_ADD_VIDEO} of a playlist edit. */
-    private static final int PLAYLIST_ACTION_ADD_VIDEO = 1;
+    // Main-thread state. A late response must never cross accounts or overwrite a newer edit.
+    private static final Map<String, String> savedVideos = new HashMap<>();
+    private static Object savedAccount;
+    private static long nextSavedFetch;
+    private static int savedGeneration;
+    private static boolean fetchingSaved;
+    @Nullable
+    private static Drawable checkIcon;
 
     private static final StringRef VIDEO_ID_NOT_FOUND = StringRef.sfc("morphe_queue_manager_check_failed_video_id");
 
@@ -320,6 +330,8 @@ public final class FeedVideoActionsPatch {
         private final GlassThumbnailBadgesPatch.Glass glass = GlassThumbnailBadgesPatch.ENABLED
                 ? new GlassThumbnailBadgesPatch.Glass() : null;
         private boolean pressed;
+        @Nullable
+        String videoId;
         private boolean drawnInline;
         WeakReference<ComponentHost> hostRef = new WeakReference<>(null);
 
@@ -364,7 +376,7 @@ public final class FeedVideoActionsPatch {
             }
             drawnInline = inline;
 
-            Drawable icon = getClockIcon();
+            Drawable icon = getBadgeIcon(isSaved(videoId));
             if (icon != null) {
                 final int iconSize = bounds.width() * BADGE_ICON_DP / BADGE_SIZE_DP;
                 final int left = bounds.centerX() - iconSize / 2;
@@ -409,18 +421,98 @@ public final class FeedVideoActionsPatch {
     }
 
     @Nullable
-    private static Drawable getClockIcon() {
-        if (clockIcon == null) {
-            Drawable icon = ResourceUtils.getDrawable(USE_EXPERIMENTAL_ICONS
-                    ? "yt_outline_experimental_clock_vd_theme_24"
-                    : "yt_outline_clock_black_24");
-            if (icon != null) {
-                icon = icon.mutate();
-                icon.setColorFilter(new PorterDuffColorFilter(BADGE_ICON_COLOR, PorterDuff.Mode.SRC_IN));
-            }
-            clockIcon = icon;
+    private static Drawable getBadgeIcon(boolean saved) {
+        Drawable icon = saved ? checkIcon : clockIcon;
+        if (icon != null) return icon;
+        String name = saved
+                ? (USE_EXPERIMENTAL_ICONS ? "yt_outline_experimental_check_vd_theme_24" : "yt_outline_check_black_24")
+                : (USE_EXPERIMENTAL_ICONS ? "yt_outline_experimental_clock_vd_theme_24" : "yt_outline_clock_black_24");
+        icon = ResourceUtils.getDrawable(name);
+        if (icon != null) {
+            icon = icon.mutate();
+            icon.setColorFilter(new PorterDuffColorFilter(BADGE_ICON_COLOR, PorterDuff.Mode.SRC_IN));
+            if (saved) checkIcon = icon;
+            else clockIcon = icon;
         }
-        return clockIcon;
+        return icon;
+    }
+
+    private static boolean isSaved(@Nullable String id) {
+        return id != null && savedAccount == AuthUtils.getAccountEpoch() && savedVideos.containsKey(id);
+    }
+
+    private static void redrawBadges() {
+        for (VideoCard card : cards.values()) card.badge.invalidateSelf();
+    }
+
+    private static void refreshSavedVideos() {
+        var account = AuthUtils.getAccountSnapshot();
+        if (savedAccount != account.getEpoch()) {
+            savedAccount = account.getEpoch();
+            savedVideos.clear();
+            savedGeneration++;
+            nextSavedFetch = 0;
+            fetchingSaved = false;
+            redrawBadges();
+        }
+        if (!account.isSignedIn() || account.isIncognito() || fetchingSaved
+                || android.os.SystemClock.elapsedRealtime() < nextSavedFetch) return;
+        int generation = savedGeneration;
+        fetchingSaved = true;
+        Utils.runOnBackgroundThread(() -> {
+            var ids = PlaylistSearchRequest.fetchIds(SaveToWatchLaterPatch.WATCH_LATER_PLAYLIST_ID,
+                    account.getRequestHeader(), () -> account.getEpoch() != AuthUtils.getAccountEpoch());
+            handler.post(() -> {
+                if (savedAccount != account.getEpoch()) return;
+                fetchingSaved = false;
+                if (generation != savedGeneration) {
+                    refreshSavedVideos();
+                    return;
+                }
+                nextSavedFetch = android.os.SystemClock.elapsedRealtime() + (ids == null ? 60_000L : 1_800_000L);
+                if (ids == null) return;
+                savedVideos.clear();
+                savedVideos.putAll(ids);
+                redrawBadges();
+            });
+        });
+    }
+
+    static void updateSaved(Object account, String id, boolean saved) {
+        if (!WATCH_LATER_BUTTON || account != savedAccount || account != AuthUtils.getAccountEpoch()) return;
+        if (saved) savedVideos.putIfAbsent(id, "");
+        else savedVideos.remove(id);
+        savedGeneration++;
+        redrawBadges();
+    }
+
+    static void onSavedPlaylistEdited(List<? extends com.google.protobuf.MessageLite> actions) {
+        if (!WATCH_LATER_BUTTON) return;
+        Object account = AuthUtils.getAccountEpoch();
+        handler.post(() -> {
+            if (savedAccount != account || account != AuthUtils.getAccountEpoch()) return;
+            try {
+                for (var message : actions) {
+                    var action = PlaylistEditAction.parseFrom(message.toByteArray());
+                    switch (action.getAction()) {
+                        case ACTION_ADD_VIDEO -> savedVideos.putIfAbsent(action.getAddedVideoId(), "");
+                        case ACTION_REMOVE_VIDEO_BY_VIDEO_ID -> savedVideos.remove(action.getRemovedVideoId());
+                        case ACTION_REMOVE_VIDEO -> {
+                            if (action.getSetVideoId().isEmpty()
+                                    || !savedVideos.values().remove(action.getSetVideoId())) {
+                                nextSavedFetch = 0;
+                            }
+                        }
+                        default -> { continue; }
+                    }
+                    savedGeneration++;
+                }
+            } catch (com.google.protobuf.InvalidProtocolBufferException ex) {
+                nextSavedFetch = 0;
+            }
+            redrawBadges();
+            if (nextSavedFetch == 0) refreshSavedVideos();
+        });
     }
 
     private static int dp(View view, int dp) {
@@ -788,6 +880,14 @@ public final class FeedVideoActionsPatch {
             cards.put(host, card);
         }
         card.bind(host, menuButton, WATCH_LATER_BUTTON);
+        if (WATCH_LATER_BUTTON) {
+            String id = findCardVideoId(host);
+            if (!TextUtils.equals(id, card.badge.videoId)) {
+                card.badge.videoId = id;
+                card.badge.invalidateSelf();
+            }
+            refreshSavedVideos();
+        }
         return card;
     }
 
@@ -1172,38 +1272,41 @@ public final class FeedVideoActionsPatch {
                 HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING);
     }
 
-    /**
-     * Runs the command of the app that its own menu items run, with the video of the card.
-     *
-     * @param saveToPlaylist If the Save to playlist panel is opened.
-     *                       Otherwise the video is saved to Watch later.
-     */
+    @Nullable
+    private static String findCardVideoId(ComponentHost host) {
+        String id = FeedVideoCardsPatch.findVideoId(host);
+        return id != null && VIDEO_ID_PATTERN.matcher(id).matches()
+                ? id : FeedVideoCardsPatch.findVideoIdByDescription(host);
+    }
+
     private static void runVideoCommand(ComponentHost host, boolean saveToPlaylist) {
-        String cardVideoId = FeedVideoCardsPatch.findVideoId(host);
-        // The texts of a card that is not fully shown may not be drawn.
-        final String videoId = cardVideoId != null && VIDEO_ID_PATTERN.matcher(cardVideoId).matches()
-                ? cardVideoId
-                : FeedVideoCardsPatch.findVideoIdByDescription(host);
+        String videoId = findCardVideoId(host);
         if (videoId == null) {
-            Logger.printDebug(() -> "Video of the card not found: " + cardVideoId);
+            Logger.printDebug(() -> "Video of the card not found");
             Utils.showToastShort(VIDEO_ID_NOT_FOUND.toString());
             return;
         }
 
-        Logger.printDebug(() -> (saveToPlaylist ? "Opening Save to playlist: " : "Saving to Watch later: ") + videoId);
+        boolean saved = isSaved(videoId);
+        Object account = AuthUtils.getAccountEpoch();
         var command = PlaylistQueueRenderer.NavigationEndpoint.newBuilder();
         if (saveToPlaylist) {
             command.setAddToPlaylistEndpoint(PlaylistQueueRenderer.AddToPlaylistEndpoint.newBuilder()
                     .setVideoId(videoId));
         } else {
+            var edit = PlaylistQueueRenderer.PlaylistEditAction.newBuilder();
+            if (saved) {
+                edit.setAction(PlaylistEditActionType.ACTION_REMOVE_VIDEO_BY_VIDEO_ID_VALUE).setRemovedVideoId(videoId);
+            } else {
+                edit.setAction(PlaylistEditActionType.ACTION_ADD_VIDEO_VALUE).setAddedVideoId(videoId);
+            }
             command.setPlaylistEditEndpoint(PlaylistQueueRenderer.PlaylistEditEndpoint.newBuilder()
-                    .setPlaylistId(SaveToWatchLaterPatch.WATCH_LATER_PLAYLIST_ID)
-                    .addActions(PlaylistQueueRenderer.PlaylistEditAction.newBuilder()
-                            .setAction(PLAYLIST_ACTION_ADD_VIDEO)
-                            .setAddedVideoId(videoId)));
+                    .setPlaylistId(SaveToWatchLaterPatch.WATCH_LATER_PLAYLIST_ID).addActions(edit));
         }
         if (!CommandRouterPatch.executeCommand(command.build().toByteArray(), new HashMap<>())) {
             Logger.printDebug(() -> "No command router of a shown activity");
+        } else if (!saveToPlaylist) {
+            updateSaved(account, videoId, !saved);
         }
     }
 

@@ -183,6 +183,8 @@ STUBS = {
         public static final java.util.List<Runnable> listeners=new java.util.ArrayList<>();
         public static void onChange(Runnable r){listeners.add(r);}
         public static long changes(){return -1;} public static boolean isPaused(){return false;}
+        public static final java.util.List<String> trials=new java.util.ArrayList<>();
+        public static void onTrial(String k){trials.add(k);}
         public static boolean ready(){return true;} public static void report(String title,String summary){}
         public static android.content.Context appContext(){return null;} }''',
 }

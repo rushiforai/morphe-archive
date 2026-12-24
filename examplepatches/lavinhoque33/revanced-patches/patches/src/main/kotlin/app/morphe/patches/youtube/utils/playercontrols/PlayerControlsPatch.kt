@@ -93,6 +93,13 @@ val playerControlsResourcePatch = resourcePatch {
     }
 }
 
+internal fun onTopControlsInflated(callback: String) {
+    inflateTopControlMethod.addInstruction(
+        inflateTopControlMethod.indexOfFirstViewInflateOrThrow() + 2 + inflateTopControlCount++,
+        "invoke-static { v$inflateTopControlRegister }, $callback(Landroid/view/View;)V",
+    )
+}
+
 /**
  * @param descriptor The descriptor of the method which should be called.
  * @param topControl Whether the button is positioned at the top.
@@ -109,10 +116,7 @@ fun injectControl(
     if (initialize) {
         // Injects the code to initialize the controls.
         if (topControl) {
-            inflateTopControlMethod.addInstruction(
-                inflateTopControlMethod.indexOfFirstViewInflateOrThrow() + 2 + inflateTopControlCount++,
-                "invoke-static { v$inflateTopControlRegister }, $descriptor->initializeButton(Landroid/view/View;)V",
-            )
+            onTopControlsInflated("$descriptor->initializeButton")
         } else {
             inflateBottomControlMethod.addInstruction(
                 inflateBottomControlMethod.indexOfFirstViewInflateOrThrow() + 2 + inflateBottomControlCount++,

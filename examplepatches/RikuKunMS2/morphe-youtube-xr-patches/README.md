@@ -56,18 +56,52 @@ split set for you; the CLI route is the `patch-and-install.ps1` command below. I
 patched result by hand is one command, because a split set must go in together:
 
 ```bash
-adb install-multiple -r -t \
+adb install-multiple -g -r -t \
   clone-base.signed.apk \
   clone-split_arm64_v8a-ytvr.signed.apk \
   clone-split_en-ytvr.signed.apk \
   clone-split_hdpi-ytvr.signed.apk
 ```
 
+The `-g` flag is required, not optional: it grants the patched app's runtime **Accounts**
+permission at install, which automatic sign-in depends on (see
+[Automatic sign-in: grant the Accounts permission](#-automatic-sign-in-grant-the-accounts-permission)).
+Without it the app installs and runs but does not sign itself in.
+
 The full re-sign sequence behind those filenames (manifest package rewrite, zipalign, v2-only
 apksigner) is documented in [docs/INTERNALS.md](docs/INTERNALS.md).
 
 Sign-in needs **MicroG RE** (and a signed-in Google account in it) installed on the headset
 alongside the patched app.
+
+### 🔑 Automatic sign-in: grant the Accounts permission
+
+For the app to sign itself in from MicroG, **the patched app itself** must hold the Android
+**Accounts** permission (`GET_ACCOUNTS` — "Allow apps to find accounts on the device"). MicroG's
+own Self-Check / permissions screen does **not** cover this: it governs MicroG, not the app, and
+granting it there does nothing for sign-in. The permission belongs to the patched clone.
+
+`GET_ACCOUNTS` is a *runtime* (dangerous) permission, so it is **not** granted by simply installing
+the APK — on Android XR nothing prompts for it, so an install that skips the grant leaves the app
+signed out even with MicroG fully signed in. Pick whichever install path you used:
+
+- **adb / the CLI script** — install with the `-g` flag (as in the command above). This grants the
+  permission automatically; no headset tap is needed. Verified on a Samsung Galaxy XR: installing
+  the same build *without* `-g` leaves `GET_ACCOUNTS: granted=false` and the app does not sign in;
+  the same build installed *with* `-g` signs in on first launch, through MicroG's auth-accounts
+  provider.
+- **Morphe Manager (on-headset)** — Manager installs without granting runtime permissions, so after
+  patching, open **Settings → Apps → YouTube XR (patched) → Permissions** on the headset and set
+  **Accounts / Find accounts on the device** to **Allow**, then launch the app once.
+
+Once granted, sign-in sticks across restarts and reinstalls of the same signing key (the app's
+visibility to the MicroG account is remembered). This is independent of the account's name or the
+custom package name you chose — any clone name works as long as the permission is granted.
+
+<sub>If you previously installed a build **without** `-g`, you do not need to re-patch — either
+reinstall with `adb install-multiple -g -r -t …`, or grant it on-device from
+**Settings → Apps → YouTube XR (patched) → Permissions → Accounts → Allow** and relaunch the app
+once.</sub>
 
 By default the patched app installs as a **second app** beside the store's YouTube XR, listed as
 **YouTube XR (patched)** — change the name with `-AppName` (or the **App name** patch). From the

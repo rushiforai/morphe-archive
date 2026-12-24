@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.37.1",
+  "version": "1.44.0",
   "patches": [
     {
       "name": "Bypass PairIP checks",
@@ -128,6 +128,37 @@
     },
     {
       "name": "Disable Expo OTA updates",
+      "description": "Stops expo-updates from downloading a production JavaScript bundle over the embedded one. Required by the premium bundle patch so a later Expo update cannot replace the patched JavaScript.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.hybridcalisthenics.app",
+          "name": "Hybrid Calisthenics",
+          "description": null,
+          "apkFileType": "APKS_REQUIRED",
+          "appIconColor": "#192951",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "3.49.0",
+              "versionCodes": {
+                "ARM64_V8A": 250420322,
+                "ARMEABI_V7A": 250420322,
+                "X86_64": 250420322,
+                "X86": 250420322
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable Expo OTA updates",
       "description": "Stops the app from downloading a production JavaScript bundle over the embedded one. Required by bundle patches so a later Expo update cannot replace the patched JavaScript.",
       "default": true,
       "category": null,
@@ -246,6 +277,37 @@
       "options": []
     },
     {
+      "name": "Disable PairIP license check",
+      "description": "Disables the PairIP Play licence check so a re-signed build launches instead of opening the Play Store listing or shutting itself down. Required for every re-signed build of this app.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.tracked.mobile",
+          "name": "Tracked",
+          "description": null,
+          "apkFileType": "APKS_REQUIRED",
+          "appIconColor": "#4ADE80",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "8.6.3",
+              "versionCodes": {
+                "ARM64_V8A": 170,
+                "ARMEABI_V7A": 170,
+                "X86_64": 170,
+                "X86": 170
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Disable forced update",
       "description": "Hides the blocking update dialog and the update prompt.",
       "default": true,
@@ -293,6 +355,37 @@
             {
               "version": "v32.0",
               "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Enable Live Activity plugin",
+      "description": "Registers the app's unregistered local Capacitor plugin (`AlphaLiveActivityPlugin`), so the persistent rest-timer / Live Update notification is posted during workouts.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.alphaprogression.alphaprogression",
+          "name": "Alpha Progression",
+          "description": null,
+          "apkFileType": "APKM_REQUIRED",
+          "appIconColor": "#0065B3",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "7.7.1",
+              "versionCodes": {
+                "ARM64_V8A": 705,
+                "ARMEABI_V7A": 705,
+                "X86_64": 705,
+                "X86": 705
+              },
               "isExperimental": false,
               "minSdk": null,
               "description": null
@@ -571,6 +664,37 @@
       "options": []
     },
     {
+      "name": "Show Premium in RevenueCat",
+      "description": "Injects an active `Premium` entitlement into the RevenueCat `CustomerInfo` map handed to JavaScript, so the Subscription screen and sale/upsell checks match the main Premium unlock. Server-side account state and the real RevenueCat backend are untouched.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.hybridcalisthenics.app",
+          "name": "Hybrid Calisthenics",
+          "description": null,
+          "apkFileType": "APKS_REQUIRED",
+          "appIconColor": "#192951",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "3.49.0",
+              "versionCodes": {
+                "ARM64_V8A": 250420322,
+                "ARMEABI_V7A": 250420322,
+                "X86_64": 250420322,
+                "X86": 250420322
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Stub App Check tokens",
       "description": "Makes Firebase App Check's Play Integrity token fetch succeed with a throwaway token, so the app no longer reports \"Device integrity can't be verified\". The server still rejects the token, so AI features keep failing there. Client-side check only.",
       "default": false,
@@ -585,20 +709,13 @@
           "signatures": null,
           "targets": [
             {
-              "version": "5.8.15",
+              "version": "5.8.16",
               "versionCodes": {
-                "ARM64_V8A": 898,
-                "ARMEABI_V7A": 898,
-                "X86_64": 898,
-                "X86": 898
+                "ARM64_V8A": 899,
+                "ARMEABI_V7A": 899,
+                "X86_64": 899,
+                "X86": 899
               },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "5.8.13",
-              "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
@@ -614,24 +731,12 @@
           "signatures": null,
           "targets": [
             {
-              "version": "1.5.1",
+              "version": "1.6.0",
               "versionCodes": {
-                "ARM64_V8A": 167,
-                "ARMEABI_V7A": 167,
-                "X86_64": 167,
-                "X86": 167
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "1.5.0",
-              "versionCodes": {
-                "ARM64_V8A": 164,
-                "ARMEABI_V7A": 164,
-                "X86_64": 164,
-                "X86": 164
+                "ARM64_V8A": 172,
+                "ARMEABI_V7A": 172,
+                "X86_64": 172,
+                "X86": 172
               },
               "isExperimental": false,
               "minSdk": null,
@@ -675,7 +780,7 @@
     },
     {
       "name": "Unlock BeStronger Pro",
-      "description": "Unlocks BeStronger Pro by injecting an active `BeStronger Pro` RevenueCat entitlement into the `CustomerInfo` map the React Native bridge already builds, and by no-opping the legacy purchase sync that can fail on a re-signed build. RevenueCat's native paywall UI and the account's real server-side entitlement are left untouched.",
+      "description": "Unlocks BeStronger Pro by appending a synthetic Play Billing purchase for the annual Pro product to the purchase list react-native-iap hands to JavaScript, and by keeping the billing callback from failing the flow on a re-signed build.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -683,17 +788,17 @@
           "packageName": "com.shvagerfm.bestronger",
           "name": "Home workouts BeStronger",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APKS_REQUIRED",
           "appIconColor": "#FF4134",
           "signatures": null,
           "targets": [
             {
-              "version": "7.6.9",
+              "version": "7.8.2",
               "versionCodes": {
-                "ARM64_V8A": 670,
-                "ARMEABI_V7A": 670,
-                "X86_64": 670,
-                "X86": 670
+                "ARM64_V8A": 683,
+                "ARMEABI_V7A": 683,
+                "X86_64": 683,
+                "X86": 683
               },
               "isExperimental": false,
               "minSdk": null,
@@ -798,6 +903,37 @@
       "options": []
     },
     {
+      "name": "Unlock Hybrid Calisthenics Premium",
+      "description": "Unlocks Hybrid Calisthenics Premium by rewriting every verified `isPremium` property read (and the `hasEbook` read) in the Hermes bytecode bundle to constant true and refreshing the bundle's SHA-1 trailer. The stock bundle is verified before patching. Expo OTA updates are disabled so a downloaded bundle cannot overwrite the patched one. Server-side account state and purchases are not affected.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.hybridcalisthenics.app",
+          "name": "Hybrid Calisthenics",
+          "description": null,
+          "apkFileType": "APKS_REQUIRED",
+          "appIconColor": "#192951",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "3.49.0",
+              "versionCodes": {
+                "ARM64_V8A": 250420322,
+                "ARMEABI_V7A": 250420322,
+                "X86_64": 250420322,
+                "X86": 250420322
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Unlock Membership",
       "description": "Reports the top Zombies, Run! membership tier (Vip) and the top Marvel Move tier (Founder) to every tier check in the app, and grants the memberships content check unconditionally. Episodes, virtual races, supply-drop rarity, the upsell state and the pre-roll advert gate then behave as for a full member. The Play purchase flow is left untouched (purchases and restore still fail on a re-signed build) and the server keeps its own entitlement data.",
       "default": true,
@@ -842,6 +978,13 @@
           "appIconColor": "#2A2132",
           "signatures": null,
           "targets": [
+            {
+              "version": "273",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "267",
               "versionCodes": null,
@@ -947,8 +1090,13 @@
           "signatures": null,
           "targets": [
             {
-              "version": "2.58",
-              "versionCodes": null,
+              "version": "2.61",
+              "versionCodes": {
+                "ARM64_V8A": 96,
+                "ARMEABI_V7A": 96,
+                "X86_64": 96,
+                "X86": 96
+              },
               "isExperimental": false,
               "minSdk": null,
               "description": null
@@ -1205,6 +1353,70 @@
       "options": []
     },
     {
+      "name": "Unlock Premium",
+      "description": "Unlocks Tracked Pro by reporting an active `Pro` RevenueCat entitlement to the app's JavaScript layer, unlocking the paid UI and client-side pro feature gates. Limitation: the account's real server-side entitlement, Play Billing, RevenueCat's native paywall and server-validated features (such as AI features and meal-photo results) remain unchanged and may still require a paid subscription. Requires the PairIP patch to launch.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.tracked.mobile",
+          "name": "Tracked",
+          "description": null,
+          "apkFileType": "APKS_REQUIRED",
+          "appIconColor": "#4ADE80",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "8.6.3",
+              "versionCodes": {
+                "ARM64_V8A": 170,
+                "ARMEABI_V7A": 170,
+                "X86_64": 170,
+                "X86": 170
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Premium (Root)",
+      "description": "Unlocks all premium features by forcing the local subscription access state to \"premium\". Requires root and mount: the patched build must be mounted over the genuine Play-signed install; a re-signed sideload is not supported because Lyfta 1.628 is protected by PairIP Variant C.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.lyfta",
+          "name": "Lyfta",
+          "description": null,
+          "apkFileType": "APKS_REQUIRED",
+          "appIconColor": "#000000",
+          "signatures": [
+            "2a24cdac2d16961d3978b89cd5e62d6c796e437c06bea2a553d6ac4f5fd3b0eb"
+          ],
+          "targets": [
+            {
+              "version": "1.628",
+              "versionCodes": {
+                "ARM64_V8A": 628,
+                "ARMEABI_V7A": 628,
+                "X86_64": 628,
+                "X86": 628
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Unlock Premium (Root)",
       "description": "Unlocks all premium features. Requires root: the patched build must be mounted over the genuine Play-signed install - a re-signed sideload will not work.",
       "default": true,
@@ -1219,27 +1431,13 @@
           "signatures": null,
           "targets": [
             {
-              "version": "5.8.15",
+              "version": "5.8.16",
               "versionCodes": {
-                "ARM64_V8A": 898,
-                "ARMEABI_V7A": 898,
-                "X86_64": 898,
-                "X86": 898
+                "ARM64_V8A": 899,
+                "ARMEABI_V7A": 899,
+                "X86_64": 899,
+                "X86": 899
               },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "5.8.13",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "5.8.11",
-              "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
@@ -1264,27 +1462,48 @@
           "signatures": null,
           "targets": [
             {
-              "version": "1.5.1",
+              "version": "1.6.0",
               "versionCodes": {
-                "ARM64_V8A": 167,
-                "ARMEABI_V7A": 167,
-                "X86_64": 167,
-                "X86": 167
+                "ARM64_V8A": 172,
+                "ARMEABI_V7A": 172,
+                "X86_64": 172,
+                "X86": 172
               },
               "isExperimental": false,
               "minSdk": null,
               "description": null
-            },
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Premium (Sideload)",
+      "description": "Unlocks all premium features on a normal re-signed sideload (no root) by disabling PairIP, restoring the 1,339 VM-relocated strings and the 20 virtualized method stubs from the captured 1.628 build, and forcing the local subscription access state to \"premium\". Not for root + mount installs.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.lyfta",
+          "name": "Lyfta",
+          "description": null,
+          "apkFileType": "APKS_REQUIRED",
+          "appIconColor": "#000000",
+          "signatures": [
+            "2a24cdac2d16961d3978b89cd5e62d6c796e437c06bea2a553d6ac4f5fd3b0eb"
+          ],
+          "targets": [
             {
-              "version": "1.5.0",
+              "version": "1.628",
               "versionCodes": {
-                "ARM64_V8A": 164,
-                "ARMEABI_V7A": 164,
-                "X86_64": 164,
-                "X86": 164
+                "ARM64_V8A": 628,
+                "ARMEABI_V7A": 628,
+                "X86_64": 628,
+                "X86": 628
               },
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 32,
               "description": null
             }
           ]

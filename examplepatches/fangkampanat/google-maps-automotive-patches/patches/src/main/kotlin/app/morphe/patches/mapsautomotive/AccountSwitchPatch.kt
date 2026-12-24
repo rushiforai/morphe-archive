@@ -34,6 +34,8 @@ private const val MAPS_ACCOUNT = "Lapp/morphe/extension/mapsautomotive/patches/M
 private const val RECEIVER = "app.morphe.extension.mapsautomotive.patches.MapsAccount\$Receiver"
 private const val SHELL_RECEIVER = "app.morphe.extension.mapsautomotive.patches.MapsAccount\$ShellReceiver"
 private const val ACTION = "app.morphe.mapsautomotive.SWITCH_ACCOUNT"
+// The same switch in Maps' own namespace, for senders that only send actions starting with the target's package.
+private const val PACKAGE_ACTION = "$PATCHED_PACKAGE_NAME.SWITCH_ACCOUNT"
 private const val PERMISSION = "app.morphe.mapsautomotive.permission.SWITCH_ACCOUNT"
 private const val LOGIN_CONTROLLER_TRACE = "LoginControllerImpl."
 private const val ONE_ACCOUNT_WARNING = "In eGMM we should always have 0 or 1 accounts."
@@ -51,7 +53,7 @@ private val accountSwitchManifestPatch = resourcePatch {
 val accountSwitchPatch = bytecodePatch(
     name = "Google account switch",
     description = "Choose which Google account in MicroG-RE Maps uses, in a Google account row in Settings. Another app " +
-        "signed with your key, or adb, can switch it with the broadcast $ACTION sent to Maps' package.",
+        "signed with your key, or adb, can switch it with the broadcast $ACTION or $PACKAGE_ACTION sent to Maps' package.",
     default = true,
 ) {
     compatibleWith(compatibility)
@@ -179,6 +181,7 @@ private fun addAccountSwitch(document: Document) {
                 appendChild(
                     document.createElement("intent-filter").apply {
                         appendChild(document.createElement("action").apply { setAttribute("android:name", ACTION) })
+                        appendChild(document.createElement("action").apply { setAttribute("android:name", PACKAGE_ACTION) })
                     },
                 )
             },

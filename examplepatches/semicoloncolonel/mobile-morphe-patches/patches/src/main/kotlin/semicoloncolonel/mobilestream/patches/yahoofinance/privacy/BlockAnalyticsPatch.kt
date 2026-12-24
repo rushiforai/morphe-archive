@@ -8,7 +8,7 @@ import semicoloncolonel.mobilestream.patches.yahoofinance.shared.Constants
 import semicoloncolonel.mobilestream.patches.yahoofinance.shared.offFlags
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Block analytics & tracking (OPT-IN, default OFF).
+// Block analytics & tracking.
 //
 // Yahoo Finance 26.22.2 ships AppsFlyer, comScore, Chartbeat, Embrace, Google
 // Analytics with Yahoo's server-side forwarding, and Yahoo's own beacons. The
@@ -22,9 +22,8 @@ import semicoloncolonel.mobilestream.patches.yahoofinance.shared.offFlags
 
 @Suppress("unused")
 val blockAnalyticsPatch = bytecodePatch(
-    name = "Block analytics & tracking",
+    name = "Block Yahoo Finance analytics & tracking",
     description = "Stops the app's analytics, ad measurement, and marketing services.",
-    default = false,
 ) {
     category("Privacy")
     compatibleWith(Constants.COMPATIBILITY)

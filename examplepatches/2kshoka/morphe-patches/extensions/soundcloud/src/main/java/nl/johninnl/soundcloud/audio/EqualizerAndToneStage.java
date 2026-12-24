@@ -55,6 +55,11 @@ final class EqualizerAndToneStage implements DspStage {
     }
 
     @Override
+    public void onSeekFlush() {
+        for (BiquadFilter f : filters) f.clear();
+    }
+
+    @Override
     public void onNewTrack() {
         // Keep current filter parameters smooth across track transitions
     }

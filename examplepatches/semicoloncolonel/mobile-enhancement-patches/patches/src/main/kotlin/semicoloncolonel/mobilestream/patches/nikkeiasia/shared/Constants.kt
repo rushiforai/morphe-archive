@@ -13,6 +13,6 @@ object Constants {
         description = "The Nikkei Asia news app.",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x0076BF,
-        targets = listOf(AppTarget("8a14774d3a9cb8f25eaae58f4c4e4f3e", versionCode = 1737598861, isExperimental = true))
+        targets = listOf(AppTarget("8a14774d3a9cb8f25eaae58f4c4e4f3e", versionCode = 1737598861))
     )
 }

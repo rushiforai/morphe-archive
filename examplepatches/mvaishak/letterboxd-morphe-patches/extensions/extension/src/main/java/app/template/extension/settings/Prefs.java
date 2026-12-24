@@ -22,14 +22,18 @@ public final class Prefs {
     public static final String KEY_HIDE_RATINGS_ANIMATION = "hide_ratings_animation"; // default|crumble|confetti
     public static final String KEY_HIDE_RATINGS_CONFETTI_COLOR = "hide_ratings_confetti_color"; // accent|letterboxd
     public static final String KEY_HIDE_RATINGS_HAPTIC = "hide_ratings_haptic";
+    public static final String KEY_RATING_SLIDER_HAPTICS = "rating_slider_haptics";
+    public static final String KEY_BRIGHTER_WATCHED_BY_STARS = "brighter_watched_by_stars";
 
     // "Hide Video Store on home" — bundled into "Mod settings" itself, not its own patch.
     public static final String KEY_HIDE_VIDEO_STORE = "hide_video_store";
 
     public static final String KEY_HIDE_SPONSORED_SPOTLIGHT = "hide_sponsored_spotlight";
+    public static final String KEY_MUSIC_SERVICE = "music_service";
     public static final String KEY_IMDB_TRIVIA = "imdb_trivia";
     public static final String KEY_ARTWORK_MODE = "artwork_mode";
     public static final String KEY_TMDB_TITLE_LOGOS = "tmdb_title_logos";
+    public static final String KEY_TMDB_LOGO_LANGUAGE = "tmdb_logo_language";
     static final String KEY_SHOW_ADULT_POSTERS = "show_adult_posters";
     private static boolean adultPostersAvailable;
 
@@ -50,6 +54,10 @@ public final class Prefs {
 
     // "Hide Where to Watch"
     public static final String KEY_HIDE_WHERE_TO_WATCH = "hide_where_to_watch";
+    public static final String KEY_FILM_HIDDEN_SECTIONS = "film_hidden_sections";
+    public static final String KEY_FILM_HIDDEN_TABS = "film_hidden_tabs";
+    public static final String KEY_FILM_SECTION_ORDER = "film_section_order";
+    public static final String KEY_FILM_TAB_ORDER = "film_tab_order";
     public static final String KEY_EXTERNAL_RATINGS_ENABLED = "external_ratings_enabled";
     public static final String KEY_EXTERNAL_RATINGS_SOURCES = "external_ratings_sources";
 
@@ -166,7 +174,7 @@ public final class Prefs {
 
     /** Whether the film page's "Where to watch" section should be hidden. Off by default. */
     public static boolean hideWhereToWatch() {
-        return getBoolean(KEY_HIDE_WHERE_TO_WATCH, false);
+        return !FilmSections.sectionShown("wheretowatch");
     }
 
     /** Whether the "Open in player" button should be shown. Off by default. */

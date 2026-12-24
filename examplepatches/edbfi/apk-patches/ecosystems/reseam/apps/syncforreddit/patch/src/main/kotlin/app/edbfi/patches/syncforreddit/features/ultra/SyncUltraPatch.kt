@@ -2,40 +2,36 @@
 
 package app.edbfi.patches.syncforreddit.features.ultra
 
+import app.edbfi.behaviour.syncforreddit.ultra.UltraScreens
+import app.edbfi.extension.syncforreddit.bindings.WebsitePreviews
+import app.edbfi.patches.shared.xml.rootNode
+import app.edbfi.patches.syncforreddit.ImageClientPart
 import app.edbfi.patches.syncforreddit.SyncPatchStrings
+import app.edbfi.patches.syncforreddit.addToImageClient
 import app.edbfi.patches.syncforreddit.imageClient
 import app.edbfi.patches.syncforreddit.syncForReddit
 import app.reseam.patch.Type
-import app.reseam.patch.XmlDocument
 import app.reseam.patch.alwaysReturn
 import app.reseam.patch.before
 import app.reseam.patch.dex.AccessFlags
 import app.reseam.patch.dex.Opcode
+import app.reseam.patch.klass
 import app.reseam.patch.methods
 import app.reseam.patch.patch
 import app.reseam.patch.points
 
-private const val BACKUP_XML = "cat_backup"
-internal const val KEY = "android:key"
 internal const val PREFERENCE = "Landroidx/preference/Preference;"
 // Sync's build obfuscates the AndroidX preference click listener interface.
 internal const val CLICK_LISTENER = "Landroidx/preference/Preference\$d;"
-internal const val SYNC_PREFERENCE = "com.laurencedawson.reddit_sync.ui.preferences.defaults.SyncPreference"
-internal const val CATEGORY_HEADER = "com.laurencedawson.reddit_sync.ui.preferences.defaults.CategoryHeaderPreference"
-internal const val INFO_HEADER = "com.laurencedawson.reddit_sync.ui.preferences.CategoryInfoHeaderPreference"
-private const val DIVIDER = "com.laurencedawson.reddit_sync.ui.preferences.custom.DividerPreference"
-
-private val localActions = listOf("backup_dir", "backup_all", "backup_restore")
-private val cloudActions = listOf("ultra_backup_all", "ultra_backup_restore", "ultra_backup_delete")
 
 private val configureBackup = methods("Configure backup preferences") {
-    strings(*(localActions + cloudActions + "ultra_backup_divider").toTypedArray())
+    strings(*(UltraScreens.LOCAL_BACKUP + UltraScreens.CLOUD_BACKUP + UltraScreens.CLOUD_BACKUP_DIVIDER).toTypedArray())
     params("android.os.Bundle", Type.String)
     returns(Type.Void)
     flags(AccessFlags.PUBLIC)
 }.single()
 
-internal val refreshCloudBackup = methods("Refresh cloud backup availability") {
+private val refreshCloudBackup = methods("Refresh cloud backup availability") {
     strings("backupExistsCallable", "ultra_backup_restore", "ultra_backup_delete")
     params()
     returns(Type.Void)
@@ -47,44 +43,16 @@ internal val refreshCloudBackup = methods("Refresh cloud backup availability") {
     }
 }.single()
 
-internal fun XmlDocument.requirePreference(layout: String, key: String, tag: String) =
-    requireElement(layout, KEY, key, tag)
-
-internal fun XmlDocument.requireElement(layout: String, attribute: String, value: String, tag: String) =
-    checkNotNull(findByAttribute(attribute, value).singleOrNull()) {
-        "Expected one element with $attribute=$value in $layout"
-    }.also {
-        check(it.tag == tag) { "Expected $attribute=$value to be a $tag in $layout" }
-    }
-
-private fun XmlDocument.resolveBackupLayoutEdits(): () -> Unit {
-    check(root.tag == "PreferenceScreen") { "Unexpected $BACKUP_XML root" }
-    val category = requirePreference(BACKUP_XML, "ultra_backup", "PreferenceCategory")
-    val divider = requirePreference(BACKUP_XML, "ultra_backup_divider", DIVIDER)
-    check(listOf(category, divider).all { it.parent?.tag == "PreferenceScreen" } && divider.children.isEmpty()) {
-        "Unexpected cloud backup layout"
-    }
-    val expectedChildren = listOf(
-        CATEGORY_HEADER to null,
-        INFO_HEADER to null,
-    ) + cloudActions.map { SYNC_PREFERENCE to it }
-    check(category.children.map { it.tag to it[KEY] } == expectedChildren) {
-        "Unexpected preferences in the cloud backup category"
-    }
-    cloudActions.forEach { requirePreference(BACKUP_XML, it, SYNC_PREFERENCE) }
-    localActions.forEach { key ->
-        val action = requirePreference(BACKUP_XML, key, SYNC_PREFERENCE)
-        val parent = action.parent
-        check(
-            parent?.tag == "PreferenceCategory" && parent[KEY] == null &&
-                parent.parent?.tag == "PreferenceScreen"
-        ) { "Expected $key in a local backup category" }
-    }
-    return {
-        category.remove()
-        divider.remove()
-    }
-}
+/**
+ * Sync's preview of a link: YouTube's own thumbnail for a video, and otherwise the image server's, which website
+ * previews answer from the linked page.
+ */
+private val stockImageUrl = methods("Build the stock website preview URL") {
+    inClass(klass("Website preview helper") { sourceFile("WebsitePreviewHelper.java") })
+    params(Type.String)
+    returns(Type.String)
+    strings("https://ap.syncforreddit.com/image?url=", "https://i.ytimg.com/vi/", "/amp/s/")
+}.single()
 
 val syncUltra = patch(SyncPatchStrings.enableSyncUltra) {
     description(SyncPatchStrings.enableSyncUltraDescription)
@@ -92,8 +60,8 @@ val syncUltra = patch(SyncPatchStrings.enableSyncUltra) {
     dependsOn(imageClient)
 
     execute {
-        val backupXmlId = checkNotNull(resources.id("xml", BACKUP_XML)) { "Missing $BACKUP_XML" }
-        check(resources.paths("xml", BACKUP_XML).size == 1) { "Multiple $BACKUP_XML layouts" }
+        val backupXmlId = checkNotNull(resources.id("xml", UltraScreens.BACKUP)) { "Missing ${UltraScreens.BACKUP}" }
+        check(resources.paths("xml", UltraScreens.BACKUP).size == 1) { "Multiple ${UltraScreens.BACKUP} layouts" }
         val inflateBackup = configureBackup.points("Inflate the backup preferences") {
             invokeVirtual {
                 params(Type.Int)
@@ -101,7 +69,7 @@ val syncUltra = patch(SyncPatchStrings.enableSyncUltra) {
             }
             argument(1) { literal(backupXmlId.toLong()) }
         }.single()
-        val localListeners = localActions.map { key ->
+        val localListeners = UltraScreens.LOCAL_BACKUP.map { key ->
             configureBackup.points("Register the $key listener") {
                 string(key)
                 then {
@@ -131,7 +99,7 @@ val syncUltra = patch(SyncPatchStrings.enableSyncUltra) {
             }.single().index
         }
         val cloudSetup = configureBackup.points("Start configuring cloud backup") {
-            string(cloudActions.first())
+            string(UltraScreens.CLOUD_BACKUP.first())
         }.single()
         val statusCall = configureBackup.points("Check for a cloud backup") {
             calls(refreshCloudBackup)
@@ -141,24 +109,13 @@ val syncUltra = patch(SyncPatchStrings.enableSyncUltra) {
             "Unexpected backup preference setup order"
         }
 
-        val unlock = resolveUnlockEdits()
-        val filterSettingsSearch = resolveSettingsSearchEdits()
-        val applyWebsitePreviews = resolveWebsitePreviewEdits()
-        val removeCloudBackupShortcut = resolveCloudBackupShortcutEdit()
-        val fixMlKit = resolveMlKitEdits()
-
-        listOf(ULTRA_XML, SETTINGS_XML).forEach { layout ->
+        listOf(UltraScreens.ULTRA, UltraScreens.SETTINGS).forEach { layout ->
             check(resources.paths("xml", layout).size == 1) { "Expected one $layout layout" }
         }
-        resources.xml("xml", BACKUP_XML).use { backup ->
-            resources.xml("xml", ULTRA_XML).use { ultra ->
-                resources.xml("xml", SETTINGS_XML).use { settings ->
-                    val removeCloudBackup = backup.resolveBackupLayoutEdits()
-                    val updateUltraSettings = ultra.resolveUltraSettingsLayoutEdits()
-                    val updateUltraEntry = settings.resolveUltraEntryEdit()
-                    removeCloudBackup()
-                    updateUltraSettings()
-                    updateUltraEntry()
+        resources.xml("xml", UltraScreens.BACKUP).use { backup ->
+            resources.xml("xml", UltraScreens.ULTRA).use { ultra ->
+                resources.xml("xml", UltraScreens.SETTINGS).use { settings ->
+                    UltraScreens.edit(backup.rootNode(), ultra.rootNode(), settings.rootNode()).run()
                 }
             }
         }
@@ -167,9 +124,11 @@ val syncUltra = patch(SyncPatchStrings.enableSyncUltra) {
         cloudSetup.before { returnVoid() }
         // The backup status event also calls this method after the screen has been created.
         refreshCloudBackup.alwaysReturn()
-        unlock()
+        unlockUltra()
         filterSettingsSearch()
-        applyWebsitePreviews()
+        // Website previews: Sync shows them with Ultra, under its **Website previews** switch, from this URL.
+        stockImageUrl.method
+        addToImageClient(ImageClientPart.WEBSITE_PREVIEWS, WebsitePreviews.addTo)
         fixMlKit()
     }
 }

@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "2026.12.3",
+  "version": "2026.12.5",
   "patches": [
     {
       "name": "Collapsible code blocks",
@@ -25,7 +25,7 @@
               "description": null
             },
             {
-              "version": "2.2.12",
+              "version": "2.2.13",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -38,7 +38,7 @@
     },
     {
       "name": "Disable hot updates",
-      "description": "Blocks over-the-air JS updates and runs the APK bundle (or the pinned one).",
+      "description": "Blocks over-the-air JS updates and forced Google Play updates, and runs the APK bundle (or the pinned one).",
       "default": true,
       "category": "Hot updates",
       "compatiblePackages": [
@@ -59,7 +59,7 @@
               "description": null
             },
             {
-              "version": "2.2.12",
+              "version": "2.2.13",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -72,7 +72,7 @@
     },
     {
       "name": "External image gallery",
-      "description": "Adds \"외부 이미지\" to chat settings: a gallery of a story's externally hosted images from a URL template, which your AI connection can draft from the author's pinned comment and replies.",
+      "description": "Adds \"외부 이미지\" to chat settings and the menu of a story's page: a gallery of a story's externally hosted images from a URL template, which your AI connection can draft from the author's pinned comment and replies.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -93,7 +93,7 @@
               "description": null
             },
             {
-              "version": "2.2.12",
+              "version": "2.2.13",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -127,7 +127,7 @@
               "description": null
             },
             {
-              "version": "2.2.12",
+              "version": "2.2.13",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -161,7 +161,7 @@
               "description": null
             },
             {
-              "version": "2.2.12",
+              "version": "2.2.13",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -195,7 +195,7 @@
               "description": null
             },
             {
-              "version": "2.2.12",
+              "version": "2.2.13",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -229,7 +229,7 @@
               "description": null
             },
             {
-              "version": "2.2.12",
+              "version": "2.2.13",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -263,7 +263,7 @@
               "description": null
             },
             {
-              "version": "2.2.12",
+              "version": "2.2.13",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -286,7 +286,7 @@
     },
     {
       "name": "Image cache size",
-      "description": "Sets how much storage and memory Crack uses to keep images it has loaded.",
+      "description": "Adds \"이미지 캐시\" to the app's settings to choose how much storage Crack uses to keep images it has loaded, and sets how much memory it uses.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -307,7 +307,7 @@
               "description": null
             },
             {
-              "version": "2.2.12",
+              "version": "2.2.13",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -317,15 +317,6 @@
         }
       ],
       "options": [
-        {
-          "key": "diskCacheMb",
-          "title": "Disk cache size (MB)",
-          "description": "Storage for downloaded images. Crack uses 512.",
-          "required": true,
-          "type": "kotlin.Int",
-          "default": 4096,
-          "values": null
-        },
         {
           "key": "memoryCacheMb",
           "title": "Memory cache size (MB)",
@@ -360,7 +351,7 @@
               "description": null
             },
             {
-              "version": "2.2.12",
+              "version": "2.2.13",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -413,7 +404,7 @@
               "description": null
             },
             {
-              "version": "2.2.12",
+              "version": "2.2.13",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -447,7 +438,7 @@
               "description": null
             },
             {
-              "version": "2.2.12",
+              "version": "2.2.13",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -461,40 +452,6 @@
     {
       "name": "NewX: Custom account order",
       "description": "Lets you reorder your logged-in accounts in the account switcher, the side menu, and the post composer's account picker. Change the order in Piko Settings > Accounts. Requires Piko's NewX patches.",
-      "default": false,
-      "category": "NewX patches",
-      "compatiblePackages": [
-        {
-          "packageName": "com.twitter.android",
-          "name": "NewX",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#000000",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "12.50.0-prod.01",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "12.53.0-prod.01",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 28,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "NewX: Example patch",
-      "description": "Loads this bundle's extension, which logs a message when the app starts.",
       "default": false,
       "category": "NewX patches",
       "compatiblePackages": [
@@ -583,7 +540,7 @@
               "description": null
             },
             {
-              "version": "2.2.12",
+              "version": "2.2.13",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -606,7 +563,7 @@
     },
     {
       "name": "Quality of life",
-      "description": "Stops the 홈 tab from switching homes, puts 내 작품 in place of the 쿠지 tab, shows the unsafety badge on story pages, opens story thumbnails, opens the Cracker shop on the web, and keeps the default app icon. Each has a switch in the app's settings.",
+      "description": "Stops the 홈 tab from switching homes, puts 내 작품 in place of the 쿠지 tab, shows the unsafety badge on story pages, opens story thumbnails, opens the Cracker shop on the web, keeps the default app icon, can bring back the older story page, can list new works in place of likes in the notifications, and can claim the daily free crackers when you open Crack. Each has a switch in the app's settings.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -627,7 +584,7 @@
               "description": null
             },
             {
-              "version": "2.2.12",
+              "version": "2.2.13",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -661,7 +618,7 @@
               "description": null
             },
             {
-              "version": "2.2.12",
+              "version": "2.2.13",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -695,7 +652,7 @@
               "description": null
             },
             {
-              "version": "2.2.12",
+              "version": "2.2.13",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -729,7 +686,7 @@
               "description": null
             },
             {
-              "version": "2.2.12",
+              "version": "2.2.13",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -763,7 +720,7 @@
               "description": null
             },
             {
-              "version": "2.2.12",
+              "version": "2.2.13",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -797,7 +754,7 @@
               "description": null
             },
             {
-              "version": "2.2.12",
+              "version": "2.2.13",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

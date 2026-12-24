@@ -96,7 +96,7 @@ val removeFirebasePatch = patch(
                 ),
             ),
         )
-        analyticsInit.method.removeInstruction(analyticsInit.instructionMatches.first().index)
+        analyticsInit.method.removeInstruction(analyticsInit.instructionMatches.single().index)
 
         Fingerprint(
             definingClass = "Lcom/google/firebase/analytics/FirebaseAnalytics;",

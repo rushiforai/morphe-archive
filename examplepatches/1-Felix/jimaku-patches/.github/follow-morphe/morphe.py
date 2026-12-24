@@ -7,6 +7,9 @@ import argparse
 import json
 import re
 import subprocess
+import sys
+import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -21,7 +24,12 @@ YOUTUBE = "com.google.android.youtube"
 MIN_SDK_FLOOR = 28  # Jimaku's code is built for Android 9 and up.
 
 PATCHER = r'morphe-patcher = "([^"]+)"'
-PLUGIN = r'id\("app\.morphe\.patches"\) version "([^"]+)"'
+# Morphe renames its packages too (v2.6.0 moved them to Maven Central), so the names are read, not assumed.
+PATCHER_MODULE = r'morphe-patcher = \{ module = "([^"]+)"'
+PLUGIN_ID = r'id\("([^"]*morphe[^"]*)"\) version "[^"]+"'
+PLUGIN = r'id\("[^"]*morphe[^"]*"\) version "([^"]+)"'
+# The smali build Morphe's plugin puts on the classpath, a commit of its fork; it goes with the patcher.
+SMALI = r'smali = "([^"]+)"'
 
 
 def version_key(version: str) -> tuple:
@@ -114,6 +122,40 @@ def raise_version(text: str, pattern: str, morphe_version: str) -> str:
     return text[: match.start(1)] + morphe_version + text[match.end(1):]
 
 
+def _find(pattern: str, text: str):
+    match = re.search(pattern, text)
+    return match.group(1) if match else None
+
+
+def _set(text: str, pattern: str, value: str) -> str:
+    match = re.search(pattern, text)
+    if not match:
+        raise ValueError(f"No match for {pattern}")
+    return text[: match.start(1)] + value + text[match.end(1):]
+
+
+def _follow(text: str, name_pattern: str, version_pattern: str, name, version: str) -> str:
+    """Take a library's name and version. Under a new name the old version may not exist, so Morphe's is taken as it is."""
+    if name and name != _find(name_pattern, text):
+        return _set(_set(text, name_pattern, name), version_pattern, version)
+    return raise_version(text, version_pattern, version)
+
+
+def follow_plugin(settings: str, morphe_settings: str) -> str:
+    """settings.gradle.kts with Morphe's Gradle plugin, by the name and version Morphe builds with."""
+    return _follow(settings, PLUGIN_ID, PLUGIN, _version_of(morphe_settings, PLUGIN_ID), _version_of(morphe_settings, PLUGIN))
+
+
+def follow_patcher(libs: str, morphe_libs: str) -> str:
+    """libs.versions.toml with Morphe's patcher and the smali build that goes with it."""
+    version = _version_of(morphe_libs, PATCHER)
+    libs = _follow(libs, PATCHER_MODULE, PATCHER, _find(PATCHER_MODULE, morphe_libs), version)
+    smali = _find(SMALI, morphe_libs)
+    if smali and _find(PATCHER, libs) == version:
+        libs = _set(libs, SMALI, smali)
+    return libs
+
+
 def _joined(items: list) -> str:
     if len(items) == 1:
         return items[0]
@@ -135,10 +177,19 @@ def latest_stable_tag() -> str:
     return subprocess.run(command, check=True, capture_output=True, encoding="utf-8").stdout.strip()
 
 
-def morphe_file(tag: str, path: str) -> str:
+def morphe_file(tag: str, path: str, attempts=4, sleep=time.sleep) -> str:
+    """A file of a Morphe release, asked again after a server error or a dropped connection."""
     url = f"https://raw.githubusercontent.com/{MORPHE_REPO}/{tag}/{path}"
-    with urllib.request.urlopen(url, timeout=60) as response:
-        return response.read().decode("utf-8")
+    for attempt in range(1, attempts + 1):
+        try:
+            with urllib.request.urlopen(url, timeout=60) as response:
+                return response.read().decode("utf-8")
+        except OSError as error:  # URLError, HTTPError, timeouts and resets
+            answered = isinstance(error, urllib.error.HTTPError) and error.code < 500 and error.code != 429
+            if answered or attempt == attempts:
+                raise
+            print(f"{url}: {error}, trying again", file=sys.stderr, flush=True)
+            sleep(10 * attempt)
 
 
 def _entry_and_targets(tag: str):
@@ -159,19 +210,22 @@ def check(tag, dry_run=False) -> dict:
     return outputs
 
 
-def update(tag: str) -> dict:
-    """Rewrite Jimaku's targets, raise its Morphe libraries and record the tag, in this checkout."""
+def update(tag: str, keep_libs=False) -> dict:
+    """Rewrite Jimaku's targets, raise its Morphe libraries and record the tag, in this checkout.
+
+    keep_libs leaves the libraries: the build falls back to them when Jimaku's code doesn't compile with new ones.
+    """
     entry, targets = _entry_and_targets(tag)
     constants = CONSTANTS.read_text(encoding="utf-8")
     new_constants = rewrite_constants(constants, entry, targets)
     libs = LIBS.read_text(encoding="utf-8")
-    new_libs = raise_version(libs, PATCHER, _version_of(morphe_file(tag, "gradle/libs.versions.toml"), PATCHER))
+    new_libs = libs if keep_libs else follow_patcher(libs, morphe_file(tag, "gradle/libs.versions.toml"))
     settings = SETTINGS.read_text(encoding="utf-8")
-    new_settings = raise_version(settings, PLUGIN, _version_of(morphe_file(tag, "settings.gradle.kts"), PLUGIN))
+    new_settings = settings if keep_libs else follow_plugin(settings, morphe_file(tag, "settings.gradle.kts"))
     for path, old, new in [(CONSTANTS, constants, new_constants), (LIBS, libs, new_libs), (SETTINGS, settings, new_settings)]:
         if new != old:
-            path.write_text(new, encoding="utf-8")
-    RECORD.write_text(tag + "\n", encoding="utf-8")
+            path.write_text(new, encoding="utf-8", newline="\n")
+    RECORD.write_text(tag + "\n", encoding="utf-8", newline="\n")
     targets_changed = new_constants != constants
     libs_changed = new_libs != libs or new_settings != settings
     return {
@@ -204,8 +258,9 @@ def main() -> None:
     check_command.add_argument("--dry-run", action="store_true", help="test, and push nothing")
     update_command = commands.add_parser("update", help="rewrite Jimaku's files for a Morphe tag")
     update_command.add_argument("--tag", required=True)
+    update_command.add_argument("--keep-libs", action="store_true", help="leave the Morphe libraries as they are")
     args = parser.parse_args()
-    _print_outputs(check(args.tag, args.dry_run) if args.command == "check" else update(args.tag))
+    _print_outputs(check(args.tag, args.dry_run) if args.command == "check" else update(args.tag, args.keep_libs))
 
 
 if __name__ == "__main__":

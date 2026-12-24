@@ -59,7 +59,7 @@ private const val EXTENSION_CLASS = "Lapp/laftel/extension/example/ExamplePatch;
 val examplePatch = patch(
     name = "Example",
     description = "예시 이벤트를 보내지 않고 로그로만 남깁니다.",
-    default = false,
+    default = true,   // 위험하거나 실험적이면 false (AGENTS.md §5.1)
 ) {
     compatibleWith(COMPATIBILITY_LAFTEL)
     dependsOn(sharedExtensionPatch)   // 확장 코드를 부르는 경우 필수

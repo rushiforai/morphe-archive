@@ -19,7 +19,11 @@ CRED="$HOME/.config/git/slyakot-gitlab-credentials"
 
 JADX_VERSION=1.5.7
 APKTOOL_VERSION=3.0.3
+APKEDITOR_VERSION=1.4.9
 GLAB_VERSION=1.140.0
+RG_VERSION=16.0.0
+FD_VERSION=10.5.2
+APKEEP_VERSION=1.1.0
 BUILD_TOOLS=35.0.0
 PLATFORM=android-35
 CMDLINE_TOOLS_ZIP=commandlinetools-linux-11076708_latest.zip
@@ -115,6 +119,35 @@ install_tools() {
     rm -rf "$TOOLS/glab" && mkdir -p "$TOOLS/glab"
     tar -xzf "$tmp/glab.tar.gz" -C "$TOOLS/glab"
   fi
+
+  if [[ ! -f "$TOOLS/apkeditor/APKEditor.jar" ]]; then
+    log "Downloading APKEditor $APKEDITOR_VERSION"
+    mkdir -p "$TOOLS/apkeditor"
+    download "https://github.com/REAndroid/APKEditor/releases/download/V$APKEDITOR_VERSION/APKEditor-$APKEDITOR_VERSION.jar" "$TOOLS/apkeditor/APKEditor.jar"
+  fi
+
+  if [[ ! -x "$TOOLS/ripgrep/rg" ]]; then
+    log "Downloading ripgrep $RG_VERSION"
+    download "https://github.com/BurntSushi/ripgrep/releases/download/$RG_VERSION/ripgrep-$RG_VERSION-x86_64-unknown-linux-musl.tar.gz" "$tmp/rg.tar.gz"
+    rm -rf "$TOOLS/ripgrep" && mkdir -p "$TOOLS/ripgrep"
+    tar -xzf "$tmp/rg.tar.gz" -C "$TOOLS/ripgrep" --strip-components=1
+    chmod +x "$TOOLS/ripgrep/rg"
+  fi
+
+  if [[ ! -x "$TOOLS/fd/fd" ]]; then
+    log "Downloading fd $FD_VERSION"
+    download "https://github.com/sharkdp/fd/releases/download/v$FD_VERSION/fd-v$FD_VERSION-x86_64-unknown-linux-musl.tar.gz" "$tmp/fd.tar.gz"
+    rm -rf "$TOOLS/fd" && mkdir -p "$TOOLS/fd"
+    tar -xzf "$tmp/fd.tar.gz" -C "$TOOLS/fd" --strip-components=1
+    chmod +x "$TOOLS/fd/fd"
+  fi
+
+  if [[ ! -x "$TOOLS/apkeep/apkeep" ]]; then
+    log "Downloading apkeep $APKEEP_VERSION"
+    mkdir -p "$TOOLS/apkeep"
+    download "https://github.com/EFForg/apkeep/releases/download/$APKEEP_VERSION/apkeep-x86_64-unknown-linux-gnu" "$TOOLS/apkeep/apkeep"
+    chmod +x "$TOOLS/apkeep/apkeep"
+  fi
 }
 
 # Writes a wrapper to ~/.local/bin, never replacing a command this script did not write.
@@ -140,9 +173,13 @@ write_wrappers() {
   for t in aapt2 apksigner zipalign d8 dexdump; do wrap "$t" "\"$SDK/build-tools/$BUILD_TOOLS/$t\""; done
   wrap sdkmanager "\"$SDK/cmdline-tools/latest/bin/sdkmanager\" --sdk_root=\"$SDK\""
   wrap apktool "\"$JDK/bin/java\" -jar \"$TOOLS/apktool/apktool.jar\""
+  wrap apkeditor "\"$JDK/bin/java\" -jar \"$TOOLS/apkeditor/APKEditor.jar\""
   wrap jadx "\"$TOOLS/jadx/bin/jadx\""
   wrap morphe-desktop "\"$JDK/bin/java\" -jar \"$TOOLS/morphe/morphe-desktop.jar\""
   wrap glab "\"$TOOLS/glab/bin/glab\""
+  wrap rg "\"$TOOLS/ripgrep/rg\""
+  wrap fd "\"$TOOLS/fd/fd\""
+  wrap apkeep "\"$TOOLS/apkeep/apkeep\""
 }
 
 write_local_properties() {
@@ -168,7 +205,7 @@ setup_gitlab_auth() {
 status() {
   local missing=0 t
   printf '\nToolchain (%s):\n' "$TOOLS"
-  for t in java adb aapt2 apksigner zipalign d8 apktool jadx morphe-desktop glab; do
+  for t in java adb aapt2 apksigner zipalign d8 apktool apkeditor jadx morphe-desktop glab rg fd apkeep; do
     if command -v "$t" >/dev/null 2>&1 && [[ -x "$(command -v "$t")" ]]; then
       printf '  %-15s ok\n' "$t"
     else

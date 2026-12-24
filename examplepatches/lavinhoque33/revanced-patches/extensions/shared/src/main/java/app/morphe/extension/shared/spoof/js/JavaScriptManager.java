@@ -4,6 +4,7 @@
  *
  * Modified by lavinhoque33, 2026-10-24
  * Modified by lavinhoque33, 2026-11-17.
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.extension.shared.spoof.js;
@@ -228,7 +229,7 @@ public final class JavaScriptManager {
                 // There is no player JavaScript save in the cache,
                 // or if there is a player JavaScript, it has been more than 3 days since it was last saved.
                 // Download the latest player JavaScript.
-                String playerJs = downloadUrl(playerJsUrl);
+                String playerJs = downloadPlayerFile(playerJsUrl);
                 if (isNotEmpty(playerJs)) {
                     cachedPlayerJs = playerJs;
                     saveToFile(cacheFile, playerJs);
@@ -260,7 +261,7 @@ public final class JavaScriptManager {
                 // There is no hash save in the settings,
                 // or if there is a hash, it has been more than 3 days since it was last saved.
                 // To get the latest hash, fetch the iframe API.
-                String iframeContent = downloadUrl(IFRAME_API_URL);
+                String iframeContent = downloadPlayerFile(IFRAME_API_URL);
                 if (isNotEmpty(iframeContent)) {
                     Matcher matcher = PLAYER_JS_HASH_PATTERN.matcher(iframeContent);
                     if (matcher.find()) {
@@ -322,6 +323,19 @@ public final class JavaScriptManager {
 
     public static String getJavaScriptVariant() {
         return PLAYER_JS_VARIANT.name();
+    }
+
+    // Some networks allow the app hosts but not www.youtube.com. Keep the requested player variant and path.
+    @Nullable
+    private static String downloadPlayerFile(String url) {
+        String content = downloadUrl(url);
+        if (isNotEmpty(content) || !url.startsWith("https://www.youtube.com/") || !Utils.isNetworkConnected()) {
+            return content;
+        }
+        String path = url.substring("https://www.youtube.com".length());
+        content = downloadUrl("https://youtube.googleapis.com" + path);
+        if (isNotEmpty(content) || IFRAME_API_URL.equals(url)) return content;
+        return downloadUrl("https://m.youtube.com" + path);
     }
 
     @Nullable

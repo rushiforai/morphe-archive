@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-12-01.
  * Modified by lavinhoque33, 2026-11-30.
  * Modified by lavinhoque33, 2026-11-26.
@@ -403,6 +404,12 @@ private fun ResourcePatchContext.addLightSearch() {
 
 private fun ResourcePatchContext.addLightSheets() {
     lightFill("context_menu_background", "@color/ytm_theme_main_color_primary", RAISED)
+
+    // The playback speed sheet tints only its title. The list and its silence switch inherit the dark dialog fill.
+    lightXml("layout", "tinted_title_bottom_sheet_list_view") { view ->
+        if (view.resourceId() == "@id/bottom_sheet_list_view") view.setAttribute("android:background", RAISED)
+    }
+
     // The title's close button is tinted white in code, then given this ImageView, which applies its own tint last.
     lightXml("layout", "generic_button_image_item") { view ->
         if (view.resourceId() == "@id/generic_button_image_item") view.setAttribute("android:tint", FOREGROUND)

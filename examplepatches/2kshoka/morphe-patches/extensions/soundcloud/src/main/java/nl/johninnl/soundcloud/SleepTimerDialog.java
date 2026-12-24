@@ -30,7 +30,7 @@ import java.lang.ref.WeakReference;
 import java.util.List;
 
 /**
- * Sleep timer dialog: circular selector, fade-out slider, and saved preset grid.
+ * Sleep timer dialog: circular selector, fade-out slider, AMOLED support, and XML localization.
  */
 final class SleepTimerDialog {
     private static final String PREFS = SleepTimer.PREFS;
@@ -54,7 +54,6 @@ final class SleepTimerDialog {
     private final Context app;
     private final boolean dark;
     private final boolean amoled;
-    private final boolean ru;
     private final float density;
     private final SharedPreferences prefs;
     private final List<Integer> favorites;
@@ -83,26 +82,24 @@ final class SleepTimerDialog {
     private SleepTimerDialog(Activity activity) {
         this.activity = activity;
         this.app = activity.getApplicationContext();
+        PatchStrings.init(activity);
         this.dark = isDark(activity);
         this.amoled = dark && isAmoledTheme(activity);
-        this.ru = SleepTimer.isRussian(activity);
         this.density = activity.getResources().getDisplayMetrics().density;
         this.prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         this.favorites = SleepTimerMath.parseFavorites(prefs.getString(KEY_FAVORITES, ""));
         this.hintHidden = prefs.getBoolean(KEY_HIDE_HINT, false);
         this.controller = new SleepTimerController(new SleepTimerController.Backend() {
             @Override public boolean isRunning() { return SleepTimer.isRunning(); }
-            @Override public void start(int minutes) { SleepTimer.start(app, minutes); }
-            @Override public void stop() { SleepTimer.stop(app); }
-            @Override public void extend(int minutes) { SleepTimer.extend(app, minutes); }
+            @Override public void start(int minutes) { SleepTimer.start(activity, minutes); }
+            @Override public void stop() { SleepTimer.stop(activity); }
+            @Override public void extend(int minutes) { SleepTimer.extend(activity, minutes); }
         });
 
-        hintIdleText = ru
-                ? "Нажмите в центре, чтобы запустить. Удерживайте, чтобы сохранить время."
-                : "Tap the center to start. Hold to save time.";
-        hintRunningText = ru
-                ? "Нажмите в центре, чтобы остановить."
-                : "Tap the center to stop.";
+        hintIdleText = PatchStrings.get(activity, "morphe_sleep_timer_hint_idle",
+                "Tap the center to start. Hold to save time.");
+        hintRunningText = PatchStrings.get(activity, "morphe_sleep_timer_hint_running",
+                "Tap the center to stop.");
 
         if (amoled) {
             surfaceColor = 0xFF000000;
@@ -203,12 +200,14 @@ final class SleepTimerDialog {
         root.setBackground(cardBg);
         root.setPadding(dp(20), dp(18), dp(20), dp(18));
 
-        TextView title = text(ru ? "Таймер сна" : "Sleep timer", 18, textColor, true);
+        TextView title = text(
+                PatchStrings.get(activity, "morphe_sleep_timer", "Sleep timer"),
+                18, textColor, true);
         title.setGravity(Gravity.CENTER);
         root.addView(title, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        dial = new SleepTimerDial(activity, dark, ru);
+        dial = new SleepTimerDial(activity, dark);
         LinearLayout.LayoutParams dialParams = new LinearLayout.LayoutParams(dialSize, dialSize);
         dialParams.gravity = Gravity.CENTER_HORIZONTAL;
         dialParams.topMargin = dp(10);
@@ -234,15 +233,17 @@ final class SleepTimerDialog {
         root.addView(hint, hintParams);
 
         SleepTimerFadeSlider fadeSlider = new SleepTimerFadeSlider(
-                activity, dark, ru, SleepTimer.getFadeSeconds(app));
-        fadeSlider.setListener(seconds -> SleepTimer.setFadeSeconds(app, seconds));
+                activity, dark, SleepTimer.getFadeSeconds(app));
+        fadeSlider.setListener(seconds -> SleepTimer.setFadeSeconds(activity, seconds));
         LinearLayout.LayoutParams fadeParams = new LinearLayout.LayoutParams(
                 dialSize, ViewGroup.LayoutParams.WRAP_CONTENT);
         fadeParams.gravity = Gravity.CENTER_HORIZONTAL;
         fadeParams.topMargin = dp(8);
         root.addView(fadeSlider, fadeParams);
 
-        TextView savedTitle = text(ru ? "Сохранённые" : "Saved", 13, subTextColor, true);
+        TextView savedTitle = text(
+                PatchStrings.get(activity, "morphe_sleep_timer_saved_title", "Saved"),
+                13, subTextColor, true);
         savedTitle.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams savedTitleParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -357,11 +358,14 @@ final class SleepTimerDialog {
         if (SleepTimerMath.addFavorite(favorites, minutes)) {
             persist();
             rebuildChips();
-            String msg = ru ? ("Сохранено: " + minutes + " мин") : ("Saved: " + minutes + " min");
+            String msg = PatchStrings.fmt(activity, "morphe_sleep_timer_saved_toast_fmt",
+                    "Saved: %1$d min", minutes);
             Toast.makeText(app, msg, Toast.LENGTH_SHORT).show();
         } else {
             if (Build.VERSION.SDK_INT >= 30) dial.performHapticFeedback(HapticFeedbackConstants.REJECT);
-            Toast.makeText(app, ru ? "Уже сохранено" : "Already saved", Toast.LENGTH_SHORT).show();
+            Toast.makeText(app,
+                    PatchStrings.get(activity, "morphe_sleep_timer_already_saved", "Already saved"),
+                    Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -369,7 +373,8 @@ final class SleepTimerDialog {
         if (SleepTimerMath.removeFavorite(favorites, minutes)) {
             persist();
             rebuildChips();
-            String msg = ru ? ("Удалено: " + minutes + " мин") : ("Removed: " + minutes + " min");
+            String msg = PatchStrings.fmt(activity, "morphe_sleep_timer_removed_toast_fmt",
+                    "Removed: %1$d min", minutes);
             Toast.makeText(app, msg, Toast.LENGTH_SHORT).show();
         }
     }
@@ -382,7 +387,9 @@ final class SleepTimerDialog {
         gridColumn.removeAllViews();
         int count = favorites.size();
         if (count == 0) {
-            TextView empty = text(ru ? "Пока пусто" : "Empty", 13, subTextColor, false);
+            TextView empty = text(
+                    PatchStrings.get(activity, "morphe_sleep_timer_empty", "Empty"),
+                    13, subTextColor, false);
             empty.setGravity(Gravity.CENTER);
             gridColumn.addView(empty, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, chipHeight()));
@@ -412,7 +419,6 @@ final class SleepTimerDialog {
                     row.addView(newChip(favorites.get(index)), cell);
                 }
             } else {
-                // Center rows with fewer than 4 items instead of left-aligning them.
                 row.setGravity(Gravity.CENTER_HORIZONTAL);
                 for (int c = 0; c < itemsInRow; c++) {
                     int index = r * COLUMNS + c;
@@ -430,7 +436,9 @@ final class SleepTimerDialog {
     }
 
     private TextView newChip(final int minutes) {
-        TextView chip = text(minutes + (ru ? " мин" : " min"), 13, textColor, false);
+        TextView chip = text(
+                PatchStrings.fmt(activity, "morphe_sleep_timer_chip_fmt", "%1$d min", minutes),
+                13, textColor, false);
         chip.setTag(minutes);
         chip.setGravity(Gravity.CENTER);
         chip.setSingleLine(true);

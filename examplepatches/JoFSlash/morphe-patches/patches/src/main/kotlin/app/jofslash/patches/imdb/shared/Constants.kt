@@ -23,6 +23,7 @@ object Constants {
         apkFileType = ApkFileType.APK,
         appIconColor = 0xF5C518,
         targets = listOf(
+            AppTarget(version = "9.3.8.109380300"),
             AppTarget(version = "9.3.7.109370600"),
             AppTarget(version = null, isExperimental = true),
         )

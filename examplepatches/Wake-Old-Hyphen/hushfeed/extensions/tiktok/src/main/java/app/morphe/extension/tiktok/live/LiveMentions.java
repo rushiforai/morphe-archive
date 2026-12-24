@@ -119,6 +119,8 @@ public final class LiveMentions {
             if (message == null) return;
             String type = message.getClass().getName();
             if (CHAT_MESSAGE.equals(type)) LiveChatLog.offered(message);
+            if (LivePageScores.VIEWERS_MESSAGE.equals(type)) LivePageScores.header(message);
+            LiveDeletedComments.onMessage(message, type);
             if (!enabled()) return;
             if (CHAT_MESSAGE.equals(type)) {
                 chat(message);
@@ -417,7 +419,7 @@ public final class LiveMentions {
         return false;
     }
 
-    private static String userId(Object user) {
+    static String userId(Object user) {
         if (user == null) return null;
         Object id = Reflect.readField(user, "id");
         if (id instanceof Long && (Long) id != 0L) return String.valueOf(id);

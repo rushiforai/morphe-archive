@@ -11,6 +11,9 @@ object Constants {
         description = "The C-SPAN Now app.",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x004B87,
-        targets = listOf(AppTarget("1.25.0")),
+        targets = listOf(
+            // No version code: predates the version code rule.
+            AppTarget("1.25.0"),
+        ),
     )
 }

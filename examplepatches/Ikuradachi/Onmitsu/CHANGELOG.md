@@ -1,3 +1,24 @@
+## [1.2.1](https://github.com/Ikuradachi/Onmitsu/compare/v1.2.0...v1.2.1) (2026-12-24)
+
+### 🐛 Bug Fixes
+
+* harden bytecode liveness, R8 guards, and extension helpers ([006b8c0](https://github.com/Ikuradachi/Onmitsu/commit/006b8c05a93ae03174b1029dcb3d0c42192eba0c))
+* resolve memory leak, wakelock race, swipe HUD/brightness, and proxy host case bugs ([d5c0a56](https://github.com/Ikuradachi/Onmitsu/commit/d5c0a56da7fb920424f13c74764da1877ad01839))
+* update Crunchyroll target and fingerprints for 3.132.2 ([4ac2836](https://github.com/Ikuradachi/Onmitsu/commit/4ac283668a3a677ee757c3bf1e43b59dd5d4e7f3))
+
+## [1.2.1-dev.2](https://github.com/Ikuradachi/Onmitsu/compare/v1.2.1-dev.1...v1.2.1-dev.2) (2026-12-24)
+
+### 🐛 Bug Fixes
+
+* update Crunchyroll target and fingerprints for 3.132.2 ([4ac2836](https://github.com/Ikuradachi/Onmitsu/commit/4ac283668a3a677ee757c3bf1e43b59dd5d4e7f3))
+
+## [1.2.1-dev.1](https://github.com/Ikuradachi/Onmitsu/compare/v1.2.0...v1.2.1-dev.1) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* harden bytecode liveness, R8 guards, and extension helpers ([006b8c0](https://github.com/Ikuradachi/Onmitsu/commit/006b8c05a93ae03174b1029dcb3d0c42192eba0c))
+* resolve memory leak, wakelock race, swipe HUD/brightness, and proxy host case bugs ([d5c0a56](https://github.com/Ikuradachi/Onmitsu/commit/d5c0a56da7fb920424f13c74764da1877ad01839))
+
 ## [1.2.0](https://github.com/Ikuradachi/Onmitsu/compare/v1.1.0...v1.2.0) (2026-12-21)
 
 ### ✨ New Features

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Google Photonest">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#17463A"/><stop offset="1" stop-color="#0B211C"/></linearGradient>
+    <linearGradient id="p1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFC65C"/><stop offset="1" stop-color="#F6A13A"/></linearGradient>
+    <linearGradient id="p2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F58A45"/><stop offset="1" stop-color="#D9562B"/></linearGradient>
+    <linearGradient id="p3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3DB896"/><stop offset="1" stop-color="#1F7A62"/></linearGradient>
+    <linearGradient id="p4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF1D2"/><stop offset="1" stop-color="#FFD88A"/></linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#bg)"/>
+  <!-- four-petal pinwheel in Photonest's own colours -->
+  <g>
+    <path d="M256 256 L256 84 A 86.0 86.0 0 0 1 256 256 Z" fill="url(#p1)" transform="rotate(0 256 256)"/>
+    <path d="M256 256 L256 84 A 86.0 86.0 0 0 1 256 256 Z" fill="url(#p2)" transform="rotate(90 256 256)"/>
+    <path d="M256 256 L256 84 A 86.0 86.0 0 0 1 256 256 Z" fill="url(#p3)" transform="rotate(180 256 256)"/>
+    <path d="M256 256 L256 84 A 86.0 86.0 0 0 1 256 256 Z" fill="url(#p4)" transform="rotate(270 256 256)"/>
+  </g>
+</svg>

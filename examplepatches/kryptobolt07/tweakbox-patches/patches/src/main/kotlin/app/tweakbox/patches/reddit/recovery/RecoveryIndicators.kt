@@ -4,6 +4,7 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
+import app.tweakbox.patches.shared.body
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -44,7 +45,7 @@ private fun indicatorList(types: List<String>): Int {
 private fun hook(constructor: MutableMethod): Boolean {
     val types = constructor.parameterTypes.map { it.toString() }
     val actions = indicatorList(types)
-    val implementation = constructor.implementation!!
+    val implementation = constructor.body
     // Parameters sit in the last registers; p0 is this and wide parameters take two.
     val firstParameter = implementation.registerCount - (1 + types.sumOf { if (it == "J" || it == "D") 2 else 1 })
     fun register(index: Int) = firstParameter + 1 + types.take(index).sumOf { if (it == "J" || it == "D") 2 else 1 }

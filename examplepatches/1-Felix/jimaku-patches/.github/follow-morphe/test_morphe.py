@@ -1,6 +1,8 @@
 import copy
+import io
 import re
 import unittest
+import urllib.error
 from unittest import mock
 from pathlib import Path
 
@@ -10,6 +12,8 @@ from morphe import (
     PLUGIN,
     commit_subject,
     current_line,
+    follow_patcher,
+    follow_plugin,
     is_newer,
     raise_version,
     rewrite_constants,
@@ -195,6 +199,103 @@ class LibrariesTest(unittest.TestCase):
         settings = (ROOT / "settings.gradle.kts").read_text(encoding="utf-8")
         self.assertNotEqual(raise_version(toml, PATCHER, "999.0.0"), toml)
         self.assertNotEqual(raise_version(settings, PLUGIN, "999.0.0"), settings)
+        followed = follow_patcher(toml, morphe_toml("org.new:morphe-patcher", "0.0.1", "abc"))
+        self.assertIn('module = "org.new:morphe-patcher"', followed)
+        self.assertIn('smali = "abc"', followed)
+        self.assertIn('id("org.new.morphe") version "0.0.1"', follow_plugin(settings, 'id("org.new.morphe") version "0.0.1"'))
+
+
+def morphe_toml(module, version, smali):
+    declared = f'morphe-patcher = {{ module = "{module}", version.ref = "morphe-patcher" }}\n' if module else ""
+    return (f'[versions]\nmorphe-patcher = "{version}"\nmorphe-patches-library = "9.9.9"\nsmali = "{smali}"\n\n[libraries]\n'
+            f'{declared}smali = {{ module = "com.github.MorpheApp.smali:smali", version.ref = "smali" }}\n')
+
+
+class RenameTest(unittest.TestCase):
+    """2026-12-14: Morphe v2.6.0 renamed its plugin and patcher, and Follow Morphe failed until it was changed by hand."""
+
+    OLD_PLUGIN = 'plugins {\n    id("app.morphe.patches") version "2.1.2"\n}\n'
+    NEW_PLUGIN = ('plugins {\n    id("software.morphe.patches") version "2.3.1"\n'
+                  '    id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"\n}\n')
+
+    def test_a_renamed_plugin_is_followed(self):
+        self.assertEqual(
+            follow_plugin(self.OLD_PLUGIN, self.NEW_PLUGIN),
+            'plugins {\n    id("software.morphe.patches") version "2.3.1"\n}\n',
+        )
+
+    def test_a_renamed_plugin_takes_morphes_version_even_when_lower(self):
+        lower = 'id("software.morphe.patches") version "1.0.0"'
+        self.assertIn(lower, follow_plugin(self.OLD_PLUGIN, lower))
+
+    def test_the_same_plugin_is_never_lowered(self):
+        self.assertEqual(follow_plugin(self.OLD_PLUGIN, 'id("app.morphe.patches") version "2.0.0"'), self.OLD_PLUGIN)
+
+    def test_a_renamed_patcher_is_followed_with_its_smali(self):
+        old = morphe_toml("app.morphe:morphe-patcher", "2.5.0", "4220ae75f7")
+        new = morphe_toml("io.github.morpheapp:morphe-patcher", "2.9.0", "a68ae1212f")
+        self.assertEqual(follow_patcher(old, new), new)
+
+    def test_a_patcher_morphe_names_nowhere_keeps_its_name(self):
+        # v2.4.0 pinned the version only; the plugin adds the library.
+        old = morphe_toml("app.morphe:morphe-patcher", "2.5.0", "4220ae75f7")
+        followed = follow_patcher(old, morphe_toml(None, "2.6.0", "bbb"))
+        self.assertEqual(followed, morphe_toml("app.morphe:morphe-patcher", "2.6.0", "bbb"))
+
+    def test_an_older_patcher_leaves_the_smali_alone(self):
+        ours = morphe_toml("app.morphe:morphe-patcher", "2.5.0", "4220ae75f7")
+        self.assertEqual(follow_patcher(ours, morphe_toml("app.morphe:morphe-patcher", "2.4.0", "old")), ours)
+
+
+class UpdateTest(unittest.TestCase):
+    def update(self, **kwargs):
+        entry = youtube_entry(patches_list(V2_TARGETS))
+        self.files = {
+            "CONSTANTS": FOLLOWED_V2.read_text(encoding="utf-8"),
+            "LIBS": morphe_toml("app.morphe:morphe-patcher", "2.5.0", "4220ae75f7"),
+            "SETTINGS": RenameTest.OLD_PLUGIN,
+            "RECORD": "v2.4.0\n",
+        }
+        morphes = {"gradle/libs.versions.toml": morphe_toml("io.github.morpheapp:morphe-patcher", "2.9.0", "a68"),
+                   "settings.gradle.kts": RenameTest.NEW_PLUGIN}
+        paths = {name: mock.Mock(read_text=mock.Mock(return_value=text)) for name, text in self.files.items()}
+        with mock.patch.multiple(morphe, **paths), \
+                mock.patch.object(morphe, "morphe_file", side_effect=lambda tag, path: morphes[path]), \
+                mock.patch.object(morphe, "_entry_and_targets", return_value=(entry, current_line(entry))):
+            outputs = morphe.update("v2.6.0", **kwargs)
+        self.written = {name for name, path in paths.items() if path.write_text.called}
+        return outputs
+
+    def test_the_libraries_are_followed(self):
+        outputs = self.update()
+        self.assertEqual(self.written, {"LIBS", "SETTINGS", "RECORD"})
+        self.assertEqual(outputs, {"changed": True, "subject": "bump: build with Morphe v2.6.0's patcher"})
+
+    def test_kept_libraries_change_nothing_but_targets_and_the_record(self):
+        # 2026-11-07: Morphe's patcher 2.3.0 changed its API, and Jimaku's code no longer compiled with it.
+        outputs = self.update(keep_libs=True)
+        self.assertEqual(self.written, {"RECORD"})
+        self.assertFalse(outputs["changed"])
+
+
+class MorpheFileTest(unittest.TestCase):
+    def fetch(self, *answers):
+        self.waits = []
+        with mock.patch.object(morphe.urllib.request, "urlopen", side_effect=answers) as self.urlopen, \
+                mock.patch("sys.stderr", io.StringIO()):
+            return morphe.morphe_file("v1", "a.txt", sleep=self.waits.append)
+
+    def http_error(self, code):
+        return urllib.error.HTTPError("https://example.org", code, "error", {}, None)
+
+    def test_dropped_connections_and_server_errors_are_asked_again(self):
+        self.assertEqual(self.fetch(ConnectionResetError(), self.http_error(502), io.BytesIO(b"text")), "text")
+        self.assertEqual(self.waits, [10, 20])
+
+    def test_a_missing_file_is_not_asked_again(self):
+        with self.assertRaises(urllib.error.HTTPError):
+            self.fetch(self.http_error(404))
+        self.assertEqual(self.waits, [])
 
 
 class CheckTest(unittest.TestCase):

@@ -13,6 +13,10 @@ object Constants {
         targets = listOf(
             // Versions the patches were developed and verified against.
             AppTarget(
+                version = "20.8",
+                minSdk = 32
+            ),
+            AppTarget(
                 version = "20.0",
                 minSdk = 32
             ),

@@ -158,12 +158,13 @@ public final class SBrowserXHooks {
             SBrowserXStrings.updateUiContext(activity);
             syncDarkSplashAndWindowBackground(activity);
             applyCompactSystemBarPolish(activity);
-        consumePendingHomepageNavigation(activity);
+            consumePendingHomepageNavigation(activity);
             ensureTerraceAutofillEnabled(activity);
             View decor = activity.getWindow() != null ? activity.getWindow().getDecorView() : null;
             if (decor != null) {
                 SBrowserXLogManager.installCrashHandler(activity);
                 decor.postDelayed(() -> {
+                    SBrowserXStartPageServer.onBrowserActivityResume(activity);
                     SBrowserXChangelogDialog.showIfNeeded(activity);
                     SBrowserXUpdateDialog.checkAndShowIfNeeded(activity);
                     SBrowserXLogManager.showPendingCrashDialogIfNeeded(activity);
@@ -180,6 +181,47 @@ public final class SBrowserXHooks {
             activity.startActivity(intent);
             return true;
         } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    public static void handleMoreMenuExtensionsClick(Object appMenuMore) {
+        if (appMenuMore == null) return;
+        try {
+            if (tryShowExtensionsPopupFromMoreMenu(appMenuMore)) {
+                return;
+            }
+            appMenuMore.getClass().getMethod("launchExtensionsActivity").invoke(appMenuMore);
+        } catch (Throwable t) {
+            Log.w(TAG, "handleMoreMenuExtensionsClick failed", t);
+        }
+    }
+
+    private static boolean tryShowExtensionsPopupFromMoreMenu(Object appMenuMore) {
+        try {
+            Activity act = null;
+            Class<?> c = appMenuMore.getClass();
+            while (c != null && c != Object.class && act == null) {
+                try {
+                    Field f = c.getDeclaredField("mActivity");
+                    f.setAccessible(true);
+                    Object o = f.get(appMenuMore);
+                    if (o instanceof Activity) act = (Activity) o;
+                } catch (NoSuchFieldException ignored) {}
+                c = c.getSuperclass();
+            }
+            if (act == null || act.isFinishing() || act.isDestroyed()) return false;
+            int anchorId = act.getResources().getIdentifier("action_more", "id", act.getPackageName());
+            View anchor = anchorId != 0 ? act.findViewById(anchorId) : null;
+            if (anchor == null && act.getWindow() != null) {
+                anchor = act.getWindow().getDecorView();
+            }
+            Class<?> coord = Class.forName("com.sec.android.app.sbrowser.extensions.ExtensionsMenuCoordinator");
+            Method show = coord.getMethod("show", Activity.class, View.class);
+            Object res = show.invoke(null, act, anchor);
+            return Boolean.TRUE.equals(res);
+        } catch (Throwable t) {
+            Log.w(TAG, "tryShowExtensionsPopupFromMoreMenu failed", t);
             return false;
         }
     }
@@ -621,6 +663,23 @@ public final class SBrowserXHooks {
             android.view.Window win = act.getWindow();
             if (win != null) {
                 syncStatusBarIconAppearance(win, darkIcons);
+            }
+            if (sStartPageBackdropActive) {
+                applyStartPageSystemBarViews(act, true, darkIcons);
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    public static void refreshStartPageBackdropIfActive() {
+        try {
+            if (!sStartPageBackdropActive) return;
+            sCachedBackdropKey = null;
+            Activity act = sMainActivityRef.get();
+            if (act == null || act.isFinishing() || act.isDestroyed()) return;
+            if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+                syncStartPageWindowBackdrop(true);
+            } else {
+                act.runOnUiThread(() -> syncStartPageWindowBackdrop(true));
             }
         } catch (Throwable ignored) {}
     }
@@ -1783,7 +1842,12 @@ public final class SBrowserXHooks {
         return isCompactLayoutActive();
     }
 
+    private static volatile WeakReference<Object> sActiveNativePageBlur = new WeakReference<>(null);
+
     public static boolean isNativePageBlurAllowed(Object nativePageToolbarBlur) {
+        if (nativePageToolbarBlur != null) {
+            sActiveNativePageBlur = new WeakReference<>(nativePageToolbarBlur);
+        }
         if (isCompactLayoutActive()) return false;
         try {
             if (nativePageToolbarBlur != null) {
@@ -1797,6 +1861,15 @@ public final class SBrowserXHooks {
             }
         } catch (Throwable ignored) {}
         return false;
+    }
+
+    public static void requestNativePageBlurUpdate() {
+        try {
+            if (isCompactLayoutActive()) return;
+            Object blur = sActiveNativePageBlur.get();
+            if (blur == null) return;
+            blur.getClass().getMethod("updateBlurIfNeeded").invoke(blur);
+        } catch (Throwable ignored) {}
     }
 
     public static int adjustMaxTabCount(int stockMax) {
@@ -2747,6 +2820,33 @@ public final class SBrowserXHooks {
                 } catch (Throwable ignored) {}
             }
 
+            // Always apply Material You accent tinting on first open (even when More Menu blur is OFF)
+            try {
+                final View menuDecor = win.getDecorView();
+                final Context menuCtx = dialog.getContext();
+                if (menuDecor != null && menuCtx != null) {
+                    final Runnable applyTint = () -> {
+                        int cur = getMaterialYouAccentColor(menuCtx);
+                        if (cur != 0) {
+                            tintMoreMenuIconsSafely(menuDecor, menuCtx, cur);
+                        } else {
+                            revertMoreMenuIconsSafely(menuDecor);
+                        }
+                    };
+                    applyTint.run();
+                    menuDecor.post(applyTint);
+                    menuDecor.postDelayed(applyTint, 60L);
+                    menuDecor.postDelayed(applyTint, 150L);
+                    if (!Boolean.TRUE.equals(menuDecor.getTag(TAG_MY_MENU_WATCH))) {
+                        menuDecor.setTag(TAG_MY_MENU_WATCH, Boolean.TRUE);
+                        menuDecor.getViewTreeObserver().addOnPreDrawListener(() -> {
+                            applyTint.run();
+                            return true;
+                        });
+                    }
+                }
+            } catch (Throwable ignored) {}
+
             if (!enabled) {
                 return;
             }
@@ -2754,30 +2854,6 @@ public final class SBrowserXHooks {
             try {
                 win.setDimAmount(0f);
                 win.setFormat(android.graphics.PixelFormat.TRANSLUCENT);
-            } catch (Throwable ignored) {}
-            try {
-                final View menuDecor = win.getDecorView();
-                final Context menuCtx = dialog.getContext();
-                final int myAcc = getMaterialYouAccentColor(menuCtx);
-                if (menuDecor != null && myAcc != 0) {
-                    tintMoreMenuIconsSafely(menuDecor, menuCtx, myAcc);
-                    menuDecor.post(() -> {
-                        int cur = getMaterialYouAccentColor(menuCtx);
-                        if (cur != 0) tintMoreMenuIconsSafely(menuDecor, menuCtx, cur);
-                    });
-                    if (!Boolean.TRUE.equals(menuDecor.getTag(TAG_MY_MENU_WATCH))) {
-                        menuDecor.setTag(TAG_MY_MENU_WATCH, Boolean.TRUE);
-                        menuDecor.getViewTreeObserver().addOnPreDrawListener(() -> {
-                            int cur = getMaterialYouAccentColor(menuCtx);
-                            if (cur != 0) {
-                                tintMoreMenuIconsSafely(menuDecor, menuCtx, cur);
-                            } else {
-                                revertMoreMenuIconsSafely(menuDecor);
-                            }
-                            return true;
-                        });
-                    }
-                }
             } catch (Throwable ignored) {}
         } catch (Throwable t) {
             Log.w(TAG, "applyMoreMenuGlassStyle failed", t);
@@ -3909,6 +3985,23 @@ public final class SBrowserXHooks {
         sCustomizeMenuModelTL.set(model);
     }
 
+    private static List<MenuItem> stripCompactExtensionButtons(List<MenuItem> items, android.content.res.Resources res, String pkg) {
+        if (items == null || items.isEmpty() || res == null || pkg == null) return items;
+        int extId = res.getIdentifier("action_extensions", "id", pkg);
+        int origExtId = res.getIdentifier("action_origin_toolbar_extensions", "id", pkg);
+        if (extId == 0 && origExtId == 0) return items;
+        java.util.Iterator<MenuItem> itClean = items.iterator();
+        while (itClean.hasNext()) {
+            MenuItem mi = itClean.next();
+            if (mi == null) { itClean.remove(); continue; }
+            int id = mi.getItemId();
+            if ((extId != 0 && id == extId) || (origExtId != 0 && id == origExtId)) {
+                itClean.remove();
+            }
+        }
+        return items;
+    }
+
     @SuppressWarnings("unchecked")
     public static List<MenuItem> replaceCompactAiButton(List<MenuItem> items) {
         Object model = sCustomizeMenuModelTL.get();
@@ -3920,23 +4013,27 @@ public final class SBrowserXHooks {
             String pkg = ctx.getPackageName();
             android.content.res.Resources res = ctx.getResources();
             int aiId = res.getIdentifier("action_browsing_assist", "id", pkg);
-            if (aiId == 0) return items;
 
             int aiIdx = -1;
-            for (int i = 0; i < items.size(); i++) {
-                MenuItem mi = items.get(i);
-                if (mi != null && mi.getItemId() == aiId) {
-                    aiIdx = i;
-                    break;
+            if (aiId != 0) {
+                for (int i = 0; i < items.size(); i++) {
+                    MenuItem mi = items.get(i);
+                    if (mi != null && mi.getItemId() == aiId) {
+                        aiIdx = i;
+                        break;
+                    }
                 }
             }
-            if (aiIdx < 0) return items;
+
+            List<MenuItem> copy = new ArrayList<>(items);
+            if (aiIdx < 0) {
+                return stripCompactExtensionButtons(copy, res, pkg);
+            }
 
             String choice = SBrowserXPrefs.getCompactAiButton(ctx);
-            List<MenuItem> copy = new ArrayList<>(items);
             if (SBrowserXPrefs.COMPACT_BTN_HIDE.equals(choice)) {
                 copy.remove(aiIdx);
-                return copy;
+                return stripCompactExtensionButtons(copy, res, pkg);
             }
 
             String targetResName;
@@ -3950,14 +4047,14 @@ public final class SBrowserXHooks {
             int targetId = res.getIdentifier(targetResName, "id", pkg);
             if (targetId == 0 || model == null) {
                 copy.remove(aiIdx);
-                return copy;
+                return stripCompactExtensionButtons(copy, res, pkg);
             }
 
             // Avoid duplicate if already present in toolbar
             for (MenuItem mi : copy) {
                 if (mi != null && mi.getItemId() == targetId) {
                     copy.remove(aiIdx);
-                    return copy;
+                    return stripCompactExtensionButtons(copy, res, pkg);
                 }
             }
 
@@ -3971,30 +4068,50 @@ public final class SBrowserXHooks {
             } else {
                 copy.remove(aiIdx);
             }
-            // Strip any dynamic extension / add-ons button from Compact bar so no 40dp phantom gap ever appears between Tabs and More
-            int extId = res.getIdentifier("action_extensions", "id", pkg);
-            int origExtId = res.getIdentifier("action_origin_toolbar_extensions", "id", pkg);
-            int tabsId = res.getIdentifier("action_tabs", "id", pkg);
-            int moreId = res.getIdentifier("action_more", "id", pkg);
-            java.util.Iterator<MenuItem> itClean = copy.iterator();
-            while (itClean.hasNext()) {
-                MenuItem mi = itClean.next();
-                if (mi == null) { itClean.remove(); continue; }
-                int id = mi.getItemId();
-                if ((extId != 0 && id == extId) || (origExtId != 0 && id == origExtId)) {
-                    itClean.remove();
-                } else if (id != tabsId && id != moreId && id != targetId && id != aiId) {
-                    // Only keep known native toolbar items on right side of Compact pill
-                    if (mi.getIntent() != null || mi.getGroupId() == 0) {
-                        itClean.remove();
-                    }
-                }
-            }
-            return copy;
+            // Only strip dynamic extension / add-ons buttons from Compact bar so user-chosen native toolbar buttons are preserved.
+            return stripCompactExtensionButtons(copy, res, pkg);
         } catch (Throwable t) {
             Log.w(TAG, "replaceCompactAiButton failed", t);
             return items;
         }
+    }
+
+    // --- Fix monochrome Translate icon inheriting More Menu Material You tint in CustomizeToolsMenuAdapter ---
+
+    public static void fixCustomizeToolsExtensionIcon(Object viewHolder) {
+        if (viewHolder == null) return;
+        try {
+            Field fIcon = viewHolder.getClass().getDeclaredField("mIcon");
+            fIcon.setAccessible(true);
+            Object iconObj = fIcon.get(viewHolder);
+            if (!(iconObj instanceof ImageView)) return;
+            ImageView iv = (ImageView) iconObj;
+            android.graphics.drawable.Drawable d = iv.getDrawable();
+            if (d == null || !isMonochromeDrawable(d)) return;
+            Context ctx = iv.getContext();
+            int targetColor;
+            int resId = ctx.getResources().getIdentifier(
+                    "customize_toolbar_tools_item_icon_color", "color", ctx.getPackageName());
+            if (resId != 0) {
+                targetColor = ctx.getColor(resId);
+            } else {
+                targetColor = isBrowserNightMode(ctx) ? 0xFFE9E9EC : 0xFF252528;
+            }
+            // Clear any ColorFilter/TintList inherited from More Menu without mutating shared Drawable state.
+            iv.setImageTintList(null);
+            iv.clearColorFilter();
+            if (d instanceof android.graphics.drawable.BitmapDrawable) {
+                android.graphics.Bitmap bmp = ((android.graphics.drawable.BitmapDrawable) d).getBitmap();
+                if (bmp != null && !bmp.isRecycled()) {
+                    android.graphics.drawable.BitmapDrawable copy =
+                            new android.graphics.drawable.BitmapDrawable(ctx.getResources(), bmp);
+                    copy.setColorFilter(targetColor, android.graphics.PorterDuff.Mode.SRC_IN);
+                    iv.setImageDrawable(copy);
+                    return;
+                }
+            }
+            iv.setColorFilter(targetColor, android.graphics.PorterDuff.Mode.SRC_IN);
+        } catch (Throwable ignored) {}
     }
 
     // --- Fix #5: Crisp, High-Contrast Typography & Icons in Side More Menu ---
@@ -4431,8 +4548,10 @@ public final class SBrowserXHooks {
     public static int getExtensionToolbarIconColorOverride(Context ctx, boolean isBottombar, boolean isMoreMenu) {
         try {
             if (ctx == null) return 0;
-            int my = getMaterialYouAccentColor(ctx);
-            if (my != 0) return my;
+            if (isBottombar || isMoreMenu) {
+                int my = getMaterialYouAccentColor(ctx);
+                if (my != 0) return my;
+            }
             if (isBrowserNightMode(ctx)) {
                 return 0xFFE9E9EC;
             }
@@ -4660,6 +4779,9 @@ public final class SBrowserXHooks {
                     SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_SEARCH_ENGINE_CHC));
             try {
                 boolean spNew = SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_ONLINE_WP_GALLERY)
+                        || SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_ONLINE_WP_SOURCE_165)
+                        || SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_ONLINE_WP_INTERVAL_165)
+                        || SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_ONLINE_WP_GALLERY_165)
                         || SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_START_PAGE_ICONS_163)
                         || SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_TILE_FILL_STYLE_164);
                 Object mainScreen = fragment.getClass().getMethod("getPreferenceScreen").invoke(fragment);
@@ -7074,7 +7196,11 @@ public final class SBrowserXHooks {
                     boolean spOn = (hpCtx == null) || SBrowserXPrefs.isStartPageEnabled(hpCtx);
                     if (spOn && ("quick_access".equals(key) || (pinnedIdx >= 0 && i == pinnedIdx))) {
                         String spTitle = SBrowserXStrings.get(SBrowserXStrings.SP_TITLE);
-                        boolean showWpDot = hpCtx != null && SBrowserXPrefs.isFeatureNew(hpCtx, SBrowserXPrefs.FEATURE_ONLINE_WP_GALLERY);
+                        boolean showWpDot = hpCtx != null && (
+                                SBrowserXPrefs.isFeatureNew(hpCtx, SBrowserXPrefs.FEATURE_ONLINE_WP_GALLERY)
+                                || SBrowserXPrefs.isFeatureNew(hpCtx, SBrowserXPrefs.FEATURE_ONLINE_WP_SOURCE_165)
+                                || SBrowserXPrefs.isFeatureNew(hpCtx, SBrowserXPrefs.FEATURE_ONLINE_WP_INTERVAL_165)
+                                || SBrowserXPrefs.isFeatureNew(hpCtx, SBrowserXPrefs.FEATURE_ONLINE_WP_GALLERY_165));
                         CharSequence spTitleDisplay = showWpDot ? titleWithTealDot(spTitle, true) : spTitle;
                         String spSummary = SBrowserXStrings.get(SBrowserXStrings.SP_SUMMARY);
                         try {
@@ -7115,6 +7241,18 @@ public final class SBrowserXHooks {
                             pref.getClass().getMethod("setVisibilityOfImageView", boolean.class).invoke(pref, true);
                             pref.getClass().getMethod("setTintOfImageView", boolean.class).invoke(pref, true);
                             pref.getClass().getMethod("setQuickAccessImageView", boolean.class).invoke(pref, true);
+                            if (hpCtx != null && SBrowserXPrefs.isMaterialYouAccentEnabled(hpCtx)) {
+                                int accent = getUiAccentColor(hpCtx);
+                                try {
+                                    Field fImg = pref.getClass().getDeclaredField("mImageView");
+                                    fImg.setAccessible(true);
+                                    Object imgObj = fImg.get(pref);
+                                    if (imgObj instanceof android.widget.ImageView) {
+                                        ((android.widget.ImageView) imgObj).setImageTintList(
+                                                android.content.res.ColorStateList.valueOf(accent));
+                                    }
+                                } catch (Throwable ignored2) {}
+                            }
                         } catch (Throwable ignored) {}
                         try {
                             final Object fragRef = fragment;
@@ -8151,7 +8289,9 @@ public final class SBrowserXHooks {
                     || low.contains("shield") || low.contains("protect") || low.contains("security")
                     || low.contains("privacy") || low.contains("favicon") || low.contains("badge")
                     || low.contains("logo") || low.contains("dot")
-                    || low.contains("extension_icon") || low.contains("extension_button");
+                    || low.contains("extension_icon") || low.contains("extension_button")
+                    || low.contains("search_icon") || low.contains("engine_icon")
+                    || low.contains("search_engine_icon") || low.contains("drag_grab_handle");
         } catch (Throwable ignored) {
             return false;
         }
@@ -9011,8 +9151,23 @@ public final class SBrowserXHooks {
         return false;
     }
 
+    private static boolean isInsideScrollList(View v) {
+        if (v == null) return false;
+        android.view.ViewParent vp = v.getParent();
+        while (vp != null) {
+            if (vp instanceof android.widget.AbsListView
+                    || vp.getClass().getName().contains("RecyclerView")) {
+                return true;
+            }
+            vp = vp.getParent();
+        }
+        return false;
+    }
+
     private static boolean isToolbarNavOrSearchControl(View v) {
         if (v == null) return false;
+        // Never treat list rows, search engine icons, or drag handles inside RecyclerView/ListView as toolbar controls.
+        if (isSemanticColoredBarIcon(v, v.getContext()) || isInsideScrollList(v)) return false;
         String cls = v.getClass().getName();
         if (cls.contains("ActionMenuItemView")) return true;
         try {
@@ -9047,6 +9202,9 @@ public final class SBrowserXHooks {
         try {
             if (node instanceof android.widget.ImageView) {
                 android.widget.ImageView iv = (android.widget.ImageView) node;
+                if (isSemanticColoredBarIcon(iv, iv.getContext()) || isInsideScrollList(iv)) {
+                    return;
+                }
                 android.graphics.drawable.Drawable d = iv.getDrawable();
                 if (d != null && isMonochromeDrawable(d)) {
                     android.content.res.ColorStateList tl = iv.getImageTintList();
@@ -9228,21 +9386,38 @@ public final class SBrowserXHooks {
                 android.widget.ImageView iv = (android.widget.ImageView) node;
                 Object applied = node.getTag(TAG_MY_TINT_KEY);
                 if (!tintKey.equals(applied)) {
+                    if (isSemanticColoredBarIcon(iv, iv.getContext())) {
+                        return;
+                    }
                     boolean shouldTint = false;
                     android.content.res.ColorStateList tl = iv.getImageTintList();
                     if (tl != null && isOneUiBlueColor(tl.getDefaultColor())) {
                         shouldTint = true;
-                    } else if (!isSemanticColoredBarIcon(iv, iv.getContext())) {
+                    } else {
                         // Top toolbar / floating search magnifying glass / back / info icons in top 110dp
+                        // Skip rows inside RecyclerView / AbsListView so scrolling never permanently tints list/favicon icons.
                         try {
-                            float d = iv.getResources().getDisplayMetrics().density;
-                            int w = iv.getWidth();
-                            int h = iv.getHeight();
-                            if (w > 0 && h > 0 && w <= Math.round(56f * d) && h <= Math.round(56f * d)) {
-                                int[] loc = new int[2];
-                                iv.getLocationInWindow(loc);
-                                if (loc[1] >= 0 && loc[1] <= Math.round(110f * d) && isMonochromeDrawable(iv.getDrawable())) {
-                                    shouldTint = true;
+                            boolean insideScrollList = false;
+                            android.view.ViewParent vp = iv.getParent();
+                            while (vp != null) {
+                                String pn = vp.getClass().getName();
+                                if (vp instanceof android.widget.AbsListView
+                                        || pn.contains("RecyclerView")) {
+                                    insideScrollList = true;
+                                    break;
+                                }
+                                vp = vp.getParent();
+                            }
+                            if (!insideScrollList) {
+                                float d = iv.getResources().getDisplayMetrics().density;
+                                int w = iv.getWidth();
+                                int h = iv.getHeight();
+                                if (w > 0 && h > 0 && w <= Math.round(56f * d) && h <= Math.round(56f * d)) {
+                                    int[] loc = new int[2];
+                                    iv.getLocationInWindow(loc);
+                                    if (loc[1] >= 0 && loc[1] <= Math.round(110f * d) && isMonochromeDrawable(iv.getDrawable())) {
+                                        shouldTint = true;
+                                    }
                                 }
                             }
                         } catch (Throwable ignored) {}

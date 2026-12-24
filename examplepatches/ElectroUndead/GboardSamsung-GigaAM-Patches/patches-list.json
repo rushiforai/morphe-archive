@@ -1,5 +1,5 @@
 {
-  "version": "4.26.0-voice.1",
+  "version": "4.27.0",
   "patches": [
     {
       "name": "AI Writing Tools",
@@ -523,8 +523,8 @@
     },
     {
       "name": "Shift Case Cycling",
-      "description": "Port from Microsoft SwiftKey: cycle the case of selected text by tapping Shift repeatedly (lowercase, capitalized, ALL CAPS).\nПеренос фичи из Microsoft SwiftKey: позволяет переключать регистр выделенного слова повторным нажатием Shift (строчные, с заглавной буквы, все заглавные).",
-      "use": true,
+      "description": "Port from Microsoft SwiftKey: cycle the case of the word at the cursor by tapping Shift without selection (lowercase, capitalized, ALL CAPS). Disabled by default.\nПеренос фичи из Microsoft SwiftKey: переключает регистр слова у курсора тапом по Shift без выделения (строчные, с заглавной буквы, все заглавные). Выключено по умолчанию.",
+      "use": false,
       "dependencies": [],
       "compatiblePackages": {
         "com.google.android.inputmethod.latin": [

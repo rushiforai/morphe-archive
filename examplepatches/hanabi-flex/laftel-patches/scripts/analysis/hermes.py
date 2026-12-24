@@ -4,12 +4,13 @@
   python -I scripts/analysis/hermes.py header  <bundle|apk|apks>
   python -I scripts/analysis/hermes.py strings <bundle|apk|apks> '<regex>' [-i] [--kind id|str] [--occurrences]
 
-Header layout = BytecodeFileHeader of Hermes v98 (facebook/hermes tag hermes-v250829098.0.16,
+Header layout = BytecodeFileHeader of Hermes v98 and v99 (facebook/hermes tag hermes-v250829098.0.16,
 include/hermes/BCGen/HBC/BytecodeFileFormat.h): magic u64, version u32, sourceHash[20], then
 20 x u32 (fileLength .. debugInfoOffset), options u8, padding[15] = 128 bytes.
 Segments follow in visitBytecodeSegmentsInOrder() order, each aligned to 4 bytes.
 Checked against `hermesc -b -dump-bytecode` of Laftel 3.124.0 (functionCount 52857,
-stringCount 55166, StringSwitchImm count 19, Segment ID 0, Function source count 769).
+stringCount 55166, StringSwitchImm count 19, Segment ID 0, Function source count 769) and of
+Laftel 3.126.0 (HBC v99, functionCount 51642, stringCount 53782): same layout.
 
 String IDs are printed like hermesc's dump: i<N> = identifier, s<N> = plain string, with the
 storage byte range [a..b] (inclusive) and the absolute file offset of the bytes.
@@ -224,7 +225,7 @@ def cmd_header(a):
     p("source      %s (%s bytes)" % (where, _apk.human(len(hbc.data))))
     p("magic       %s  OK" % hbc.data[:8].hex())
     p("version     %d  (header layout %s%s)" % (hbc.version, hbc.layout,
-                                                "" if hbc.version == 98 else ", NOT verified for this version"))
+                                                "" if hbc.version in (98, 99) else ", NOT verified for this version"))
     p("sourceHash  %s" % hbc.source_hash)
     p("")
     for k, v in h.items():

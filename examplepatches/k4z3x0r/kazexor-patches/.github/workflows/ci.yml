@@ -10,6 +10,7 @@ on:
       - main
       - dev
     paths:
+      - 'engineering/zalo-901-preview/**'
       - 'extensions/**'
       - 'patches/**'
       - 'shared-ui/**'
@@ -148,6 +149,9 @@ jobs:
         run: |
           python3 scripts/test_check_locket_credits.py
           python3 scripts/check_locket_credits.py
+          python3 scripts/test_catalog.py
+          python3 engineering/zalo-901-preview/verify.py
+          python3 scripts/provenance_attribution_gate.py --root . --strict
 
       - name: Run Artifact-Dependent Performance Gate
         run: |

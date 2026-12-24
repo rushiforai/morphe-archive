@@ -85,7 +85,7 @@ public final class LichessPuzzles {
     private static volatile long unfreezeAt;
 
     /** The hub's empty/loading user data; it must not replace the real XP/level. */
-    private static final String EMPTY_USER = "com.chess.features.puzzles.home.ui.a2$b";
+    private static final String EMPTY_USER = "com.chess.features.puzzles.home.ui.i0$b";
 
     private static final Function0<Object> SOLVE = () -> {
         solve();
@@ -304,7 +304,10 @@ public final class LichessPuzzles {
         return path != null ? path : lastPath;
     }
 
-    /** The hub's user data (XP, level, rating), frozen like the path. */
+    /**
+     * The hub's user data (XP, level, rating), frozen like the path. A guest user is not cached,
+     * so frozenUser can be null for a guest; the hub state readers null-check the user field.
+     */
     public static Object userForHub(Object user) {
         if (freezeActive) {
             if (SystemClock.uptimeMillis() < unfreezeAt) return frozenUser;

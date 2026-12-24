@@ -5,6 +5,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.opcode
 import app.morphe.patcher.util.registersUsed
 import app.tweakbox.patches.reddit.signedout.replaceSignedOutBridge
+import app.tweakbox.patches.shared.body
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -60,7 +61,7 @@ internal fun wireNativeActionBarBridges(
     val composeText = ComposeTextFingerprint.originalMethod
 
     val metaRowMethod = SavedCommentMetadataRowFingerprint.originalMethod
-    val metaInsns = metaRowMethod.implementation!!.instructions.toList()
+    val metaInsns = metaRowMethod.body.instructions.toList()
     val tagIdx = metaInsns.indexOfFirst {
         ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "saved_comment_metadata_row"
     }
@@ -512,7 +513,7 @@ internal fun wireNativeActionBarBridges(
 
     // 8. Reddit's own comment share sheet, plus the Save button it otherwise keeps for posts.
     val shareSheetFactory = ShareActionSheetFactoryFingerprint.originalMethod
-    val openSheetCall = ShareCommentHandlerFingerprint.originalMethod.implementation!!.instructions.asSequence()
+    val openSheetCall = ShareCommentHandlerFingerprint.originalMethod.body.instructions.asSequence()
         .filter { it.opcode == Opcode.INVOKE_STATIC }
         .map { (it as ReferenceInstruction).reference as MethodReference }
         .first {
@@ -525,7 +526,7 @@ internal fun wireNativeActionBarBridges(
     val sharedCommentCtor = Fingerprint(
         definingClass = SHAREABLE_COMMENT, name = "<init>", parameters = listOf(CARD_STRING, CARD_STRING, CARD_STRING),
     ).originalMethod
-    val sharedCommentId = sharedCommentCtor.implementation!!.instructions
+    val sharedCommentId = sharedCommentCtor.body.instructions
         .filter { it.opcode == Opcode.IPUT_OBJECT }
         .map { it as TwoRegisterInstruction }
         // The second argument sits two registers above the receiver.

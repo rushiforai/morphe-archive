@@ -12,6 +12,8 @@ enum SignedOutReply {
     AGE,
     /** Withheld without a reason, as comment replies are. The post's own reply decides. */
     UNEXPLAINED,
+    /** Nothing at all, as Reddit answers inside a withheld community. The community's reason decides. */
+    MISSING,
     /** Withheld for a reason this feature leaves alone. */
     REFUSED;
 
@@ -21,11 +23,14 @@ enum SignedOutReply {
     // The type is the first field Reddit asks for, so only the requested post can match here.
     private static final Pattern WITHHELD = Pattern.compile(
         "\"(?:postInfoById|postsInfoByIds)\"\\s*:\\s*\\[?\\s*\\{\\s*\"__typename\"\\s*:\\s*\"UnavailablePost\"");
+    // Android rejects an unescaped closing bracket or brace, unlike the JVM the unit tests run on.
+    private static final Pattern NOTHING = Pattern.compile(
+        "^\\s*\\{\\s*\"data\"\\s*:\\s*\\{\\s*\"(?:postInfoById\"\\s*:\\s*null|postsInfoByIds\"\\s*:\\s*\\[\\s*null\\s*\\])\\s*\\}");
     private static final Pattern REASON = Pattern.compile("\"unavailableReason\"\\s*:\\s*\"([A-Z_]+)\"");
 
     static SignedOutReply of(String body) {
         Matcher withheld = WITHHELD.matcher(body);
-        if (!withheld.find()) return OPEN;
+        if (!withheld.find()) return NOTHING.matcher(body).find() && !body.contains("\"errors\"") ? MISSING : OPEN;
         Matcher reason = REASON.matcher(body);
         if (!reason.find(withheld.end())) return UNEXPLAINED;
         return reason(reason.group(1));

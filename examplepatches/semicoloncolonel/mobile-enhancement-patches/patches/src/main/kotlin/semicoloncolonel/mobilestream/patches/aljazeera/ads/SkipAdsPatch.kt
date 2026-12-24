@@ -18,16 +18,21 @@ import semicoloncolonel.mobilestream.patches.shared.misc.HermesBundle
 // Nulling the inner ad components still leaves that row's fixed-height wrapper
 // on screen, which is the blank band between updates. So that branch is made
 // to render null, which removes the row and the band with it.
+//
+// The post lists' slot is PostListAdComponent up to 12.3.0. 12.4.0 splits it into
+// FeedAdV1Component and AdRow, which both draw AdItem.
 
 private val AD_COMPONENTS = listOf(
     "AdComponent",
     "AdPlaceholder",
     "ArticleAdComponent",
-    "PostListAdComponent",
     "SportsLiveBlogAdSlot",
     "BannerAd",
     "GAMBannerAd",
 )
+
+private const val POST_LIST_AD = "PostListAdComponent"
+private val SPLIT_POST_LIST_ADS = listOf("FeedAdV1Component", "AdRow", "AdItem")
 
 @Suppress("unused")
 val skipAdsPatch = rawResourcePatch(
@@ -40,7 +45,8 @@ val skipAdsPatch = rawResourcePatch(
     execute {
         val file = get(HERMES_BUNDLE)
         val bundle = HermesBundle(file.readBytes())
-        AD_COMPONENTS.forEach { bundle.returnAtStart(it, HermesBundle.Value.NULL) }
+        val postListAds = if (bundle.hasFunction(POST_LIST_AD)) listOf(POST_LIST_AD) else SPLIT_POST_LIST_ADS
+        (AD_COMPONENTS + postListAds).forEach { bundle.returnAtStart(it, HermesBundle.Value.NULL) }
         bundle.nullRenderBranch(
             using = listOf("LiveBlogAd", "LiveBlogDetailBody"),
             component = "LiveBlogAd",

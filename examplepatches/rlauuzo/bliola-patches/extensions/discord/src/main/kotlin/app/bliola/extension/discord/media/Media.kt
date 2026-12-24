@@ -19,9 +19,16 @@ import app.reseam.discord.phoenix.ui.uri
 import app.reseam.discord.phoenix.ui.view
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.math.roundToInt
 
-private const val HIGH_QUALITY = "high"
 private const val MB = 1024 * 1024
+
+// Phoenix's numbers: its best preset, and the range of its other bitrates.
+private const val BEST_SIDE = 1080
+private const val BEST_BITRATE = 7_000_000L
+private const val LEAST_BITRATE = 300_000L
+private const val MOST_AUDIO_BITRATE = 128_000L
+
 private const val HEIC_QUALITY = 0.95
 private val ORIGINAL_TYPES = setOf("image/jpeg", "image/png", "image/gif", "image/webp")
 
@@ -29,15 +36,31 @@ private data class Dimensions(val width: Int, val height: Int)
 
 private class Decoded(val original: ByteArray?, val size: Dimensions? = null)
 
-// Phoenix asks Java to transcode an upload at a quality preset; this asks for Nitro's.
-fun betterVideoQuality(switch: Switch) = switch.gated {
-    Host.edit(MediaTranscoder.TranscodeVideo) { it.config.quality = HIGH_QUALITY }
-    Host.edit(MediaTranscoder.VideoEncodingSupport) { it.config.quality = HIGH_QUALITY }
+// Phoenix holds a video's shorter side and bitrate to one of five presets and passes Java the result. This puts in its
+// best preset by Phoenix's own math: no more than the video has, in its proportions, with even sides. A video that
+// could then pass the upload limit keeps the preset Phoenix picked. Java falls back to a size the phone can encode.
+fun betterVideoQuality(switch: Switch) {
+    LocalNitro.ensureTracking()
+    switch.gated {
+        Host.edit(MediaTranscoder.TranscodeVideo) { video ->
+            val source = video.metadata
+            val bitrate = source.bit_rate.toLong().coerceIn(LEAST_BITRATE, BEST_BITRATE)
+            val size = (bitrate + MOST_AUDIO_BITRATE) * source.duration_ms / 8000
+            // An encoder can overshoot its bitrate, so a fifth of the limit stays free.
+            if (size !in 1..uploadLimit() / 5 * 4) return@edit
+            val scale = minOf(1.0, BEST_SIDE / minOf(source.width, source.height))
+            video.config.width = evenSide(source.width * scale)
+            video.config.height = evenSide(source.height * scale)
+            video.config.bitrate = bitrate
+        }
+    }
 }
+
+private fun evenSide(side: Double) = side.roundToInt().let { it + it % 2 }
 
 // Phoenix uploads what Java's transcode hands back. A video within the account's upload limit is handed back as it
 // is, and a larger one goes on to Java. The patch registers this after betterVideoQuality, so a video that goes on
-// keeps Nitro's preset when that switch is on.
+// keeps the best preset when that switch is on.
 fun uploadOriginalVideos(switch: Switch) {
     LocalNitro.ensureTracking()
     val describing = ConcurrentHashMap.newKeySet<Int>()

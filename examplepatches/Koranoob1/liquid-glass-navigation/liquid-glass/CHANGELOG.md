@@ -9,6 +9,18 @@ Format rules (Morphe Manager parses them): `## [V…] (YYYY-MM-DD)` headings,
 `### ✨ New Features` / `### 🐛 Bug Fixes` subheadings, and bullets scoped as
 `* **YouTube - <patch>:** text` so they also show on the YouTube app page.
 
+## [V12.26] (2026-12-24)
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass navigation:** Works with official Morphe Patches 2.8.0-dev.3. If the new official `Liquid glass` patch is also selected, this bundle draws the navigation bar and menus, and the official patch draws the miniplayer and thumbnail badges
+
+## [V12.25.4] (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass buttons:** The glass circle of the Shorts like button no longer disappears, and the icon and press ripple no longer jump down, while the like animation plays
+
 ## [V12.25.3] (2026-12-22)
 
 ### 🐛 Bug Fixes

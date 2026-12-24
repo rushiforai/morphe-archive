@@ -26,7 +26,6 @@ val disableAds = patch(SyncPatchStrings.disableAds) {
     compatibleWith(syncForReddit)
 
     execute {
-        adsEnabled.method
         manifest.edit {
             findByTag("provider").single { it["android:name"] == MOBILE_ADS_PROVIDER }
                 .setBool("android:enabled", false)

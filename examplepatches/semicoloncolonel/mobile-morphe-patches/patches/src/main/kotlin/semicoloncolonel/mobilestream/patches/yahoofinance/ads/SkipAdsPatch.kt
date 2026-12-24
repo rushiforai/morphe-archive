@@ -8,19 +8,23 @@ import app.morphe.patcher.patch.PatchException
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
+import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import app.morphe.patcher.patch.bytecodePatch
 import semicoloncolonel.mobilestream.patches.yahoofinance.shared.Constants
+import semicoloncolonel.mobilestream.patches.yahoofinance.shared.composablesByShape
 import semicoloncolonel.mobilestream.patches.yahoofinance.shared.methodByShape
 import semicoloncolonel.mobilestream.patches.yahoofinance.shared.offFlags
 import semicoloncolonel.mobilestream.patches.yahoofinance.shared.onArticlePageFinished
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Yahoo Finance 26.22.2, 26.23.0, and 26.24.0 — Skip ads.
+// Yahoo Finance 26.22.2, 26.23.0, 26.24.0, and 26.24.1 — Skip ads.
 //
 // Every ad slot (the Home pencil, the Markets and quote page slots, Key Stats,
 // More News, the Inception and React Native slots, and the Taboola stream ads)
@@ -43,6 +47,12 @@ import semicoloncolonel.mobilestream.patches.yahoofinance.shared.onArticlePageFi
 //   m(String, callback)
 //                    the cache serves no ad.
 //
+// In 26.24.1, h, i, and m are named i, j, and n, and each shares its signature
+// with other fetcher methods. So h is found as the one that waits for the
+// GAM_AD_REQUEST type, i as the one that calls the Taboola request builder,
+// and m as the one that logs "Cache serve". The same happens in home/news/compose
+// below, so those methods are found by their code too.
+//
 // Video: the Video 2.0 pencil ad is turned off in VideoKitAdsConfig, and Yahoo's
 // video player (SapiMediaItemProviderConfig) is told the ads opt-out is on, so it
 // sends dnt=true and no device ID, and its ad-break addresses point at an
@@ -51,9 +61,11 @@ import semicoloncolonel.mobilestream.patches.yahoofinance.shared.onArticlePageFi
 //
 // A failed ad still leaves its row in the Home news list ("Your latest"): a
 // card labelled AD with nothing in it. The two composables that draw that row
-// (h and i in home/news/compose, which take the stream ad's parameters) now
-// return before drawing, and so do the Google Ad Manager slot in the same list
-// (b, which takes GamAdParams) and its 300x250 placeholder (n).
+// (h and i in home/news/compose, which take the stream ad's parameters; h and j
+// in 26.24.1) now return before drawing, and so do the Google Ad Manager slot in
+// the same list (b, which takes GamAdParams) and its 300x250 placeholder (n, o
+// in 26.24.1). h embeds the ad's view, and i draws the row around it. The
+// placeholder is the one labelled "Sponsored Moments Ad placeholder".
 //
 // The other ad slots draw a pulsing placeholder while they wait for an ad, and
 // some keep waiting. Their composables now return before drawing: the Inception
@@ -74,7 +86,8 @@ import semicoloncolonel.mobilestream.patches.yahoofinance.shared.onArticlePageFi
 // and SUMMARY_PENCIL_AD for the pencil ad module's subclass.
 //
 // The quote page's News tab is a news stream with ad positions in it. For each
-// position the page asks the stream ad loader (b(int) in the ads package)
+// position the page asks the stream ad loader (b(int) in the ads package, c(int)
+// in 26.24.1)
 // for an ad, and drew a card labelled AD that kept loading. The loader gives
 // users of Yahoo Finance Plus without ads an empty result, which adds no row.
 // It now gives that result to everyone. The empty result is the first ads
@@ -85,11 +98,16 @@ import semicoloncolonel.mobilestream.patches.yahoofinance.shared.onArticlePageFi
 // loads, v draws a large empty placeholder, and with the fetcher off the ad
 // never arrives. s with no ad view collapses the row to nothing, which is how
 // the app handles a missing ad. s now always runs with no ad view, and v calls
-// it instead of drawing the placeholder.
+// it instead of drawing the placeholder. They are w and x in 26.25.1, so both
+// are found by their signatures.
 //
 // With the ad gone, the 45dp spacer above "Your most actives" (the section
-// header after the ad, home/news/compose/j) left a wide empty band. It is now
-// 12dp.
+// header after the ad, home/news/compose/j) left a wide empty band, so it is
+// tightened to 12dp. This is purely cosmetic and the version most likely to
+// move: the spacer's value and the class holding it drift between releases (in
+// 26.24.1 Yahoo already ships the header with a 12dp spacer, so there is nothing
+// to tighten). It is therefore best-effort: the 45dp band is shrunk wherever it
+// is found, and when no such spacer exists the ad removal still applies in full.
 //
 // Articles are finance.yahoo.com pages in a WebView, with their own ad slots.
 // When a Yahoo page finishes loading, ArticleCleanup.hideAds adds a style that
@@ -102,6 +120,41 @@ import semicoloncolonel.mobilestream.patches.yahoofinance.shared.onArticlePageFi
 // classes appear in the signatures below (any class directly in each).
 private const val FETCHER = "Lcom/oath/mobile/ads/sponsoredmoments/fetcher/"
 private const val AD_MODELS = "Lcom/oath/mobile/ads/sponsoredmoments/models/"
+private const val AD_UTILS = "Lcom/oath/mobile/ads/sponsoredmoments/utils/"
+private const val TABOOLA_ADAPTER = "Lcom/oath/mobile/ads/sponsoredmoments/adsServiceAdapter/taboola/"
+
+/** Whether [method]'s code has an instruction whose reference passes [test]. */
+private fun Method.references(test: (Any) -> Boolean) = implementation?.instructions?.any {
+    it is ReferenceInstruction && test(it.reference)
+} == true
+
+/**
+ * The Google Ad Manager request: it waits for AdRequestUtilsType.GAM_AD_REQUEST.
+ * R8 renames the enum in 26.25.1 (utils/d), so it is matched by its package.
+ */
+private fun Method.readsGamRequestType() = references {
+    it is FieldReference && it.name == "GAM_AD_REQUEST" && it.definingClass.startsWith(AD_UTILS)
+}
+
+/** The Taboola request: it calls the method that builds the Taboola ad request. */
+private fun Method.buildsTaboolaRequest() = references {
+    it is MethodReference && it.returnType.startsWith(TABOOLA_ADAPTER)
+}
+
+/** The stream ad card: it embeds the ad's view (AndroidView). The row around it does not. */
+private fun Method.embedsAndroidView() = references {
+    it is MethodReference && it.definingClass.startsWith("Landroidx/compose/ui/viewinterop/")
+}
+
+/** The Google Ad Manager slot's 300x250 placeholder. */
+private fun Method.drawsAdPlaceholder() = references {
+    it is StringReference && it.string == "Sponsored Moments Ad placeholder"
+}
+
+/** The ad cache: it logs a cache serve. Its caller has the same signature. */
+private fun Method.servesFromCache() = references {
+    it is StringReference && it.string.startsWith("Cache serve")
+}
 private const val SAPI_CONFIG =
     "Lcom/verizondigitalmedia/mobile/client/android/sapiMediaItemProvider/config/SapiMediaItemProviderConfig;"
 private const val NO_ADS_URL = "https://video-api.invalid/"
@@ -148,16 +201,18 @@ private const val FUNCTION0 = "Lkotlin/jvm/functions/Function0;"
 private const val FUNCTION1 = "Lkotlin/jvm/functions/Function1;"
 
 private val STREAM_AD_ROW_PARAMETERS =
-    listOf(NEWS_MODEL, NEWS_MODEL, FUNCTION0, FUNCTION0, FUNCTION0, MODIFIER, COMPOSER, "I")
+    listOf(NEWS_MODEL, NEWS_MODEL, FUNCTION0, FUNCTION0, FUNCTION0, MODIFIER, COMPOSER)
 
+// The header's class is j in 26.24.0 and n in 26.24.1, so any class directly in
+// home/news/compose fits.
 internal object MostActivesHeaderFingerprint : Fingerprint(
-    definingClass = "Lcom/yahoo/mobile/client/android/finance/home/news/compose/j;",
     name = "invoke",
     returnType = "Ljava/lang/Object;",
-    custom = { method, _ ->
-        method.implementation?.instructions?.any {
-            it.opcode == Opcode.CONST_HIGH16 && (it as NarrowLiteralInstruction).narrowLiteral == HEADER_SPACER
-        } == true
+    custom = { method, classDef ->
+        NEWS_COMPOSE.let { classDef.type.startsWith(it) && classDef.type.indexOf('/', it.length) < 0 } &&
+            method.implementation?.instructions?.any {
+                it.opcode == Opcode.CONST_HIGH16 && (it as NarrowLiteralInstruction).narrowLiteral == HEADER_SPACER
+            } == true
     },
 )
 
@@ -216,8 +271,9 @@ val skipAdsPatch = bytecodePatch(
                 return-void
             """,
         )
-        methodByShape(FETCHER, "h", listOf("Ljava/lang/String;", FETCHER), "V").addInstructions(0, "return-void")
-        methodByShape(FETCHER, "i", listOf("Ljava/lang/String;", "I", FETCHER), "V")
+        methodByShape(FETCHER, null, listOf("Ljava/lang/String;", FETCHER), "V") { it.readsGamRequestType() }
+            .addInstructions(0, "return-void")
+        methodByShape(FETCHER, null, listOf("Ljava/lang/String;", "I", FETCHER), "V") { it.buildsTaboolaRequest() }
             .addInstructions(0, "return-void")
         methodByShape(FETCHER, null, listOf("Ljava/lang/String;", FETCHER), "Z").addInstructions(
             0,
@@ -226,7 +282,7 @@ val skipAdsPatch = bytecodePatch(
                 return v0
             """,
         )
-        methodByShape(FETCHER, "m", listOf("Ljava/lang/String;", FETCHER), AD_MODELS).addInstructions(
+        methodByShape(FETCHER, null, listOf("Ljava/lang/String;", FETCHER), AD_MODELS) { it.servesFromCache() }.addInstructions(
             0,
             """
                 const/4 v0, 0x0
@@ -252,23 +308,19 @@ val skipAdsPatch = bytecodePatch(
             )
         }
 
-        listOf(
-            // The Home news list's stream ad row and card.
-            methodByShape(NEWS_COMPOSE, "h", STREAM_AD_ROW_PARAMETERS, "V"),
-            methodByShape(NEWS_COMPOSE, "i", STREAM_AD_ROW_PARAMETERS, "V"),
-            // The Inception ad slots.
-            methodByShape(
-                INCEPTION_COMPOSE, "b",
-                listOf(INCEPTION_COMPOSE, INCEPTION, FUNCTION0, MODIFIER, COMPOSABLE_LAMBDA, COMPOSER, "I", "I"), "V",
-            ),
-            methodByShape(
-                INCEPTION_COMPOSE, null,
-                listOf(INCEPTION, FUNCTION1, FUNCTION0, FUNCTION0, MODIFIER, COMPOSER, "I", "I"), "V",
-            ),
-            methodByShape(
-                INCEPTION_COMPOSE, null,
-                listOf(INCEPTION, FUNCTION1, FUNCTION0, FUNCTION0, MODIFIER, COMPOSER, "I"), "V",
-            ),
+        // The Home news list's stream ad row and card. In 26.25.1 the small function
+        // between them takes a modifier too, so it matches as a third.
+        val streamAds = composablesByShape(NEWS_COMPOSE, STREAM_AD_ROW_PARAMETERS, 2..3)
+        if (streamAds.none { it.embedsAndroidView() }) throw PatchException("Stream ad card not found")
+
+        // The Inception ad slot, and its 300x250 and banner slots.
+        val inceptionAds = composablesByShape(
+            INCEPTION_COMPOSE, listOf(INCEPTION_COMPOSE, INCEPTION, FUNCTION0, MODIFIER, COMPOSABLE_LAMBDA, COMPOSER), 1..1,
+        ) + composablesByShape(
+            INCEPTION_COMPOSE, listOf(INCEPTION, FUNCTION1, FUNCTION0, FUNCTION0, MODIFIER, COMPOSER), 2..2,
+        )
+
+        (streamAds + inceptionAds + listOf(
             // The Home pencil ad.
             methodByShape(PENCIL_AD, "a", listOf(FUNCTION1, FUNCTION0, FUNCTION0, HOME_AD, COMPOSER, "I"), "V"),
             methodByShape(
@@ -279,8 +331,8 @@ val skipAdsPatch = bytecodePatch(
                 NEWS_COMPOSE, "b",
                 listOf(NEWS_MODEL, FUNCTION0, FUNCTION0, FUNCTION0, MODIFIER, "Z", COMPOSER, "I", "I"), "V",
             ),
-            methodByShape(NEWS_COMPOSE, "n", listOf(COMPOSER, "I"), "V"),
-        ).forEach { it.addInstructions(0, "return-void") }
+            methodByShape(NEWS_COMPOSE, null, listOf(COMPOSER, "I"), "V") { it.drawsAdPlaceholder() },
+        )).forEach { it.addInstructions(0, "return-void") }
 
         // The quote page's ad modules: the top center ad module, and the pencil ad
         // module that SUMMARY_PENCIL_AD's class extends.
@@ -288,13 +340,21 @@ val skipAdsPatch = bytecodePatch(
         val pencilAdModule: String = classUsingQuoteElement("SUMMARY_PENCIL_AD").superclass
             ?.takeIf { QUOTE_MODEL.fitsDirectly(it) }
             ?: throw PatchException("Pencil ad module not found")
-        listOf(topCenterAdModule, pencilAdModule).forEach { type ->
-            val buildRow = mutableClassDefBy(type).methods.singleOrNull { method ->
-                method.name == "c" && method.implementation != null &&
-                    method.parameterTypes.map { it.toString() }.let {
-                        it.size == 2 && it[0] == "Landroid/content/Context;" && QUOTE_MODEL.fitsDirectly(it[1])
-                    }
-            } ?: throw PatchException("$type: row builder not found")
+        // In 26.24.1 both modules extend a shared ad module (LegacyQuoteAdModule),
+        // which has the c method, so each module's c is looked up from the module
+        // through its superclasses, and the shared one is patched once.
+        listOf(topCenterAdModule, pencilAdModule).map { module ->
+            generateSequence(mutableClassDefBy(module)) { classDef ->
+                classDef.superclass?.takeIf { QUOTE_MODEL.fitsDirectly(it) }?.let { mutableClassDefBy(it) }
+            }.firstNotNullOfOrNull { classDef ->
+                classDef.methods.singleOrNull { method ->
+                    method.name == "c" && method.implementation != null &&
+                        method.parameterTypes.map { it.toString() }.let {
+                            it.size == 2 && it[0] == "Landroid/content/Context;" && QUOTE_MODEL.fitsDirectly(it[1])
+                        }
+                }
+            } ?: throw PatchException("$module: row builder not found")
+        }.distinct().forEach { buildRow ->
             buildRow.addInstructions(
                 0,
                 """
@@ -304,8 +364,9 @@ val skipAdsPatch = bytecodePatch(
             )
         }
 
-        // The stream ad loader answers every ad position with its empty result.
-        methodByShape("${FINANCE}ads/", "b", listOf("I"), STREAM_AD_MODELS).apply {
+        // The stream ad loader answers every ad position with its empty result. It is
+        // b in 26.24.0 and c in 26.24.1, so it is found by its signature alone.
+        methodByShape("${FINANCE}ads/", null, listOf("I"), STREAM_AD_MODELS).apply {
             val noAd = implementation!!.instructions.firstNotNullOfOrNull { instruction ->
                 if (instruction.opcode != Opcode.NEW_INSTANCE) return@firstNotNullOfOrNull null
                 ((instruction as ReferenceInstruction).reference as TypeReference).type
@@ -324,30 +385,32 @@ val skipAdsPatch = bytecodePatch(
         // The Sponsored Moments rows in the quote News tab collapse instead of
         // waiting for an ad.
         val placeholder = methodByShape(
-            "${FINANCE}stream/model/", "v",
+            "${FINANCE}stream/model/", null,
             listOf("Landroid/content/Context;", FRAME_LAYOUT, "Lkotlin/Pair;"), "V",
         )
         val showAd = mutableClassDefBy(placeholder.definingClass).methods.singleOrNull { method ->
-            method.name == "s" && method.returnType == "V" &&
+            method.returnType == "V" &&
                 method.parameterTypes.map { it.toString() }.let {
                     it.size == 2 && it[0] == FRAME_LAYOUT && SM_UI.fitsDirectly(it[1])
                 }
-        } ?: throw PatchException("Sponsored Moments stream row: s not found")
+        } ?: throw PatchException("Sponsored Moments stream row: ad view method not found")
         showAd.addInstructions(0, "const/4 p2, 0x0")
         placeholder.addInstructions(
             0,
             """
                 const/4 v0, 0x0
-                invoke-virtual { p0, p2, v0 }, ${showAd.definingClass}->s($FRAME_LAYOUT${showAd.parameterTypes[1]})V
+                invoke-virtual { p0, p2, v0 }, ${showAd.definingClass}->${showAd.name}($FRAME_LAYOUT${showAd.parameterTypes[1]})V
                 return-void
             """,
         )
 
-        MostActivesHeaderFingerprint.method.apply {
+        // Best-effort: the 45dp band only exists on releases that have not already
+        // tightened it, so a miss here is skipped rather than failing the patch.
+        MostActivesHeaderFingerprint.methodOrNull?.apply {
             val index = implementation!!.instructions.indexOfFirst {
                 it.opcode == Opcode.CONST_HIGH16 && (it as NarrowLiteralInstruction).narrowLiteral == HEADER_SPACER
             }
-            if (index < 0) throw PatchException("Your most actives spacer not found")
+            if (index < 0) return@apply
             val register = (implementation!!.instructions.elementAt(index) as OneRegisterInstruction).registerA
             replaceInstruction(index, "const/high16 v$register, $TIGHT_SPACER")
         }

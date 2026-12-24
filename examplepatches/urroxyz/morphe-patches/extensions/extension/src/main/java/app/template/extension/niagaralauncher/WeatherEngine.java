@@ -47,6 +47,14 @@ public final class WeatherEngine {
         }
     }
 
+    /** Every location, source edit and time zone has its own file, so expired ones must go. */
+    static void prune(File folder, long now) {
+        File[] files = folder.listFiles();
+        if (files != null)
+            for (File f : files) if (now - f.lastModified() > STALE) f.delete();
+        RETRY.values().removeIf(until -> until <= now);
+    }
+
     public static WeatherData source(
             Context c,
             WeatherSource s,
@@ -64,6 +72,8 @@ public final class WeatherEngine {
         JSONObject cache = null;
         try {
             cache = read(file);
+            // Saved before the clock was set back: its age is unknown.
+            if (cache.optLong("saved") > now) cache = null;
         } catch (Exception ignored) {
         }
         if (!test && cache != null && now - cache.optLong("saved") < FRESH) {
@@ -85,6 +95,7 @@ public final class WeatherEngine {
             if (!test && generation != WeatherSources.GENERATION.get())
                 throw new CancellationException("Settings changed");
             write(file, new JSONObject().put("saved", now).put("data", d.json()));
+            prune(folder, now);
             RETRY.remove(key);
             STATUS.put(s.id, "Updated just now");
             return d;

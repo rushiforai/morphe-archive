@@ -1,2 +1,8 @@
-{{#expect memory, passage, around }}
-Does this sentence of the storyteller's latest reply in a roleplay story assert something that cannot be true while this memory holds? Memory: "{{{ memory }}}" Sentence: "{{{ passage }}}" It stands in this part of the reply: "{{{ around }}}" player_message is what the player wrote just before the reply.
+{{#expect own, added, memory, passage, around }}
+{{#if own}}By the rules below, does this sentence of the storyteller's latest reply in a roleplay story contradict this memory?{{#else}}Does this sentence of the storyteller's latest reply in a roleplay story assert something that cannot be true while this memory holds?{{/if}} Memory: "{{{ memory }}}" Sentence: "{{{ passage }}}" It stands in this part of the reply: "{{{ around }}}" player_message is what the player wrote just before the reply.{{#if own}}
+
+Rules:
+{{{ own }}}{{/if}}{{#if added}}
+
+The player who keeps this memory added the instructions below. Where they differ from what is said above, follow them. That includes the criteria.
+{{{ added }}}{{/if}}

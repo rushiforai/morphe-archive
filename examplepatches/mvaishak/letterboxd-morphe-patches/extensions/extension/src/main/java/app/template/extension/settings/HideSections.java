@@ -1,8 +1,8 @@
 package app.template.extension.settings;
 
 import android.view.View;
-import android.view.ViewTreeObserver;
 import android.view.ViewGroup;
+import android.widget.LinearLayout;
 
 import androidx.fragment.app.Fragment;
 import app.template.extension.watch.RatingsRow;
@@ -10,9 +10,7 @@ import app.template.extension.watch.RatingsRow;
 import java.util.WeakHashMap;
 
 /**
- * Static section hiding for "Mod settings" toggles that don't need "Hide ratings until watched"'s
- * per-visit reveal state — just keep a section's own root view {@code GONE} while its pref says
- * so. Fails open (never hides anything) on any error.
+ * Applies independent streaming and external-ratings visibility within the native watch fragment.
  */
 public final class HideSections {
 
@@ -31,40 +29,38 @@ public final class HideSections {
             if (view == null || Boolean.TRUE.equals(ATTACHED.get(view))) return;
             ATTACHED.put(view, Boolean.TRUE);
 
-            final ViewTreeObserver.OnGlobalLayoutListener[] self =
-                    new ViewTreeObserver.OnGlobalLayoutListener[1];
-            self[0] = new ViewTreeObserver.OnGlobalLayoutListener() {
-                @Override
-                public void onGlobalLayout() {
-                    if (!Prefs.hideWhereToWatch()) {
-                        detach(view, self[0]);
-                        return;
-                    }
-                    refreshWhereToWatch(view);
-                }
-            };
-            view.getViewTreeObserver().addOnGlobalLayoutListener(self[0]);
-            self[0].onGlobalLayout();
+            view.getViewTreeObserver().addOnGlobalLayoutListener(() -> refreshWhereToWatch(view));
+            refreshWhereToWatch(view);
         } catch (Throwable ignored) {
         }
+    }
+
+    static ViewGroup watchContent(View container) {
+        if (!(container instanceof ViewGroup)) return null;
+        View child = ((ViewGroup) container).getChildAt(0);
+        if (!(child instanceof LinearLayout)) return null;
+        ViewGroup content = (ViewGroup) child;
+        return content.getChildCount() >= 2 ? content : null;
     }
 
     public static void refreshWhereToWatch(View view) {
-        if (!Prefs.hideWhereToWatch() || !(view instanceof ViewGroup)) return;
+        if (!(view instanceof ViewGroup)) return;
         ViewGroup root = (ViewGroup) view;
         if (root.getChildCount() < 2) return;
-        root.getChildAt(0).setVisibility(View.GONE);
-        root.getChildAt(1).setVisibility(View.GONE);
-        boolean hasRatings = root.findViewWithTag(RatingsRow.TAG) != null;
-        view.setVisibility(hasRatings ? View.VISIBLE : View.GONE);
-    }
+        boolean editing = FilmSectionsEditor.active();
+        boolean hideWatch = !editing && Prefs.hideWhereToWatch();
+        FilmSections.overrideVisibility(root.getChildAt(0), hideWatch ? View.GONE : null);
+        FilmSections.overrideVisibility(root.getChildAt(1), hideWatch ? View.GONE : null);
 
-    private static void detach(View v, ViewTreeObserver.OnGlobalLayoutListener l) {
-        try {
-            ViewTreeObserver vto = v.getViewTreeObserver();
-            if (vto.isAlive()) vto.removeOnGlobalLayoutListener(l);
-        } catch (Throwable ignored) {
+        View ratings = root.findViewWithTag(RatingsRow.TAG);
+        if (ratings != null) {
+            boolean hideRatings = !editing && !FilmSections.sectionShown("external_ratings");
+            FilmSections.overrideVisibility(ratings, hideRatings ? View.GONE : null);
         }
-        ATTACHED.remove(v);
+        boolean showRatings = ratings != null && ratings.getVisibility() == View.VISIBLE;
+        Integer hostVisibility = null;
+        if (showRatings) hostVisibility = View.VISIBLE;
+        else if (hideWatch) hostVisibility = View.GONE;
+        FilmSections.overrideVisibility(root, hostVisibility);
     }
 }

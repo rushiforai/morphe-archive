@@ -56,8 +56,8 @@ private val AD_PLACEMENT_BUILD = listOf(
 
 /** Replaces the start of [AD_PLACEMENT_BUILD] with `return const SizedBox.shrink()`. */
 private val RETURN_EMPTY_BOX = intArrayOf(
-    0x91402360.toInt(), // add x0, x27, #8, lsl #12
-    0xF947F400.toInt(), // ldr x0, [x0, #0xfe8]: the 0 x 0 SizedBox the app shows in place of a slot it hides
+    0x91402760.toInt(), // add x0, x27, #9, lsl #12
+    0xF9404400.toInt(), // ldr x0, [x0, #0x88]: the 0 x 0 SizedBox the app shows in place of a slot it hides
     0x1400000B, // b to the return
 )
 
@@ -65,7 +65,7 @@ private val RETURN_EMPTY_BOX = intArrayOf(
 private val ADS_INITIALIZE = listOf(
     free("97e1515a", 0xFC000000),
     exact("f9403f40"),
-    exact("f965e000"), // r0 = initialized
+    free("f9665000", 0xFFC003FF), // r0 = initialized
     free("37200060", 0xFFF8001F), // tbnz w0, #4: not initialized
     exact("aa1603e0"), // return null
     free("17e15022", 0xFC000000),

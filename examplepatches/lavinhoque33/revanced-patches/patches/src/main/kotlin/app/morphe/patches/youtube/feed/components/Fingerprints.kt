@@ -40,6 +40,52 @@ import app.morphe.util.containsLiteralInstruction
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 
+/**
+ * Builds the layouts of Litho texts.
+ */
+internal object LithoTextLayoutFingerprint : Fingerprint(
+    returnType = "Landroid/text/Layout;",
+    parameters = listOf(),
+    filters = listOf(
+        methodCall(definingClass = "Landroid/text/StaticLayout\$Builder;", name = "obtain"),
+        methodCall(definingClass = "Landroid/text/StaticLayout\$Builder;", name = "setMaxLines"),
+        methodCall(definingClass = "Landroid/text/StaticLayout\$Builder;", name = "build")
+    ),
+    strings = listOf(
+        "TextLayoutBuilder",
+        "Hit bug #35412, retrying with Spannables removed"
+    )
+)
+
+/**
+ * Matches the two RenderNext paragraph implementations. Each chooses between a single-line
+ * BoringLayout and a StaticLayout.
+ */
+internal object RenderNextParagraphLayoutFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PRIVATE, AccessFlags.STATIC, AccessFlags.FINAL),
+    returnType = "Landroid/text/Layout;",
+    parameters = listOf(
+        "Ljava/lang/CharSequence;",
+        "Landroid/text/TextPaint;",
+        "I",
+        "Landroid/text/Layout\$Alignment;",
+        "Landroid/text/TextDirectionHeuristic;",
+        "Z",
+        "Z",
+        "Landroid/text/TextUtils\$TruncateAt;",
+        "I",
+        "Z",
+        "L",
+        "L",
+        "Ljava/lang/Integer;"
+    ),
+    filters = listOf(
+        methodCall(definingClass = "Landroid/text/StaticLayout\$Builder;", name = "obtain"),
+        methodCall(definingClass = "Landroid/text/StaticLayout\$Builder;", name = "setMaxLines"),
+        methodCall(definingClass = "Landroid/text/StaticLayout\$Builder;", name = "build")
+    )
+)
+
 internal val breakingNewsFingerprint = "breakingNewsFingerprint" to Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR),
     filters = listOf(

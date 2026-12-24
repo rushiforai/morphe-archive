@@ -65,10 +65,15 @@ jobs:
           python3 scripts/npm_security_gate.py --out build/npm-audit-report.json
           npm test
 
-      - name: Verify patch unit tests for release SHA
+      - name: Verify Android bundle and regenerated catalog for release SHA
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: ./gradlew :patches:test --no-daemon
+        run: |
+          ./gradlew test :patches:buildAndroid :patches:checkAndroidApi :patches:generatePatchesList --no-daemon --console=plain
+          python3 scripts/test_catalog.py
+          python3 scripts/provenance_attribution_gate.py --root . --strict
+          python3 scripts/check_locket_credits.py
+          python3 scripts/aurora_performance_gate.py --root .
 
   release:
     name: Release

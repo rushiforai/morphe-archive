@@ -9,7 +9,7 @@ import app.morphe.patcher.patch.bytecodePatch
 import com.android.tools.smali.dexlib2.AccessFlags
 
 /**
- * `MobileRemoteConfigProvider.getDelegate()` is the single funnel every remote read goes
+ * Up to 6.4.1, `MobileRemoteConfigProvider.getDelegate()` is the single funnel every remote read goes
  * through: `getBoolean`/`getString`/`getLong`/`getDouble` and `execute` all call it. It reads
  * the `"use_flagsmith"` boolean and, when true, returns the Flagsmith-backed provider;
  * otherwise it returns the Firebase provider (which falls back to the app's bundled defaults).
@@ -18,7 +18,18 @@ import com.android.tools.smali.dexlib2.AccessFlags
  * channel without breaking config reads, so server-side flags like `enable_opensignal`,
  * `enable_cellrebel`, `show_interstitials_when_stopping_adhan` and `older_usable_version`
  * cannot be flipped on remotely against a patched build.
+ *
+ * Since 6.4.2 `getDelegate()` is gone: the flag lives in an `isFlagsmithActive` StateFlow and
+ * every read (`getActiveProvider()`, the switch logic) goes through `provider(Z)`, which picks
+ * Flagsmith when true and Firebase otherwise. Same fix, new funnel.
  */
+private object ProviderFingerprint : Fingerprint(
+    definingClass = "Lorg/hicham/salaat/remoteconfig/MobileRemoteConfigProvider;",
+    name = "provider",
+    returnType = "Lorg/hicham/salaat/data/IRemoteConfigProvider;",
+    parameters = listOf("Z"),
+)
+
 private object GetDelegateFingerprint : Fingerprint(
     definingClass = "Lorg/hicham/salaat/remoteconfig/MobileRemoteConfigProvider;",
     name = "getDelegate",
@@ -46,13 +57,14 @@ val ignoreRemoteConfigOverridesPatch = bytecodePatch(
         // branch. Its declared type drifts between versions (FirebaseRemoteConfigProvider before
         // 6.4.1, IRemoteConfigProvider since); a hardcoded type there is a NoSuchFieldError at
         // runtime, not a patch failure, so it is read off the class. Both implement the return type.
-        val field = GetDelegateFingerprint.classDef.fields.firstOrNull { it.name == "firebaseRemoteConfigProvider" }
+        val fingerprint = if (ProviderFingerprint.methodOrNull != null) ProviderFingerprint else GetDelegateFingerprint
+        val field = fingerprint.classDef.fields.firstOrNull { it.name == "firebaseRemoteConfigProvider" }
             ?: throw PatchException("firebaseRemoteConfigProvider field not found")
-        GetDelegateFingerprint.method.addInstructions(
+        fingerprint.method.addInstructions(
             0,
             """
-                iget-object v0, p0, ${field.definingClass}->${field.name}:${field.type}
-                return-object v0
+                iget-object p0, p0, ${field.definingClass}->${field.name}:${field.type}
+                return-object p0
             """,
         )
     }

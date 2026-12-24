@@ -1,0 +1,278 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
+  "version": "1.0.3",
+  "patches": [
+    {
+      "name": "Block Telemetry & Trackers",
+      "description": "Neutralizes AppsFlyer, Braze, and Inneractive DEX dispatchers, disables analytics services/providers, and strips advertising permissions.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.tranzmate",
+          "name": "Moovit",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#1864E4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.207.1.1819",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Download com.tranzmate v5.207.1.1819 (APKM) arm64-v8a 160-640dpi versionCode 1819 (BUNDLE) from APKMirror"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Change app icon",
+      "description": "Use a blue and teal smiling pin on black for the adaptive, round and standard launcher icons.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.tranzmate",
+          "name": "Moovit",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#1864E4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.207.1.1819",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Download com.tranzmate v5.207.1.1819 (APKM) arm64-v8a 160-640dpi versionCode 1819 (BUNDLE) from APKMirror"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Change app name",
+      "description": "Customize the launcher label. Defaults to Moovit Morphe.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.tranzmate",
+          "name": "Moovit",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#1864E4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.207.1.1819",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Download com.tranzmate v5.207.1.1819 (APKM) arm64-v8a 160-640dpi versionCode 1819 (BUNDLE) from APKMirror"
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "appName",
+          "title": "App name",
+          "description": "Name shown by the launcher.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "Moovit Morphe",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "GmsCore support",
+      "description": "Uses MicroG-RE for maps. By default keeps Moovit's original app ID and Google Play services for other features.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.tranzmate",
+          "name": "Moovit",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#1864E4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.207.1.1819",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Download com.tranzmate v5.207.1.1819 (APKM) arm64-v8a 160-640dpi versionCode 1819 (BUNDLE) from APKMirror"
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "mapsOnly",
+          "title": "Use MicroG-RE for maps only",
+          "description": "Keep system Play services for other features. Turn off for full redirection.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "nativeLocation",
+          "title": "Use Google Play services for location",
+          "description": "Applies only when maps-only mode is off. Turn off on devices without Google Play services.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Remove Rate Us Prompts",
+      "description": "Suppresses the in-app rating prompt and its store redirect.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.tranzmate",
+          "name": "Moovit",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#1864E4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.207.1.1819",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Download com.tranzmate v5.207.1.1819 (APKM) arm64-v8a 160-640dpi versionCode 1819 (BUNDLE) from APKMirror"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Spoof Signature",
+      "description": "Restores search by spoofing the original package signature.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.tranzmate",
+          "name": "Moovit",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#1864E4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.207.1.1819",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Download com.tranzmate v5.207.1.1819 (APKM) arm64-v8a 160-640dpi versionCode 1819 (BUNDLE) from APKMirror"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Moovit+",
+      "description": "Uses the same local subscription state for startup, live updates, one-time checks and the Moovit+ tab. Does not grant server-side access.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.tranzmate",
+          "name": "Moovit",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#1864E4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.207.1.1819",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Download com.tranzmate v5.207.1.1819 (APKM) arm64-v8a 160-640dpi versionCode 1819 (BUNDLE) from APKMirror"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Use Android location provider",
+      "description": "Use Moovit's built-in Android LocationManager for navigation and background updates. Leave off for automatic provider selection.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.tranzmate",
+          "name": "Moovit",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#1864E4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.207.1.1819",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Download com.tranzmate v5.207.1.1819 (APKM) arm64-v8a 160-640dpi versionCode 1819 (BUNDLE) from APKMirror"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Use Places API (New)",
+      "description": "Switches search autocomplete from Places API (Legacy) to Places API (New). Legacy Places is not available in new Cloud projects. Requires Places API (New) to be enabled for the API key.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.tranzmate",
+          "name": "Moovit",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#1864E4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.207.1.1819",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Download com.tranzmate v5.207.1.1819 (APKM) arm64-v8a 160-640dpi versionCode 1819 (BUNDLE) from APKMirror"
+            }
+          ]
+        }
+      ],
+      "options": []
+    }
+  ]
+}

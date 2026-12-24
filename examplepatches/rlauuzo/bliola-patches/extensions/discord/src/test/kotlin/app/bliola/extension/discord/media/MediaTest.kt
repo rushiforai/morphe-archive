@@ -50,18 +50,22 @@ class MediaTest {
         return assertNotNull(observedTranscode)
     }
 
-    private fun videoTranscode(id: Int): MediaTranscoder.TranscodeVideo {
-        val config = MediaTranscoder.TranscodeVideo.Config(1280, 720, 30.0, 0, "low", 1_000_000L, 2, false, false, false, 1)
-        val metadata = MediaTranscoder.TranscodeVideo.Metadata(1280.0, 720.0, 5000L, 1_000_000.0, "mp4", 30.0, false, 0)
+    /** Phoenix's call for a video of [width], [height] and [bitrate] that it holds to its 720p preset. */
+    private fun videoTranscode(id: Int, width: Int = 3840, height: Int = 2160, bitrate: Double = 40e6, seconds: Long = 10): MediaTranscoder.TranscodeVideo {
+        val config = MediaTranscoder.TranscodeVideo.Config(1280, 720, 30.0, 0, "medium", 2_250_000L, 2, false, false, false, 1)
+        val metadata = MediaTranscoder.TranscodeVideo.Metadata(width.toDouble(), height.toDouble(), seconds * 1000, bitrate, "mp4", 60.0, false, 0)
         return MediaTranscoder.TranscodeVideo(id, VIDEO, "video/mp4", config, metadata)
     }
 
-    /** The quality Java gets for [frame], a transcode call it was sent. */
-    private fun transcodeQuality(frame: ByteArray): String {
-        observedTranscodeQuality = null
+    /** The width, height and bitrate Java gets for [frame], a transcode call it was sent. */
+    private fun transcodePreset(frame: ByteArray): Triple<Int, Int, Long> {
+        observedConfig = null
         Host.invoke(frame.copyOf().also { it[8] = 1 })
-        return assertNotNull(observedTranscodeQuality)
+        return assertNotNull(observedConfig).run { Triple(width, height, bitrate) }
     }
+
+    private fun transcodePreset(video: MediaTranscoder.TranscodeVideo) =
+        transcodePreset(FakeDiscord.phoenixCall(MediaTranscoder.TranscodeVideo, video))
 
     /**
      * Uploads a video of [size] bytes with original videos on, with Java telling its size, or leaving the file out
@@ -94,30 +98,36 @@ class MediaTest {
     }
 
     @Test
-    fun `sets video transcoding quality to high only when better video quality is enabled`() {
-        fun supportQuality(): String {
-            observedSupportQuality = null
-            val config = MediaTranscoder.VideoEncodingSupport.Config(
-                1280, 720, 30.0, 0, "low", 1_000_000L, 2, false, false, false, 1
-            )
-            Host.invoke(FakeDiscord.phoenixCall(MediaTranscoder.VideoEncodingSupport, MediaTranscoder.VideoEncodingSupport(config)))
-            return assertNotNull(observedSupportQuality)
-        }
-
-        assertEquals("low", transcodeQuality(FakeDiscord.phoenixCall(MediaTranscoder.TranscodeVideo, videoTranscode(1))))
-        assertEquals("low", supportQuality())
-
+    fun `transcodes a video at Discord's best preset only when better video quality is enabled`() {
+        assertEquals(PICKED, transcodePreset(videoTranscode(1)))
         board.set(videoQualitySwitch, true)
         try {
-            assertEquals("high", transcodeQuality(FakeDiscord.phoenixCall(MediaTranscoder.TranscodeVideo, videoTranscode(1))))
-            assertEquals("high", supportQuality())
+            assertEquals(BEST, transcodePreset(videoTranscode(1)))
+            assertEquals(Triple(1080, 1920, 7_000_000L), transcodePreset(videoTranscode(1, width = 2160, height = 3840)))
+            // A smaller video keeps its own size and bitrate, with even sides.
+            assertEquals(Triple(640, 362, 500_000L), transcodePreset(videoTranscode(1, width = 640, height = 361, bitrate = 500_000.0)))
         } finally {
             board.set(videoQualitySwitch, false)
         }
     }
 
+    // At 7 Mbit/s 20 seconds are 17.8 MB, too near the 20 MB of an account without Nitro.
     @Test
-    fun `uploads a video within the upload limit as it is and transcodes a larger one at high quality`() {
+    fun `keeps the preset Phoenix picked when the best one could pass the upload limit`() {
+        board.set(videoQualitySwitch, true)
+        try {
+            assertEquals(PICKED, transcodePreset(videoTranscode(1, seconds = 20)))
+            assertEquals(PICKED, transcodePreset(videoTranscode(1, seconds = 0)))
+            FakeDiscord.received("READY", """{"user":{"id":"1","premium_type":2}}""")
+            assertEquals(BEST, transcodePreset(videoTranscode(1, seconds = 20)))
+        } finally {
+            board.set(videoQualitySwitch, false)
+            LocalNitro.resetForTest()
+        }
+    }
+
+    @Test
+    fun `uploads a video within the upload limit as it is and transcodes a larger one at the best preset`() {
         board.set(originalVideosSwitch, true)
         board.set(videoQualitySwitch, true)
         try {
@@ -130,10 +140,10 @@ class MediaTest {
 
             val (none, transcode) = uploadVideo(51, limit + 1)
             assertNull(none)
-            // With both off, Java's side sees the quality the forwarded call carries.
+            // With both off, Java's side sees the preset the forwarded call carries.
             board.set(videoQualitySwitch, false)
             board.set(originalVideosSwitch, false)
-            assertEquals("high", transcodeQuality(assertNotNull(transcode)))
+            assertEquals(BEST, transcodePreset(assertNotNull(transcode)))
         } finally {
             board.set(videoQualitySwitch, false)
             board.set(originalVideosSwitch, false)
@@ -301,8 +311,9 @@ class MediaTest {
         private lateinit var videoQualitySwitch: Switch
         private lateinit var originalVideosSwitch: Switch
         private lateinit var imageQualitySwitch: Switch
-        private var observedTranscodeQuality: String? = null
-        private var observedSupportQuality: String? = null
+        private val PICKED = Triple(1280, 720, 2_250_000L)
+        private val BEST = Triple(1920, 1080, 7_000_000L)
+        private var observedConfig: MediaTranscoder.TranscodeVideo.Config? = null
         private var observedEncodeQuality: Double? = null
         private var observedTranscode: Transcode? = null
         private var observedDescribe: MediaPicker.Describe? = null
@@ -320,11 +331,7 @@ class MediaTest {
                 .also(::betterImageQuality)
             showStillsOfVideos()
             Host.on(MediaTranscoder.TranscodeVideo) {
-                observedTranscodeQuality = it.config.quality
-                true
-            }
-            Host.on(MediaTranscoder.VideoEncodingSupport) {
-                observedSupportQuality = it.config.quality
+                observedConfig = it.config
                 true
             }
             Host.on(MediaTranscoder.EncodeImage) {

@@ -10,6 +10,7 @@ import app.fakh.patches.shared.Feature
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.fakh.patches.github.shared.Constants.DRAW_MERMAID
 import app.fakh.patches.github.shared.Constants.FOLD_CODE
+import app.fakh.patches.github.shared.Constants.OPEN_IMAGES
 import app.fakh.patches.github.shared.Constants.OVERRIDE_TAB_WIDTH
 import app.fakh.patches.github.shared.Constants.SHORTEN_GITHUB_LINKS
 import app.fakh.patches.github.shared.Constants.SHOW_MENTION_AVATARS
@@ -71,6 +72,15 @@ internal val markdownSettingsPatch = patch {
     }
 }
 
+/** Lets the scripts of the markdown page open the full screen viewer, through `window.fakhDiagram`. */
+private val viewerPatch = patch {
+    extendWith("extensions/extension.mpe")
+
+    execute {
+        withMarkdownView("$VIEWER->attach")
+    }
+}
+
 /** [body], run only while the switch of [feature] is on. */
 internal fun whileOn(feature: Feature, body: String) =
     "if (window.fakhSettings.on('${feature.id}')) {\n${body.trimIndent().prependIndent("  ")}\n}"
@@ -100,14 +110,10 @@ val drawMermaidDiagramsPatch = patch(
 ) {
     compatibleWith(COMPATIBILITY_GITHUB)
     category("Feature")
-    dependsOn(markdownSettingsPatch)
-    extendWith("extensions/extension.mpe")
+    dependsOn(markdownSettingsPatch, viewerPatch)
 
     execute {
         register(DRAW_MERMAID)
-
-        // The page asks for the full screen viewer through its own bridge, added before the page loads.
-        withMarkdownView("$VIEWER->attach")
 
         // The library ships inside the app, so a diagram needs no request to another server. It is loaded only by a
         // body that has a diagram.
@@ -177,6 +183,41 @@ val drawMermaidDiagramsPatch = patch(
                 """,
                 ),
             ),
+        )
+    }
+}
+
+@Suppress("unused")
+val openImagesPatch = patch(
+    name = "Open images full screen",
+    description = "Opens images in issues, pull requests, comments and READMEs full screen in the app instead of the " +
+        "browser. Pinch to zoom.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_GITHUB)
+    category("Feature")
+    dependsOn(markdownSettingsPatch, viewerPatch)
+
+    execute {
+        register(OPEN_IMAGES)
+        // GitHub wraps an image in a link to itself, or to the page of its file for an image of a repository. An image
+        // its author linked to another page keeps that link.
+        appendToMarkdownView(
+            resourceFile("assets/webview/markdown.js"),
+            """
+                document.addEventListener('click', (event) => {
+                  const image = event.target.closest('a[href] img')
+                  if (!image) return
+                  const link = image.closest('a').href
+                  // /owner/repo/ref/path of a file, from its page, its raw address or a link the app made relative.
+                  const file = (address) => new URL(address.replace(/^uri:\/\//, 'https://github.com/')).pathname
+                    .replace(/^(\/[^/]+\/[^/]+)\/(blob|raw)\//, '${'$'}1/')
+                  if (link !== image.src && file(link) !== file(image.src)) return
+                  if (!window.fakhSettings.on('${OPEN_IMAGES.id}')) return
+                  event.preventDefault()
+                  window.fakhDiagram.openImage(image.src, link, document.documentElement.dataset.colorMode === 'dark')
+                })
+            """,
         )
     }
 }

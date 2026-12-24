@@ -1,13 +1,13 @@
 {
-  "appVersion": "2.2.12",
+  "appVersion": "2.2.13",
   "channel": "crack-prod",
-  "minBundleId": "01a27e8f-4813-7000-8000-000000000000",
-  "bundleId": "01a29c29-c0be-70c6-95ca-f7eb41d0f4aa",
-  "message": "feat(crack): 캐릭터에도 크랙 오리지널·온리·시리즈를 연다 (→ ota(crack)/2.2.12) [force,r:100] (#3200)",
-  "shouldForceUpdate": true,
-  "fileUrl": "https://hot-updater.wrtn.ai/01a29c29-c0be-70c6-95ca-f7eb41d0f4aa/bundle.zip",
-  "fileHash": "460240427f46c12a0578fa3d1ce87e369619a3f2015f8e8eb41fe96c3055c6e0",
-  "manifestFileHash": "9c9fbc924d248af4867de5efbd5f21fb2f242b86f3e25563bd5f00080f1066ce",
+  "minBundleId": "01a2a1bd-3939-7000-8000-000000000000",
+  "bundleId": "01a2a2ad-8ccc-7118-9c42-f2ec2fc0480a",
+  "message": "fix(crack): 이벤트 지도를 웹과 같은 dagre 배치와 회색 실선 화살표로 그린다 (→ ota(crack)/2.2.13) [tc:qa] (#3255)",
+  "shouldForceUpdate": false,
+  "fileUrl": "https://hot-updater.wrtn.ai/01a2a2ad-8ccc-7118-9c42-f2ec2fc0480a/bundle.zip",
+  "fileHash": "437dac4b4a1c8f6f7fbd8b0c4da78d39797dbfae11da3072653997fd300d6548",
+  "manifestFileHash": "a484c4265dff64d37d3ff46f895ff699a25e0800e8d77ab33885373e93a38806",
   "hermesBytecodeVersion": 96,
-  "fetchedAt": "2026-12-22T12:48:41.473Z"
+  "fetchedAt": "2026-12-23T13:09:23.155Z"
 }

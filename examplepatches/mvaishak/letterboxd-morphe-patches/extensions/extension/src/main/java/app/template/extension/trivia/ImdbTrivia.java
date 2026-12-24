@@ -11,10 +11,10 @@ import androidx.lifecycle.LifecycleEventObserver;
 import androidx.lifecycle.LifecycleOwner;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.EnumSet;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 import app.template.extension.artwork.ArtworkHooks;
-import app.template.extension.settings.Prefs;
 import com.google.android.material.tabs.TabLayout;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -22,7 +22,10 @@ import java.util.Objects;
 import java.util.WeakHashMap;
 
 public final class ImdbTrivia {
-    private static final Object TAB_TAG = new Object();
+    private static final ImdbTitleTab[] PRELOAD_ORDER = {
+            ImdbTitleTab.TRIVIA, ImdbTitleTab.TECHNICAL_SPECS, ImdbTitleTab.PARENTS_GUIDE
+    };
+    private static final int CACHE_SIZE = 4 * PRELOAD_ORDER.length;
     private static final long CACHE_TTL_MS = 10 * 60 * 1000L;
     private static final Map<String, ImdbTriviaPage.Result> CACHE = new LinkedHashMap<>(4, 0.75f, true);
     private static final long PARTIAL_TTL_MS = 60_000L;
@@ -39,40 +42,48 @@ public final class ImdbTrivia {
         available = true;
     }
 
-    public static boolean available() {
-        return available;
+    public static boolean tabAvailable(String key) {
+        for (ImdbTitleTab tab : ImdbTitleTab.values()) {
+            if (tab.key.equals(key)) return available;
+        }
+        return true;
     }
 
-    public static void appendTab(TabLayout tabs, int selected) {
+    public static void appendTabs(TabLayout tabs, int selected, Fragment details) {
         for (int i = 0; i < tabs.getTabCount(); i++) {
-            if (isTrivia(tabs.getTabAt(i))) return;
+            TabLayout.Tab existing = tabs.getTabAt(i);
+            if (existing != null && isImdbTabTag(existing.getTag())) return;
         }
-        if (Prefs.getBoolean(Prefs.KEY_IMDB_TRIVIA, true)) {
-            boolean restore = selected == Integer.MAX_VALUE;
-            restoringSelection = restore;
+        ImdbTitleTab restored = selected == Integer.MAX_VALUE ? restoredTab(details) : null;
+        // FilmSections controls visibility so the editor can preview even the saved-hidden tabs.
+        for (ImdbTitleTab kind : ImdbTitleTab.values()) {
+            restoringSelection = kind == restored;
             try {
-                tabs.addTab(tabs.newTab().setText("Trivia").setTag(TAB_TAG), restore);
+                tabs.addTab(tabs.newTab().setText(kind.label).setTag(kind), restoringSelection);
             } finally {
                 restoringSelection = false;
             }
-        } else if (tabs.getSelectedTabPosition() < 0 && tabs.getTabCount() > 0) {
+        }
+        if (tabs.getSelectedTabPosition() < 0 && tabs.getTabCount() > 0) {
             tabs.selectTab(tabs.getTabAt(0));
         }
     }
 
-    public static boolean isTrivia(TabLayout.Tab tab) {
-        return tab != null && isTriviaTag(tab.getTag());
-    }
-
-    public static boolean isTriviaTag(Object tag) {
-        return tag == TAB_TAG;
+    public static boolean isImdbTabTag(Object tag) {
+        return tag instanceof ImdbTitleTab;
     }
 
     public static boolean shouldRestoreTab(Fragment details, Bundle saved) {
         VIEW_CREATED.put(details, SystemClock.elapsedRealtime());
-        if (saved == null || !Prefs.getBoolean(Prefs.KEY_IMDB_TRIVIA, true)) return false;
+        return saved != null && restoredTab(details) != null;
+    }
+
+    private static ImdbTitleTab restoredTab(Fragment details) {
         int container = containerId(details);
-        return container != 0 && details.getChildFragmentManager().findFragmentById(container) instanceof TriviaSection;
+        Fragment child = container == 0 ? null : details.getChildFragmentManager().findFragmentById(container);
+        if (!(child instanceof TriviaSection)) return null;
+        ImdbTitleTab tab = ((TriviaSection) child).titleTab();
+        return tab.shown() ? tab : null;
     }
 
     private static int containerId(Fragment details) {
@@ -80,7 +91,8 @@ public final class ImdbTrivia {
                 details.requireContext().getPackageName());
     }
 
-    public static void select(Fragment details, Object film) {
+    public static void select(Fragment details, Object film, Object tag) {
+        ImdbTitleTab tab = (ImdbTitleTab) tag;
         long started = SystemClock.elapsedRealtime();
         String id = imdbId(film);
         int container = containerId(details);
@@ -88,9 +100,9 @@ public final class ImdbTrivia {
         Log.i(ImdbTriviaPage.TAG, "resolve id=" + id + " elapsedMs=" + (SystemClock.elapsedRealtime() - started));
         FragmentManager children = details.getChildFragmentManager();
         Fragment existing = restoringSelection ? children.findFragmentById(container) : null;
-        if (existing instanceof TriviaSection && (film == null || ((TriviaSection) existing).isFor(id))) return;
+        if (existing instanceof TriviaSection && (film == null || ((TriviaSection) existing).isFor(id, tab))) return;
         children.beginTransaction()
-                .replace(container, TriviaSection.create(id, started))
+                .replace(container, TriviaSection.create(id, started, tab))
                 .commitAllowingStateLoss();
     }
 
@@ -100,7 +112,8 @@ public final class ImdbTrivia {
     }
 
     public static void filmReady(Fragment details, Object film) {
-        if (!Prefs.getBoolean(Prefs.KEY_IMDB_TRIVIA, true)) return;
+        if (!ImdbTitleTab.TRIVIA.shown() && !ImdbTitleTab.TECHNICAL_SPECS.shown()
+                && !ImdbTitleTab.PARENTS_GUIDE.shown()) return;
         String id = imdbId(film);
         if (id != null) {
             FilmPage page = filmPage(details, id);
@@ -127,10 +140,12 @@ public final class ImdbTrivia {
         boolean started;
         boolean waitingForDraw;
         boolean drawn;
-        boolean attempted;
+        final EnumSet<ImdbTitleTab> attempted = EnumSet.noneOf(ImdbTitleTab.class);
+        final EnumSet<ImdbTitleTab> retries = EnumSet.noneOf(ImdbTitleTab.class);
         boolean disposed;
+        boolean preloadBlocked;
         ViewTreeObserver.OnPreDrawListener drawListener;
-        Request request;
+        final Map<ImdbTitleTab, Request> requests = new LinkedHashMap<>();
 
         FilmPage(Fragment details, ViewGroup root, String id) {
             this.details = details;
@@ -164,14 +179,25 @@ public final class ImdbTrivia {
             drawListener = null;
         }
 
+        ImdbTitleTab nextPreload() {
+            if (!started || !drawn || disposed || preloadBlocked || !root.isAttachedToWindow()) return null;
+            ImdbTitleTab retry = null;
+            for (ImdbTitleTab tab : PRELOAD_ORDER) {
+                if (!tab.shown() || attempted.contains(tab) || cached(id, tab) != null
+                        || partial(id, tab) != null) continue;
+                if (!retries.contains(tab)) return tab;
+                if (retry == null) retry = tab;
+            }
+            return retry;
+        }
+
         void maybePreload() {
-            if (!started || !drawn || attempted || !root.isAttachedToWindow()
-                    || !Prefs.getBoolean(Prefs.KEY_IMDB_TRIVIA, true)
-                    || cached(id) != null || partial(id) != null) return;
-            // Allow one speculative WebView at a time.
-            if (!ACTIVE.isEmpty() && !ACTIVE.containsKey(id)) return;
-            attempted = true;
-            attach(this).start(root, true);
+            // Reuse the existing single speculative WebView slot across the three tabs.
+            if (!ACTIVE.isEmpty()) return;
+            ImdbTitleTab tab = nextPreload();
+            if (tab == null) return;
+            attempted.add(tab);
+            attach(this, tab).start(root, true);
         }
 
         @Override public void onStateChanged(LifecycleOwner owner, Lifecycle.Event event) {
@@ -187,8 +213,10 @@ public final class ImdbTrivia {
         }
 
         void release() {
-            if (request != null) request.remove(this);
-            request = null;
+            if (requests.isEmpty()) return;
+            for (Request request : new ArrayList<>(requests.values())) request.remove(this);
+            requests.clear();
+            resumePreloads();
         }
 
         void dispose() {
@@ -202,55 +230,67 @@ public final class ImdbTrivia {
         }
     }
 
+    private static void resumePreloads() {
+        for (FilmPage owner : new ArrayList<>(PAGES.values())) {
+            owner.root.post(owner::maybePreload);
+        }
+    }
+
     @FunctionalInterface
     interface Subscriber {
         void onResult(ImdbTriviaPage.Result result);
     }
 
     // Requests and page lifecycles run on the main thread. Tab views only subscribe to results.
-    static Runnable subscribe(Fragment details, String id, Subscriber listener) {
+    static Runnable subscribe(Fragment details, String id, ImdbTitleTab tab, Subscriber listener) {
         FilmPage owner = filmPage(details, id);
         if (owner == null) {
             listener.onResult(new ImdbTriviaPage.Result(id, "unavailable", Collections.emptyList()));
             return () -> {};
         }
-        owner.attempted = true;
-        Request request = attach(owner);
+        owner.attempted.add(tab);
+        Request request = attach(owner, tab);
         request.listeners.put(listener, owner);
-        ImdbTriviaPage.Result preview = request.preview == null ? partial(id) : request.preview;
+        ImdbTriviaPage.Result preview = request.preview == null ? partial(id, tab) : request.preview;
         if (preview != null) listener.onResult(preview);
         if (request.page == null) request.start(owner.root, false);
         else request.page.continueLoading();
         return () -> request.listeners.remove(listener);
     }
 
-    private static Request attach(FilmPage owner) {
-        Request request = ACTIVE.get(owner.id);
+    private static Request attach(FilmPage owner, ImdbTitleTab tab) {
+        String source = tab.source(owner.id);
+        Request request = ACTIVE.get(source);
         if (request == null) {
-            request = new Request(owner.id);
-            ACTIVE.put(owner.id, request);
+            request = new Request(owner.id, tab);
+            ACTIVE.put(source, request);
         }
-        owner.request = request;
+        owner.requests.put(tab, request);
         request.owners.add(owner);
         return request;
     }
 
     private static final class Request implements ImdbTriviaPage.Listener {
         final String id;
+        final ImdbTitleTab tab;
         final java.util.Set<FilmPage> owners = new java.util.LinkedHashSet<>();
         final Map<Subscriber, FilmPage> listeners = new LinkedHashMap<>();
         ImdbTriviaPage page;
         ImdbTriviaPage.Result preview;
         ViewGroup host;
 
-        Request(String id) { this.id = id; }
+        Request(String id, ImdbTitleTab tab) {
+            this.id = id;
+            this.tab = tab;
+        }
 
         void start(ViewGroup host, boolean preload) {
             if (page != null) return;
             this.host = host;
             try {
-                page = new ImdbTriviaPage(host, id, this, preload);
-                Log.i(ImdbTriviaPage.TAG, "webview_started id=" + id + " preload=" + preload);
+                page = new ImdbTriviaPage(host, id, this, preload, tab);
+                Log.i(ImdbTriviaPage.TAG, "webview_started id=" + id + " preload=" + preload
+                        + (tab == ImdbTitleTab.TRIVIA ? "" : " tab=" + tab.key));
                 page.start();
             } catch (RuntimeException error) {
                 Log.w(ImdbTriviaPage.TAG, "Could not start Android WebView", error);
@@ -279,8 +319,8 @@ public final class ImdbTrivia {
         }
 
         void detach() {
-            if (ACTIVE.get(id) == this) ACTIVE.remove(id);
-            for (FilmPage owner : owners) owner.request = null;
+            ACTIVE.remove(tab.source(id), this);
+            for (FilmPage owner : owners) owner.requests.remove(tab, this);
             owners.clear();
             page = null;
             host = null;
@@ -289,20 +329,40 @@ public final class ImdbTrivia {
         @Override public void preview(ImdbTriviaPage.Result result) {
             preview = result;
             ArrayList<ImdbTriviaPage.Item> first = new ArrayList<>(result.items);
-            first.sort((a, b) -> Boolean.compare(a.spoiler, b.spoiler));
-            if (first.size() > ImdbTriviaPage.PREVIEW_SIZE) {
-                first.subList(ImdbTriviaPage.PREVIEW_SIZE, first.size()).clear();
+            if (tab == ImdbTitleTab.TRIVIA) {
+                first.sort((a, b) -> Boolean.compare(a.spoiler, b.spoiler));
+                if (first.size() > ImdbTriviaPage.PREVIEW_SIZE) {
+                    first.subList(ImdbTriviaPage.PREVIEW_SIZE, first.size()).clear();
+                }
             }
-            PARTIAL.put(id, new ImdbTriviaPage.Result(id, "loading", first));
-            if (PARTIAL.size() > 4) PARTIAL.remove(PARTIAL.keySet().iterator().next());
+            PARTIAL.put(tab.source(id), new ImdbTriviaPage.Result(id, "loading", first));
+            if (PARTIAL.size() > CACHE_SIZE) PARTIAL.remove(PARTIAL.keySet().iterator().next());
             for (Subscriber listener : new ArrayList<>(listeners.keySet())) listener.onResult(result);
+            if (tab == ImdbTitleTab.TRIVIA && page != null && listeners.isEmpty()) {
+                for (FilmPage owner : owners) {
+                    if (owner.nextPreload() != null) {
+                        page.releaseHeldPreview();
+                        break;
+                    }
+                }
+            }
         }
 
         @Override public void done(ImdbTriviaPage.Result result) {
+            if (result.status.endsWith("http_403") || result.status.endsWith("http_429")) {
+                for (FilmPage owner : owners) owner.preloadBlocked = true;
+            } else if (tab != ImdbTitleTab.TRIVIA && page != null && page.isPreloadOnly()
+                    && "timeout".equals(result.status) && result.items.isEmpty()) {
+                // Give another tab its first turn before retrying a stalled background request.
+                for (FilmPage owner : owners) {
+                    if (owner.retries.add(tab)) owner.attempted.remove(tab);
+                }
+            }
             detach();
-            remember(result);
+            remember(result, tab);
             for (Subscriber listener : new ArrayList<>(listeners.keySet())) listener.onResult(result);
             listeners.clear();
+            resumePreloads();
         }
     }
 
@@ -315,28 +375,31 @@ public final class ImdbTrivia {
         }
     }
 
-    private static ImdbTriviaPage.Result partial(String id) {
-        ImdbTriviaPage.Result result = PARTIAL.get(id);
+    private static ImdbTriviaPage.Result partial(String id, ImdbTitleTab tab) {
+        String source = tab.source(id);
+        ImdbTriviaPage.Result result = PARTIAL.get(source);
         if (result != null && SystemClock.elapsedRealtime() - result.fetchedAt > PARTIAL_TTL_MS) {
-            PARTIAL.remove(id);
+            PARTIAL.remove(source);
             return null;
         }
         return result;
     }
 
-    static ImdbTriviaPage.Result cached(String imdbId) {
-        ImdbTriviaPage.Result result = CACHE.get(imdbId);
+    static ImdbTriviaPage.Result cached(String imdbId, ImdbTitleTab tab) {
+        String source = tab.source(imdbId);
+        ImdbTriviaPage.Result result = CACHE.get(source);
         if (result != null && SystemClock.elapsedRealtime() - result.fetchedAt > CACHE_TTL_MS) {
-            CACHE.remove(imdbId);
+            CACHE.remove(source);
             return null;
         }
         return result;
     }
 
-    static void remember(ImdbTriviaPage.Result result) {
+    private static void remember(ImdbTriviaPage.Result result, ImdbTitleTab tab) {
         if (!"observed".equals(result.status) && !"empty".equals(result.status)) return;
-        PARTIAL.remove(result.imdbId);
-        CACHE.put(result.imdbId, result);
-        if (CACHE.size() > 4) CACHE.remove(CACHE.keySet().iterator().next());
+        String source = tab.source(result.imdbId);
+        PARTIAL.remove(source);
+        CACHE.put(source, result);
+        if (CACHE.size() > CACHE_SIZE) CACHE.remove(CACHE.keySet().iterator().next());
     }
 }

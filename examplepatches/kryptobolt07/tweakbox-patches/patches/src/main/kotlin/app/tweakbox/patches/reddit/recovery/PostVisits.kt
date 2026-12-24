@@ -14,6 +14,7 @@ import app.morphe.patcher.util.findFreeRegister
 import app.morphe.patcher.util.registersUsed
 import app.tweakbox.patches.reddit.signedout.LINK
 import app.tweakbox.patches.reddit.signedout.replaceSignedOutBridge
+import app.tweakbox.patches.shared.body
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -146,7 +147,7 @@ private fun wireMarkedRead() {
         """
     }
     val pager = PostPagerFingerprint.match().method
-    val promoted = pager.implementation!!.instructions.withIndex().filter { (_, it) ->
+    val promoted = pager.body.instructions.withIndex().filter { (_, it) ->
         it.opcode == Opcode.INVOKE_VIRTUAL && ((it as ReferenceInstruction).reference as MethodReference)
             .let { ref -> ref.definingClass == LINK && ref.name == "getPromoted" }
     }

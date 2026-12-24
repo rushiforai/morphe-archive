@@ -36,11 +36,23 @@ public final class AiFeatureFilter {
     }
 
     /**
+     * Walmart: keys that decide where a search's results are shown, not whether AI is offered.
+     * The search response can name an experience, UNIFIED_SEARCH_SPARKY or NON_PRODUCT, and with
+     * these keys on the app shows that search in the view the server built it for. With them off
+     * the app falls back to the classic results page, which for such a search has the result
+     * count and filters but no products: search looks blank.
+     */
+    private static final Set<String> WALMART_SEARCH_ROUTING_KEYS = new HashSet<>(Arrays.asList(
+            "feature.search.unifiedSearchSparky.enabled",
+            "feature.search.sparky.nonProductQuery.enabled"));
+
+    /**
      * Walmart: the Sparky assistant (converse.sparkyAssistant.*, ads.sparky.*), generative
-     * AI on item and search pages (feature.search.genAI.*), and the search AI wizard.
+     * AI on item and search pages (feature.search.genAI.*), and the search AI wizard. The keys
+     * that route search results are left alone, so every search still shows its products.
      */
     public static boolean isWalmartAiKey(String key) {
-        if (key == null) {
+        if (key == null || WALMART_SEARCH_ROUTING_KEYS.contains(key)) {
             return false;
         }
         String k = key.toLowerCase(Locale.US);

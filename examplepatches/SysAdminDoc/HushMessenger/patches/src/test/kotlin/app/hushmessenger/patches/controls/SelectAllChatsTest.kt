@@ -1,12 +1,11 @@
 package app.hushmessenger.patches.controls
 
+import app.hushmessenger.patches.stockApksByProfile
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.DexFileFactory
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.Field
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -16,9 +15,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableField
-import java.nio.file.Files
-import java.nio.file.Path
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -26,6 +22,8 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
+import app.hushmessenger.patches.StockFixtureCache
 
 private const val SA_BROADCAST = "LX/SelectBroadcast;"
 private const val SA_STATE = "LX/SelectState;"
@@ -60,7 +58,7 @@ private val SA_STATIC = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value
 private val SA_TABLES = setOf(Opcode.PACKED_SWITCH, Opcode.SPARSE_SWITCH, Opcode.FILL_ARRAY_DATA)
 
 /**
- * The selection broadcast as 588 writes it (14 registers, so p0 is v12 and the chat list p1 is v13), cut down: the
+ * The selection broadcast as 591 writes it (14 registers, so p0 is v12 and the chat list p1 is v13), cut down: the
  * picking check, the picked set and its empty check, the broadcast's names, and the loop's thread key call.
  */
 private val SA_BROADCAST_BODY = """
@@ -89,11 +87,22 @@ private val SA_BROADCAST_BODY = """
     return-void
 """.trimIndent()
 
-/** The state's pick of one chat, the way a tap on a chat runs it. */
-private val SA_PICK_BODY = """
-    invoke-static {p1}, LX/csz;->A0n(Ljava/lang/Object;)V
+/** The state's copy of what's picked, which the broadcast asks for. */
+private val SA_COPY_BODY = """
     iget-object v0, p0, $SA_STATE->A02:$SA_PICKED
-    invoke-virtual {v0, p1}, $SA_PICKED->add(Ljava/lang/Object;)Z
+    invoke-static {v0}, $SA_SET->A09(Ljava/util/Collection;)$SA_SET
+    move-result-object v0
+    invoke-static {v0}, LX/csz;->A0n(Ljava/lang/Object;)V
+    return-object v0
+""".trimIndent()
+
+/** The state's method that turns picking on or off, cut down to the part that empties the selection of another state. */
+private val SA_MODE_BODY = """
+    iput-boolean p1, p0, $SA_STATE->A01:Z
+    iget-object v2, p0, $SA_STATE->A03:$SA_STATE
+    iget-object v1, v2, $SA_STATE->A02:$SA_PICKED
+    invoke-virtual {v1}, $SA_PICKED->clear()V
+    invoke-static {v2}, $SA_STATE->A00($SA_STATE)V
     invoke-static {p0}, $SA_STATE->A00($SA_STATE)V
     return-void
 """.trimIndent()
@@ -197,14 +206,16 @@ internal fun selectAllFixture(
     broadcast: MutableMethod = saBroadcast(),
     bar: MutableMethod = saBar(),
     tap: MutableMethod = saTap(),
-    pick: String = SA_PICK_BODY,
+    copy: String = SA_COPY_BODY,
+    mode: String = SA_MODE_BODY,
     key: String = SA_KEY_BODY,
     icons: String = SA_ICON_INIT,
     barFields: List<Field> = SA_BAR_FIELDS,
 ): List<MutableClass> = listOf(
     fixtureClass(SA_BROADCAST, listOf(broadcast), extraFields = listOf(saField(SA_BROADCAST, "A02", SA_STATE))),
     fixtureClass(SA_STATE, listOf(
-        fixtureMethod("$SA_STATE->A02($THREAD_KEY_TYPE)V", pick, registers = 3),
+        fixtureMethod("$SA_STATE->A01()$SA_SET", copy, registers = 2),
+        fixtureMethod("$SA_STATE->A02(Z)V", mode, registers = 5),
         fixtureMethod("$SA_STATE->A00($SA_STATE)V", "return-void", registers = 1, flags = SA_STATIC),
     ), extraFields = listOf(saField(SA_STATE, "A01", "Z"), saField(SA_STATE, "A02", SA_PICKED))),
     fixtureClass(SA_KEYS, listOf(fixtureMethod(SA_KEY_CALL, key, registers = 1, flags = SA_STATIC))),
@@ -426,7 +437,17 @@ class SelectAllChatsTest {
             "no Archive check in the tap handler" to tap(SA_ARCHIVE_NAME, "const-string v0, \"BulkDeleteThreadsButton\""),
             "the tapped id never copied" to tap(SA_TAP_COPY, "move-object/from16 v5, p1"),
             "no local in the tap handler" to selectAllFixture(tap = saTap(SA_TAP_BODY.replace("v5", "v0"), registers = 5)),
-            "the pick without its redraw" to selectAllFixture(pick = SA_PICK_BODY.replace("invoke-static {p0}, $SA_STATE->A00($SA_STATE)V", "nop")),
+            "the clear without its redraw" to selectAllFixture(mode = changed(SA_MODE_BODY, "invoke-static {v2}, $SA_STATE->A00($SA_STATE)V", "nop")),
+            "the clear redrawing another state" to selectAllFixture(mode = changed(SA_MODE_BODY, "invoke-static {v2}, $SA_STATE->A00($SA_STATE)V",
+                "invoke-static {p0}, $SA_STATE->A00($SA_STATE)V")),
+            "a clear of another field" to selectAllFixture(mode = changed(SA_MODE_BODY, "$SA_STATE->A02:$SA_PICKED", "$SA_STATE->A04:$SA_PICKED")),
+            "two redraw calls" to selectAllFixture(mode = changed(SA_MODE_BODY, "return-void", """
+                iget-object v1, p0, $SA_STATE->A02:$SA_PICKED
+                invoke-virtual {v1}, $SA_PICKED->clear()V
+                invoke-static {p0}, $SA_STATE->A0B($SA_STATE)V
+                return-void
+            """.trimIndent())),
+            "the picked set not copied off a field" to selectAllFixture(copy = changed(SA_COPY_BODY, "iget-object v0, p0, $SA_STATE->A02:$SA_PICKED", "const/4 v0, 0x0")),
             "the key call reading something else first" to selectAllFixture(key = "const/4 v0, 0x0\n$SA_KEY_BODY"),
             "no outline checkmark" to selectAllFixture(icons = SA_ICON_INIT.replace("\"CHECKMARK_CIRCLE_OUTLINE\"", "\"CHECKMARK_SQUARE\"")),
             "a second config field" to selectAllFixture(barFields = SA_BAR_FIELDS + saField(SA_BAR, "A0Y", SELECT_ALL_CONFIG)),
@@ -462,16 +483,12 @@ class SelectAllChatsTest {
         }
     }
 
-    @Test fun everySupportedBuildGetsAllThreeHooks() {
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        assertEquals(controlProfiles.size, apks.size)
+    @Tag("native") @Test fun everySupportedBuildGetsAllThreeHooks() {
+        val apks = stockApksByProfile()
         for (apk in apks) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
             activeProfile = controlProfileFor(code)
-            val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val classes = dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes }
+            val classes = StockFixtureCache.classes(apk)
             val (states, bars, taps) = findSelectAllChats(classes)
             val recipe = assertNotNull(selectAllRecipe, code)
             assertEquals(activeProfile.hooks.getValue(SELECT_ALL_STATE), states.map { it.hookId() }.toSet(), code)

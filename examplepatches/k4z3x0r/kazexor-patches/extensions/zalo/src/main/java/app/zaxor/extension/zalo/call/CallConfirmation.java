@@ -37,7 +37,7 @@ public final class CallConfirmation {
     private static final String TAG = "CallConfirmation";
     private static final long BYPASS_WINDOW_MS = 2500L;
 
-    private static volatile Object bypassChatView;
+    private static volatile WeakReference<Object> bypassChatView;
     private static volatile String bypassActionName;
     private static volatile long bypassAtMs;
     private static volatile WeakReference<Dialog> activeDialogRef;
@@ -117,30 +117,24 @@ public final class CallConfirmation {
         if (kind == CallKind.NONE) return false;
         try {
             long now = SystemClock.uptimeMillis();
-            if (bypassChatView == chatView && actionName.equals(bypassActionName)
+            if (bypassChatView != null && bypassChatView.get() == chatView && actionName.equals(bypassActionName)
                     && now - bypassAtMs >= 0 && now - bypassAtMs <= BYPASS_WINDOW_MS) {
                 bypassChatView = null;
                 bypassActionName = null;
                 return false;
             }
-            Context context = extractContext(chatView);
+            View origin = ChatCallWindow.root(chatView);
+            Context context = origin != null ? origin.getContext() : extractContext(chatView);
             if (context == null || !isEnabled(context)) return false;
-
-            Dialog existing = activeDialogRef != null ? activeDialogRef.get() : null;
-            if (existing != null && existing.isShowing()) {
-                return true;
-            }
 
             boolean dark = ZaloUi.isDarkMode(context);
             boolean vietnamese = ZaloEnv.isVietnamese(Patch.CONFIRM_BEFORE_CALL, context);
             String peerName = extractPeerName(chatView);
             String[] texts = buildDialogTexts(kind, peerName, vietnamese);
 
-            Dialog shown = ZaloUi.confirm(context, dark, texts[0], texts[1], texts[2], texts[3], () -> {
-                activeDialogRef = null;
-            }, () -> {
-                activeDialogRef = null;
-                bypassChatView = chatView;
+            Runnable approved = () -> {
+                if (!isEnabled(context) || !peerName.equals(extractPeerName(chatView))) return;
+                bypassChatView = new WeakReference<>(chatView);
                 bypassActionName = actionName;
                 bypassAtMs = SystemClock.uptimeMillis();
                 try {
@@ -148,11 +142,13 @@ public final class CallConfirmation {
                     Method dispatch = findMethod(chatView.getClass(), dispatchMethodName(), enumType);
                     dispatch.invoke(chatView, actionEnum);
                 } catch (ReflectiveOperationException | RuntimeException failure) {
+                    ZaxorLog.e(Patch.CONFIRM_BEFORE_CALL, TAG, "confirmed call dispatch failed", failure);
+                } finally {
                     bypassChatView = null;
                     bypassActionName = null;
-                    ZaxorLog.e(Patch.CONFIRM_BEFORE_CALL, TAG, "confirmed call dispatch failed", failure);
                 }
-            });
+            };
+            Dialog shown = ChatCallWindow.show(chatView, dark, texts, approved);
             if (shown == null) {
                 String msg = vietnamese
                         ? "Mở cửa sổ chat đầy đủ để xác nhận cuộc gọi"
@@ -161,7 +157,6 @@ public final class CallConfirmation {
                 ZaxorLog.i(Patch.CONFIRM_BEFORE_CALL, TAG, "blocked call without valid activity token kind=" + kind);
                 return true;
             }
-            activeDialogRef = new WeakReference<>(shown);
             ZaxorLog.i(Patch.CONFIRM_BEFORE_CALL, TAG, "confirm shown kind=" + kind);
             return true;
         } catch (Throwable failure) {

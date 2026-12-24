@@ -56,7 +56,7 @@ const DUO_OTHER = { morphe_watched_video_percentage: 50, morphe_daily_video_limi
   // far apart until the slider is moved (seekbar stories need "more difference on the comparison")
   morphe_replay_video_seconds: 15, morphe_replay_video_slow_seconds: 6, morphe_replay_video_speed: .25,
   // free text: the default label against another one (both phones drew "Watch on YouTube")
-  morphe_discord_rpc_button_label: "Watch with me" };
+  morphe_discord_rpc_button_label: "Watch with me", morphe_discord_rpc_custom_activity_name: "Cabin videos" };
 const DUO_UNIT = { morphe_glass_menus_opacity: " %", morphe_glass_menus_blur: " dp", morphe_glass_menus_dim: " %", morphe_quick_actions_top_margin: " dp", morphe_niconico_comments_max_length: " characters", morphe_enhanced_ambient_mode_smoothing: " s", morphe_enhanced_ambient_mode_dim_duration: " s", morphe_replay_video_seconds: " s", morphe_replay_video_slow_seconds: " s" }; // the slider's unit on its Off / On labels
 // a slider Morphe shows divided (Light smoothing: 0 to 30 stored, 0.0 to 3.0 s shown, its SeekBarConfig divisor)
 const duoShown = (k, v) => { const dv = DUO_UNIT[k] && PREF[k].range && PREF[k].range.divisor; return dv > 1 && isFinite(Number(v)) ? String(Number(v) / dv) : String(v); };

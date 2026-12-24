@@ -1,0 +1,229 @@
+package dev.jason.gboardpatches.extension.vietextras;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
+import android.os.Build;
+import android.os.Bundle;
+import android.util.Log;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.Window;
+import android.view.WindowInsetsController;
+import android.widget.FrameLayout;
+import android.widget.GridView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+
+/** All stickers on a full screen: select, outline, delete, move to the front, save, add. */
+public final class GboardStickerManagerActivity extends Activity {
+    static final String EXTRA_SELECT = "select";
+
+    private KeyboardTheme theme;
+    private StickerGrid stickers;
+    private LinearLayout bar;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        requestWindowFeature(Window.FEATURE_NO_TITLE);
+        super.onCreate(savedInstanceState);
+        theme = KeyboardTheme.current(this);
+        LinearLayout screen = new LinearLayout(this);
+        screen.setOrientation(LinearLayout.VERTICAL);
+        screen.setFitsSystemWindows(true);
+        screen.setBackgroundColor(theme.background);
+
+        bar = new LinearLayout(this);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setPadding(dp(10), 0, dp(10), 0);
+        screen.addView(bar, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(60)));
+
+        int side = dp(8);
+        int width = getResources().getDisplayMetrics().widthPixels - 2 * side;
+        int columns = Math.max(4, width / dp(104));
+        stickers = new StickerGrid(this, width / columns, dp(8), theme);
+        GridView grid = new GridView(this);
+        grid.setNumColumns(columns);
+        grid.setPadding(side, 0, side, dp(24));
+        grid.setClipToPadding(false);
+        grid.setSelector(new ColorDrawable(Color.TRANSPARENT));
+        grid.setAdapter(stickers);
+        grid.setOnItemClickListener((parent, view, position, id) -> {
+            stickers.toggle(stickers.getItem(position));
+            showBar();
+        });
+        TextView empty = new TextView(this);
+        empty.setText("Chưa có sticker nào.\nBấm dấu + để thêm.");
+        empty.setTextSize(15);
+        empty.setTextColor(KeyboardTheme.withAlpha(theme.text, 180));
+        empty.setGravity(Gravity.CENTER);
+        FrameLayout content = new FrameLayout(this);
+        content.addView(grid);
+        content.addView(empty);
+        grid.setEmptyView(empty);
+        screen.addView(content, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+        setContentView(screen);
+        if (Build.VERSION.SDK_INT >= 30 && getWindow().getInsetsController() != null) {
+            int light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                    | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+            getWindow().getInsetsController().setSystemBarsAppearance(
+                    KeyboardTheme.luminance(theme.background) > 0.5f ? light : 0, light);
+        }
+
+        ArrayList<String> chosen = new ArrayList<>();
+        if (savedInstanceState != null) {
+            chosen = savedInstanceState.getStringArrayList(EXTRA_SELECT);
+        } else if (getIntent().getStringExtra(EXTRA_SELECT) != null) {
+            chosen.add(getIntent().getStringExtra(EXTRA_SELECT));
+        }
+        if (chosen != null) stickers.selected.addAll(chosen);
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        state.putStringArrayList(EXTRA_SELECT, new ArrayList<>(stickers.selected));
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // Some may have been added or sent in the meantime.
+        stickers.reload();
+        showBar();
+    }
+
+    private void showBar() {
+        int count = stickers.selected.size();
+        bar.removeAllViews();
+        icon(PanelIcons.CLOSE, count > 0 ? "Bỏ chọn" : "Đóng", v -> {
+            if (stickers.selected.isEmpty()) {
+                finish();
+                return;
+            }
+            stickers.selected.clear();
+            changed();
+        });
+        TextView title = new TextView(this);
+        // Six buttons leave little room beside them.
+        title.setText(count > 0 ? String.valueOf(count) : stickers.getCount() + " sticker");
+        if (count > 0) title.setContentDescription("Đã chọn " + count);
+        title.setSingleLine(true);
+        title.setTextSize(18);
+        title.setTextColor(theme.text);
+        title.setPadding(dp(10), 0, 0, 0);
+        bar.addView(title, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        if (count == 0) {
+            icon(PanelIcons.TUNE, "Cài đặt", v ->
+                    startActivity(new Intent(this, GboardVietExtrasSettingsActivity.class)));
+            icon(PanelIcons.ADD, "Thêm sticker", v ->
+                    startActivity(new Intent(this, GboardStickerImportActivity.class)));
+            return;
+        }
+        icon(PanelIcons.CHECK_ALL, "Chọn tất cả", v -> {
+            stickers.selected.addAll(stickers.all());
+            changed();
+        });
+        boolean add = false;
+        Set<String> animated = StickerStore.animated(this);
+        for (String id : stickers.selected) {
+            add |= !stickers.outlined.contains(id) && !animated.contains(id);
+        }
+        boolean outlined = add;
+        icon(PanelIcons.OUTLINE, add ? "Thêm viền trắng" : "Bỏ viền trắng",
+                v -> outline(outlined, animated));
+        icon(PanelIcons.TO_TOP, "Đưa lên đầu", v -> {
+            StickerStore.moveToFront(this, selection());
+            stickers.selected.clear();
+            changed();
+        });
+        if (Build.VERSION.SDK_INT >= 29) icon(PanelIcons.SAVE, "Lưu ra Ảnh", v -> save());
+        icon(PanelIcons.DELETE, "Xoá", v -> confirmDelete());
+    }
+
+    private void outline(boolean outlined, Set<String> animated) {
+        int changed = 0;
+        int skipped = 0;
+        try {
+            for (String id : selection()) {
+                if (animated.contains(id)) {
+                    skipped++;
+                } else {
+                    StickerStore.setOutlined(this, id, outlined);
+                    changed++;
+                }
+            }
+        } catch (IOException e) {
+            Log.w(KeyboardHost.TAG, "Outline not saved", e);
+        }
+        KeyboardHost.toast(this, changed == 0 ? "Ảnh động không thêm viền được"
+                : (outlined ? "Đã thêm viền cho " : "Đã bỏ viền ") + changed + " sticker"
+                        + (skipped > 0 ? ", bỏ qua " + skipped + " ảnh động" : ""));
+        // The mark of a selected one would cover the result.
+        stickers.selected.clear();
+        changed();
+    }
+
+    private void icon(String path, String description, View.OnClickListener onClick) {
+        View button = PanelIcons.button(this, PanelIcons.glyph(path, theme.text, dp(24)),
+                Color.TRANSPARENT, KeyboardTheme.withAlpha(theme.text, 40), description, onClick);
+        if (Build.VERSION.SDK_INT >= 26) button.setTooltipText(description);
+        bar.addView(button, new LinearLayout.LayoutParams(dp(46), dp(46)));
+    }
+
+    private void changed() {
+        stickers.reload();
+        showBar();
+    }
+
+    private List<String> selection() {
+        return new ArrayList<>(stickers.selected);
+    }
+
+    private void confirmDelete() {
+        List<String> chosen = selection();
+        new AlertDialog.Builder(this)
+                .setMessage("Xoá " + chosen.size() + " sticker? Không lấy lại được.")
+                .setNegativeButton("Thôi", null)
+                .setPositiveButton("Xoá", (dialog, which) -> {
+                    for (String id : chosen) StickerStore.delete(this, id);
+                    changed();
+                })
+                .show();
+    }
+
+    private void save() {
+        Context app = getApplicationContext();
+        List<String> chosen = selection();
+        new Thread(() -> {
+            int saved = 0;
+            for (String id : chosen) {
+                try {
+                    StickerStore.saveToPictures(app, id);
+                    saved++;
+                } catch (Exception e) {
+                    Log.w(KeyboardHost.TAG, "Sticker not saved", e);
+                }
+            }
+            String message = "Đã lưu " + saved + "/" + chosen.size() + " vào Ảnh, thư mục "
+                    + StickerStore.PICTURES;
+            KeyboardHost.MAIN.post(() -> KeyboardHost.toast(app, message));
+        }, "sticker-save").start();
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+}

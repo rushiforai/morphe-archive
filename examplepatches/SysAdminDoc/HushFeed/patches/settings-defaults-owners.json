@@ -124,7 +124,8 @@
       "AUTO_ADVANCE_HIDE_PANEL_ACTION",
       "AUTO_ADVANCE_HIDE_INDICATOR",
       "AUTO_SCROLL_IN_MENU",
-      "AUTO_ADVANCE_SEARCH"
+      "AUTO_ADVANCE_SEARCH",
+      "SLOWER_FEED_SWIPES"
     ],
     "Block author button": [
       "NO_RESUME_ON_FOREGROUND",
@@ -214,6 +215,7 @@
       "COMMENT_REPLY_PAGE_SIZE",
       "HIDE_COMMENT_SURVEYS",
       "HIDE_COMMENT_TO_POST_PROMPT",
+      "HIDE_FIRST_COMMENT_LABEL",
       "HIDE_COMMENT_BOX_BUTTONS",
       "HIDE_COMMENT_BAR",
       "SHOW_POLL_RESULTS",
@@ -461,6 +463,9 @@
       "HOLD_HOME_FOLLOWING",
       "HOLD_HOME_FRIENDS",
       "HOLD_HOME_OTHER_TABS",
+      "HOLD_HOME_REFRESH",
+      "HOLD_HOME_CREATE",
+      "HOLD_HOME_IMAGE_SEARCH",
       "HOLD_HOME_SETTINGS",
       "HOLD_HOME_HIDDEN_TABS",
       "HOLD_INBOX_READ_RECEIPTS",
@@ -498,6 +503,7 @@
       "STRETCH_VIDEO_TO_SCREEN",
       "BLEND_VIDEO_TO_SCREEN",
       "KEEP_MIDDLE_VIDEO_TO_SCREEN",
+      "CENTER_TALL_VIDEOS",
       "SHIFT_WIDE_VIDEOS",
       "WIDE_VIDEO_BACKDROP"
     ],
@@ -538,6 +544,11 @@
     ],
     "Hide CAPTCHA popups": [
       "HIDE_CAPTCHA_POPUPS"
+    ],
+    "Hide caption extras": [
+      "HIDE_CAPTION_SEARCH_WORDS",
+      "HIDE_CAPTION_HASHTAGS",
+      "HIDE_CAPTION_TRANSLATE_LINK"
     ],
     "Hide comment popup ads": [
       "HIDE_COMMENT_EGGS"
@@ -679,6 +690,7 @@
       "HIDE_REPOST_CHIP",
       "HIDE_QUICK_COMMENT_BAR",
       "HIDE_QUICK_SHARE_BAR",
+      "HIDE_AI_LABEL",
       "HIDE_DETAIL_COMMENT_BAR",
       "HIDE_CLEAR_DISPLAY_CONTROLS",
       "KEEP_CLEAR_DISPLAY_SEEK_BAR",
@@ -695,10 +707,12 @@
       "ONLY_FULL_VIDEOS_UNDER_BARS",
       "FLOATING_BOTTOM_BAR",
       "COLLAPSE_BOTTOM_BAR",
+      "HIDE_BOTTOM_BAR_LINE",
       "LIQUID_GLASS_BOTTOM_BAR",
       "GLASS_TAB_LENS",
       "GLASS_SHEETS",
       "COMMENT_SHEET_OPACITY",
+      "COMMENT_SHEET_BLUR",
       "GLASS_VIDEO_BLUR",
       "GLASS_REFRACTION",
       "GLASS_EDGE_LIGHT",
@@ -810,6 +824,9 @@
       "KEEP_UNSENT_MESSAGES",
       "MARK_KEPT_UNSENT_MESSAGES"
     ],
+    "Keep your LIVE's quality up": [
+      "KEEP_LIVE_QUALITY_UP"
+    ],
     "Lift text length limits": [
       "LIFT_LENGTH_LIMITS"
     ],
@@ -837,6 +854,7 @@
       "KEEP_LIVE_CLEAR_SCREEN",
       "PINCH_LIVE_ZOOM",
       "HIDE_LIVE_CHAT",
+      "KEEP_DELETED_LIVE_COMMENTS",
       "LIVE_CHAT_TRANSLATION",
       "OFFER_LIVE_FULL_SCREEN",
       "DARK_LIVE_PANELS",
@@ -1015,6 +1033,7 @@
     "Resume videos after scrolling": [
       "RESUME_VIDEO_AFTER_SCROLL",
       "KEEP_FOR_YOU_LIST",
+      "KEEP_FOR_YOU_LIST_HOURS",
       "DELAY_VIDEO_COVERS"
     ],
     "Sanitize sharing links": [
@@ -1116,7 +1135,8 @@
       "FOLLOW_HISTORY",
       "LOCAL_PROFILE_COUNT_VALUES",
       "LOCAL_OTHER_PROFILE_VALUES",
-      "HIDE_MY_PROFILE_PHOTO"
+      "HIDE_MY_PROFILE_PHOTO",
+      "HIDE_PROFILE_PHOTO_PLUS"
     ],
     "Show LIVE search": [
       "ENABLE_LIVE_SEARCH"

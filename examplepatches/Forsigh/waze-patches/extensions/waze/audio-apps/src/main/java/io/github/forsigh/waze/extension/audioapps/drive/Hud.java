@@ -70,6 +70,20 @@ public final class Hud {
      * banner (about a third of the screen in portrait, which holds Waze's turn card, exit signs and
      * lanes) and on the chosen side; the classic choice keeps the old top-centre card.
      */
+    /**
+     * Pure layout computation for the side column: {gravity, top margin px, side margin px, width px}.
+     * Keeps the driver's chosen side (left or right) in both portrait and landscape.
+     */
+    static int[] computeSlot(int widthPx, int heightPx, int topInsetPx, int leftInsetPx,
+                             int rightInsetPx, float density, int pos, int widthDp) {
+        boolean landscape = widthPx > heightPx;
+        int gravity = pos == 1 ? Gravity.TOP | Gravity.RIGHT : Gravity.TOP | Gravity.LEFT;
+        int y = landscape ? topInsetPx + (int) (72 * density)
+                : topInsetPx + Math.max((int) (200 * density), (int) (heightPx * 0.33f));
+        int side = (int) (8 * density) + (landscape ? (pos == 1 ? rightInsetPx : leftInsetPx) : 0);
+        return new int[] {gravity, y, side, (int) (widthDp * density)};
+    }
+
     public static int[] slot(Activity activity, int widthDp) {
         float dp = activity.getResources().getDisplayMetrics().density;
         View decor = activity.getWindow() == null ? null : activity.getWindow().getDecorView();
@@ -79,12 +93,18 @@ public final class Hud {
                 : activity.getResources().getDisplayMetrics().widthPixels;
         WindowInsets insets = decor == null ? null : decor.getRootWindowInsets();
         int top = insets == null ? 0 : insets.getSystemWindowInsetTop();
-        boolean landscape = w > h;
+        int left = insets == null ? 0 : insets.getSystemWindowInsetLeft();
+        int right = insets == null ? 0 : insets.getSystemWindowInsetRight();
         int pos = DriveConfig.num(DriveConfig.RAD_CARD_POS);
-        int gravity = pos == 1 ? Gravity.TOP | Gravity.RIGHT : Gravity.TOP | Gravity.LEFT;
-        int y = landscape ? top + (int) (72 * dp) : top + Math.max((int) (200 * dp), (int) (h * 0.33f));
-        if (landscape && pos != 1) gravity = Gravity.TOP | Gravity.RIGHT;
-        return new int[] {gravity, y, (int) (8 * dp), (int) (widthDp * dp)};
+        int[] s = computeSlot(w, h, top, left, right, dp, pos, widthDp);
+        if (w > h && pos == 0 && !io.github.forsigh.waze.extension.audioapps.settings.PipUi.isInPip()) {
+            int bannerBottom = io.github.forsigh.waze.extension.audioapps.settings.PipUi.bannerBottom(activity);
+            if (bannerBottom > 0) {
+                int minTop = bannerBottom + (int) (8 * dp);
+                if (minTop > s[1]) s[1] = minTop;
+            }
+        }
+        return s;
     }
 
     /** Sets (or replaces) a feature's pill for {@code ttlMs}. Main thread. */
@@ -146,8 +166,10 @@ public final class Hud {
             }
         }
         boolean hidden = view == null || view.getVisibility() != View.VISIBLE;
-        if (changed || hidden == (!visible().isEmpty() && !RadarApi.carActive())) redraw();
+        boolean shouldShow = !visible().isEmpty() && !RadarApi.carActive() && !StopsEtaUi.isDrawerExpanded();
+        if (changed || hidden == shouldShow) redraw();
         else if (view != null) view.reposition();
+        RadarApi.repositionCard();
         Badge.update(host, LINES.get("over"));
     }
 
@@ -175,12 +197,23 @@ public final class Hud {
         host = null;
     }
 
+    /** Hides or restores HUD overlays when entering or leaving Picture-in-Picture. */
+    public static void setPip(boolean entering) {
+        if (entering) {
+            if (view != null) view.setVisibility(View.GONE);
+            Badge.update(null, null);
+        } else {
+            redraw();
+        }
+    }
+
     private static void redraw() {
-        Badge.update(host, LINES.get("over"));
+        boolean inPip = io.github.forsigh.waze.extension.audioapps.settings.PipUi.isInPip();
+        Badge.update(inPip ? null : host, inPip ? null : LINES.get("over"));
         Activity a = host;
         List<Line> lines = visible();
         // with a car screen up the phone shows Waze's step list: pills would cover it, the car shows them
-        if (a == null || lines.isEmpty() || RadarApi.carActive()) {
+        if (a == null || inPip || lines.isEmpty() || RadarApi.carActive() || StopsEtaUi.isDrawerExpanded()) {
             if (view != null) view.setVisibility(View.GONE);
             return;
         }
@@ -200,9 +233,18 @@ public final class Hud {
         view.invalidate();
     }
 
+    static final long FLASH_MS = 500L;
+
+    /** {bgColor, borderColor, bigTextColor, smallTextColor} for the overspeed badge. Pure. */
+    static int[] badgeColors(boolean whitePhase) {
+        return whitePhase
+                ? new int[] {0xFFFFFFFF, 0xFFD32F2F, 0xFFD32F2F, 0xFFB71C1C}
+                : new int[] {0xFFD32F2F, 0xFFFFFFFF, 0xFFFFFFFF, 0xF0FFFFFF};
+    }
+
     /**
-     * The overspeed badge: a red card with the excess in big type, stuck just above Waze's
-     * speedometer and aligned on it, where the driver already looks for the speed.
+     * The overspeed badge: a high-contrast card alternating red and white every {@value #FLASH_MS} ms,
+     * stuck just above Waze's speedometer and aligned on it.
      */
     private static final class Badge extends View {
         private static Badge shown;
@@ -210,6 +252,16 @@ public final class Hud {
         private final RectF r = new RectF();
         private final float dp;
         private String big = "", small = "";
+        private boolean flashWhite;
+        private final Runnable flashTick = new Runnable() {
+            @Override
+            public void run() {
+                if (!isAttachedToWindow()) return;
+                flashWhite = !flashWhite;
+                invalidate();
+                postDelayed(this, FLASH_MS);
+            }
+        };
 
         private Badge(Context c) {
             super(c);
@@ -218,10 +270,27 @@ public final class Hud {
             setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         }
 
+        @Override
+        protected void onAttachedToWindow() {
+            super.onAttachedToWindow();
+            removeCallbacks(flashTick);
+            flashWhite = false;
+            postDelayed(flashTick, FLASH_MS);
+        }
+
+        @Override
+        protected void onDetachedFromWindow() {
+            removeCallbacks(flashTick);
+            super.onDetachedFromWindow();
+        }
+
         /** Shows, moves or removes the badge for [line] on [a]'s map. Main thread. */
         static void update(Activity a, Line line) {
             View speedo = null;
-            if (a != null && line != null && !RadarApi.carActive() && a.getWindow() != null) {
+            // the open ETA drawer covers the speedometer: the badge would float over the stops
+            if (a != null && line != null && !RadarApi.carActive() && !StopsEtaUi.isDrawerExpanded()
+                    && !io.github.forsigh.waze.extension.audioapps.settings.PipUi.isInPip()
+                    && a.getWindow() != null) {
                 int id = a.getResources().getIdentifier("Speedometer", "id", a.getPackageName());
                 speedo = id == 0 ? null : a.findViewById(id);
             }
@@ -264,31 +333,38 @@ public final class Hud {
         @Override
         protected void onMeasure(int w, int h) {
             p.setTypeface(Typeface.DEFAULT_BOLD);
-            p.setTextSize(22 * dp);
+            p.setTextSize(24 * dp);
             float wBig = p.measureText(big);
             p.setTypeface(Typeface.DEFAULT);
-            p.setTextSize(11 * dp);
+            p.setTextSize(11.5f * dp);
             float wSmall = small.isEmpty() ? 0 : p.measureText(small);
-            float width = Math.max(wBig, wSmall) + 24 * dp;
-            float height = (small.isEmpty() ? 36 : 50) * dp;
+            float width = Math.max(wBig, wSmall) + 28 * dp;
+            float height = (small.isEmpty() ? 38 : 54) * dp;
             setMeasuredDimension((int) Math.ceil(width), (int) Math.ceil(height));
         }
 
         @Override
         protected void onDraw(Canvas c) {
-            r.set(0, 0, getWidth(), getHeight());
+            int[] cols = badgeColors(flashWhite);
+            float inset = 1.5f * dp;
+            r.set(inset, inset, getWidth() - inset, getHeight() - inset);
             p.setStyle(Paint.Style.FILL);
-            p.setColor(0xFFD32F2F);
+            p.setColor(cols[0]);
             c.drawRoundRect(r, 12 * dp, 12 * dp, p);
-            p.setColor(WHITE);
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(2.5f * dp);
+            p.setColor(cols[1]);
+            c.drawRoundRect(r, 12 * dp, 12 * dp, p);
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(cols[2]);
             p.setTypeface(Typeface.DEFAULT_BOLD);
-            p.setTextSize(22 * dp);
-            c.drawText(big, (getWidth() - p.measureText(big)) / 2f, 27 * dp, p);
+            p.setTextSize(24 * dp);
+            c.drawText(big, (getWidth() - p.measureText(big)) / 2f, 29 * dp, p);
             if (!small.isEmpty()) {
                 p.setTypeface(Typeface.DEFAULT);
-                p.setTextSize(11 * dp);
-                p.setColor(0xE6FFFFFF);
-                c.drawText(small, (getWidth() - p.measureText(small)) / 2f, 42 * dp, p);
+                p.setTextSize(11.5f * dp);
+                p.setColor(cols[3]);
+                c.drawText(small, (getWidth() - p.measureText(small)) / 2f, 45 * dp, p);
             }
         }
     }

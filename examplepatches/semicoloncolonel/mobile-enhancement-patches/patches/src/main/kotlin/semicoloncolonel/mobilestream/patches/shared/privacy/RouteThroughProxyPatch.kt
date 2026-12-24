@@ -118,6 +118,28 @@ val routeThroughProxyPatch = bytecodePatch(
             { it.type in appClasses },
             { it.name == "onCreate" && it.parameterTypes.isEmpty() && it.returnType == "V" },
         ) { it.addInstructions(0, "invoke-static {}, $PROXY_ROUTER->install()V") }
-        if (inits == 0 && creates == 0) throw PatchException("No Application class found to start the proxy router")
+        if (inits != 0 || creates != 0) return@execute
+
+        // No Application class: Newsweek 9.3 (Pugpig Bolt) starts from its
+        // own ContentProvider instead. Android creates every content provider
+        // before the app's code runs, so the router starts in the first
+        // provider's onCreate. Apps with an Application class never get here.
+        val providerClasses = mutableSetOf("Landroid/content/ContentProvider;")
+        changed = true
+        while (changed) {
+            changed = false
+            for (classDef in classes) {
+                if (classDef.type !in providerClasses && classDef.superclass in providerClasses) {
+                    providerClasses += classDef.type
+                    changed = true
+                }
+            }
+        }
+        providerClasses.remove("Landroid/content/ContentProvider;")
+        val providers = forEachMatchingMethod(
+            { it.type in providerClasses && !it.type.startsWith(EXTENSION_PACKAGE) },
+            { it.name == "onCreate" && it.parameterTypes.isEmpty() && it.returnType == "Z" && it.implementation != null },
+        ) { it.addInstructions(0, "invoke-static {}, $PROXY_ROUTER->install()V") }
+        if (providers == 0) throw PatchException("No Application class or content provider found to start the proxy router")
     }
 }

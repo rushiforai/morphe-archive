@@ -1,9 +1,9 @@
 // The cover at the top of a story's page, and of a character's, for plugins that add to it.
 //
-// In Crack 2.2.12, ContentDetailHero (module 7533) is a plain function that renders the header, the
+// In Crack, ContentDetailHero (module 7537) is a plain function that renders the header, the
 // cover, and the title. The cover is an element of a component the module keeps to itself, with the
-// props `image`, `shape`, `slot`, and `isOriginal`. `slot` is the looping video some stories have in
-// place of the image.
+// props `image`, `shape`, `slot`, `isOriginal`, and `isOnly`. `slot` is the looping video some
+// stories have in place of the image.
 import { replaceElement } from './react.ts';
 import type { AnyElement, Element, Node } from './react.ts';
 

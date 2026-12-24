@@ -34,6 +34,9 @@ message ElementModel {
     CompactVideoMetadataModel compactVideoMetadataModel = 196274543;
     // Video of the rows of a list, such as the search results of YouTube 20.05 (compact_video.eml).
     CompactVideoModel compactVideoModel = 232971250;
+    GridVideoModel gridVideoModel = 234662488;
+    ShortsVideoCellModel shortsVideoCellModel = 519005951;
+    HorizontalShelfModel horizontalShelfModel = 312131490;
 }
 
 message VideoWithContextModel {
@@ -46,6 +49,7 @@ message VideoWithContextData {
 }
 
 message VideoData {
+    VideoMetadata metadata = 2;
     VideoThumbnail thumbnail = 1;
     ChannelAvatar avatar = 3;
     LockupMetadata lockupMetadata = 21;
@@ -206,6 +210,61 @@ message CommentAuthor {
     string displayName = 2; // Handle of the author, such as "@handle".
 }
 
+message GridVideoModel {
+    ListVideoData data = 1;
+}
+
+message ListVideoData {
+    ListVideoThumbnail thumbnail = 1;
+    ListVideoMetadata metadata = 2;
+    LockupMetadata lockupMetadata = 21;
+}
+
+message ListVideoThumbnail {
+    bytes collectionCountText = 6;
+    bool isPlaylist = 7;
+    bool isMix = 8;
+}
+
+message ListVideoMetadata {
+    // Depending on the component, the title is a string or an attributed text.
+    bytes title = 1;
+}
+
+message VideoMetadata {
+    string title = 1;
+    string byline = 3; // Channel, views and date.
+}
+
+message HorizontalShelfModel {
+    HorizontalShelfData data = 20;
+}
+
+message HorizontalShelfData {
+    repeated HorizontalShelfItem items = 17;
+}
+
+message HorizontalShelfItem {
+    HorizontalShelfVideo video = 1;
+    ElementContainer elementContainer = 2; // Such as a Short.
+}
+
+message HorizontalShelfVideo {
+    VideoData videoData = 1;
+}
+
+message ShortsVideoCellModel {
+    ShortsLockupViewModel data = 17;
+}
+
+message ElementContainer {
+    ElementHolder elementHolder = 36905;
+}
+
+message ElementHolder {
+    Element element = 1; // Such as the shared post.
+}
+
 message CompactVideoModel {
     CompactVideoData data = 25;
 }
@@ -217,9 +276,13 @@ message CompactVideoData {
 message CompactVideoInfo {
     CompactVideoThumbnail thumbnail = 1;
     CompactVideoTexts texts = 2;
+    LockupMetadata lockupMetadata = 21;
 }
 
 message CompactVideoThumbnail {
+    bytes collectionCountText = 6;
+    bool isPlaylist = 7;
+    bool isMix = 8;
     string timestampText = 2; // Duration, such as "8:15". Playlists show the count of their videos.
 }
 

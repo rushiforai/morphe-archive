@@ -8,6 +8,7 @@ import app.morphe.patcher.methodCall
 import app.morphe.patcher.string
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.tweakbox.patches.reddit.signedout.replaceSignedOutBridge
+import app.tweakbox.patches.shared.body
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
@@ -16,6 +17,9 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+
+/** The float 20.0 (`20.dp`) as the raw bits Reddit's pill loads for the size of its icon and the space at its sides. */
+private const val ICON_SIZE_20_DP = 0x41a00000
 
 /** The profile Posts tab's Feed Options pill: a test tag, then Reddit's pill composable with its tap. */
 private object FeedOptionsPillFingerprint : Fingerprint(
@@ -127,7 +131,7 @@ internal fun installPill() {
 
     // SortDropdownButton.Content(timeFrame, onClick, enabled, modifier, composer, changed, default)
     SortButtonContentFingerprint.match().method.let { content ->
-        check(content.implementation!!.registerCount - 8 >= 4) { "Sort dropdown button has too few registers" }
+        check(content.body.registerCount - 8 >= 4) { "Sort dropdown button has too few registers" }
         check(content.parameterTypes.size == 7 && content.parameterTypes[1].toString() == FILTER_FUNCTION0) {
             "Sort dropdown button changed shape"
         }
@@ -147,7 +151,7 @@ internal fun installPill() {
     }
     // SavedDropdownButton.Content(onClick, modifier, composer, changed, default)
     SavedButtonContentFingerprint.match().method.let { content ->
-        check(content.implementation!!.registerCount - 6 >= 4) { "Saved dropdown button has too few registers" }
+        check(content.body.registerCount - 6 >= 4) { "Saved dropdown button has too few registers" }
         check(content.parameterTypes.size == 5 && content.parameterTypes[0].toString() == FILTER_FUNCTION0) {
             "Saved dropdown button changed shape"
         }
@@ -199,7 +203,7 @@ private fun installPillFace(pill: MethodReference, modifier: String) {
     }
     check(texts.size == 2) { "Pill reads ${texts.size} labels" }
     // Sizes of the icon and the space at the sides.
-    val size = insns.indexOfFirst { (it as? NarrowLiteralInstruction)?.narrowLiteral == 0x41a00000 }
+    val size = insns.indexOfFirst { (it as? NarrowLiteralInstruction)?.narrowLiteral == ICON_SIZE_20_DP }
     val sized = insns[size + 1]
     check(size in 0 until texts[0] && sized.opcode == Opcode.INVOKE_STATIC) { "Pill icon size moved" }
     val sizeReg = (insns[size] as OneRegisterInstruction).registerA

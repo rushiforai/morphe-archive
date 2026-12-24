@@ -2,8 +2,8 @@
 
 # mlkemac patches
 
-A single Morphe source for Music League, Walmart Canada, Wongnai, Zoom Earth,
-PushPress and the XAPK merge-only utility.
+The combined Morphe source for 15 Android packages. See the
+[current patch catalog](https://github.com/Mlkem/Morphe/tree/dev#patch-catalog) for supported app versions.
 
 **[Add source to Morphe](https://morphe.software/add-source?github=Mlkem/Morphe&name=mlkemac%20patches)** ·
 [Releases](https://github.com/Mlkem/Morphe/releases) ·
@@ -12,8 +12,22 @@ PushPress and the XAPK merge-only utility.
 
 ## Install and update
 
-The combined collection starts in **beta**. No combined stable release has passed
-phone testing yet. In Morphe, open **Sources → + → Remote** and paste:
+Use **mlkemac patches** for all six app updates. Keep your existing remote source and
+tap **Update** on its card. Turn on **Pre-release patches** and **Experimental app
+versions**, then check **Apps** to include the apps you use. For a new setup, use
+the repository URL below.
+
+The combined source covers Walmart Canada 26.41.4, Music League 2.0.0,
+PushPress Members 3.49.0 and Anker eufy 6.1.50_33652. GPS Emulator 3.44 and
+Open With 1.5 support only the optional Play Store update setting on those builds.
+Use the [patch list](https://github.com/Mlkem/Morphe/tree/dev#patch-catalog) to check which options apply to each version.
+
+The separate [App Updates beta](beta/app-updates/README.md) has its own version
+history. If you already used it, choose **mlkemac patches** when repatching
+with your original APK to receive future updates from the combined source.
+
+The combined collection is a **prerelease**. For a new installation, open
+**Sources → + → Remote** in Morphe and paste the following URL.
 
 ```text
 https://github.com/Mlkem/Morphe/tree/dev
@@ -21,7 +35,7 @@ https://github.com/Mlkem/Morphe/tree/dev
 
 An explicit `dev` source enables prerelease updates from the start. Alternatively,
 use the Add source link above and enable **Pre-release patches**. Enable
-**Experimental app versions** for Walmart Canada and PushPress. Choose the original
+**Experimental app versions** on this source. Choose the original
 app APK/APKM/XAPK, select patches, then patch and install. Keep your existing Morphe
 APK signing key so future patched apps can update in place.
 
@@ -29,7 +43,10 @@ New GitHub releases update this source inside Morphe. You still tap to repatch a
 install; source updates do not silently install apps. Local MPP downloads remain
 available from Releases. Disable duplicate local sources for these apps.
 
-## Collection status
+## Original development snapshot
+
+The versions below describe the initial build on `main`. The [release catalog](patches-list.json)
+tracks the bundle available through Morphe.
 
 | App / utility | Target | Included source | Status |
 | --- | --- | --- | --- |
@@ -58,7 +75,7 @@ Private personal patches are excluded from **every branch, commit and release** 
 this collection. Private variants remain separately stored; a public branch cannot
 provide privacy.
 
-## Patch catalog
+## Initial patch catalog
 
 <!-- PATCHES_START -->
 > **[v1.0.0-dev.1](https://github.com/Mlkem/Morphe/releases/tag/v1.0.0-dev.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;25 patches total

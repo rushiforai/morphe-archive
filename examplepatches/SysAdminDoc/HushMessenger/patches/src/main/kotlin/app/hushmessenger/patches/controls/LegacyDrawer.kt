@@ -303,101 +303,53 @@ internal fun prepareLegacyDrawer(
         drawerChanged("settings row receiver changed")
     val iconResult = add.drawerOrigin(rowCallAt, rowArgs[3])
     val addCode = add.drawerCode()
-    val iconType: String
-    val iconCtorParams: List<String>
-    val iconCtorPublic: Boolean
-    val iconSetup: String
-    val settingsGlyph: FieldReference
-    if (addCode[iconResult].opcode == Opcode.NEW_INSTANCE) {
-        // 584.1 builds the Settings icon in place, straight into the row constructor's icon argument.
-        val allocation = addCode[iconResult] as? OneRegisterInstruction ?: drawerChanged("settings icon construction changed")
-        iconType = (addCode[iconResult].drawerRef() as? TypeReference)?.type ?: drawerChanged("settings icon construction changed")
-        models.type(iconType)
-        if (!models.subtype(iconType, rowParams[2])) drawerChanged("settings icon type changed")
-        val ctorAt = iconResult + 1
-        val ctorInsn = addCode.getOrNull(ctorAt) as? ReferenceInstruction
-        val ctor = ctorInsn?.drawerRef() as? MethodReference
-        if (ctorInsn?.opcode != Opcode.INVOKE_DIRECT || ctor == null || ctor.definingClass != iconType || ctor.name != "<init>")
-            drawerChanged("settings icon construction changed")
-        val ctorArgs = ctorInsn.drawerArgs()
-        iconCtorParams = ctor.drawerParams()
-        if (iconCtorParams.size != 2 || ctorArgs.size != 3 || ctorArgs[0] != allocation.registerA)
-            drawerChanged("settings icon construction changed")
-        val glyphAt = add.drawerOrigin(ctorAt, ctorArgs[1])
-        val colorAt = add.drawerOrigin(ctorAt, ctorArgs[2])
-        val glyph = addCode[glyphAt].drawerRef() as? FieldReference ?: drawerChanged("settings glyph changed")
-        val color = addCode[colorAt].drawerRef() as? FieldReference ?: drawerChanged("settings icon color changed")
-        if (addCode[glyphAt].opcode != Opcode.SGET_OBJECT || addCode[colorAt].opcode != Opcode.SGET_OBJECT ||
-            glyph.type != iconCtorParams[0] || !models.subtype(color.type, iconCtorParams[1]))
-            drawerChanged("settings icon contract changed")
-        models.field(glyph, true)
-        models.field(color, true)
-        settingsGlyph = glyph
-        iconCtorPublic = true
-        iconSetup = """
-            sget-object v2, $glyph
-            sget-object v3, $color
-            new-instance v0, $iconType
-            invoke-direct {v0, v2, v3}, $ctor
-            move-object v3, v0
-            const/4 v2, 0x0
-        """.trimIndent()
-    } else {
-        // The factory below rebuilds the Settings icon the same way the native builder does: 584 calls the
-        // icon's static factory with the glyph.
-        val icon = addCode.getOrNull(iconResult - 1)?.drawerRef() as? MethodReference ?: drawerChanged("settings icon factory changed")
-        if (addCode[iconResult].opcode != Opcode.MOVE_RESULT_OBJECT || addCode[iconResult - 1].opcode != Opcode.INVOKE_STATIC ||
-            icon.drawerParams().size != 1 || !models.subtype(icon.returnType, rowParams[2])) drawerChanged("settings icon flow changed")
-        val iconFactory = models.type(icon.definingClass).methods.singleOrNull { it.hookId() == icon.toString() }
-            ?: drawerChanged("settings icon factory is missing")
-        val glyphAt = add.drawerOrigin(iconResult - 1, addCode[iconResult - 1].drawerArgs().single())
-        val glyph = addCode[glyphAt].drawerRef() as? FieldReference ?: drawerChanged("settings glyph changed")
-        if (addCode[glyphAt].opcode != Opcode.SGET_OBJECT || glyph.type != icon.drawerParams().single() ||
-            !AccessFlags.PUBLIC.isSet(iconFactory.accessFlags) || !AccessFlags.STATIC.isSet(iconFactory.accessFlags) ||
-            iconFactory.implementation?.tryBlocks?.isNotEmpty() == true) drawerChanged("settings icon contract changed")
-        val iconCode = iconFactory.drawerCode()
-        val iconBuild = iconCode.indices.singleOrNull { iconCode[it].opcode == Opcode.INVOKE_DIRECT }
-            ?: drawerChanged("settings icon construction changed")
-        val iconCtor = iconCode[iconBuild].drawerRef() as? MethodReference ?: drawerChanged("settings icon constructor changed")
-        val iconArgs = iconCode[iconBuild].drawerArgs()
-        // 589 gives the icon a third, nullable Integer, which the factory loads as a zero before anything else.
-        val padded = iconCtor.drawerParams().size == 3
-        val from = if (padded) 1 else 0
-        if (padded && (iconCode[0].opcode != Opcode.CONST_4 || (iconCode[0] as NarrowLiteralInstruction).narrowLiteral != 0 ||
-                iconCtor.drawerParams()[2] != "Ljava/lang/Integer;" || iconArgs.size != 4 ||
-                iconArgs[3] != (iconCode[0] as OneRegisterInstruction).registerA || iconArgs.toSet().size != 4))
-            drawerChanged("settings icon is not freshly constructed")
-        // 584.1's second arm64 family keeps the factory on the icon's parent type (G7K.A00 returns a new G7P).
-        if (!models.subtype(icon.returnType, icon.definingClass) || iconCtor.definingClass != icon.returnType || iconCtor.name != "<init>" ||
-            iconCtor.drawerParams().size != 2 + from || iconCtor.drawerParams()[0] != glyph.type || iconArgs.size != 3 + from ||
-            iconArgs[1] != iconFactory.implementation!!.registerCount - 1 ||
-            iconCode.size != 4 + from || iconCode[from].opcode != Opcode.SGET_OBJECT || iconCode[from + 1].opcode != Opcode.NEW_INSTANCE ||
-            iconCode[from + 1].drawerRef().toString() != icon.returnType || (iconCode[from + 1] as OneRegisterInstruction).registerA != iconArgs[0] ||
-            iconCode[from + 3].opcode != Opcode.RETURN_OBJECT || (iconCode[from + 3] as OneRegisterInstruction).registerA != iconArgs[0] ||
-            (iconCode[from] as OneRegisterInstruction).registerA != iconArgs[2]) drawerChanged("settings icon is not freshly constructed")
-        val color = iconCode[from].drawerRef() as? FieldReference ?: drawerChanged("settings icon color changed")
-        if (!models.subtype(color.type, iconCtor.drawerParams()[1])) drawerChanged("settings icon color type changed")
-        models.field(color, true)
-        iconType = icon.returnType
-        iconCtorParams = iconCtor.drawerParams()
-        iconCtorPublic = false
-        settingsGlyph = glyph
-        iconSetup = "sget-object v3, $settingsGlyph\ninvoke-static {v3}, $icon\nmove-result-object v3"
-    }
-    models.constructor(iconType, iconCtorParams, listOf("A00", "A01", "A02").take(iconCtorParams.size), setOf(0, 1), public = iconCtorPublic)
+    // 591 builds the Settings icon in place from the glyph, a color base and a null Integer. The null is loaded near the
+    // top of the builder, across a branch from here, so it's proven with the whole flow rather than a straight-line walk.
+    val iconSlot = addCode[iconResult] as? OneRegisterInstruction ?: drawerChanged("settings icon construction changed")
+    val iconType = (addCode[iconResult].drawerRef() as? TypeReference)?.type ?: drawerChanged("settings icon construction changed")
+    if (addCode[iconResult].opcode != Opcode.NEW_INSTANCE) drawerChanged("settings icon construction changed")
+    models.type(iconType)
+    if (!models.subtype(iconType, rowParams[2])) drawerChanged("settings icon type changed")
+    val iconAt = iconResult + 1
+    val iconInsn = addCode.getOrNull(iconAt) as? ReferenceInstruction
+    val iconCtor = iconInsn?.drawerRef() as? MethodReference
+    if (iconInsn?.opcode != Opcode.INVOKE_DIRECT || iconCtor == null || iconCtor.definingClass != iconType || iconCtor.name != "<init>")
+        drawerChanged("settings icon construction changed")
+    val iconArgs = iconInsn.drawerArgs()
+    val iconParams = iconCtor.drawerParams()
+    if (iconParams.size != 3 || iconParams[2] != INTEGER || iconArgs.size != 4 || iconArgs[0] != iconSlot.registerA)
+        drawerChanged("settings icon construction changed")
+    val glyphAt = add.drawerOrigin(iconAt, iconArgs[1])
+    val colorAt = add.drawerOrigin(iconAt, iconArgs[2])
+    val settingsGlyph = addCode[glyphAt].drawerRef() as? FieldReference ?: drawerChanged("settings glyph changed")
+    val color = addCode[colorAt].drawerRef() as? FieldReference ?: drawerChanged("settings icon color changed")
+    if (addCode[glyphAt].opcode != Opcode.SGET_OBJECT || addCode[colorAt].opcode != Opcode.SGET_OBJECT ||
+        settingsGlyph.type != iconParams[0] || !models.subtype(color.type, iconParams[1]))
+        drawerChanged("settings icon contract changed")
+    val nullAt = ReadFlow(add).definitionsAt(iconAt, iconArgs[3]).singleOrNull()?.let(addCode::getOrNull)
+    if (nullAt?.opcode != Opcode.CONST_4 || (nullAt as NarrowLiteralInstruction).narrowLiteral != 0)
+        drawerChanged("settings icon is not freshly constructed")
+    models.field(color, true)
+    models.constructor(iconType, iconParams, listOf("A00", "A01", "A02"), setOf(0, 1))
     // Obfuscated glyph names move between versions; the enum's own name for the Settings gear doesn't.
     if (models.enumName(settingsGlyph) != "SETTINGS") drawerChanged("settings glyph is not the Settings gear")
     models.field(settingsGlyph, true)
     val key = models.allocatable(SETTINGS_KEY)
     val keyCtor = key.methods.singleOrNull { it.name == "<init>" && it.drawerParams().isEmpty() } ?: drawerChanged("settings key constructor changed")
     val keyCode = keyCtor.drawerCode()
+    // 591's arm64 builds take the key's name from a string table: the number, the lookup, then the super call. The
+    // armeabi-v7a ones load the string itself.
+    val named = (keyCode.firstOrNull()?.drawerRef() as? StringReference)?.string
+    val names = redexStringTables(listOfNotNull((keyCode.getOrNull(1)?.drawerRef() as? MethodReference)?.definingClass?.let(models.resolve)))
+    val superAt = if (named != null) 1 else 3
     if (key.superclass != DRAWER_KEY || "Landroid/os/Parcelable;" !in key.interfaces ||
         !AccessFlags.PUBLIC.isSet(keyCtor.accessFlags) || AccessFlags.STATIC.isSet(keyCtor.accessFlags) || keyCtor.returnType != "V" ||
         keyCtor.implementation!!.tryBlocks.isNotEmpty() ||
-        keyCode.size != 3 || keyCode[0].opcode != Opcode.CONST_STRING ||
-        (keyCode[0].drawerRef() as? StringReference)?.string != "Settings" || keyCode[1].opcode != Opcode.INVOKE_DIRECT ||
-        keyCode[1].drawerRef().toString() != "$DRAWER_KEY-><init>($STRING)V" || keyCode[2].opcode != Opcode.RETURN_VOID ||
-        keyCode[1].drawerArgs() != listOf(keyCtor.implementation!!.registerCount - 1, (keyCode[0] as OneRegisterInstruction).registerA) ||
+        keyCode.size != superAt + 2 || (named ?: keyCode.tableLookupAt(1, names)) != "Settings" ||
+        keyCode[superAt - 1].opcode != (if (named != null) Opcode.CONST_STRING else Opcode.MOVE_RESULT_OBJECT) ||
+        keyCode[superAt].opcode != Opcode.INVOKE_DIRECT || keyCode[superAt].drawerRef().toString() != "$DRAWER_KEY-><init>($STRING)V" ||
+        keyCode[superAt].drawerArgs() != listOf(keyCtor.implementation!!.registerCount - 1, (keyCode[superAt - 1] as OneRegisterInstruction).registerA) ||
+        keyCode[superAt + 1].opcode != Opcode.RETURN_VOID ||
         listOf(key, models.type(DRAWER_KEY)).any { c -> c.methods.any { it.name in setOf("equals", "hashCode") } })
         drawerChanged("settings key is not independently constructible")
     models.constructor(DRAWER_KEY, listOf(STRING), listOf("A00"), emptySet(), public = false, allocated = false)
@@ -433,7 +385,15 @@ internal fun prepareLegacyDrawer(
     // nulls and zeros aren't compared with a stock call argument by argument. The drawer has drawn and opened it this way.
     val generated = MutableMethod(ImmutableMethod(stub.definingClass, stub.name, stub.parameters, stub.returnType,
         stub.accessFlags, stub.annotations, stub.hiddenApiRestrictions, ImmutableMethodImplementation(11, emptyList(), null, null)))
-    generated.addInstructions(0, "move-object v1, p0\nconst/4 v2, 0x0\n$iconSetup\n" + """
+    generated.addInstructions(0, """
+        move-object v1, p0
+        sget-object v2, $settingsGlyph
+        sget-object v3, $color
+        const/4 v4, 0x0
+        new-instance v0, $iconType
+        invoke-direct {v0, v2, v3, v4}, $iconCtor
+        move-object v3, v0
+        const/4 v2, 0x0
         new-instance v4, $SETTINGS_KEY
         invoke-direct {v4}, ${keyCtor.hookId()}
         invoke-static {v4}, $LEGACY_KEY_CACHE

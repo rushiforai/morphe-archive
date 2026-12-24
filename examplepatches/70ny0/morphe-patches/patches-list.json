@@ -1,115 +1,78 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "patches": [
     {
-      "name": "Block ads and tracking",
-      "description": "Answers WebView requests to Google Ad Manager, Google Analytics and Tag Manager, Consentmanager, Radiant Media Player, JW Player telemetry and Titaniclog with an empty response, so none of them is ever contacted.",
+      "name": "Allow emulator registration",
+      "description": "Reports a real phone's device details when running on an emulator, so the anonymous account can register. A real device is left untouched.",
       "default": true,
       "category": null,
       "compatiblePackages": [
         {
-          "packageName": "pt.iol.tviplayer.androidtv",
-          "name": "TVI Player",
+          "packageName": "com.newspaperdirect.tsf.android",
+          "name": "TSF",
           "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#E4002B",
+          "apkFileType": "APKS",
+          "appIconColor": null,
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.0.12",
-              "versionCodes": null,
+              "version": "7.4.260629",
+              "versionCodes": {
+                "ARM64_V8A": 64701,
+                "ARMEABI_V7A": 64701,
+                "X86_64": 64701,
+                "X86": 64701
+              },
               "isExperimental": false,
-              "minSdk": 28,
+              "minSdk": 24,
               "description": null
             }
           ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Bypass geo restriction",
-      "description": "Resolves on-demand titles, live SIC and SIC Noticias, the FAST channels, catch-up and reels from public sources, so they play outside Portugal without a VPN.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
+        },
         {
-          "packageName": "com.impresa.opta",
-          "name": "Opto SIC",
+          "packageName": "com.newspaperdirect.jn.android",
+          "name": "Jornal de Notícias",
           "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#101010",
+          "apkFileType": "APKS",
+          "appIconColor": null,
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.6.3",
-              "versionCodes": null,
+              "version": "7.3.260501",
+              "versionCodes": {
+                "ARM64_V8A": 64641,
+                "ARMEABI_V7A": 64641,
+                "X86_64": 64641,
+                "X86": 64641
+              },
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 24,
               "description": null
             }
           ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Bypass geo restriction",
-      "description": "Adds a Portugal client IP header to media requests so streams that are normally blocked outside Portugal play without a VPN.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
+        },
         {
-          "packageName": "pt.rtp.play",
-          "name": "RTP Play",
+          "packageName": "com.newspaperdirect.ojogo.android",
+          "name": "O Jogo",
           "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#1E9B4E",
-          "signatures": null,
-          "formFactor": "TV",
-          "targets": [
-            {
-              "version": "1.0.70",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Bypass geo restriction",
-      "description": "Adds a Portugal client IP header to media requests so streams that are normally blocked outside Portugal play without a VPN.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "pt.rtp.play",
-          "name": "RTP Play",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#1E9B4E",
+          "apkFileType": "APKS",
+          "appIconColor": null,
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.0.75",
-              "versionCodes": null,
+              "version": "7.3.260501",
+              "versionCodes": {
+                "ARM64_V8A": 64641,
+                "ARMEABI_V7A": 64641,
+                "X86_64": 64641,
+                "X86": 64641
+              },
               "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "2.0.76",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -118,59 +81,30 @@
       "options": []
     },
     {
-      "name": "Bypass playback rights check",
-      "description": "Treats every title as having online broadcast rights, so playback is never blocked by the client-side rights screen.",
+      "name": "Autoplay videos",
+      "description": "Starts match videos as soon as the player opens instead of waiting for a tap on the poster image.",
       "default": true,
       "category": null,
       "compatiblePackages": [
         {
-          "packageName": "pt.rtp.play",
-          "name": "RTP Play",
+          "packageName": "pt.cofina.adroidrec",
+          "name": "Record",
           "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#1E9B4E",
-          "signatures": null,
-          "formFactor": "TV",
-          "targets": [
-            {
-              "version": "1.0.70",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Bypass playback rights check",
-      "description": "Treats every title as having online broadcast rights, so playback is never blocked by the client-side rights check.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "pt.rtp.play",
-          "name": "RTP Play",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#1E9B4E",
+          "apkFileType": "APK",
+          "appIconColor": null,
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.0.75",
-              "versionCodes": null,
+              "version": "4.5.13",
+              "versionCodes": {
+                "ARM64_V8A": 1587415202,
+                "ARMEABI_V7A": 1587415202,
+                "X86_64": 1587415202,
+                "X86": 1587415202
+              },
               "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "2.0.76",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 21,
               "description": null
             }
           ]
@@ -198,14 +132,14 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": null
+              "description": "Phone and tablet"
             },
             {
               "version": "2.0.76",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": null
+              "description": "Phone and tablet"
             }
           ]
         }
@@ -232,14 +166,14 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": null
+              "description": "Phone and tablet"
             },
             {
               "version": "2.0.76",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": null
+              "description": "Phone and tablet"
             }
           ]
         }
@@ -247,86 +181,53 @@
       "options": []
     },
     {
-      "name": "Local guest account",
-      "description": "Runs the app as a signed-in premium guest with no Opto account. Profiles (with avatars, PIN and parental rules), favorites, continue watching and watched state are stored privately on the device and never synced to a server.",
+      "name": "Fix Android 15 layout insets",
+      "description": "Fixes the Home top gap, clipped bottom navigation tabs and extra article view padding on Android 15 and newer.",
       "default": true,
       "category": null,
       "compatiblePackages": [
         {
-          "packageName": "com.impresa.opta",
-          "name": "Opto SIC",
+          "packageName": "com.newspaperdirect.jn.android",
+          "name": "Jornal de Notícias",
           "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#101010",
+          "apkFileType": "APKS",
+          "appIconColor": null,
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.6.3",
-              "versionCodes": null,
+              "version": "7.3.260501",
+              "versionCodes": {
+                "ARM64_V8A": 64641,
+                "ARMEABI_V7A": 64641,
+                "X86_64": 64641,
+                "X86": 64641
+              },
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 24,
               "description": null
             }
           ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Local guest account",
-      "description": "Runs the app as a signed-in guest with no RTP account. Favorites and continue watching are stored privately on the device and never synced to an RTP server.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
+        },
         {
-          "packageName": "pt.rtp.play",
-          "name": "RTP Play",
+          "packageName": "com.newspaperdirect.ojogo.android",
+          "name": "O Jogo",
           "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#1E9B4E",
-          "signatures": null,
-          "formFactor": "TV",
-          "targets": [
-            {
-              "version": "1.0.70",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Local guest account",
-      "description": "Runs the app as a signed-in guest with no RTP account. Favorites and continue watching are stored privately on the device and never synced to an RTP server.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "pt.rtp.play",
-          "name": "RTP Play",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#1E9B4E",
+          "apkFileType": "APKS",
+          "appIconColor": null,
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.0.75",
-              "versionCodes": null,
+              "version": "7.3.260501",
+              "versionCodes": {
+                "ARM64_V8A": 64641,
+                "ARMEABI_V7A": 64641,
+                "X86_64": 64641,
+                "X86": 64641
+              },
               "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "2.0.76",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -335,8 +236,269 @@
       "options": []
     },
     {
-      "name": "Local subscriber",
-      "description": "Opens subscriber articles with no account: A local subscriber profile that exists only on the device, a session the app keeps accepting, full article text in place of the paywall, and no ad or tracker requests from the app or its WebView.",
+      "name": "Fix resumos scrolling",
+      "description": "Lets the resumos list scroll on its own instead of laying out every row at once, so large rounds no longer freeze the screen.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "pt.cofina.adroidrec",
+          "name": "Record",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.5.13",
+              "versionCodes": {
+                "ARM64_V8A": 1587415202,
+                "ARMEABI_V7A": 1587415202,
+                "X86_64": 1587415202,
+                "X86": 1587415202
+              },
+              "isExperimental": false,
+              "minSdk": 21,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fix section tabs",
+      "description": "Gives menu tabs without an id a unique id from their link, so tapping a tab opens its section.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "pt.cofina.cmandroid",
+          "name": "Correio da Manhã",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.0.4",
+              "versionCodes": {
+                "ARM64_V8A": 237,
+                "ARMEABI_V7A": 237,
+                "X86_64": 237,
+                "X86": 237
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fix video thumbnails",
+      "description": "Shows the match video banner image when the first video has no image and adds the image CDN prefix to relative image paths.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "pt.cofina.adroidrec",
+          "name": "Record",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.5.13",
+              "versionCodes": {
+                "ARM64_V8A": 1587415202,
+                "ARMEABI_V7A": 1587415202,
+                "X86_64": 1587415202,
+                "X86": 1587415202
+              },
+              "isExperimental": false,
+              "minSdk": 21,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Keep page image when PDF render is blank",
+      "description": "Falls back to the downloaded page image when the native PDF renderer returns an empty white page.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.newspaperdirect.jn.android",
+          "name": "Jornal de Notícias",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.3.260501",
+              "versionCodes": {
+                "ARM64_V8A": 64641,
+                "ARMEABI_V7A": 64641,
+                "X86_64": 64641,
+                "X86": 64641
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.newspaperdirect.ojogo.android",
+          "name": "O Jogo",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.3.260501",
+              "versionCodes": {
+                "ARM64_V8A": 64641,
+                "ARMEABI_V7A": 64641,
+                "X86_64": 64641,
+                "X86": 64641
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Local access",
+      "description": "Makes every article open in full, with no sign-in prompt.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.newspaperdirect.tsf.android",
+          "name": "TSF",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.4.260629",
+              "versionCodes": {
+                "ARM64_V8A": 64701,
+                "ARMEABI_V7A": 64701,
+                "X86_64": 64701,
+                "X86": 64701
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.newspaperdirect.jn.android",
+          "name": "Jornal de Notícias",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.3.260501",
+              "versionCodes": {
+                "ARM64_V8A": 64641,
+                "ARMEABI_V7A": 64641,
+                "X86_64": 64641,
+                "X86": 64641
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.newspaperdirect.ojogo.android",
+          "name": "O Jogo",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.3.260501",
+              "versionCodes": {
+                "ARM64_V8A": 64641,
+                "ARMEABI_V7A": 64641,
+                "X86_64": 64641,
+                "X86": 64641
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Local profile",
+      "description": "Runs the app with a local profile on the device and its anonymous session, so articles open in full and the e-paper edition opens.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "pt.cofina.cmandroid",
+          "name": "Correio da Manhã",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.0.4",
+              "versionCodes": {
+                "ARM64_V8A": 237,
+                "ARMEABI_V7A": 237,
+                "X86_64": 237,
+                "X86": 237
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Local profile",
+      "description": "Runs the app with a local profile on the device and a session it keeps accepting, opens the full article text and keeps the app and its WebView free of ad and tracker requests.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -362,8 +524,113 @@
       "options": []
     },
     {
-      "name": "Local subscriber",
-      "description": "Opens subscriber articles with no account: A local subscriber profile that exists only on the device, an anonymous API token the app keeps using, full article text in place of the paywall, print-edition covers that open the e-reader, a back button that returns to the previous page, and no ad or tracker requests from the app or its WebView.",
+      "name": "Local profile",
+      "description": "Runs the app with a local profile on the device. Profiles, with avatars, PIN and parental rules, favorites, continue watching and watched state are stored privately on the device and never synced to a server.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.impresa.opta",
+          "name": "Opto SIC",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#101010",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.6.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Local profile",
+      "description": "Reports a registered local account on the device so account screens treat the app as signed in.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.newspaperdirect.tsf.android",
+          "name": "TSF",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.4.260629",
+              "versionCodes": {
+                "ARM64_V8A": 64701,
+                "ARMEABI_V7A": 64701,
+                "X86_64": 64701,
+                "X86": 64701
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.newspaperdirect.jn.android",
+          "name": "Jornal de Notícias",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.3.260501",
+              "versionCodes": {
+                "ARM64_V8A": 64641,
+                "ARMEABI_V7A": 64641,
+                "X86_64": 64641,
+                "X86": 64641
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.newspaperdirect.ojogo.android",
+          "name": "O Jogo",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.3.260501",
+              "versionCodes": {
+                "ARM64_V8A": 64641,
+                "ARMEABI_V7A": 64641,
+                "X86_64": 64641,
+                "X86": 64641
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Local profile",
+      "description": "Runs the app with a local profile on the device and an anonymous API session, opens full article text and print-edition covers, restores the back button and keeps the app and its WebView free of ad and tracker requests.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -396,8 +663,244 @@
       "options": []
     },
     {
-      "name": "Remove Didomi consent screen",
-      "description": "Skips the Didomi privacy consent and preferences screens, so the app opens straight to its content with no consent prompt and no Didomi network traffic.",
+      "name": "Local profile",
+      "description": "Runs the app with a local profile on the device, opens the full article text and lets the e-paper edition open.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "pt.cofina.adroidrec",
+          "name": "Record",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.5.13",
+              "versionCodes": {
+                "ARM64_V8A": 1587415202,
+                "ARMEABI_V7A": 1587415202,
+                "X86_64": 1587415202,
+                "X86": 1587415202
+              },
+              "isExperimental": false,
+              "minSdk": 21,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Local profile",
+      "description": "Runs the app with a local profile on the device. Favorites and continue watching are stored privately on the device and never synced to a server.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "pt.rtp.play",
+          "name": "RTP Play",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#1E9B4E",
+          "signatures": null,
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "1.0.70",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Android TV"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Local profile",
+      "description": "Runs the app with a local profile on the device. Favorites and continue watching are stored privately on the device and never synced to a server.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "pt.rtp.play",
+          "name": "RTP Play",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#1E9B4E",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.0.75",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Phone and tablet"
+            },
+            {
+              "version": "2.0.76",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Phone and tablet"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Local profile",
+      "description": "Opens straight to the home screen with no consent prompt and no account: A local profile on the device, no region or rights blocks, no ads or pre-rolls, and favorites and continue watching kept on the device.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "pt.iol.tviplayer.androidtv",
+          "name": "TVI Player",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E4002B",
+          "signatures": null,
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "2.0.12",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Playback override",
+      "description": "Treats every title as having online broadcast rights, so playback is never blocked by the client-side rights screen.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "pt.rtp.play",
+          "name": "RTP Play",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#1E9B4E",
+          "signatures": null,
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "1.0.70",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Android TV"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Playback override",
+      "description": "Treats every title as having online broadcast rights, so playback is never blocked by the client-side rights check.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "pt.rtp.play",
+          "name": "RTP Play",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#1E9B4E",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.0.75",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Phone and tablet"
+            },
+            {
+              "version": "2.0.76",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Phone and tablet"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Print editions",
+      "description": "Opens every print edition of the newspaper, not only the newest ones the anonymous account is granted.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.newspaperdirect.ojogo.android",
+          "name": "O Jogo",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.3.260501",
+              "versionCodes": {
+                "ARM64_V8A": 64641,
+                "ARMEABI_V7A": 64641,
+                "X86_64": 64641,
+                "X86": 64641
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.newspaperdirect.jn.android",
+          "name": "Jornal de Notícias",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.3.260501",
+              "versionCodes": {
+                "ARM64_V8A": 64641,
+                "ARMEABI_V7A": 64641,
+                "X86_64": 64641,
+                "X86": 64641
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Region override",
+      "description": "Resolves on-demand titles, live SIC and SIC Noticias, the FAST channels, catch-up and reels from public sources, so they play outside Portugal without a VPN.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -423,8 +926,8 @@
       "options": []
     },
     {
-      "name": "Remove Didomi consent screen",
-      "description": "Skips the first-run Didomi privacy consent and preferences screens, so the app opens straight to its content with no consent prompt and no Didomi network traffic.",
+      "name": "Region override",
+      "description": "Adds a Portugal client IP header to media requests so streams that are normally blocked outside Portugal play without a VPN.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -442,7 +945,7 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": null
+              "description": "Android TV"
             }
           ]
         }
@@ -450,8 +953,8 @@
       "options": []
     },
     {
-      "name": "Remove Didomi consent screen",
-      "description": "Skips the first-run Didomi privacy consent and preferences screens, so the app opens straight to its content with no consent prompt and no Didomi network traffic.",
+      "name": "Region override",
+      "description": "Adds a Portugal client IP header to media requests so streams that are normally blocked outside Portugal play without a VPN.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -469,13 +972,45 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": null
+              "description": "Phone and tablet"
             },
             {
               "version": "2.0.76",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
+              "description": "Phone and tablet"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove Firebase and analytics",
+      "description": "Removes the Firebase Analytics, Crashlytics, Sessions, AppMeasurement and DataTransport components and turns their collection off, so no analytics or crash reports are gathered or sent. Messaging stays, so push notifications still work.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "pt.cofina.cmandroid",
+          "name": "Correio da Manhã",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.0.4",
+              "versionCodes": {
+                "ARM64_V8A": 237,
+                "ARMEABI_V7A": 237,
+                "X86_64": 237,
+                "X86": 237
+              },
+              "isExperimental": false,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -539,6 +1074,84 @@
     },
     {
       "name": "Remove Firebase and analytics",
+      "description": "Turns off Firebase Analytics, Crashlytics and In-App Messaging data collection, so no analytics, crash reports or promo campaign fetches are sent. Push notifications are left working.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.newspaperdirect.tsf.android",
+          "name": "TSF",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.4.260629",
+              "versionCodes": {
+                "ARM64_V8A": 64701,
+                "ARMEABI_V7A": 64701,
+                "X86_64": 64701,
+                "X86": 64701
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.newspaperdirect.jn.android",
+          "name": "Jornal de Notícias",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.3.260501",
+              "versionCodes": {
+                "ARM64_V8A": 64641,
+                "ARMEABI_V7A": 64641,
+                "X86_64": 64641,
+                "X86": 64641
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.newspaperdirect.ojogo.android",
+          "name": "O Jogo",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.3.260501",
+              "versionCodes": {
+                "ARM64_V8A": 64641,
+                "ARMEABI_V7A": 64641,
+                "X86_64": 64641,
+                "X86": 64641
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove Firebase and analytics",
       "description": "Neutralises Firebase Analytics, Crashlytics, Messaging, In-App Messaging, Sessions and DataTransport, so no analytics, crash reports or push tokens are collected or sent.",
       "default": true,
       "category": null,
@@ -573,6 +1186,38 @@
     },
     {
       "name": "Remove Firebase and analytics",
+      "description": "Removes the Firebase Analytics, Crashlytics, Sessions, AppMeasurement and DataTransport components and turns their collection off, so no analytics or crash reports are gathered or sent. Messaging stays, so push notifications still work.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "pt.cofina.adroidrec",
+          "name": "Record",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.5.13",
+              "versionCodes": {
+                "ARM64_V8A": 1587415202,
+                "ARMEABI_V7A": 1587415202,
+                "X86_64": 1587415202,
+                "X86": 1587415202
+              },
+              "isExperimental": false,
+              "minSdk": 21,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove Firebase and analytics",
       "description": "Stops Firebase from starting and neutralises Analytics, Crashlytics, Performance monitoring, Remote Config, Installations and Sessions, so no analytics, crash reports or performance traces are collected or sent.",
       "default": true,
       "category": null,
@@ -591,7 +1236,7 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": null
+              "description": "Android TV"
             }
           ]
         }
@@ -618,13 +1263,45 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": null
+              "description": "Phone and tablet"
             },
             {
               "version": "2.0.76",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
+              "description": "Phone and tablet"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ads",
+      "description": "Stops Google Mobile Ads from starting and removes its components, the advertising ID permissions and the ad configuration from the app, so no ad is requested or shown.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "pt.cofina.cmandroid",
+          "name": "Correio da Manhã",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.0.4",
+              "versionCodes": {
+                "ARM64_V8A": 237,
+                "ARMEABI_V7A": 237,
+                "X86_64": 237,
+                "X86": 237
+              },
+              "isExperimental": false,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -688,6 +1365,116 @@
     },
     {
       "name": "Remove ads",
+      "description": "Stops Google Mobile Ads from starting and from loading banners or interstitials in the app.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.newspaperdirect.tsf.android",
+          "name": "TSF",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.4.260629",
+              "versionCodes": {
+                "ARM64_V8A": 64701,
+                "ARMEABI_V7A": 64701,
+                "X86_64": 64701,
+                "X86": 64701
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.newspaperdirect.jn.android",
+          "name": "Jornal de Notícias",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.3.260501",
+              "versionCodes": {
+                "ARM64_V8A": 64641,
+                "ARMEABI_V7A": 64641,
+                "X86_64": 64641,
+                "X86": 64641
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.newspaperdirect.ojogo.android",
+          "name": "O Jogo",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.3.260501",
+              "versionCodes": {
+                "ARM64_V8A": 64641,
+                "ARMEABI_V7A": 64641,
+                "X86_64": 64641,
+                "X86": 64641
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ads",
+      "description": "Stops Google Mobile Ads from starting and removes its components, the advertising ID permission and the ad configuration from the app, so no ad is requested or shown.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "pt.cofina.adroidrec",
+          "name": "Record",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.5.13",
+              "versionCodes": {
+                "ARM64_V8A": 1587415202,
+                "ARMEABI_V7A": 1587415202,
+                "X86_64": 1587415202,
+                "X86": 1587415202
+              },
+              "isExperimental": false,
+              "minSdk": 21,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ads",
       "description": "Stops the Google Mobile Ads SDK from starting, blocks its AppMeasurement task, and drops the preroll ad tag from media playback.",
       "default": true,
       "category": null,
@@ -706,7 +1493,7 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": null
+              "description": "Android TV"
             }
           ]
         }
@@ -733,13 +1520,72 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": null
+              "description": "Phone and tablet"
             },
             {
               "version": "2.0.76",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
+              "description": "Phone and tablet"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ads and tracking",
+      "description": "Answers WebView requests to Google Ad Manager, Google Analytics and Tag Manager, Consentmanager, Radiant Media Player, JW Player telemetry and Titaniclog with an empty response, so none of them is ever contacted.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "pt.iol.tviplayer.androidtv",
+          "name": "TVI Player",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E4002B",
+          "signatures": null,
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "2.0.12",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove consent prompt",
+      "description": "Skips the Google UMP consent prompt, so the app opens straight to its content with no consent dialog and no consent network traffic.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "pt.cofina.cmandroid",
+          "name": "Correio da Manhã",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.0.4",
+              "versionCodes": {
+                "ARM64_V8A": 237,
+                "ARMEABI_V7A": 237,
+                "X86_64": 237,
+                "X86": 237
+              },
+              "isExperimental": false,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -775,6 +1621,300 @@
       "options": []
     },
     {
+      "name": "Remove consent prompt",
+      "description": "Skips the Didomi privacy consent and preferences screens, so the app opens straight to its content with no consent prompt and no Didomi network traffic.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.impresa.opta",
+          "name": "Opto SIC",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#101010",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.6.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove consent prompt",
+      "description": "Skips the \"How we use your data\" consent dialog, so the app opens straight to its content without a consent prompt.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.newspaperdirect.jn.android",
+          "name": "Jornal de Notícias",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.3.260501",
+              "versionCodes": {
+                "ARM64_V8A": 64641,
+                "ARMEABI_V7A": 64641,
+                "X86_64": 64641,
+                "X86": 64641
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.newspaperdirect.ojogo.android",
+          "name": "O Jogo",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.3.260501",
+              "versionCodes": {
+                "ARM64_V8A": 64641,
+                "ARMEABI_V7A": 64641,
+                "X86_64": 64641,
+                "X86": 64641
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove consent prompt",
+      "description": "Skips the GDPR and Google consent prompts, so the app opens straight to its content without a consent screen.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.newspaperdirect.tsf.android",
+          "name": "TSF",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.4.260629",
+              "versionCodes": {
+                "ARM64_V8A": 64701,
+                "ARMEABI_V7A": 64701,
+                "X86_64": 64701,
+                "X86": 64701
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove consent prompt",
+      "description": "Skips the first-run Didomi privacy consent and preferences screens, so the app opens straight to its content with no consent prompt and no Didomi network traffic.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "pt.rtp.play",
+          "name": "RTP Play",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#1E9B4E",
+          "signatures": null,
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "1.0.70",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Android TV"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove consent prompt",
+      "description": "Skips the first-run Didomi privacy consent and preferences screens, so the app opens straight to its content with no consent prompt and no Didomi network traffic.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "pt.rtp.play",
+          "name": "RTP Play",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#1E9B4E",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.0.75",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Phone and tablet"
+            },
+            {
+              "version": "2.0.76",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Phone and tablet"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove license check",
+      "description": "Removes the Play Integrity licence check that blocks the app from opening when it is not installed from Google Play.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.newspaperdirect.jn.android",
+          "name": "Jornal de Notícias",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.3.260501",
+              "versionCodes": {
+                "ARM64_V8A": 64641,
+                "ARMEABI_V7A": 64641,
+                "X86_64": 64641,
+                "X86": 64641
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.newspaperdirect.ojogo.android",
+          "name": "O Jogo",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.3.260501",
+              "versionCodes": {
+                "ARM64_V8A": 64641,
+                "ARMEABI_V7A": 64641,
+                "X86_64": 64641,
+                "X86": 64641
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove license check",
+      "description": "Removes the Play Integrity licence check that blocks the app from opening when it is not installed from Google Play.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.newspaperdirect.tsf.android",
+          "name": "TSF",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.4.260629",
+              "versionCodes": {
+                "ARM64_V8A": 64701,
+                "ARMEABI_V7A": 64701,
+                "X86_64": 64701,
+                "X86": 64701
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove tracking",
+      "description": "Silences Chartbeat, Gemius audience measurement, the Cofina analytics beacon and ACRA crash reporting, so none of them is set up or contacted.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "pt.cofina.cmandroid",
+          "name": "Correio da Manhã",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.0.4",
+              "versionCodes": {
+                "ARM64_V8A": 237,
+                "ARMEABI_V7A": 237,
+                "X86_64": 237,
+                "X86": 237
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Remove tracking",
       "description": "Stops OneSignal, Gemius audience measurement, the Facebook SDK's event logging and ACRA crash reporting from starting, and removes their components.",
       "default": true,
@@ -802,7 +1942,7 @@
       "options": []
     },
     {
-      "name": "Remove tracking SDKs",
+      "name": "Remove tracking",
       "description": "Disables Gemius audience measurement, Youbora (NPAW) playback analytics, the Kaltura Kava, Phoenix and TVPAPI analytics plugins and the app's own analytics events, so no audience, playback or usage tracking is initialised or sent.",
       "default": true,
       "category": null,
@@ -829,7 +1969,117 @@
       "options": []
     },
     {
-      "name": "Remove tracking SDKs",
+      "name": "Remove tracking",
+      "description": "Stops the AppsFlyer, comScore, Marfeel and Treasure Data SDKs and the Facebook SDK's automatic event logging and advertiser ID collection.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.newspaperdirect.tsf.android",
+          "name": "TSF",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.4.260629",
+              "versionCodes": {
+                "ARM64_V8A": 64701,
+                "ARMEABI_V7A": 64701,
+                "X86_64": 64701,
+                "X86": 64701
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.newspaperdirect.jn.android",
+          "name": "Jornal de Notícias",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.3.260501",
+              "versionCodes": {
+                "ARM64_V8A": 64641,
+                "ARMEABI_V7A": 64641,
+                "X86_64": 64641,
+                "X86": 64641
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.newspaperdirect.ojogo.android",
+          "name": "O Jogo",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.3.260501",
+              "versionCodes": {
+                "ARM64_V8A": 64641,
+                "ARMEABI_V7A": 64641,
+                "X86_64": 64641,
+                "X86": 64641
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove tracking",
+      "description": "Silences Gemius audience measurement, Flurry, legacy Google Analytics, the Cofina analytics beacon and ACRA crash reporting, so none of them is set up or contacted.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "pt.cofina.adroidrec",
+          "name": "Record",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.5.13",
+              "versionCodes": {
+                "ARM64_V8A": 1587415202,
+                "ARMEABI_V7A": 1587415202,
+                "X86_64": 1587415202,
+                "X86": 1587415202
+              },
+              "isExperimental": false,
+              "minSdk": 21,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove tracking",
       "description": "Disables the Gemius and Conviva analytics SDKs and the app's SSO telemetry, so no audience, playback or usage tracking is initialised or sent.",
       "default": true,
       "category": null,
@@ -848,7 +2098,7 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": null
+              "description": "Android TV"
             }
           ]
         }
@@ -856,7 +2106,7 @@
       "options": []
     },
     {
-      "name": "Remove tracking SDKs",
+      "name": "Remove tracking",
       "description": "Stops the Gemius, Conviva and Chartbeat analytics from initialising or sending, so no audience, playback or usage tracking leaves the device.",
       "default": true,
       "category": null,
@@ -875,14 +2125,14 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": null
+              "description": "Phone and tablet"
             },
             {
               "version": "2.0.76",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": null
+              "description": "Phone and tablet"
             }
           ]
         }
@@ -909,41 +2159,14 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": null
+              "description": "Phone and tablet"
             },
             {
               "version": "2.0.76",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Unlock web app",
-      "description": "Opens straight to the home screen with no cookie consent and no account: A local guest profile with every subscription, no rights or geo block, no ads or pre-rolls, and favorites and continue watching kept on the device.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "pt.iol.tviplayer.androidtv",
-          "name": "TVI Player",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#E4002B",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.0.12",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 28,
-              "description": null
+              "description": "Phone and tablet"
             }
           ]
         }

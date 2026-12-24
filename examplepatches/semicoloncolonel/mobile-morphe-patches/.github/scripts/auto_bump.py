@@ -25,7 +25,8 @@ updates workflow, which runs only when the repository variable AUTO_BUMP is
     update check does not open a new one.
 
 The new version is added as devTarget(new version, versionCode = ...), so dev
-builds mark it experimental. Every older version stays targeted, so people who
+builds mark it experimental. When the newest pin has a "// No version code:"
+comment with a standing reason, the new one gets it in place of a code. Every older version stays targeted, so people who
 have not updated the app keep their patches. The tested version and date in
 docs/apps.md are updated. The
 workflow then commits to dev and starts the Release workflow, which publishes
@@ -96,6 +97,30 @@ def compatibilities(repo, package):
     return found
 
 
+NO_CODE_MARKER = "No version code:"
+# The reason on targets added before codes were required. It exempts that target
+# only, so the next version of the app records its code.
+LEGACY_REASON = "predates the version code rule"
+
+
+def no_code_comment(text, start):
+    """The comment that lets the target at start go without a version code: the
+    lines from "// No version code:" down to the target. It has to sit directly
+    above a target that begins its own line. Empty when there is none."""
+    above = text[:start].split("\n")
+    if above.pop().strip():
+        return []
+    comment = []
+    for line in reversed(above):
+        line = line.strip()
+        if not line.startswith("//"):
+            break
+        comment.insert(0, line)
+        if line.lstrip("/ ").startswith(NO_CODE_MARKER):
+            return comment
+    return []
+
+
 def bump_constants(repo, package, old, new, code):
     """Adds the new version as a devTarget after the newest pin, old. Every
     older pin stays, so people on an older version keep their patches.
@@ -119,19 +144,28 @@ def bump_constants(repo, package, old, new, code):
         return f"no pin is {old}"
     call_start, call_stop, call = pin
     description = re.search(r'description\s*=\s*("(?:[^"\\]|\\.)*")', call)
+    # A pin that is left without a version code on purpose passes that on.
+    comment = no_code_comment(block, call_start)
+    if any(LEGACY_REASON in line for line in comment):
+        comment = []
+    if not code and not comment:
+        return "no version code was read from the APK"
     args = [f'"{new}"']
-    if code:
+    if not comment:
         args.append(f"versionCode = {code}")
     if description:
         args.append(f"description = {description.group(1)}")
     added = f"devTarget({', '.join(args)})"
     rest = block[call_stop:]
+    line_start = block.rfind("\n", 0, call_start) + 1
+    indent = re.match(r"[ \t]*", block[line_start:]).group(0)
+    lines = "".join(f"\n{indent}{line}" for line in comment + [added])
     if re.match(r",[ \t]*\n", rest):
         # One pin per line: a new line with the same indent, after the comma.
-        line_start = block.rfind("\n", 0, call_start) + 1
-        indent = re.match(r"[ \t]*", block[line_start:]).group(0)
         insert_at = call_stop + 1
-        new_block = block[:insert_at] + f"\n{indent}{added}," + block[insert_at:]
+        new_block = block[:insert_at] + f"{lines}," + block[insert_at:]
+    elif comment:
+        new_block = block[:call_stop] + f",{lines}" + block[call_stop:]
     else:
         new_block = block[:call_stop] + f", {added}" + block[call_stop:]
     text = text[:start] + new_block + text[end:]

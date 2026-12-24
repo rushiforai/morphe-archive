@@ -1,11 +1,38 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.14.2",
+  "version": "1.15.0",
   "patches": [
     {
       "name": "Auto unblock microphone",
       "description": "When you tap Gboard's voice typing key, unblocks the microphone through Shizuku (cmd sensor_privacy) and blocks it again 90 seconds after voice typing ends, or shortly after the keyboard closes. If the keyboard drops right after a voice session aborts, it is reopened once automatically. Needs Shizuku running and Gboard allowed in Shizuku.",
       "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.inputmethod.latin",
+          "name": "Gboard",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1A73E8",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "18.8.3.1022711984-release-arm64-v8a",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "English digits on Arabic keyboard",
+      "description": "The Arabic keyboard shows and types English digits (123) instead of Arabic-Indic digits (١٢٣), and the Arabic-Indic digit becomes the first long-press alternative of the key. Covers the number row, the symbols page and the digits on the top letter row. Can be turned off under \"LW patch\" in Gboard settings.",
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {

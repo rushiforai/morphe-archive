@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.patches.syncforreddit.media.redgifs
 
-import app.edbfi.extension.syncforreddit.redgifs.bindings.Redgifs
+import app.edbfi.behaviour.syncforreddit.media.MediaLiteral
+import app.edbfi.extension.syncforreddit.bindings.Redgifs
 import app.edbfi.patches.syncforreddit.SyncPatchStrings
 import app.edbfi.patches.syncforreddit.answerRequests
-import app.edbfi.patches.syncforreddit.performRequest
+import app.edbfi.patches.syncforreddit.media.mediaMethods
 import app.edbfi.patches.syncforreddit.syncForReddit
+import app.edbfi.patches.syncforreddit.volley
 import app.reseam.patch.before
 import app.reseam.patch.dex.Opcode
 import app.reseam.patch.klass
@@ -15,23 +17,7 @@ import app.reseam.patch.points
 
 private const val FACTORY = "Lcom/google/android/exoplayer2/upstream/DataSource\$Factory;"
 
-/** Sync's three Volley requests to Redgifs, each of which must still hold the URL the extension answers. */
-private val redgifsRequests = mapOf(
-    "OAuthRedgifTokenRequest.java" to "https://api.redgifs.com/v2/oauth/client",
-    "GrabIpRequest.java" to "https://api.redgifs.com/info",
-    "GrabRedgifRequest.java" to "https://api.redgifs.com/v2/gifs/",
-).map { (source, url) ->
-    method("Sync Redgifs request to $url") {
-        strings(url)
-        custom { classDef.sourceFile == source }
-    }
-}
-
-/** Enhanced autoplay, which must still play Redgifs through the URL the extension resolves. */
-private val autoplayUrl = method("Sync Enhanced autoplay Redgifs URL") {
-    strings("https://ap.syncforreddit.com/image?url=redgifs-")
-    custom { classDef.sourceFile == "SimpleExoPlayerTextureView.java" }
-}
+private val redgifsRequests = mediaMethods(MediaLiteral.REDGIFS)
 
 /** `ExoplayerFactorySingleton`'s constructor builds the video sources every player in the app reads from. */
 private val videoSources = klass("Sync ExoPlayer factory singleton") {
@@ -52,13 +38,10 @@ private val plainSource = videoSources.points("Store the plain video source") {
 val fixRedgifs = patch(SyncPatchStrings.fixRedgifs) {
     description(SyncPatchStrings.fixRedgifsDescription)
     compatibleWith(syncForReddit)
+    dependsOn(volley)
 
     execute {
         redgifsRequests.forEach { it.method }
-        autoplayUrl.method
-        performRequest.method
-        cachedUpstream.instruction
-        plainSource.instruction
 
         // Sync's Redgifs requests are answered before Volley sends them, failures included, so its client
         // credentials, its address lookup and the User-Agent it sends to Reddit never reach Redgifs.

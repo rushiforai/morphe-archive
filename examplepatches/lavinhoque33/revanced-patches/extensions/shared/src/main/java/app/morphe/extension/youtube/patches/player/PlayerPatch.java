@@ -904,6 +904,10 @@ public class PlayerPatch {
         VideoUtils.openVideo(newlyLoadedVideoId);
     }
 
+    public static boolean disableDoubleTapSeekPill(boolean original) {
+        return original && !Settings.DISABLE_DOUBLE_TAP_SEEK_PILL.get();
+    }
+
     public static boolean disableDoubleTapChapters(boolean original) {
         return !Settings.DISABLE_CHAPTER_SKIP_DOUBLE_TAP.get() && original;
     }

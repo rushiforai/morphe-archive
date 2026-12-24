@@ -9,6 +9,7 @@
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-11-17.
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.patches.youtube.player.components
@@ -21,6 +22,10 @@ import app.morphe.patcher.opcode
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import app.morphe.patcher.literal
+
+internal object DoubleTapSeekPillFingerprint : Fingerprint(
+    filters = listOf(literal(45768382L))
+)
 
 /**
  * A/B flag that turns off the two-finger double tap chapter skip.

@@ -2,8 +2,8 @@
 set shell := ["bash", "-euo", "pipefail", "-c"]
 set working-directory := "../.."
 
-reseam_sdk_version := "1.6.1"
-reseam_cli_sha256 := "7fba661ac9599ced9f19478b6b95429cfb5f3c7ccda60c094d76cedf96839802"
+reseam_sdk_version := "1.7.0"
+reseam_cli_sha256 := "b109d62044c0353e147fc077bd82301ee71b24cd2f1d444cdf511940db627995"
 
 # Build the unsigned Reseam bundle with the pinned release CLI and SDK
 build version="0.0.0":
@@ -13,9 +13,9 @@ build version="0.0.0":
     {{ reseam_environment }}
     cd ecosystems/reseam
     # Reseam takes every folder here for a module. Git leaves a removed one's build output, which would fail the build.
-    for module in shared/* apps/*/extensions/*; do
+    for module in shared/*/patch shared/* apps/*/extensions/*; do
         [[ -e "$module/src" || -e "$module/build.gradle.kts" || ! -d "$module/build" ]] ||
-            { rm -r "$module/build" && rmdir "$module"; }
+            { rm -r "$module/build"; rmdir "$module"; rmdir -p --ignore-fail-on-non-empty "$(dirname "$module")"; }
     done
     RESEAM_BIN="$cli" RESEAM_RELEASE_VERSION={{ quote(version) }} ./gradlew unsignedBundle
 
@@ -110,7 +110,7 @@ _cli:
             ;;
         'MSYS_NT'*' x86_64'|'MINGW64_NT'*' x86_64'|'CYGWIN_NT'*' x86_64')
             asset=reseam-windows-x64.exe
-            hash=a90b6364b63903ebd2e2332df42fb8d7ec6d086d1d5fe33eab220a62847b12fa
+            hash=a239638b1da429049705c9e85ec67923c4992ab32d0cbe88c169d27f2bd6994a
             ;;
         *)
             echo "No pinned Reseam {{ reseam_sdk_version }} CLI asset for $(uname -sm). Set RESEAM_BIN to a compatible executable." >&2

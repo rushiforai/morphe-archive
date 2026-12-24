@@ -8,7 +8,8 @@ import java.util.concurrent.ConcurrentMap;
  * Which live streams' players are on their picture-by-picture stream, for the two patches that act on a stitched ad
  * break: Avoid stitched ads moves a channel's player there and says so here, and Mute live ads asks before it mutes
  * for an ad cue. A cue the player meets on the picture-by-picture stream is one it read before it was moved, for an
- * ad it never plays. Kept by channel, so that one player's break says nothing about another player's stream.
+ * ad it never plays, unless that stream has ads itself, as Twitch's do since December 2026: then its cues count like
+ * any other. Kept by channel, so that one player's break says nothing about another player's stream.
  * Neither patch needs the other, so this names neither of them and no Android type.
  */
 final class TwitchBackupState {
@@ -35,8 +36,8 @@ final class TwitchBackupState {
     }
 
     /**
-     * Whether the player of [channel] is on its picture-by-picture stream right now. For a player whose channel
-     * isn't known (null), whether any player is.
+     * Whether the player of [channel] is on its picture-by-picture stream right now, without ads. For a player whose
+     * channel isn't known (null), whether any player is.
      */
     static boolean serving(String channel) {
         long now = now();
@@ -54,6 +55,11 @@ final class TwitchBackupState {
     static void servedBackup(String channel) {
         // Only while its break is still being avoided: a late playlist must not bring an ended one back.
         served.replace(key(channel), now());
+    }
+
+    /** The picture-by-picture stream of [channel] has ads now too: Mute live ads takes its cues for this break. */
+    static void backupHasAds(String channel) {
+        served.remove(key(channel));
     }
 
     /** [channel]'s stream moved to its picture-by-picture stream, or off it. Either way no ad plays there now. */

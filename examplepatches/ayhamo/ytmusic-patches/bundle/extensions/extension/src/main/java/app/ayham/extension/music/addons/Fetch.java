@@ -141,7 +141,7 @@ final class Fetch {
 
     /**
      * A streamed file (playback): the track's MIME type the extractor read against what the addon
-     * said (BitChord's decoder check): a lossless promise must be FLAC, ALAC or PCM; null when fine.
+     * said (upstream's decoder check): a lossless promise must be FLAC, ALAC or PCM; null when fine.
      */
     static String mimeRefusal(Protocol.Stream s, String mime) {
         if (mime == null || !mime.startsWith("audio/")) return "not an audio file (" + mime + ")";

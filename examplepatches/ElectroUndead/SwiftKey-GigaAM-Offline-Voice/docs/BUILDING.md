@@ -12,6 +12,8 @@ Point `JAVA_HOME` at the JDK and `ANDROID_HOME` at the Android SDK. Commands are
 
 ## Build the `.mpp`
 
+For an unreleased version, keep its metadata in `patches-bundle-<version>.json`. The catalog checks that file against the compiled MPP. Once the release asset is available, move the versioned file to `patches-bundle.json` and rebuild. This keeps the live Morphe feed on a downloadable version during testing.
+
 Linux/macOS:
 
 ```sh
@@ -28,7 +30,7 @@ python scripts/bootstrap.py
 The result appears here:
 
 ```text
-patches/build/libs/swiftkey-clipboard-patches-0.7.24.mpp
+patches/build/libs/swiftkey-clipboard-patches-0.7.28.mpp
 ```
 
 ## Patch the original APK
@@ -37,7 +39,7 @@ For local validation you need the original standalone SwiftKey 9.13.21.4 APK. Th
 
 ```sh
 java -Xmx8g -jar tools/morphe-desktop-2.1.1-all.jar patch \
-  --patches patches/build/libs/swiftkey-clipboard-patches-0.7.24.mpp \
+  --patches patches/build/libs/swiftkey-clipboard-patches-0.7.28.mpp \
   --validate --bytecode-mode FULL \
   --out artifacts/patched-swiftkey-gigaam.apk \
   /path/to/SwiftKey-9.13.21.4.apk
@@ -53,20 +55,16 @@ Do not apply patches to an already modified APK: every run must start from the o
 
 ## Native libraries and APK packaging
 
-SwiftKey's stock manifest sets `extractNativeLibs="false"`, and the patch keeps it that way (the GigaAM resource patch no longer flips it to `true`). With that flag Android does not unpack native libraries into `/data`; it maps them straight from the APK, which requires every `.so` to be **stored uncompressed and aligned** in the zip.
+The GigaAM resource patch sets `android:extractNativeLibs="true"` in `AndroidManifest.xml`. That keeps the APK compact (~120-125 MB for arm64) and ensures APKs built directly by **Morphe Manager** or **Morphe CLI** (which compress newly added `.so` files) install cleanly without `INSTALL_FAILED_INVALID_APK: Failed to extract native libraries, res=-2`.
 
-Morphe CLI (2.1.1) writes the new GigaAM `.so` files **compressed**, so the APK it produces directly is not installable as is (`INSTALL_FAILED_INVALID_APK: Failed to extract native libraries, res=-2`) and also would unpack ~110 MB. The post-processing step is therefore mandatory:
+When post-processing a release APK:
 
-1. Remove the old `META-INF` signatures and drop unneeded files (non-arm64 `lib/`, stock `assets/ggml-small-q4_1.bin`).
-2. Repack with `.so`, `resources.arsc` and the stock-stored `res/raw/fx_*` entries as `ZIP_STORED`, everything else deflated.
-3. Align with `zipalign -P 16 -f 4` (16 KB page size — all bundled GigaAM `.so` have ELF `p_align` 0x4000).
+1. Remove the old `META-INF` signatures and drop unneeded files (non-arm64 `lib/`, stock `assets/ggml-small-q4_1.bin`, and extra `res/raw-*/lp.zip` on `beta` except `res/raw/lp.zip`, `ru`, and `en`).
+2. Keep `lib/arm64-v8a/*.so` **deflated (compressed)**, and keep `resources.arsc` and stock-stored `res/raw/fx_*` sound files as **`ZIP_STORED` (uncompressed)** so **Sound & vibration** never throws `Resources$NotFoundException`.
+3. Align with `zipalign -P 16 -f 4` (or `zipalign -f 4`).
 4. Sign with `apksigner` and the saved keystore.
 
-Verify the result with `zipalign -c -P 16 -v 4 <apk>` and check that the manifest still has `extractNativeLibs="false"` and every `lib/arm64-v8a/*.so` has `compress_type == 0`.
-
-The mobile Morphe Manager compresses the new `.so` files as well, and Morphe 2.1.1 has no public resource-patch API to mark them uncompressed. If an APK built in the mobile app fails with `res=-2`, either take a ready-made APK or run the same repack/align/sign steps on it. A prebuilt helper for this is not part of the repository yet.
-
-Compressed libraries in an earlier build (0.7.16 and before) were also what caused "Not enough space" on phones with ~200 MB free: with `extractNativeLibs=true` the system needed room for the compressed APK plus ~110 MB of unpacked libraries in `/data`.
+Verify the result has `extractNativeLibs="true"`, compressed `lib/arm64-v8a/*.so`, `ZIP_STORED` `res/raw/fx_*`, no `armeabi-v7a`, and no `assets/ggml-small-q4_1.bin` (~120-125 MB).
 
 ## `--striplibs` flag and D8 dependencies
 
@@ -81,7 +79,7 @@ Compressed libraries in an earlier build (0.7.16 and before) were also what caus
 - JVM tests of the extension;
 - generation of the `patches-list.json` catalog from the built bundle.
 
-The current catalog contains **19 public patches** for SwiftKey 9.13.21.4.
+The source catalog contains **23 public patches** for SwiftKey 9.13.21.4. Run `python scripts/check_themes.py /path/to/stock.apk` to verify IDs, stock metadata, archive integrity and style asset paths.
 
 To verify the committed catalog matches the build output, run `git diff --exit-code -- patches-list.json`.
 

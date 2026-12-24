@@ -1,16 +1,15 @@
 package dev.hyzor.patches.chesscom.lichesspuzzle
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.mutableClassDefByOrNull
-import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -35,9 +34,9 @@ private const val SETTINGS_COMBINE =
     "Lcom/chess/features/settings/puzzles/PuzzlesSettingsViewModel\$special\$\$inlined\$combine\$1\$1\$1;"
 // The Classic puzzle layout: the state the rating box reads, its rating graph and the
 // graph's points. The constructor parameter lists identify them, not the short names.
-private const val CLASSIC_STATE = "Lcom/chess/features/puzzles/rated/ui/r0\$a;"
-private const val RATING_HISTORY = "Lcom/chess/features/puzzles/rated/ui/u;"
-private const val RATING_POINT = "Lcom/chess/features/puzzles/rated/ui/v;"
+private const val CLASSIC_STATE = "Lcom/chess/features/puzzles/rated/ui/m0\$a;"
+private const val RATING_HISTORY = "Lcom/chess/features/puzzles/rated/ui/o;"
+private const val RATING_POINT = "Lcom/chess/features/puzzles/rated/ui/p;"
 private const val PUZZLES_TAB = "Lcom/chess/features/puzzles/home/ui/HomePuzzlePathRootContentKt;"
 private const val BUTTON_SIZE = "Lcom/chess/palette/core/style/ButtonSize;"
 private const val MENU_LISTENER = "Lcom/chess/palette/components/menu/a;"
@@ -50,16 +49,16 @@ private const val SOLUTION = "Lcom/chess/features/puzzles/db/model/l;"
 private const val RATING = "Lchesscom/puzzles/v1/Rating;"
 private const val API_EXCEPTION = "Lcom/chess/net/errors/ApiException;"
 private const val TACTICS_PROBLEM = "Lcom/chess/net/model/TacticsProblem;"
-private const val SETTINGS_LOADED = "Lcom/chess/features/puzzles/rated/r\$m0;"
+private const val SETTINGS_LOADED = "Lcom/chess/features/puzzles/rated/u\$m0;"
 private const val PUZZLE_SETTINGS = "Lcom/chess/features/puzzles/rated/api/PuzzleSettings;"
-private const val PATH_STATS = "Lcom/chess/features/path/ui/b3;"
+private const val PATH_STATS = "Lcom/chess/features/path/ui/q3;"
 private const val RATING_STATS = "Lcom/chess/features/puzzles/db/model/n;"
-private const val STATS_LOADED = "Lcom/chess/features/puzzles/rated/r\$r0;"
+private const val STATS_LOADED = "Lcom/chess/features/puzzles/rated/u\$r0;"
 private const val VIEW_MODEL = "Lcom/chess/features/puzzles/rated/RatedPuzzlesGameViewModel;"
 private const val PUZZLE_SERVICE = "Lcom/chess/features/puzzles/api/h;"
-private const val HUB_STATE = "Lcom/chess/features/puzzles/home/ui/d0;"
+private const val HUB_STATE = "Lcom/chess/features/puzzles/home/ui/e0;"
 private const val HUB_PATH = "Lcom/chess/features/puzzles/home/ui/h0;"
-private const val HUB_USER = "Lcom/chess/features/puzzles/home/ui/g0;"
+private const val HUB_USER = "Lcom/chess/features/puzzles/home/ui/i0;"
 private const val UNIT = "sget-object v0, Lkotlin/Unit;->a:Lkotlin/Unit;\nreturn-object v0"
 private const val NOTHING = "const/4 v0, 0x0\nreturn-object v0"
 
@@ -160,7 +159,7 @@ val lichessPuzzlesPatch = patch(
         // The click is handled in Java: the listener's router and activity are found with their
         // public fields at runtime, so the listener's own layout does not need separate smali.
         val guestMode = enumField(MODE, "GUEST")
-        solvePuzzles.addInstructionsWithLabels(
+        solvePuzzles.addInstructions(
             0,
             """
                 move-object/from16 v0, p0
@@ -190,7 +189,7 @@ val lichessPuzzlesPatch = patch(
                         ?.contains("onNextClicked\$2") == true
                 } == true
         } ?: throw PatchException("The puzzle next button was not found")
-        onNext.addInstructionsWithLabels(
+        onNext.addInstructions(
             0,
             """
                 invoke-static { }, $PUZZLES->onNext()Z
@@ -272,7 +271,7 @@ val lichessPuzzlesPatch = patch(
         }
 
         // A Lichess session supplies puzzles, solutions and rating locally; skip server calls.
-        fun MutableMethod.skipIf(condition: String, result: String = UNIT) = addInstructionsWithLabels(
+        fun MutableMethod.skipIf(condition: String, result: String = UNIT) = addInstructions(
             0,
             """
                 invoke-static { }, $PUZZLES->$condition()Z
@@ -358,8 +357,9 @@ val lichessPuzzlesPatch = patch(
             )
         }
         // 4.10.33 added the screen's own flags ahead of the path and the user data, and the
-        // state gained a pending path result, so the two moved from slots 5/6 to 7/8.
-        hookHubState(HUB_STATE, HUB_PATH, HUB_USER, arity = 17, pathIndex = 6, userIndex = 7)
+        // state gained a pending path result, so the two moved from slots 5/6 to 7/8. 4.10.38
+        // reordered the pair (user before path) and grew the state to 19 parameters.
+        hookHubState(HUB_STATE, HUB_PATH, HUB_USER, arity = 19, pathIndex = 7, userIndex = 6)
 
         val score: MutableMethod = repository.methods.singleOrNull { method ->
             method.parameterTypes.size == 4 && method.parameterTypes[0].toString() == "Ljava/util/List;" &&
@@ -408,7 +408,7 @@ val lichessPuzzlesPatch = patch(
         }
         if (logged < 0 || problemIdField == null) throw PatchException("The solution's problem id was not found")
         name("problemIdField", problemIdField)
-        score.addInstructionsWithLabels(
+        score.addInstructions(
             0,
             """
                 move-object/from16 v0, p0
@@ -425,7 +425,7 @@ val lichessPuzzlesPatch = patch(
         // guest mode stays the data source, but "local mode" is off (solutions get scored, rating
         // stats load), the layout is Classic, and the rating it shows is the Lichess one. The
         // server calls that come with it are skipped above.
-        fun MutableMethod.whileSession(value: String) = addInstructionsWithLabels(
+        fun MutableMethod.whileSession(value: String) = addInstructions(
             0,
             """
                 invoke-static { }, $PUZZLES->session()Z
@@ -439,11 +439,10 @@ val lichessPuzzlesPatch = patch(
         // the guest screen ends before the Lichess puzzles arrive; treat it as started while a
         // session is active.
         //
-        // The methods are found on the immutable classes, and only the classes that get a hook are
-        // made mutable: making one mutable rewrites that class into a new DEX file, so doing it while
-        // scanning every class of the app (this scan visits all of them) costs hundreds of MB.
+        // Only the classes that contain the string are read: the string index answers in one lookup,
+        // where walking every method of the app decodes the instructions of all 92k classes.
         val guestStartedUsers = mutableListOf<Pair<String, Method>>()
-        classDefForEach { classDef ->
+        classDefByStrings("is_guest_mode_started").forEach { classDef ->
             classDef.methods.forEach { method ->
                 val instructions = method.implementation?.instructions ?: return@forEach
                 if (instructions.none { instruction ->
@@ -496,7 +495,7 @@ val lichessPuzzlesPatch = patch(
             method.name == "<init>" && method.parameterTypes.any { it.toString() == MODE }
         }.apply {
             val mode = parameterTypes.indexOfFirst { it.toString() == MODE }
-            addInstructionsWithLabels(
+            addInstructions(
                 0,
                 """
                     invoke-static { }, $PUZZLES->session()Z
@@ -512,7 +511,7 @@ val lichessPuzzlesPatch = patch(
             method.name == "<init>" && method.parameterTypes.size == 7 &&
                 method.parameterTypes.count { it.toString() == "Z" } == 6
         }.apply {
-            addInstructionsWithLabels(
+            addInstructions(
                 0,
                 """
                     invoke-static { }, $PUZZLES->session()Z
@@ -529,7 +528,7 @@ val lichessPuzzlesPatch = patch(
             method.name == "<init>" && method.parameterTypes.size == 12 &&
                 method.parameterTypes[1].toString() == "I"
         }.apply {
-            addInstructionsWithLabels(
+            addInstructions(
                 0,
                 """
                     invoke-static { }, $PUZZLES->session()Z
@@ -547,7 +546,7 @@ val lichessPuzzlesPatch = patch(
         val withStats = statsLoaded.methods.singleOrNull { method ->
             method.returnType == pathStats.type && method.parameterTypes.map { it.toString() } == listOf(pathStats.type)
         } ?: throw PatchException("The puzzle screen's stats were not found")
-        withStats.addInstructionsWithLabels(
+        withStats.addInstructions(
             0,
             """
                 invoke-static { }, $PUZZLES->session()Z

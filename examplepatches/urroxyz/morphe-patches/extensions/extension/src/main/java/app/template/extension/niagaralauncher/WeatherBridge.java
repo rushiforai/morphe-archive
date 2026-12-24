@@ -111,12 +111,6 @@ public final class WeatherBridge {
                 throw new java.util.concurrent.CancellationException();
             Object result = invoke(m, "tGxuW2FhK5LXFnPrr4plnTpS", json, System.currentTimeMillis());
             invoke(m, "UztznoJ3Uzs44xWBGv2j6WRw8Rs", json);
-            Log.i(
-                    "UrroWeather",
-                    "v2 native model ready; hourly="
-                            + data.hourly.size()
-                            + " daily="
-                            + data.daily.size());
             return result;
         } catch (Throwable e) {
             Throwable cause =
@@ -124,6 +118,8 @@ public final class WeatherBridge {
                             ? ((InvocationTargetException) e).getTargetException()
                             : e;
             if (cause instanceof java.util.concurrent.CancellationException) return sneaky(cause);
+            // Type only: messages can contain the source URL and its key.
+            Log.w("UrroWeather", "Forecast unavailable: " + cause.getClass().getSimpleName());
             try {
                 Throwable failure =
                         (Throwable)

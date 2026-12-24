@@ -4,6 +4,7 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.patch.patch
+import app.x70ny0.patches.shared.returnFalse
 import com.android.tools.smali.dexlib2.Opcode
 
 private const val RETURN_FALSE = "const/4 v0, 0x0\nreturn v0"
@@ -56,11 +57,6 @@ val removeAdsPatch = patch(
         videoAdGate("Lpt/rtp/play/DirectoTvActivity;").method.addInstructions(0, RETURN_FALSE)
 
         // The Android Auto preroll gate keeps its name across versions.
-        Fingerprint(
-            definingClass = "Lpt/rtp/play/androidauto/a;",
-            name = "u",
-            returnType = "Z",
-            parameters = listOf("Ljava/lang/String;"),
-        ).method.addInstructions(0, RETURN_FALSE)
+        returnFalse("Lpt/rtp/play/androidauto/a;", "u", "Ljava/lang/String;")
     }
 }

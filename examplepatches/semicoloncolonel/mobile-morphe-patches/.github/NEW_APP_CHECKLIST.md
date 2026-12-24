@@ -6,7 +6,7 @@ Record the answers in the pull request or commit message. Push only when the who
 
 ## 1. Version
 
-- [ ] The target in `shared/Constants.kt` has the version name and the version code of the build that was tested. Read both from the APK with `aapt2 dump badging`, not from the store page.
+- [ ] The target in `shared/Constants.kt` has the version name and the version code of the build that was tested. Read both from the APK with `aapt2 dump badging`, not from the store page. Leave the version code out only when the version name ships as more than one phone build that the patches support, and put `// No version code: <reason>` directly above the target.
 - [ ] The version is the one Google Play serves to phones outside any beta program. The maintainer's Play account is in some betas, so check a version from Play against the public release before it becomes the main target.
 - [ ] Older targets stay in the list. A new version is added as a new target.
 

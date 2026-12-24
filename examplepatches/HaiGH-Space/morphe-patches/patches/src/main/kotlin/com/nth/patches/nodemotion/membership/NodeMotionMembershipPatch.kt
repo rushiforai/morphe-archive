@@ -3,7 +3,7 @@ package com.nth.patches.nodemotion.membership
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.patch
 import com.nth.patches.nodemotion.shared.NodeMotionConstants.COMPATIBILITY_NODEMOTION
-import com.nth.patches.shared.misc.pairip.removePairipProtectionPatch
+import com.nth.patches.shared.misc.pairip.licensecheck.removePairipProtectionPatch
 
 @Suppress("unused")
 val nodeMotionMembershipPatch = patch(

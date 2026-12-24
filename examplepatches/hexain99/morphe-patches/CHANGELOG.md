@@ -1,3 +1,68 @@
+## [2026.12.5](https://github.com/hexain99/morphe-patches/compare/v2026.12.4...v2026.12.5) (2026-12-23)
+
+### ✨ New Features
+
+* **Crack:** Add 자동 출석체크 switch under 편의 기능 that claims the daily attendance crackers once per Korean day, off by default
+
+### 🔧 Improvements
+
+* **Crack:** Compress the lore injector's saved entry and pack history to take up less storage
+* **Crack:** Sign in to Antigravity by pasting the authorization code that Google's page shows, instead of copying a localhost address from an error page
+
+### 🐛 Bug Fixes
+
+* **Crack:** Read story event scenes in Hyperthymesia, the lore injector and the gallery, so scenes are learned, matched and no longer counted as unseen images
+
+## [2026.12.4](https://github.com/hexain99/morphe-patches/compare/v2026.12.3...v2026.12.4) (2026-12-23)
+
+### ⚠ BREAKING CHANGES
+
+* **NewX:** Remove the Example patch, which only logged a message when the app started
+* **Crack:** Move the Image cache size choice from the patch option diskCacheMb to an 이미지 캐시 row in the app's settings, offering 512 MB to 32 GB and defaulting to 2 GB instead of 4 GB
+
+### ✨ New Features
+
+* **Crack:** Add an 예전 스토리 페이지로 보기 switch under 편의 기능 in Quality of life that opens story and character pages in the layout from before the redesign, off by default
+* **Crack:** Add an 외부 이미지 item to the "…" menu of a story's page that opens the story's gallery, or the template editor while the story has no setup
+* **Crack:** Add 채팅별 기억 관리 under 기기 공통 관리 in Hyperthymesia, listing every chat with memories and letting you delete the memories of chats Crack can no longer find
+* **Crack:** Add a 좋아요 알림 대신 신작 알림 switch under 편의 기능 in Quality of life that shows a 신작 tab in place of 좋아요 in notifications, off by default
+* **Crack:** Add a 프롬프트 row to the settings every chat shares in Hyperthymesia, where you can replace or add to the learning, link check, continuity check and 기억 안내 문구 prompts and restore each default
+* **Crack:** Block the forced Google Play update screen in Disable hot updates, while the dialog that only recommends an update still shows
+
+### 🔧 Improvements
+
+* **Crack:** Leave out external images whose host answers 404 from covers, lists, the viewer and counts until the app starts again
+* **Crack:** Make Gemini Helium the default model for Gemini, Firebase AI Logic and OpenRouter calls that name no model
+* **Crack:** Take one URL template per line for a story's external images, with long parameter cards folded to their name, role and start of values
+* **Crack:** Let the external images AI draft probe image hosts named by the story to check its addresses exist, and keep its templates to at most five
+* **Crack:** Mark the memory block Hyperthymesia attaches to a message as [OOC 기억: …] … [/OOC 기억] so Crack's model can tell it from what you wrote
+
+### 🐛 Bug Fixes
+
+* **Crack:** Fix the 내 작품 tab showing a back button and a centered title instead of a tab title after Crack's hot update
+* **Crack:** Fix patches treating a missing wiki, message or chat (HTTP 404) as an ordinary failed request
+* **Crack:** Fix User note AI compressing a note with the wrong Gemini connection or saving default settings over yours before its settings are read, and show a loading line and 다시 읽기 when the read fails
+* **Crack:** Fix a switch flipped under 편의 기능 in Quality of life before its stored settings load erasing your other choices or being flipped back
+* **Crack:** Fix Spending statistics missing a charge in the usage history when a new charge arrives while its pages are being read
+* **Crack:** Fix Spending statistics swapping the chat modes of two replies sent in quick succession
+* **Crack:** Fix a plugin you reinstalled being deleted and not running at the next launch when an older update check finished
+* **Crack:** Fix one malformed entry in the plugin list stopping every later plugin from running at launch and a plugin marked "enabled": "true" running although the manager shows it as off
+* **Crack:** Fix the undo of a lore merge in Lore injector writing old entries over restored ones or bringing deleted lore back after the lore had changed
+* **Crack:** Fix 스포일러 방지 in External image gallery keeping an edited message's old image sharp and its new one blurred
+* **Crack:** Fix Fill cut-off footers overwriting an edit you made to a reply while the footer was being filled
+* **Crack:** Fix Lore injector's reply correction overwriting an edit you made while the model checked the reply or you were asked about the correction
+* **Crack:** Fix Hyperthymesia bringing back a message you deleted, or keeping what only it supported, when you deleted or edited it while the chat was being read
+* **Crack:** Fix Hyperthymesia still ranking memories with the cloud encoder or storing what it learned after you turned learning off
+* **Crack:** Fix Hyperthymesia putting a fork's memories back when you removed them during its first read of the fork's history
+* **Crack:** Fix an edit to a message in a branch also appearing in the chat the branch was made from, and the other way around
+* **Crack:** Fix a reroll in a branch replacing or dropping the blocks of the chat the message was copied from
+* **Crack:** Fix Show reply details showing no cost on a reply, or the earlier reply's cost on the next one, when the next reply started in the second the last one was charged
+* **Crack:** Fix Hyperthymesia and the other patches taking the entry and direction messages of Crack 2.2.13's story events for a reply or your message
+
+### 🚀 Updated App Support
+
+* **Crack:** Support Crack 2.2.13 instead of 2.2.12, including its story events and first hot update
+
 ## [2026.12.3](https://github.com/hexain99/morphe-patches/compare/v2026.12.2...v2026.12.3) (2026-12-23)
 
 ### ⚠ BREAKING CHANGES

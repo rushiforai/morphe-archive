@@ -1,7 +1,7 @@
 # Reddit — Profile Filters — Interaction contract
 
 - **Parent:** [README](README.md)
-- **Updated:** `2026-12-21`
+- **Updated:** `2026-12-23`
 - **Summary:** Interaction contract for profile filters and detailed comments.
 
 ## Interaction contract
@@ -33,3 +33,6 @@
 | I23 | Narrow Reddit, community or profile Search | Search filters starts on. Offer relevant options per tab, preserve scope, use supported operators and check remaining predicates locally. Personal lists keep their own controls. Off keeps the original query. | Unsupported options on tab change | Native paging and sorting | Bounded scan, resume if more pages remain | SearchFiltersTest, SearchDropdownsTest |
 | I24 | Mix exact names and Contains in a picker | Match any selection within the field, intersect across fields. Clear removes the partial match too. | Picker draft on cancel | Applied choices | Local | NamePartTest |
 | I25 | Edit a query with Keep search tab on | Stay on the current native results tab. Unknown and AI panes use Reddit’s default. | Old results | Supported tab | On submit | ProfileSearchTabTest |
+| I26 | Filter Comments by subreddit | Only rows from the chosen communities. A comment on a deleted post or on a post in a profile comes without its community: it is looked up first, by its link, and left out when it stays unknown. If recovery does not finish in time the filters still apply to Reddit's own page. | — | Other filters | One extra read, 2.6 s at most | FeedFilterTest. API 35: *Contains "kry"* and *Contains "indian"* on a profile with both kinds |
+| I27 | Look at a comment on a post in a profile, in the full card style | The header shows `u/name` with that account's avatar. Tapping either opens the profile, and ⋮ lists `u/name`. | — | — | With the card | API 35 |
+| I28 | Look at a comment with a spoiler, in the full card style | The spoiler is covered. Tapping the card opens the comment, where Reddit reveals it. | — | — | — | DetailedCommentsTest |

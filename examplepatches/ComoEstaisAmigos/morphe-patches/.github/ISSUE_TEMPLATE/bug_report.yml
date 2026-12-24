@@ -8,7 +8,7 @@ body:
       value: |
         Before you report, please check that:
 
-        - it is not reported already: [open and closed bug reports](https://github.com/ComoEstaisAmigos/morphe-patches/issues?q=label%3A%22Bug+report%22)
+        - it is not reported already: [open and closed bug reports](https://github.com/Adebiisi/morphe-patches/issues?q=label%3A%22Bug+report%22)
         - the file you patched is the one the README table lists for that title (a bundle with the OBB when that column says required), not a repack
   - type: input
     attributes:

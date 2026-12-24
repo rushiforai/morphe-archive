@@ -1,10 +1,10 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "3.1.1",
+  "version": "3.2.0",
   "patches": [
     {
       "name": "Adult posters",
-      "description": "Adds a Mods setting to show unblurred adult film posters supplied by Letterboxd.",
+      "description": "Add a switch in Letterboxd Mods to show unblurred adult film posters.",
       "default": false,
       "dependencies": [
         "BytecodePatch"
@@ -31,6 +31,20 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "3.6.14",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "3.6.15",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -39,7 +53,7 @@
     },
     {
       "name": "Appearance",
-      "description": "In-app appearance controls, adjustable from the Letterboxd Mods screen without re-patching: a true-black OLED surface, a custom accent colour (presets or any hex), and the bottom-navigation selected style. Applied at runtime via resource overlays on Android 12 and later. Needs the \"Mod settings\" patch. If the separate \"Material You theme\" patch is also applied, its OLED and nav-bar-match switches are disabled here automatically — the two theming systems can't run at once.",
+      "description": "Choose OLED black, accent colours, and navigation styles in Letterboxd Mods. Requires Android 12+.",
       "default": true,
       "dependencies": [
         "ResourcePatch",
@@ -67,87 +81,30 @@
       "options": []
     },
     {
-      "name": "Brighter Watched-by stars",
-      "description": "Other people's star ratings in a film's \"Watched by\" row use a very dark grey (#445566) that is hard to read, especially on a black theme. This switches them to the lighter grey (#99AABB) the rest of the app already uses for other people's ratings. A small legibility fix, on by default.",
-      "default": true,
-      "dependencies": [],
-      "compatiblePackages": [
-        {
-          "packageName": "com.letterboxd.letterboxd",
-          "name": "Letterboxd",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#FF8000",
-          "signatures": null,
-          "targets": [
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
+      "name": "Automatic translation",
+      "description": "Translate reviews and comments into your language, manually or as you scroll.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch"
       ],
-      "options": []
-    },
-    {
-      "name": "Change app icon",
-      "description": "Choose a built-in Letterboxd launcher icon from the App icon settings.",
-      "default": true,
-      "dependencies": [],
       "compatiblePackages": [
         {
           "packageName": "com.letterboxd.letterboxd",
           "name": "Letterboxd",
           "description": null,
           "apkFileType": "APK",
-          "appIconColor": "#FF8000",
+          "appIconColor": null,
           "signatures": null,
           "targets": [
             {
-              "version": "3.6.7",
+              "version": "3.6.14",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "3.6.9",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Copy lists",
-      "description": "Use Clone in a list's More menu to save an independent copy with the films in order.",
-      "default": true,
-      "dependencies": [],
-      "compatiblePackages": [
-        {
-          "packageName": "com.letterboxd.letterboxd",
-          "name": "Letterboxd",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#FF8000",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "3.6.7",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "3.6.9",
+              "version": "3.6.15",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -160,7 +117,7 @@
     },
     {
       "name": "Custom artwork",
-      "description": "Choose local posters and backdrops from TMDB or an image URL, independently of your Letterboxd subscription.",
+      "description": "Choose posters, backdrops, and title logos from TMDB or image URLs.",
       "default": true,
       "dependencies": [
         "BytecodePatch",
@@ -202,6 +159,20 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "3.6.14",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "3.6.15",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -210,7 +181,7 @@
     },
     {
       "name": "Denser poster grid",
-      "description": "Tightens the spacing around posters in grids so they render larger and closer together. Does not change the number of columns.",
+      "description": "Reduce poster spacing for larger, closer grids.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -250,7 +221,7 @@
     },
     {
       "name": "Film release alerts",
-      "description": "Adds an Alert action to the film page for local notifications on selected release dates.",
+      "description": "Set reminders for upcoming film releases from the film page.",
       "default": true,
       "dependencies": [
         "BytecodePatch",
@@ -279,6 +250,20 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "3.6.14",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "3.6.15",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -287,7 +272,7 @@
     },
     {
       "name": "Hide ads",
-      "description": "Stops the Google AdMob banners shown to free accounts from loading anywhere in the app. On by default.",
+      "description": "Remove advertising banners throughout the app.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -313,7 +298,7 @@
     },
     {
       "name": "Hide sponsored content",
-      "description": "Hides Letterboxd's sponsored Spotlight / featured-trailer card on the Films home tab, including its space. Toggle it in Mod settings. On by default.",
+      "description": "Hide the sponsored Spotlight trailer on Home. Adjustable in Letterboxd Mods.",
       "default": true,
       "dependencies": [
         "BytecodePatch"
@@ -340,8 +325,8 @@
       "options": []
     },
     {
-      "name": "IMDb trivia (personal)",
-      "description": "Shows categorized IMDb trivia for the current film. Enable only for authorized personal use.",
+      "name": "IMDb film details",
+      "description": "Adds Trivia, Parents Guide, Technical Specs, and Soundtrack tabs to film pages.",
       "default": false,
       "dependencies": [
         "BytecodePatch"
@@ -368,28 +353,16 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Material You theme",
-      "description": "Repaints Letterboxd's dark chrome — window background, surfaces, cards, the top bar, tab strip, bottom nav and sheets — from the device's Material You palette on Android 12+ (no effect below). No accent or OLED options here; those live in the \"Mod settings\" screen — but that screen's \"Pure black (OLED)\" and \"Match bottom nav\" switches turn themselves off while this patch is applied, since it already repaints those surfaces on its own. No effect on Jetpack Compose screens.",
-      "default": false,
-      "dependencies": [],
-      "compatiblePackages": [
-        {
-          "packageName": "com.letterboxd.letterboxd",
-          "name": "Letterboxd",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#FF8000",
-          "signatures": null,
-          "targets": [
+            },
             {
-              "version": null,
+              "version": "3.6.14",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "3.6.15",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -401,11 +374,16 @@
       "options": []
     },
     {
-      "name": "Mod settings",
-      "description": "HOW TO OPEN: long-press the settings gear on your profile tab. — This adds a \"Letterboxd Mods\" screen that collects the other patches' options (theme, accent, hide ratings, hide video store, hide where to watch, open in player, match bottom nav, etc.) so you can change them inside the app instead of re-patching. Some changes apply immediately, others after a restart, and you'll be prompted either way.",
+      "name": "Letterboxd Mods",
+      "description": "Open your Profile tab, then press and hold the settings gear at the top. Includes list copying, app icons, smoother credits, and adjustable stars and rating haptics.",
       "default": true,
       "dependencies": [
-        "ResourcePatch"
+        "ResourcePatch",
+        "BytecodePatch",
+        "BytecodePatch",
+        "BytecodePatch",
+        "BytecodePatch",
+        "BytecodePatch"
       ],
       "compatiblePackages": [
         {
@@ -413,11 +391,32 @@
           "name": "Letterboxd",
           "description": null,
           "apkFileType": "APK",
-          "appIconColor": "#FF8000",
+          "appIconColor": null,
           "signatures": null,
           "targets": [
             {
-              "version": null,
+              "version": "3.6.7",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "3.6.9",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "3.6.14",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "3.6.15",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -430,7 +429,7 @@
         {
           "key": "revealStyle",
           "title": "Cover",
-          "description": "How the hidden rating is covered, before you've changed it from the Mods screen. 'Frosted panel' is an opaque panel with an eye glyph; 'Tap-to-show link' is a plain text link under the section title; 'Shimmer' is a continuously animating particle field; 'Tap to burst' is a static particle field that scatters when tapped. The Mods screen also has a separate \"Reveal animation\" (default / crumble / confetti) that changes how tapping any of the three opaque covers disappears, independent of which one you pick here.",
+          "description": "Initial rating cover. You can change the cover and reveal animation later in Letterboxd Mods.",
           "required": false,
           "type": "kotlin.String",
           "default": "panel",
@@ -444,79 +443,9 @@
       ]
     },
     {
-      "name": "Profile badge",
-      "description": "Preview a Pro, Patron, or custom badge on your own profile on this device.",
+      "name": "Material You theme",
+      "description": "Use wallpaper colours on Android 12+. Replaces OLED and navigation bar colour controls.",
       "default": false,
-      "dependencies": [
-        "BytecodePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.letterboxd.letterboxd",
-          "name": "Letterboxd",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": null,
-          "signatures": null,
-          "targets": [
-            {
-              "version": "3.6.7",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "3.6.9",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Rating slider haptics",
-      "description": "Feel a light tick at each half-star step as you drag the rating slider.",
-      "default": false,
-      "dependencies": [
-        "BytecodePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.letterboxd.letterboxd",
-          "name": "Letterboxd",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": null,
-          "signatures": null,
-          "targets": [
-            {
-              "version": "3.6.7",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "3.6.9",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Smooth film credits tabs",
-      "description": "Shows already-loaded cast and crew credits immediately when switching film detail tabs.",
-      "default": true,
       "dependencies": [],
       "compatiblePackages": [
         {
@@ -528,19 +457,33 @@
           "signatures": null,
           "targets": [
             {
-              "version": "3.5.4",
+              "version": null,
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
-            },
-            {
-              "version": "3.5.6",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Profile badge",
+      "description": "Choose a badge for your profile. Only visible on this device.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.letterboxd.letterboxd",
+          "name": "Letterboxd",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "targets": [
             {
               "version": "3.6.7",
               "versionCodes": null,
@@ -550,6 +493,20 @@
             },
             {
               "version": "3.6.9",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "3.6.14",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "3.6.15",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -562,7 +519,7 @@
     },
     {
       "name": "Where to Watch",
-      "description": "Shows JustWatch offers for streaming services you select in the film’s Availability page.",
+      "description": "Show streaming offers for your selected services and country.",
       "default": true,
       "dependencies": [
         "BytecodePatch",
@@ -587,6 +544,20 @@
             },
             {
               "version": "3.6.9",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "3.6.14",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "3.6.15",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

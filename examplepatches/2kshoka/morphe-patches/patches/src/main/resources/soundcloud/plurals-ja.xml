@@ -1,0 +1,195 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="accessibility_metalabel_count_label">
+        <item quantity="other">%s 回再生</item>
+    </plurals>
+    <plurals name="accessibility_metalabel_likes_label">
+        <item quantity="other">%s 件のいいね</item>
+    </plurals>
+    <plurals name="add_music_add_tracks_success_message">
+        <item quantity="other">%1$d トラックを &lt;b&gt;%2$s&lt;/b&gt; に追加しました</item>
+    </plurals>
+    <plurals name="add_track_to_playlist_success">
+        <item quantity="other">トラックを %1$d 件のプレイリストに追加しました</item>
+    </plurals>
+    <plurals name="artist_studio_get_heard_days_left">
+        <item quantity="other">残り %1$d 日</item>
+    </plurals>
+    <plurals name="artist_studio_latest_uploads_count">
+        <item quantity="other">%1$d 件のアップロード</item>
+    </plurals>
+    <plurals name="artist_studio_top_listener_plays">
+        <item quantity="other">%1$s 回再生</item>
+    </plurals>
+    <plurals name="artists_to_follow">
+        <item quantity="other">人のおすすめアーティスト</item>
+    </plurals>
+    <plurals name="collections_albums_header_plural">
+        <item quantity="other">%d 件のアルバム</item>
+    </plurals>
+    <plurals name="collections_albums_search_hint">
+        <item quantity="other">%d 件のアルバムを検索</item>
+    </plurals>
+    <plurals name="collections_playlists_and_albums_header_plural">
+        <item quantity="other">%d 件のプレイリストとアルバム</item>
+    </plurals>
+    <plurals name="collections_playlists_header_plural">
+        <item quantity="other">%d 件のプレイリスト</item>
+    </plurals>
+    <plurals name="collections_playlists_search_hint">
+        <item quantity="other">%d 件のプレイリストを検索</item>
+    </plurals>
+    <plurals name="collections_recently_played_header_items">
+        <item quantity="other">最近再生した %d 件</item>
+    </plurals>
+    <plurals name="collections_stations_header_plural">
+        <item quantity="other">%d 件のステーション</item>
+    </plurals>
+    <plurals name="collections_stations_search_hint">
+        <item quantity="other">%d 件のステーションを検索</item>
+    </plurals>
+    <plurals name="comment_count">
+        <item quantity="other">%s 件のコメント</item>
+    </plurals>
+    <plurals name="comment_likes">
+        <item quantity="other">%s 件のいいね</item>
+    </plurals>
+    <plurals name="downloading_track_of_tracks">
+        <item quantity="other">%1$d / %2$d トラック</item>
+    </plurals>
+    <plurals name="elapsed_days">
+        <item quantity="other">%d 日</item>
+    </plurals>
+    <plurals name="elapsed_days_ago">
+        <item quantity="other">%d 日前</item>
+    </plurals>
+    <plurals name="elapsed_hours">
+        <item quantity="other">%d 時間</item>
+    </plurals>
+    <plurals name="elapsed_hours_ago">
+        <item quantity="other">%d 時間前</item>
+    </plurals>
+    <plurals name="elapsed_minutes">
+        <item quantity="other">%d 分</item>
+    </plurals>
+    <plurals name="elapsed_minutes_ago">
+        <item quantity="other">%d 分前</item>
+    </plurals>
+    <plurals name="elapsed_months">
+        <item quantity="other">%d か月</item>
+    </plurals>
+    <plurals name="elapsed_months_ago">
+        <item quantity="other">%d か月前</item>
+    </plurals>
+    <plurals name="elapsed_seconds">
+        <item quantity="other">%d 秒</item>
+    </plurals>
+    <plurals name="elapsed_seconds_ago">
+        <item quantity="other">%d 秒前</item>
+    </plurals>
+    <plurals name="elapsed_years">
+        <item quantity="other">%d 年</item>
+    </plurals>
+    <plurals name="elapsed_years_ago">
+        <item quantity="other">%d 年前</item>
+    </plurals>
+    <plurals name="exo_controls_fastforward_by_amount_description">
+        <item quantity="other">%d 秒早送り</item>
+    </plurals>
+    <plurals name="exo_controls_rewind_by_amount_description">
+        <item quantity="other">%d 秒巻き戻し</item>
+    </plurals>
+    <plurals name="file_replace_quota_description">
+        <item quantity="other">Artist プランでは、トラックファイルを月に %1$d 回差し替えできます。上限は %2$s にリセットされます</item>
+    </plurals>
+    <plurals name="file_replace_upsell_description_x_files">
+        <item quantity="other">今月は %d 件のファイルを差し替えました</item>
+    </plurals>
+    <plurals name="followers_label">
+        <item quantity="other">%s 人のフォロワー</item>
+    </plurals>
+    <plurals name="get_heard_amplify_out_of_credits_paywall_description_with_reset">
+        <item quantity="other">ご契約のプランでは、月に %1$d 回分のプロモーションクレジットが付与されます。クレジットは %2$s に更新されます。Artist Pro にアップグレードすると、クレジットが無制限になります。</item>
+    </plurals>
+    <plurals name="get_heard_amplify_out_of_credits_paywall_description_without_reset">
+        <item quantity="other">ご契約のプランでは、月に %1$d 回分のプロモーションクレジットが付与されます。Artist Pro にアップグレードすると、クレジットが無制限になります。</item>
+    </plurals>
+    <plurals name="get_heard_opt_in_available_credits">
+        <item quantity="other">残り %1$s クレジット</item>
+    </plurals>
+    <plurals name="get_heard_sheet_out_of_credits_description_with_reset">
+        <item quantity="other">Artist Pro では、月に %1$d 回分のプロモーションクレジットが付与されます。クレジットは %2$s に更新されます。</item>
+    </plurals>
+    <plurals name="get_heard_sheet_out_of_credits_description_without_reset">
+        <item quantity="other">Artist Pro では、月に %1$d 回分のプロモーションクレジットが付与されます。</item>
+    </plurals>
+    <plurals name="library_search_likes_hint">
+        <item quantity="other">%d トラック</item>
+    </plurals>
+    <plurals name="moving_x_likes_to_playlist">
+        <item quantity="other">%d 件のいいねをプレイリストに移動中...</item>
+    </plurals>
+    <plurals name="mtrl_badge_content_description">
+        <item quantity="other">新しい通知 %d 件</item>
+    </plurals>
+    <plurals name="number_of_followers">
+        <item quantity="other">%s 人のフォロワー</item>
+    </plurals>
+    <plurals name="number_of_tracks">
+        <item quantity="other">%s トラック</item>
+    </plurals>
+    <plurals name="offline_backup_track_count">
+        <item quantity="other">%d トラック</item>
+    </plurals>
+    <plurals name="offline_dialog_go_online_warning_content">
+        <item quantity="other">プランを確認するため、デバイスは30日に1回以上ネットワークに接続する必要があります。ダウンロードしたトラックを保持するには、%d 日以内にオンラインにしてください。</item>
+    </plurals>
+    <plurals name="offline_dialog_go_online_warning_title">
+        <item quantity="other">%d 日以内にプランを確認してください</item>
+    </plurals>
+    <plurals name="profile_tracks_username">
+        <item quantity="other">%1$d トラック · %2$s</item>
+    </plurals>
+    <plurals name="quota_limit_description_message">
+        <item quantity="other">Artist プランでは、月に %1$d トラックを分析しておすすめできます。上限は %2$s にリセットされます</item>
+    </plurals>
+    <plurals name="quota_limit_description_message_tracks">
+        <item quantity="other">Artist プランでは、月に %1$d トラックを分析しておすすめできます。</item>
+    </plurals>
+    <plurals name="quota_limit_title_message">
+        <item quantity="other">今月は %d トラックをおすすめしました</item>
+    </plurals>
+    <plurals name="removed_track_from_playlist_success">
+        <item quantity="other">トラックを %1$d 件のプレイリストから削除しました</item>
+    </plurals>
+    <plurals name="repost_followers_count_info">
+        <item quantity="other">%1$d 人のフォロワーにこのリポストが表示されます</item>
+    </plurals>
+    <plurals name="reverting_x_likes">
+        <item quantity="other">%d 件のいいねを取り消し中...</item>
+    </plurals>
+    <plurals name="subscriptions_active_plans_title">
+        <item quantity="other">有効なプラン:</item>
+    </plurals>
+    <plurals name="track_page_buying_options_title">
+        <item quantity="other">購入オプション</item>
+    </plurals>
+    <plurals name="updated_playlist_success">
+        <item quantity="other">%1$d 件のプレイリストを更新しました</item>
+    </plurals>
+    <plurals name="upload_success_amplify_credits_available">
+        <item quantity="other">残り %1$d クレジット</item>
+    </plurals>
+    <plurals name="upload_success_amplify_credits_available_with_date">
+        <item quantity="other">残り %1$d クレジット · %2$s に更新</item>
+    </plurals>
+    <plurals name="x_liked_tracks">
+        <item quantity="other">いいねしたトラック %d 件</item>
+    </plurals>
+    <plurals name="x_likes_to_revert">
+        <item quantity="other">取り消せるいいね: %d 件</item>
+    </plurals>
+    <plurals name="x_playlists_transferred">
+        <item quantity="other">%d 件のプレイリストを移行しました</item>
+    </plurals>
+</resources>

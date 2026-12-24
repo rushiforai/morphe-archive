@@ -94,12 +94,12 @@ button { font: inherit; color: inherit; }
 
 .appbar { flex: none; display: flex; align-items: center; gap: 6px; padding: 6px 10px 8px 4px; background: var(--m-bg); position: relative; z-index: 30; }
 .iconbtn { width: 40px; height: 40px; border-radius: 50%; border: 0; background: transparent; display: grid; place-items: center; cursor: pointer; flex: none; transition: background var(--dur) var(--ease), transform var(--spring-dur) var(--spring); }
-.iconbtn:hover { background: rgba(227,226,230,.08); }
-html:not(.touchwait) .iconbtn:active { transform: scale(.92); }
+@media (hover: hover) { .iconbtn:hover { background: rgba(227,226,230,.08); } }
+html .iconbtn:active:not(.touchwait) { transform: scale(.92); }
 .iconbtn svg { width: 24px; height: 24px; fill: var(--m-on); }
 .secpill { display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 12px 0 10px; border-radius: 999px; border: 0; background: var(--m-c-high); cursor: pointer; min-width: 0; max-width: max-content; transition: background var(--dur) var(--ease), transform var(--spring-dur) var(--spring); }
-.secpill:hover { background: var(--m-c-highest); }
-html:not(.touchwait) .secpill:active { transform: scale(.96); }
+@media (hover: hover) { .secpill:hover { background: var(--m-c-highest); } }
+html .secpill:active:not(.touchwait) { transform: scale(.96); }
 .secpill svg { width: 20px; height: 20px; fill: var(--m-primary); flex: none; }
 .secpill { flex: none; }
 .secpill .lbl { display: none; font-size: calc(15px * var(--tx, 1)); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
@@ -125,7 +125,7 @@ html:not(.touchwait) .secpill:active { transform: scale(.96); }
 .picker .grid { display: grid; gap: 4px; }
 .pick { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: var(--r-m); border: 0; background: transparent; text-align: left; cursor: pointer; opacity: 0; transform: translateY(-4px); transition: background var(--dur) var(--ease), opacity var(--dur) var(--ease), transform var(--dur) var(--ease); }
 .picker.open .pick { opacity: 1; transform: none; }
-.pick:hover { background: rgba(227,226,230,.06); }
+@media (hover: hover) { .pick:hover { background: rgba(227,226,230,.06); } }
 .pick[aria-current="true"] { background: var(--m-secondary-c); }
 .pick .pi { width: 36px; height: 36px; border-radius: var(--r-m); background: var(--m-c-highest); display: grid; place-items: center; flex: none; }
 .pick .pi svg { width: 20px; height: 20px; fill: var(--m-primary); }
@@ -160,7 +160,7 @@ html #pickGrid .pg.pgroups.pvis:not(.nx) .pick.gcard { --gc-bg: var(--m-c-high, 
 html #pickGrid .pg.pgroups.pvis:not(.nx) .pick.gcard[aria-current="true"] { background: var(--gc-bg); box-shadow: none; }
 /* the current card's outline is drawn over the rail, not under it */
 .gcard[aria-current="true"]::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 2px var(--m-primary, #3ea6ff); pointer-events: none; z-index: 2; }
-html #pickGrid .pg.pgroups.pvis:not(.nx) .pick.gcard:hover { filter: brightness(1.08); }
+@media (hover: hover) { html #pickGrid .pg.pgroups.pvis:not(.nx) .pick.gcard:hover { filter: brightness(1.08); } }
 .gcard .gc-rail { background: var(--gc-tab); display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 12px 0 11px; }
 html #pickGrid .pg.pgroups.pvis:not(.nx) .gcard .pi { width: auto; height: auto; margin: 0; background: none; display: block; }
 html #pickGrid .pg.pgroups.pvis:not(.nx) .gcard .pi svg { width: 23px; height: 23px; display: block; fill: var(--m-on, #f1f1f1); } /* 15% larger than the 20 px of the design */
@@ -209,6 +209,10 @@ html.pickopen .appbar:not(.barmorph) .seg, html.pickopen .appbar:not(.barmorph) 
    every side, enough for the ring, so the preview itself gets the room. */
 .stick { padding-top: 2px; }
 .stick > .stagebox { margin-top: 2px; }
+/* (not passed down, and set on the two moving parts alone: set on #content and inherited, it made the browser work out the
+   look of everything on the screen, 666 parts, at every tab tap, Dec 23) */
+@property --dir { syntax: "<length>"; inherits: false; initial-value: 24px; }
+.swap-l { --dir: -24px; }
 #stage.swap-out, #list.swap-out { opacity: 0; transform: translateX(var(--dir, 24px)); transition: opacity 120ms var(--ease), transform 120ms var(--ease); }
 #stage.swap-in, #list.swap-in { animation: axisin var(--dur-axis) var(--ease); }
 @keyframes axisin { from { opacity: 0; transform: translateX(calc(var(--dir, 24px) * -1)); } to { opacity: 1; transform: none; } }
@@ -217,7 +221,13 @@ html.pickopen .appbar:not(.barmorph) .seg, html.pickopen .appbar:not(.barmorph) 
    list once more into the page in that frame; with the preview's big blurs and the wheels' blurred numbers on screen
    that took longer than a frame on the phone and the list showed blank. Measured on the phone: 4 of 4 switches
    flashed, 0 of 8 with this. */
-#list:not(:has(.typing7)) { will-change: opacity; } /* (not while a card is typed in: it is lifted over the preview, outside the list) */
+#list:not(.typinglist) { will-change: opacity; } /* (not while a card is typed in: it is lifted over the preview, outside the list) */
+/* And every card on it a layer of its own, from when it is drawn: a fold or a card that changes its height moves all that
+   follow, and with one layer for all of them the whole list was drawn again in every frame of it; the phone's WebView fell
+   behind and showed cards blank for a frame (Dec 23, "a fast flash of the settings list": every emulator film). Layers given
+   in the tap, or as the finger came down, still blanked the first fold's first frame. (Cards far from the screen get none
+   from the browser.) */
+#list > :not(.group):not(.typing7), #list > .group > :not(.typing7) { will-change: transform; }
 @container ed (min-width: 600px) {
   .content { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 0 var(--sp-l); padding: 0 var(--sp-l); align-items: start; }
   .stick { top: var(--sp-l); margin-top: var(--sp-l); padding-top: 0; border-radius: var(--r-l); overflow: hidden; box-shadow: none; }

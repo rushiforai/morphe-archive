@@ -1,7 +1,7 @@
 # Reddit — Chat Search implementation and verification
 
 - **Parent:** [Chat Search](README.md)
-- **Updated:** `2026-12-21`
+- **Updated:** `2026-12-22`
 - **Verified:** `2026.50.0`
 - **Summary:** Redesign tasks, prototype evidence, offline checks and remaining device tests.
 
@@ -79,6 +79,8 @@ See [Kotlin fingerprints and hooks](hooks.md) and [verification & expectations](
 - `@v2026.49.0` A loading line under the section tabs competed with the underline of the active tab. A ring in the search field then read as a stray spinner. Loading is now a thin bar along the top edge of the search header, away from the tabs.
 - `@v2026.49.0` Comparing a page's results with the ones on screen to decide whether to reset its scroll missed a new filter whose results were already shown. Each page remembers the question it last answered, and a different question starts at the top.
 - `@v2026.49.0` Fixed square media cells cropped wide and tall images. Use two columns with independent heights and short recyclable blocks. Prefer Matrix dimensions, then the loaded thumbnail’s dimensions. A real filename or descriptive caption gets up to two lines below the preview. The Matrix image model exposes body, URL and dimensions but does not guarantee a filename. Suppress generic labels and opaque media URLs (`ChatMediaRows`).
+- `@v2026.50.0` Reading a picture's own `body` for its message always showed nothing: Reddit fills it with a file name or "Image" and sends typed text as a separate `m.text` event. Pair the neighbouring message instead (`ChatMediaText`). Saved messages too old for memory are read one match at a time, so their pictures still show no text.
+- `@v2026.50.0` Reddit's older theme attributes (`rdt_body_text_color`, `rdt_meta_text_color`, `Body.Small`) do not match its newer search screens, which use Compose colours with no attribute. Media holds those values for the light and dark theme. A Snoovatar reaching out of its circle is cut by the picture above at 16dp, so `ChatAvatarView.setSmall` keeps it inside.
 - `@v2026.49.0` Activity dots marked every day that had a message in memory, which on a busy account is every day. They are gone.
 - `@v2026.49.0` Sending a jump once can leave an old message at the bottom. The likely cause is that Reddit loads the page around it before anything newer. `ChatJump` sends the jump once more when later messages arrive, within 1.5 seconds. Not confirmed on a phone.
 - `@v2026.49.0` Downloading every chat's history in the background while Chats home or search was visible wasted bandwidth, battery and disk on large accounts. Fetch only what the open search needs (`ChatDemand`), read whole chats only inside a room or `In chat`, and let the user cap storage size and age in settings ([ADR 0015](../../decisions/0015-reddit-chat-history-on-demand-and-limits.md)).

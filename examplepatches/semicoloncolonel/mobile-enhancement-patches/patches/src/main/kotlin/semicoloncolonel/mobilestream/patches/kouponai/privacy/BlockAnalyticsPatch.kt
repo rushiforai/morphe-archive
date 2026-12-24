@@ -12,7 +12,7 @@ import semicoloncolonel.mobilestream.patches.shared.privacy.analyticsKillSwitche
 import semicoloncolonel.mobilestream.patches.shared.privacy.blockTrackers
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Koupon 3.1.6 — Block analytics & tracking (OPT-IN, default OFF).
+// Koupon 3.1.6 — Block analytics & tracking.
 //
 // Koupon ships Firebase Analytics and AppsFlyer (install attribution, in-app
 // events, ad revenue, and a Play Integrity check for fraud scoring). The
@@ -34,9 +34,8 @@ private const val TRACKING_FILTER =
 
 @Suppress("unused")
 val blockAnalyticsPatch: BytecodePatch = bytecodePatch(
-    name = "Block analytics & tracking",
+    name = "Block Koupon analytics & tracking",
     description = "Stops the app's analytics and install attribution services.",
-    default = false,
 ) {
     category("Privacy")
     compatibleWith(Constants.COMPATIBILITY)

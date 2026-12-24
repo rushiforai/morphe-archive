@@ -27,6 +27,7 @@
 // of a model that calls tools (agent.ts) in place of one request: the same request, which the model
 // answers through a tool that checks it, after searching what the room knows if it needs to. The run
 // commits the last answer it handed in, as one checkpoint, and only once it succeeded.
+import type { AbortSignalLike } from '@azure/abort-controller';
 import type { Agent, Ai } from '../../../ai/src/api.ts';
 import type { BackgroundHold } from '../../../lib/background.ts';
 import type { ChatNotice } from '../platform/crack.ts';
@@ -50,6 +51,7 @@ import {
   selectHistory,
 } from './history.ts';
 import type { Coverage, Line, StoredMessage } from './history.ts';
+import type { PromptEdit } from '../prompts.ts';
 import { errorMessage } from '../../../lib/util.ts';
 
 /** How many completed turns one request reads: a run the player asks for always, an automatic one unless the room chose otherwise. */
@@ -142,6 +144,8 @@ export interface LearnerDeps {
   /** A check that stays true while the room has used this plugin without a break. */
   uses(chatId: string): boolean;
   choice(chatId: string): LearnChoice | undefined;
+  /** The player's edit of what a model is told to learn. */
+  prompt(): PromptEdit;
   ai?: Pick<Ai, 'ready' | 'connections' | 'generate'>;
   /** The ai plugin's tool loop. Without it every room learns with one request a batch. */
   agent?: Agent;
@@ -153,17 +157,22 @@ export interface LearnerDeps {
    * a room, by message ID. Also asked for the rooms a fork's messages are from.
    */
   additions(chatId: string): Promise<ReadonlyMap<string, string>>;
-  /** What the player typed for a message the chat plugin's record says holds blocks, or undefined. */
-  typed(messageId: string, content: string): string | undefined;
+  /**
+   * What the player typed for a message of the room the chat plugin's records say holds blocks, also
+   * for one a fork copied, or undefined.
+   */
+  typed(chatId: string, messageId: string, content: string): string | undefined;
   /** What the room learned and may show. */
   known(chatId: string): Promise<ReadonlyArray<Known>>;
   /**
    * The revisions of the known rows the texts are most about, best first, for a room that knows
-   * more than a request tells. Without it such a room tells the rows the story changed last.
+   * more than a request tells. Without it such a room tells the rows the story changed last. Once
+   * `signal` aborts, no more of the texts leave the device.
    */
   rank?: (
     known: ReadonlyArray<Known>,
     texts: ReadonlyArray<string>,
+    signal: AbortSignalLike,
   ) => Promise<ReadonlyArray<number>>;
   /** A batch was committed, or the room's chain started again from an earlier checkpoint. */
   committed(chatId: string): void;
@@ -208,9 +217,10 @@ interface Work {
  * from this: nothing decides what runs by reading it.
  *
  * - idle: no worker. A demand starts one, in preparing.
- * - preparing: the worker reads, reconciles, or commits. Asking the model moves it to requesting,
+ * - preparing: the worker reads, reconciles, or commits. Ranking for a request moves it to requesting,
  *   and the end of its last round to idle.
- * - requesting: a request is out, which `abort` cancels. Its answer moves the worker to preparing.
+ * - requesting: the memories are ranked for a request, which may ask a cloud encoder, or the
+ *   request is out. `abort` cancels either. The model's answer moves the worker to preparing.
  * - stopping: the player stopped the worker, which asks and commits nothing more this round. A
  *   demand queued since starts a new round, in preparing; otherwise the worker ends, in idle.
  * - closed: the room was dropped, from any state. A worker it had ends without touching it again.
@@ -227,6 +237,11 @@ type Execution =
 interface Room {
   execution: Execution;
   messages: Array<StoredMessage> | null;
+  /**
+   * What the player did to messages since the last read of the chat began, by message ID: the text
+   * of an edit, or null for a deletion. That read may hold the messages as they were before.
+   */
+  changes: Map<string, string | null>;
   /** The selected history as last put in line with the room's chain. */
   lines: ReadonlyArray<Line> | null;
   /** The IDs of the messages the player deleted since. */
@@ -255,6 +270,7 @@ export function createLearner(deps: LearnerDeps): Learner {
       held = {
         execution: { state: 'idle' },
         messages: null,
+        changes: new Map(),
         lines: null,
         deleted: new Set(),
         tail: [],
@@ -336,19 +352,26 @@ export function createLearner(deps: LearnerDeps): Learner {
   async function read(chatId: string, held: Room, history: HistoryReader): Promise<Array<Line>> {
     const cached = held.messages;
     const anchor = cached && cached.length > WINDOW ? cached[cached.length - WINDOW].id : undefined;
+    held.changes.clear();
     const fresh = await history.read(
       chatId,
       anchor === undefined ? undefined : (id) => id === anchor,
     );
-    held.messages =
+    const listed =
       fresh.whole || !cached
         ? fresh.messages
         : cached.slice(0, cached.length - WINDOW).concat(fresh.messages);
+    held.messages = listed.flatMap((message) => {
+      const change = held.changes.get(message.id);
+      return change === null ? [] : [{ ...message, content: change ?? message.content }];
+    });
     const additions = new Map<string, string>();
     for (const origin of new Set(held.messages.map((message) => message.origin).concat(chatId))) {
       (await deps.additions(origin)).forEach((addition, id) => additions.set(id, addition));
     }
-    return selectHistory(held.messages, additions, (id, content) => deps.typed(id, content));
+    return selectHistory(held.messages, additions, (id, content) =>
+      deps.typed(chatId, id, content),
+    );
   }
 
   /** The newest checkpoint, of the chats a fork's copied messages are from, that matches those messages and ends within them. */
@@ -486,7 +509,7 @@ export function createLearner(deps: LearnerDeps): Learner {
       return;
     }
     const found = await shared(chatId, await read(chatId, held, history));
-    if (!found || !ours()) {
+    if (!found || stateOf(held) === 'closed' || !ours()) {
       return;
     }
     try {
@@ -525,6 +548,7 @@ export function createLearner(deps: LearnerDeps): Learner {
     }
     const stopped = () => stateOf(held) === 'stopping';
     const closed = () => stateOf(held) === 'closed';
+    const dropped = () => stopped() || closed() || !ours();
     if (held.failures >= FAILURES || stopped()) {
       return false;
     }
@@ -535,11 +559,14 @@ export function createLearner(deps: LearnerDeps): Learner {
       return false;
     }
     const lines = await read(chatId, held, history);
+    if (closed()) {
+      return false;
+    }
     const reconciled = await reconcile(chatId, held, lines);
     if (reconciled) {
       held.lines = lines;
     }
-    if (!reconciled || !ours()) {
+    if (!reconciled || closed() || !ours()) {
       report(held, { state: 'idle' });
       return false;
     }
@@ -594,25 +621,29 @@ export function createLearner(deps: LearnerDeps): Learner {
     };
     await facts.begin(chatId, through, claim.ticket, claim.batchKey);
     const known = await deps.known(chatId);
-    const ranked =
-      known.length > KNOWN_LIMIT && deps.rank
-        ? await deps
-            .rank(
-              known,
-              context.concat(batch).map((line) => line.text),
-            )
-            .catch((error: unknown) => {
-              deps.warn(`Cannot rank the memories of chat ${chatId}: ${errorMessage(error)}`);
-              return [];
-            })
-        : [];
-    if (stopped() || !ours() || closed()) {
+    if (dropped()) {
       report(held, { state: 'idle' });
       return false;
     }
     const request = new AbortController();
     const { signal } = request;
     held.execution = { state: 'requesting', work, abort: () => request.abort() };
+    const { rank } = deps;
+    const ranked =
+      known.length > KNOWN_LIMIT && rank
+        ? await rank(
+            known,
+            context.concat(batch).map((line) => line.text),
+            signal,
+          ).catch((error: unknown) => {
+            deps.warn(`Cannot rank the memories of chat ${chatId}: ${errorMessage(error)}`);
+            return [];
+          })
+        : [];
+    if (dropped()) {
+      report(held, { state: 'idle' });
+      return false;
+    }
     report(held, {
       state: 'working',
       through: covered.through,
@@ -630,7 +661,7 @@ export function createLearner(deps: LearnerDeps): Learner {
       );
       return unusable && held.failures < FAILURES;
     };
-    const prompt = buildRequest(known, context, batch, ranked, !!agent);
+    const prompt = buildRequest(known, context, batch, ranked, !!agent, deps.prompt());
     const asked = {
       credential: choice.credential,
       ...(choice.model ? { model: choice.model } : null),
@@ -643,10 +674,18 @@ export function createLearner(deps: LearnerDeps): Learner {
     const ran = agent
       ? await agent(prompt, {
           ...asked,
-          tools: learningTools(batch, known, ranked, draft, newId, deps.rank, {
-            lines: lines.slice(0, covered.through),
-            cited: (revisions) => facts.cited(revisions, head.head),
-          }),
+          tools: learningTools(
+            batch,
+            known,
+            ranked,
+            draft,
+            newId,
+            rank && ((rows, texts) => rank(rows, texts, signal)),
+            {
+              lines: lines.slice(0, covered.through),
+              cited: (revisions) => facts.cited(revisions, head.head),
+            },
+          ),
         })
       : null;
     const answer =
@@ -702,7 +741,7 @@ export function createLearner(deps: LearnerDeps): Learner {
       report(held, { state: 'idle' });
       return false;
     }
-    if (stopped()) {
+    if (dropped()) {
       report(held, { state: 'idle' });
       return false;
     }
@@ -819,6 +858,7 @@ export function createLearner(deps: LearnerDeps): Learner {
     wake: (chatId) => demand(chatId, 'wake', null),
     edited(chatId, messageId, content) {
       const held = room(chatId);
+      held.changes.set(messageId, content);
       const message = held.messages?.find((each) => each.id === messageId);
       if (message) {
         message.content = content;
@@ -827,6 +867,7 @@ export function createLearner(deps: LearnerDeps): Learner {
     },
     deleted(chatId, messageId) {
       const held = room(chatId);
+      held.changes.set(messageId, null);
       if (held.messages) {
         held.messages = held.messages.filter((each) => each.id !== messageId);
       }

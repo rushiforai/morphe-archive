@@ -24,6 +24,9 @@ spec.loader.exec_module(release)
 
 
 class ReleaseRecoveryTests(unittest.TestCase):
+    #: Set by a test whose build stands in for another run pushing to the remote meanwhile.
+    moves_remote = False
+
     def setUp(self):
         scratch = Path(os.environ.get("MORPHE_WORK", Path.home() / "build/lurk-morphe-patches")) / "release-tests"
         scratch.mkdir(parents=True, exist_ok=True)
@@ -356,7 +359,8 @@ class ReleaseRecoveryTests(unittest.TestCase):
         self.assertEqual(self.git("write-tree"), before_index, "Keep the exact staged bytes")
         self.assertEqual(private.read_bytes(), b"private unstaged bytes\x00\n")
         self.assertEqual(self.events, [], "Reject before verification, build or publication")
-        self.assertEqual(self.output_values(), {"published": "false", "built": "false", "assets": ""})
+        self.assertEqual({name: value for name, value in self.output_values().items() if name != "pending"},
+                         {"published": "false", "built": "false", "assets": ""})
 
     def test_staged_work_blocks_recovery_before_checkout_or_backmerge(self):
         sha = self.stable()
@@ -480,12 +484,14 @@ class ReleaseRecoveryTests(unittest.TestCase):
             self.published.add("v1.0.1")
             return path
 
+        self.moves_remote = True
         with patch.object(release, "build", side_effect=build_then_move_remote):
             self.invoke(branch="dev")
         self.assertEqual(self.publications, [])
         self.assertEqual(len(self.builds), 1)
         self.assertNotIn("v1.0.1-dev.1", self.git("tag").split())
-        self.assertEqual(self.git("rev-parse", "HEAD"), fix)
+        # A publishing job starts after the push and is on the new tip already.
+        self.assertIn(self.git("rev-parse", "HEAD"), (fix, self.git("rev-parse", "origin/dev")))
         self.assertEqual(self.git("status", "--porcelain"), "")
 
     def test_backmerge_fetch_failure_is_reported_for_retry(self):
@@ -683,6 +689,24 @@ class ReleaseRecoveryTests(unittest.TestCase):
         self.assertIn(f"dev's {copied[:7]}", self.printed)
         self.assertEqual(self.publications, [])
 
+    def test_a_squash_whose_conflicts_were_resolved_by_hand_is_refused_until_dev_is_merged(self):
+        self.released()
+        self.dev_work("feat: one", "fix: two", pre_release="1.1.0-dev.1")
+        # Squashed with an edit on top: the files are no commit's of dev, so only the title tells.
+        self.git("merge", "--quiet", "--squash", "origin/dev")
+        (self.root / "feature.txt").write_text("resolved by hand\n")
+        self.commit("chore: Merge branch `dev` to `main` (#12)")
+        self.git("push", "--quiet", "origin", "main")
+        with self.assertRaisesRegex(SystemExit, "squashed into one commit"):
+            self.invoke()
+        self.assertEqual(self.publications, [])
+        self.git("merge", "--quiet", "--no-ff", "-X", "ours", "-m", "Merge dev", "origin/dev")
+        self.git("push", "--quiet", "origin", "main")
+        # Work pushed to dev after the repair doesn't bring the refusal back.
+        self.dev_work("fix: three")
+        self.invoke()
+        self.assertEqual(self.publications, ["v1.1.0"])
+
     def test_a_squash_repaired_with_a_merge_commit_releases_with_devs_commits(self):
         self.released()
         tip = self.dev_work("feat: next development", "fix: and a fix", pre_release="1.1.0-dev.1")
@@ -733,6 +757,92 @@ class ReleaseRecoveryTests(unittest.TestCase):
         self.assertEqual(self.git("write-tree"), before_index)
         self.assertEqual(self.builds, [])
         self.assertEqual(self.publications, [])
+
+
+class TwoJobReleaseTests(ReleaseRecoveryTests):
+    """Every scenario above again as release.yml does it: one job builds, another publishes what it left."""
+
+    def invoke(self, branch="main", dry_run=False):
+        if dry_run:
+            return super().invoke(branch, dry_run)
+        shelf = Path(tempfile.mkdtemp(prefix="shelf-", dir=self.fixture))
+        remote, tags = self.command("git", "ls-remote", str(self.remote)), set(self.git("tag").split())
+        failed, printed = None, ""
+
+        def forbidden(*args, **kwargs):
+            raise AssertionError(f"Not in this job: {args}")
+        try:
+            with patch.object(release, "publish", side_effect=forbidden), \
+                    patch.object(release, "backmerge", side_effect=forbidden):
+                self.half(branch, "--build-to", shelf)
+        except SystemExit as error:
+            failed = error
+        finally:
+            printed = self.printed
+        if not self.moves_remote:
+            self.assertEqual(self.command("git", "ls-remote", str(self.remote)), remote, "The build job pushed")
+        # The publishing job has a checkout of its own: no tag the build job made.
+        for tag in set(self.git("tag").split()) - tags:
+            if tag not in self.command("git", "ls-remote", "--tags", str(self.remote)):
+                self.git("tag", "-d", tag)
+        # As in release.yml, also after a failed build job that has something to hand over.
+        if self.output_values()["pending"] == "true":
+            self.assertTrue(any(shelf.iterdir()), "An empty folder can't be handed over")
+            with patch.object(release, "build", side_effect=forbidden), \
+                    patch.object(release, "run", side_effect=forbidden):
+                try:
+                    self.half(branch, "--publish-from", shelf)
+                except SystemExit as error:
+                    failed = failed or error
+                finally:
+                    self.printed = printed + self.printed
+        else:
+            release.Progress().write_output(release.Stage(publish_from=shelf))
+        if failed:
+            raise failed
+
+    def half(self, branch, option, shelf):
+        captured = io.StringIO()
+        try:
+            with patch.object(sys, "argv", ["release.py", "--branch", branch, option, str(shelf)]), \
+                    contextlib.redirect_stdout(captured):
+                release.main()
+        finally:
+            self.printed = captured.getvalue()
+
+    def test_a_release_built_from_another_commit_is_not_published(self):
+        self.released()
+        (self.root / "feature.txt").write_text("fix\n")
+        self.commit("fix: new release")
+        self.git("push", "--quiet", "origin", "main")
+        shelf = self.fixture / "shelf"
+        self.half("main", "--build-to", shelf)
+        (self.root / "feature.txt").write_text("another fix\n")
+        tip = self.commit("fix: pushed while the first was building")
+        self.git("push", "--quiet", "origin", "main")
+        with self.assertRaisesRegex(SystemExit, "v1.0.1 was built from"):
+            self.half("main", "--publish-from", shelf)
+        self.assertEqual(self.publications, [])
+        self.assertEqual(self.git("rev-parse", "origin/main"), tip)
+        self.assertEqual(self.git("status", "--porcelain"), "")
+
+    def test_the_publishing_job_commits_the_built_files_and_notes(self):
+        self.released()
+        (self.root / "feature.txt").write_text("fix\n")
+        self.commit("fix: new release")
+        self.git("push", "--quiet", "origin", "main")
+        shelf = self.fixture / "shelf"
+        self.half("main", "--build-to", shelf)
+        self.assertEqual(self.git("status", "--porcelain"), "")
+        self.assertEqual(self.git("log", "-1", "--format=%s"), "fix: new release")
+        # Published after midnight: the notes keep the date that is in the changelog already.
+        notes = (shelf / "v1.0.1/notes.md").read_text().replace("(20", "(19")
+        (shelf / "v1.0.1/notes.md").write_text(notes)
+        self.half("main", "--publish-from", shelf)
+        self.assertEqual(self.git("show", "origin/main:gradle.properties"), "version = 1.0.1")
+        self.assertEqual(self.git("log", "-1", "--format=%b", "origin/main").strip(), notes.strip())
+        self.assertEqual(self.publications, ["v1.0.1"])
+        self.assertEqual(self.output_values()["assets"], str(shelf / "v1.0.1/patches-1.0.1.mpp"))
 
 
 class ReleaseNotesTests(unittest.TestCase):

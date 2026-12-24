@@ -7,6 +7,6 @@ android {
 }
 
 dependencies {
-    // Signatures of the Publico OkHttp classes the extension calls. Compile only, never packaged.
-    compileOnly(project(":extensions:publico:stub"))
+    // Signatures of the OkHttp classes the extension calls. Compile only, never packaged.
+    compileOnly(project(":extensions:extension:stub"))
 }

@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-22T22:20:00",
-  "page_url": "https://github.com/ElectroUndead/SwiftKey-GigaAM-Offline-Voice/releases/tag/v0.7.24-gigaam-mods",
-  "description": "Author: ElectroUndead · source: https://github.com/ElectroUndead/SwiftKey-GigaAM-Offline-Voice\n\nOffline GigaAM voice input (ONNX, GGUF and GigaAM Ukrainian with layout-based auto-switch) and SwiftKey 9.13.21.4 mods: 19 patches, swipe-down Text editing panel (5x6 D-pad overlay aligned cleanly below the prediction strip with cursor, selection, case toggle, word/line select, clipboard & haptic feedback + Mod settings toggle), runtime custom layout import (.json / .zip) and export (.json), RU/EN/ES device-language mod UI (PR #2 by 50P15), stored .so + extractNativeLibs=false install fix, fixed En/Ru key in Kirhe, 29 custom Tanh/Kirhe layouts, 67 extra themes, stock 153 MB Microsoft Whisper removed and iOS key sounds. Layout credits: Tanh and 4PDA (Kirhe), themes: Tanh.",
-  "download_url": "https://github.com/ElectroUndead/SwiftKey-GigaAM-Offline-Voice/releases/download/v0.7.24-gigaam-mods/swiftkey-clipboard-patches-0.7.24.mpp",
+  "created_at": "2026-12-23T14:42:00",
+  "page_url": "https://github.com/ElectroUndead/SwiftKey-GigaAM-Offline-Voice/releases/tag/v0.7.27-gigaam-mods",
+  "description": "Author: ElectroUndead · source: https://github.com/ElectroUndead/SwiftKey-GigaAM-Offline-Voice\n\nHotfix: Text editing panel now matches the actual keyboard_frame height across small/default/tall keyboards and number row, scales icons and labels dynamically to avoid clipping on ultra-low heights, uses WindowInsets bottom inset, and tunes swipe-down threshold (26dp) for low keyboards. Plus all 0.7.26 features (spacebar-only swipe-down hitbox, 19 patches, GigaAM ONNX/GGUF/Ukrainian, 5x6 Text editing panel, custom layout import/export, RU/EN/ES UI, 29 custom layouts, 67 extra themes, iOS sounds, compact ~100 MB APKs).",
+  "download_url": "https://github.com/ElectroUndead/SwiftKey-GigaAM-Offline-Voice/releases/download/v0.7.27-gigaam-mods/swiftkey-clipboard-patches-0.7.27.mpp",
   "signature_download_url": "",
-  "version": "0.7.24"
+  "version": "0.7.27"
 }

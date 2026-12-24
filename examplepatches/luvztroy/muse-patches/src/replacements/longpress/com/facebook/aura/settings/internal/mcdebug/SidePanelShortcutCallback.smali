@@ -1,43 +1,43 @@
-# Muse 21 (21.0.0.21.138, versionCode 1062601744) long-press.
-# Obfuscated mappings verified against the stock APK: Lambda base LX/7yP,
-# navigator LX/18m (navigate = Aeh(ZLX/3Vl;)V, resolver LX/004.A0f),
-# header enum LX/16n (SidePanel = A03), composer LX/2oH, modifier LX/2Uh,
-# combinedClickable LX/2XO.A00 / clickable LX/2XO.A01.
+# Muse 21 (21.0.0.28.138, versionCode 1062601821) long-press.
+# Obfuscated mappings verified against the stock APK: Lambda base LX/7rn,
+# navigator LX/15o (navigate = AeY(ZLX/Ct1;)V, resolver LX/004.A0e),
+# header enum LX/15d (SidePanel = A03), composer LX/3FT, modifier LX/3du,
+# combinedClickable LX/2So.A00 / clickable LX/2So.A01.
 .class public final Lcom/facebook/aura/settings/internal/mcdebug/SidePanelShortcutCallback;
-.super LX/7yP;
+.super LX/7rn;
 .source ""
 .implements Lkotlin/jvm/functions/Function0;
 .annotation system Ldalvik/annotation/Signature;
     value = {
-        "LX/7yP;",
+        "LX/7rn;",
         "Lkotlin/jvm/functions/Function0<",
         "Lkotlin/Unit;",
         ">;"
     }
 .end annotation
 .field private final originalTap:Lkotlin/jvm/functions/Function0;
-.field private final navigator:LX/18m;
-.method public constructor <init>(Lkotlin/jvm/functions/Function0;LX/18m;)V
+.field private final navigator:LX/15o;
+.method public constructor <init>(Lkotlin/jvm/functions/Function0;LX/15o;)V
     .locals 1
     iput-object p1, p0, Lcom/facebook/aura/settings/internal/mcdebug/SidePanelShortcutCallback;->originalTap:Lkotlin/jvm/functions/Function0;
-    iput-object p2, p0, Lcom/facebook/aura/settings/internal/mcdebug/SidePanelShortcutCallback;->navigator:LX/18m;
+    iput-object p2, p0, Lcom/facebook/aura/settings/internal/mcdebug/SidePanelShortcutCallback;->navigator:LX/15o;
     const/4 v0, 0x0
-    invoke-direct {p0, v0}, LX/7yP;-><init>(I)V
+    invoke-direct {p0, v0}, LX/7rn;-><init>(I)V
     return-void
 .end method
-.method public static maybeWrap(LX/16n;Lkotlin/jvm/functions/Function0;LX/2oH;)Lkotlin/jvm/functions/Function0;
+.method public static maybeWrap(LX/15d;Lkotlin/jvm/functions/Function0;LX/3FT;)Lkotlin/jvm/functions/Function0;
     .locals 2
-    sget-object v0, LX/16n;->A03:LX/16n;
+    sget-object v0, LX/15d;->A03:LX/15d;
     if-ne p0, v0, :return_original
-    invoke-static {p2}, LX/004;->A0f(LX/2oH;)LX/18m;
+    invoke-static {p2}, LX/004;->A0e(LX/3FT;)LX/15o;
     move-result-object v0
     new-instance v1, Lcom/facebook/aura/settings/internal/mcdebug/SidePanelShortcutCallback;
-    invoke-direct {v1, p1, v0}, Lcom/facebook/aura/settings/internal/mcdebug/SidePanelShortcutCallback;-><init>(Lkotlin/jvm/functions/Function0;LX/18m;)V
+    invoke-direct {v1, p1, v0}, Lcom/facebook/aura/settings/internal/mcdebug/SidePanelShortcutCallback;-><init>(Lkotlin/jvm/functions/Function0;LX/15o;)V
     return-object v1
     :return_original
     return-object p1
 .end method
-.method public static maybeCombinedClickable(LX/2XL;LX/2PO;LX/2Uh;LX/472;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Z)LX/2Uh;
+.method public static maybeCombinedClickable(LX/36X;LX/3b3;LX/3du;LX/3aQ;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Z)LX/3du;
     .locals 9
     instance-of v0, p5, Lcom/facebook/aura/settings/internal/mcdebug/SidePanelShortcutCallback;
     if-eqz v0, :return_clickable
@@ -52,11 +52,11 @@
     const/4 v5, 0x0
     move-object/from16 v7, p5
     move/from16 v8, p6
-    invoke-static/range {v0 .. v8}, LX/2XO;->A00(LX/2XL;LX/2PO;LX/2Uh;LX/472;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Z)LX/2Uh;
+    invoke-static/range {v0 .. v8}, LX/2So;->A00(LX/36X;LX/3b3;LX/3du;LX/3aQ;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Z)LX/3du;
     move-result-object v0
     return-object v0
     :return_clickable
-    invoke-static/range {p0 .. p6}, LX/2XO;->A01(LX/2XL;LX/2PO;LX/2Uh;LX/472;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Z)LX/2Uh;
+    invoke-static/range {p0 .. p6}, LX/2So;->A01(LX/36X;LX/3b3;LX/3du;LX/3aQ;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Z)LX/3du;
     move-result-object v0
     return-object v0
 .end method
@@ -78,8 +78,8 @@
     sget-object v0, Lcom/facebook/aura/navigation/key/InternalSettingsPage;->A0H:Lcom/facebook/aura/navigation/key/InternalSettingsPage;
     new-instance v1, Lcom/facebook/aura/navigation/key/AuraInternalSettingsScreenKey;
     invoke-direct {v1, v0}, Lcom/facebook/aura/navigation/key/AuraInternalSettingsScreenKey;-><init>(Lcom/facebook/aura/navigation/key/InternalSettingsPage;)V
-    iget-object v0, p0, Lcom/facebook/aura/settings/internal/mcdebug/SidePanelShortcutCallback;->navigator:LX/18m;
+    iget-object v0, p0, Lcom/facebook/aura/settings/internal/mcdebug/SidePanelShortcutCallback;->navigator:LX/15o;
     const/4 v2, 0x0
-    invoke-interface {v0, v2, v1}, LX/18m;->Aeh(ZLX/3Vl;)V
+    invoke-interface {v0, v2, v1}, LX/15o;->AeY(ZLX/Ct1;)V
     return-void
 .end method

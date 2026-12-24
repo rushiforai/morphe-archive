@@ -11,6 +11,9 @@ object Constants {
         description = "The phone app, formerly Vudu.",
         apkFileType = ApkFileType.APK,
         appIconColor = 0x3D7CF4,
-        targets = listOf(AppTarget("10.24.r009.179279954"))
+        targets = listOf(
+            // No version code: predates the version code rule.
+            AppTarget("10.24.r009.179279954"),
+        )
     )
 }

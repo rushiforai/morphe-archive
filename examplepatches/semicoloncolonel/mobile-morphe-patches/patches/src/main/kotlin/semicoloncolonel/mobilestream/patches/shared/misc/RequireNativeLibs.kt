@@ -2,6 +2,7 @@ package semicoloncolonel.mobilestream.patches.shared.misc
 
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.ResourcePatch
+import app.morphe.patcher.patch.ResourcePatchContext
 import app.morphe.patcher.patch.resourcePatch
 
 private val ABIS = listOf("arm64-v8a", "armeabi-v7a", "x86_64", "x86")
@@ -15,20 +16,23 @@ private val ABIS = listOf("arm64-v8a", "armeabi-v7a", "x86_64", "x86")
  * such an input fails with [appName] and the sources that work.
  */
 internal fun requireNativeLibsPatch(appName: String, library: String): ResourcePatch = resourcePatch {
-    execute {
-        val present = ABIS.any { abi ->
-            try {
-                get("lib/$abi/$library", true).exists()
-            } catch (e: Exception) {
-                false
-            }
+    execute { requireNativeLibs(appName, library) }
+}
+
+/** The check of [requireNativeLibsPatch], for a patch shared with other apps. */
+internal fun ResourcePatchContext.requireNativeLibs(appName: String, library: String) {
+    val present = ABIS.any { abi ->
+        try {
+            get("lib/$abi/$library", true).exists()
+        } catch (e: Exception) {
+            false
         }
-        if (!present) {
-            throw PatchException(
-                "$appName's native libraries are missing from this input, so the patched app would crash at " +
-                    "launch. Install $appName from Google Play and patch it with \"Use installed app\", or patch " +
-                    "the full .apkm bundle. A base.apk or a single .apk does not have them.",
-            )
-        }
+    }
+    if (!present) {
+        throw PatchException(
+            "$appName's native libraries are missing from this input, so the patched app would crash at " +
+                "launch. Install $appName from Google Play and patch it with \"Use installed app\", or patch " +
+                "the full .apkm bundle. A base.apk or a single .apk does not have them.",
+        )
     }
 }

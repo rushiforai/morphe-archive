@@ -3,57 +3,65 @@
 package app.bliola.extension.discord.layout
 
 import app.bliola.extension.discord.phoenix.FakeDiscord
-import app.bliola.extension.discord.phoenix.ViewBatch
+import app.bliola.extension.discord.phoenix.Node
+import app.bliola.extension.discord.phoenix.node
+import app.bliola.extension.discord.phoenix.render
 import app.bliola.extension.discord.settings.Applies
 import app.bliola.extension.discord.settings.SwitchBoard
-import app.reseam.discord.phoenix.WireValue
 import app.reseam.discord.phoenix.ui.Views
+import app.reseam.discord.phoenix.ui.accessibilityLabel
+import app.reseam.discord.phoenix.ui.text
+import app.reseam.discord.phoenix.ui.uri
+import app.reseam.discord.phoenix.ui.view
 import app.reseam.discord.phoenix.wire
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import org.junit.BeforeClass
 
 class GiftCardsTest {
-    /**
-     * Renders a message row whose body stack holds the message's text and a gift card with the props [card], with
-     * [part] in a layer of the card, and returns the views Phoenix still shows.
-     */
-    private fun visible(part: Map<String, WireValue>, card: Map<String, WireValue> = emptyMap()): Set<String> {
-        val names = mapOf(1 to "row", 2 to "body", 3 to "content", 4 to "text", 5 to "card", 6 to "layer", 7 to "part", 8 to "title")
-        val parents = mapOf(2 to 1, 3 to 2, 4 to 3, 5 to 2, 6 to 5, 7 to 6, 8 to 5)
-        val bytes = ViewBatch()
-            .create(1, "view", mapOf("accessibilityId" to wire("message-row")))
-            .create(2, "stack", emptyMap())
-            .create(3, "view", mapOf("accessibilityId" to wire("message.content:1")))
-            .create(4, "text", emptyMap())
-            .create(5, "stack", card)
-            .create(6, "stack", emptyMap())
-            .create(7, "image", part)
-            .create(8, "text", emptyMap())
-            .children(1, listOf(2))
-            .children(2, listOf(3, 5))
-            .children(3, listOf(4))
-            .children(5, listOf(6, 8))
-            .children(6, listOf(7))
-            .bytes()
-        Views.reset()
-        val rendered = ViewBatch.props(Views.render(bytes, bytes.size))
-        fun shown(node: Int): Boolean =
-            rendered[node]?.get("hidden") != wire(true) && parents[node]?.let(::shown) != false
-        return names.filterKeys(::shown).values.toSet()
+    private fun text(name: String) = node("text", "text" to wire(name))
+
+    private fun group(vararg children: Node) = node("view", "direction" to wire("column"), children = children.toList())
+
+    private fun image(art: String) = node("image", "uri" to wire("res://$art"))
+
+    /** The card Discord draws for one of its links: a stack with one more view for its content, and [art] in the row below its header. */
+    private fun card(name: String, art: Node) = node(
+        "stack", "accessibilityLabel" to wire("$name card"),
+        children = listOf(group(group(text("$name header"), group(art, group(text("$name title"))), group(text("$name button")))))
+    )
+
+    /** Renders a message with a text and [cards], and returns the cards, texts and images Phoenix still shows. */
+    private fun visible(vararg cards: Node): List<String> {
+        val content = node("view", "accessibilityId" to wire("message.content:1"), children = listOf(text("message")))
+        render(node("stack", "accessibilityId" to wire("message-row"), children = listOf(group(content, *cards))))
+        return Views.all(view { }).filter { shown -> (shown.ancestors + shown).none { it.props["hidden"] == wire(true) } }.mapNotNull { it.accessibilityLabel ?: it.text ?: it.uri }
     }
 
     @Test
-    fun `hides a card with gift art and keeps the text of its message`() =
-        assertEquals(setOf("row", "body", "content", "text"), visible(mapOf("uri" to wire("res://rn_media_poop_dark"))))
+    fun `hides the card of a gift and keeps the text of its message and its other cards`() {
+        val arts = listOf(
+            "rn_gift_premium", "rn_gift_premium_basic", "rn_gift_premium_classic", "rn_gifting_standard_box", "rn_gifting_seasonal_cake"
+        )
+        arts.forEach { art ->
+            val other = card("other", image("rn_guild_template"))
+            assertEquals(listOf("message", "other card", "other header", "res://rn_guild_template", "other title", "other button"), visible(card("gift", image(art)), other), art)
+        }
+    }
 
     @Test
-    fun `hides a card with a gift id and keeps the text of its message`() =
-        assertEquals(setOf("row", "body", "content", "text"), visible(mapOf("accessibilityId" to wire("gift-embed-1"))))
+    fun `hides the card of a gift that still loads`() {
+        val loading = node("view", "accessibilityId" to wire("gift-embed-resolving"), children = listOf(text("loading")))
+        assertEquals(listOf("message"), visible(loading))
+    }
 
+    // Discord draws the same art for every dead link.
     @Test
-    fun `hides a card that has the gift id itself`() =
-        assertEquals(setOf("row", "body", "content", "text"), visible(emptyMap(), card = mapOf("accessibilityId" to wire("gift-embed-1"))))
+    fun `keeps the card of an invalid invite`() =
+        assertEquals(
+            listOf("message", "invite card", "invite header", "res://rn_media_poop_dark", "invite title", "invite button"),
+            visible(card("invite", image("rn_media_poop_dark")))
+        )
 
     companion object {
         @BeforeClass
@@ -61,7 +69,7 @@ class GiftCardsTest {
         fun install() {
             FakeDiscord.install()
             val board = SwitchBoard(read = { null }, write = { _, _ -> }, refresh = { })
-            hideGiftCards(board.add("hideGiftCards", "Chat", "Hide gift cards", "", default = true, Applies.AFTER_RESTART))
+            hideGiftCards(board.add("hideGiftCards", "Chat", "Hide gift cards", "", default = true, Applies.AT_ONCE))
         }
     }
 }

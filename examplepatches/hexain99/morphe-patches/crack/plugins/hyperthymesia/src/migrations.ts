@@ -89,5 +89,12 @@ export const migrations: Migration[] = [
     ],
     "folderMillis": 1797914433710,
     "hash": "e9a4674fe9ab0cd39fdf60d3c1f25e9a753dcf2e7bc1ba18f1af2ce5289501c6"
+  },
+  {
+    "sql": [
+      "CREATE TABLE `chat_name` (\n\t`chat_id` text PRIMARY KEY NOT NULL,\n\t`name` text NOT NULL\n);\n"
+    ],
+    "folderMillis": 1797988155581,
+    "hash": "35ad6397456608925199e748c46392adf26ad1e939c33cc405240a73a4755692"
   }
 ];

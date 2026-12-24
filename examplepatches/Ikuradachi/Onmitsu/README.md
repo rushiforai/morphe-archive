@@ -13,7 +13,7 @@ Onmitsu provides client-side **Quality of Life (QoL)** patches for the Crunchyro
 
 ### Scope & non-affiliation
 
-- **No paywall bypass or piracy:** Onmitsu does **not** unlock subscriber-only content, bypass DRM, or enable unauthorized media redistribution. A valid Crunchyroll account and subscription remain required for content access.
+- **No paywall bypass or piracy:** Onmitsu does **not** unlock subscriber-only content, bypass DRM, or enable unauthorized media redistribution. A valid Crunchyroll account and subscription remain required for content access. (Note: the Picture-in-Picture patch overrides Crunchyroll's client-side PiP feature flag, `PictureInPictureManager.isEnabled()`, without unlocking subscriber content or bypassing DRM.)
 - **No proprietary files distributed:** This repository contains only open-source patch definitions. No APKs, copyrighted media, keys, or Crunchyroll assets are hosted or distributed here. Users apply patches locally to an official app they obtained themselves.
 - **Independent project:** Onmitsu is not affiliated with, endorsed by, or connected to Crunchyroll, LLC (Sony Pictures Entertainment) or the Morphe project. All trademarks belong to their respective owners.
 

@@ -14,6 +14,7 @@ import android.os.SystemClock;
 import android.util.Log;
 
 import io.github.forsigh.waze.extension.audioapps.DebugLog;
+import io.github.forsigh.waze.extension.audioapps.radars.NavWatch;
 import io.github.forsigh.waze.extension.audioapps.radars.RadarApi;
 import io.github.forsigh.waze.extension.audioapps.radars.RouteTracker;
 
@@ -22,9 +23,9 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadFactory;
 
 /**
- * The driving assistant's hub: one location stream (while a Waze screen, phone or car, is up and a
- * feature needs it), Waze's route, and a one-second tick. Each feature is a small class fed from here;
- * none of them may throw into Waze (every call is guarded).
+ * The driving assistant's hub: one location stream (while a Waze screen, phone or car, is up or a
+ * navigation is in progress, and a feature needs it), Waze's route, and a one-second tick. Each feature
+ * is a small class fed from here; none of them may throw into Waze (every call is guarded).
  *
  * <p>Threads: location, route and tick run on the main thread; network work goes to {@link #io}.
  */
@@ -54,6 +55,8 @@ public final class Drive {
     private static Activity resumed;
     private static volatile Activity topActivity;
     private static LocationListener listener;
+    /** A navigation goes on with no Waze screen, phone or car. */
+    private static boolean background;
 
     /** The newest real fix, its speed (m/s) and heading. */
     static volatile Location fix;
@@ -172,6 +175,12 @@ public final class Drive {
 
         @Override
         public void onActivityPaused(Activity activity) {
+            // Picture-in-Picture pauses the screen but the driver still drives with it: keep going.
+            if (activity.isInPictureInPictureMode()) return;
+            leave(activity);
+        }
+
+        private void leave(Activity activity) {
             if (resumed == activity) {
                 Hud.detach();
                 Routes.dismiss();
@@ -195,6 +204,7 @@ public final class Drive {
 
         @Override
         public void onActivityStopped(Activity a) {
+            leave(a); // the PiP window was closed: what a pause would have stopped stops now
         }
 
         @Override
@@ -253,11 +263,28 @@ public final class Drive {
     private static void refreshListening() {
         Context context = app();
         if (context == null) return;
-        boolean active = topActivity != null || carUp;
-        Convoy.onActive(active);
+        boolean active = NavWatch.keepListening(topActivity != null, carUp, started && NavWatch.navigating());
+        // ghost mode promises that no position is sent in the background
+        Convoy.onActive(active && (topActivity != null || carUp || !DriveConfig.on(DriveConfig.GHOST)));
         boolean want = active && DriveConfig.anyLive();
         if (want) listen(context);
         else unlisten(context);
+        boolean bg = want && topActivity == null && !carUp;
+        if (bg == background) return;
+        background = bg;
+        if (bg) {
+            if (!Tunnel.active()) Tunnel.stop(); // no gyroscope: the route gives the heading
+            log("background: going on, navigation in progress");
+        } else {
+            if (want) Tunnel.start(context);
+            else Stats.flush();
+            log("background: over, " + (want ? "Waze is back" : "location off"));
+        }
+    }
+
+    /** {@link NavWatch}: a navigation started or ended. Main thread. */
+    public static void navigationChanged() {
+        if (started) refreshListening();
     }
 
     @SuppressLint("MissingPermission")
@@ -335,8 +362,11 @@ public final class Drive {
         speedMs = sp;
         bearing = b;
         moving = mv;
+        boolean tunnelOver = estimated;
         estimated = false;
+        NavWatch.onSpeed(sp);
         dispatch(f, prev, sp, b, mv, false);
+        if (tunnelOver && background) Tunnel.stop(); // the gyroscope kept for the estimate
     }
 
     /** A dead-reckoned position from {@link Tunnel}: the features keep running, no new real fix. */
@@ -474,6 +504,36 @@ public final class Drive {
                     }
                 });
                 if (r == null) Events.clear();
+            }
+        });
+    }
+
+    /** Called when Radarbot's merged camera table finishes loading or rebuilding. */
+    public static void onCamerasUpdated() {
+        MAIN.post(new Runnable() {
+            @Override
+            public void run() {
+                guard("cameras-updated", new Runnable() {
+                    @Override
+                    public void run() {
+                        Events.onCamerasUpdated();
+                    }
+                });
+            }
+        });
+    }
+
+    /** Called from Waze's banner arbiter when a live police alert is evaluated (free drive or route). */
+    public static void onLivePolice(final int distanceM, final long reportId, final long subType, final int thumbsUp) {
+        MAIN.post(new Runnable() {
+            @Override
+            public void run() {
+                guard("live-police", new Runnable() {
+                    @Override
+                    public void run() {
+                        Events.onLivePolice(distanceM, reportId, subType, thumbsUp);
+                    }
+                });
             }
         });
     }

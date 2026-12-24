@@ -58,6 +58,11 @@ final class SavedPages {
 
     static JSONObject query(Interceptor.Chain chain, Request request, String op, String id, JSONObject vars)
             throws java.io.IOException, org.json.JSONException {
+        return query((AuthorIcons.Sender) chain::proceed, request, op, id, vars);
+    }
+
+    static JSONObject query(AuthorIcons.Sender chain, Request request, String op, String id, JSONObject vars)
+            throws java.io.IOException, org.json.JSONException {
         JSONObject hash = new JSONObject().put("version", 1).put("sha256Hash", id);
         JSONObject body = new JSONObject().put("operationName", op).put("variables", vars)
                 .put("extensions", new JSONObject().put("persistedQuery", hash));
@@ -83,6 +88,8 @@ final class SavedPages {
             JSONObject vars = new JSONObject();
             if (!next[i].isEmpty()) vars.put("after", next[i]);
             JSONObject data = query(chain, request, op, id, vars);
+            // Unanswered is not empty: search shows its retry instead of "no results".
+            if (data == null) throw new java.io.IOException("Saved page unavailable");
             JSONObject parent = data == null ? null : data.optJSONObject(comments ? "identity" : "savedV3");
             JSONObject connection = parent == null ? null : parent.optJSONObject(comments ? "savedComments" : "elements");
             JSONArray edges = connection == null ? null : connection.optJSONArray("edges");

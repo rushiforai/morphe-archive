@@ -7,6 +7,8 @@ import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.readXml
 import app.morphe.patcher.patch.resourceXml
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.tweakbox.patches.shared.executeNamed
+import app.tweakbox.patches.shared.warnAboutSharedHooks
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 
@@ -38,7 +40,7 @@ private object BaseScreenDetachFingerprint : Fingerprint(
 internal val tweakboxSettingsPatch = patch {
     extendWith("extensions/reddit.mpe")
 
-    execute {
+    executeNamed("Extra features settings") {
         checkNotNull(SettingsResources::class.java.getResourceAsStream("/reddit/settings/values/strings.xml")).use { source ->
             readXml(source).use { strings ->
                 resourceXml("res/values/strings.xml").use { destination ->
@@ -58,6 +60,9 @@ internal val tweakboxSettingsPatch = patch {
         installSettingsEntry()
         enablePatch("patchActive")
     }
+
+    // Every named patch depends on this one, so one check covers them all.
+    finalize { warnAboutSharedHooks() }
 }
 
 /** Marks a flag method on `InstalledPatches` as active by replacing its body with `return true`. */

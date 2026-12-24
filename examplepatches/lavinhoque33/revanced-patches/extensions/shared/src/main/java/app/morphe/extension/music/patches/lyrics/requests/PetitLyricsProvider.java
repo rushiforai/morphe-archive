@@ -3,6 +3,7 @@
  * https://github.com/MorpheApp/morphe-patches/pull/2625
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.extension.music.patches.lyrics.requests;
@@ -17,6 +18,7 @@ import org.xmlpull.v1.XmlPullParserFactory;
 import java.io.ByteArrayInputStream;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.nio.charset.CharacterCodingException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -43,7 +45,7 @@ public final class PetitLyricsProvider implements LyricsProvider {
     private static final AtomicLong lastRequestTime = new AtomicLong(0);
 
     private static final int TIER_UNSYNCED = 1;
-    private static final int TIER_LINE_SYNC = 2;
+    static final int TIER_LINE_SYNC = 2;
     private static final int TIER_WORD_SYNC = 3;
 
     private static final int LSY_KEY_SWITCH_FLAG_OFF = 0x19;
@@ -270,9 +272,10 @@ public final class PetitLyricsProvider implements LyricsProvider {
 
     static boolean isValidUtf8(byte[] raw) {
         try {
-            StandardCharsets.UTF_8.decode(java.nio.ByteBuffer.wrap(raw));
+            // Charset.decode replaces malformed bytes, turning binary line timings into apparent lyrics.
+            StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(raw));
             return true;
-        } catch (Exception ex) {
+        } catch (CharacterCodingException ex) {
             return false;
         }
     }

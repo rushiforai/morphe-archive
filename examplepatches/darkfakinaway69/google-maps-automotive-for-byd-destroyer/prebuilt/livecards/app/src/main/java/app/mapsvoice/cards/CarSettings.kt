@@ -47,10 +47,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-// The settings of "Car info", for a BYD Destroyer 05 only. [values] comes from the extension's CarInfoSettings: "dark"
-// and, when the car is one, "destroyer05" as in CarCard, with the names: "part_ids", "part_names", "part_notes",
-// "colour_ids", "colour_names". [action] gets "close", "colour:<id>", "sunroof:<true or false>", "litres:<…>" 
-// "show:<part>:<…>" or "move:<part>:<up or down>".
+// The settings of "Car info", for a BYD Destroyer 05 only: car colour and sunroof. [values] comes from the extension's
+// CarInfoSettings: "dark" and, when the car is one, "destroyer05" with "colour", "sunroof", "trim", "colour_ids",
+// and "colour_names". [action] gets "close", "colour:<id>", or "sunroof:<true or false>".
 
 @Composable
 internal fun CarSettings(values: Bundle, fonts: Fonts, action: (String) -> Unit) {
@@ -74,14 +73,14 @@ internal fun CarSettings(values: Bundle, fonts: Fonts, action: (String) -> Unit)
                             Modifier.padding(vertical = 24.dp), style = MaterialTheme.typography.bodyLarge,
                         )
                     } else if (maxWidth >= 660.dp) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                            Car(own, values.getBoolean("dark", true), action, Modifier.weight(0.45f))
-                            Parts(own, action, Modifier.weight(0.55f))
+                        Row(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.Top) {
+                            CarPreview(own, values.getBoolean("dark", true), Modifier.weight(0.45f))
+                            CarOptions(own, action, Modifier.weight(0.55f))
                         }
                     } else {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Car(own, values.getBoolean("dark", true), action, Modifier)
-                            Parts(own, action, Modifier)
+                            CarPreview(own, values.getBoolean("dark", true), Modifier.fillMaxWidth())
+                            CarOptions(own, action, Modifier.fillMaxWidth())
                         }
                     }
                 }
@@ -90,16 +89,20 @@ internal fun CarSettings(values: Bundle, fonts: Fonts, action: (String) -> Unit)
     }
 }
 
-/** The car as the card draws it, its colours and its sunroof. */
+/** The car as the card draws it. */
 @Composable
-private fun Car(own: Bundle, dark: Boolean, action: (String) -> Unit, modifier: Modifier) = Column(modifier) {
-    val colour = own.getString("colour")
-    val sunroof = own.getBoolean("sunroof")
-    Surface(shape = RoundedCornerShape(OUTER), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-        Box(Modifier.fillMaxWidth().background(destroyer05Ground(dark)).padding(vertical = 8.dp), Alignment.Center) {
-            Destroyer05Drawing(colour, sunroof, dark, null, null, Modifier.height(270.dp).aspectRatio(DESTROYER_05_ASPECT))
+private fun CarPreview(own: Bundle, dark: Boolean, modifier: Modifier) =
+    Surface(modifier, shape = RoundedCornerShape(OUTER), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+        Box(Modifier.fillMaxWidth().background(destroyer05Ground(dark)).padding(vertical = 16.dp), Alignment.Center) {
+            Destroyer05Drawing(own.getString("colour"), own.getBoolean("sunroof"), dark, null, null, Modifier.height(270.dp).aspectRatio(DESTROYER_05_ASPECT))
         }
     }
+
+/** Car colour and sunroof options. */
+@Composable
+private fun CarOptions(own: Bundle, action: (String) -> Unit, modifier: Modifier) = Column(modifier) {
+    val colour = own.getString("colour")
+    val sunroof = own.getBoolean("sunroof")
     Label("Car colour")
     val names = own.getStringArray("colour_names").orEmpty()
     own.getStringArray("colour_ids").orEmpty().withIndex().chunked(2).forEach { pair ->
@@ -107,6 +110,7 @@ private fun Car(own: Bundle, dark: Boolean, action: (String) -> Unit, modifier: 
             for ((i, id) in pair) Colour(id, names[i], id == colour, Modifier.weight(1f)) { action("colour:$id") }
         }
     }
+    Spacer(Modifier.height(4.dp))
     SwitchRow("Sunroof", "On the drawing of the car. Follows your trim until you change it", sunroof, OUTER, OUTER) { action("sunroof:$it") }
 }
 
@@ -123,31 +127,7 @@ private fun Colour(id: String, name: String, chosen: Boolean, modifier: Modifier
     Text(name, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
 }
 
-/** What the card shows, a switch for each part, and the fuel's unit under the battery and fuel. */
-@Composable
-private fun Parts(own: Bundle, action: (String) -> Unit, modifier: Modifier) = Column(modifier, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-    var ordering by remember { mutableStateOf(false) }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Label(if (ordering) "Order on the card" else "Shown on the card", Modifier.weight(1f))
-        TextButton({ ordering = !ordering }) { Text(if (ordering) "Done" else "Change order") }
-    }
-    val ids = own.getStringArray("part_ids").orEmpty()
-    val names = own.getStringArray("part_names").orEmpty()
-    val notes = own.getStringArray("part_notes").orEmpty()
-    val hidden = own.getStringArray("hidden").orEmpty()
-    ids.forEachIndexed { i, id ->
-        if (ordering) {
-            MoveRow(names[i], i == 0, i == ids.lastIndex) { action("move:$id:$it") }
-            return@forEachIndexed
-        }
-        SwitchRow(names[i], notes[i], id !in hidden, if (i == 0) OUTER else INNER, if (i == ids.lastIndex) OUTER else INNER) {
-            action("show:$id:$it")
-        }
-    }
-}
-
 private val OUTER = 24.dp
-private val INNER = 6.dp
 
 /** A row with a switch: the whole row is one touch target. [top] and [bottom]: its corners, rounder at a group's ends. */
 @Composable
@@ -165,20 +145,6 @@ private fun SwitchRow(title: String, note: String, on: Boolean, top: Dp, bottom:
             Switch(on, null, thumbContent = { Icon(if (on) Icons.Check else Icons.Close, null, Modifier.size(SwitchDefaults.IconSize)) })
         }
     }
-
-/** A part while the order is changed: up or down one place. */
-@Composable
-private fun MoveRow(title: String, first: Boolean, last: Boolean, move: (String) -> Unit) = Surface(
-    shape = RoundedCornerShape(if (first) OUTER else INNER, if (first) OUTER else INNER, if (last) OUTER else INNER, if (last) OUTER else INNER),
-    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 72.dp).padding(start = 20.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-        FilledTonalIconButton({ move("up") }, enabled = !first) { Icon(Icons.Up, "Move $title up") }
-        Spacer(Modifier.width(8.dp))
-        FilledTonalIconButton({ move("down") }, enabled = !last) { Icon(Icons.Down, "Move $title down") }
-    }
-}
 
 @Composable
 private fun Label(text: String, modifier: Modifier = Modifier) = Text(

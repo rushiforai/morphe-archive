@@ -62,7 +62,7 @@ public final class AnalyseQueue {
         int total, checked, analysed, before, failed, tooLong;
         /** While it runs: why it waits ("waiting for the mix to end"), else "". */
         String note = "";
-        /** Why it stopped on its own ("Automix is off"), or null. */
+        /** Why it stopped on its own ("Automix v2 is off"), or null. */
         String why;
     }
 
@@ -135,7 +135,7 @@ public final class AnalyseQueue {
             for (String id : ids) {
                 if (s.stop) break;
                 if (!h.enabled()) {
-                    s.why = "Automix is off";
+                    s.why = "Automix v2 is off";
                     break;
                 }
                 // rule 2: a song analysed before, or marked too long, is only counted
@@ -171,7 +171,7 @@ public final class AnalyseQueue {
                     outcome = h.analyse(id, file, analysisMs);
                 }
                 if ("stopped".equals(outcome)) {
-                    if (!h.enabled()) s.why = "Automix is off";
+                    if (!h.enabled()) s.why = "Automix v2 is off";
                     break;
                 }
                 if ("done".equals(outcome)) s.analysed++;
@@ -191,7 +191,7 @@ public final class AnalyseQueue {
             dl.shutdownNow();
             h.release(null);
             // Automix turned off while the last song was analysed: stopped, not "Queue analysed" (rule 7)
-            if (s.why == null && !s.stop && !h.enabled()) s.why = "Automix is off";
+            if (s.why == null && !s.stop && !h.enabled()) s.why = "Automix v2 is off";
             s.stopped = s.stop || s.why != null;
             s.running = false;
             s.note = "";
@@ -216,7 +216,7 @@ public final class AnalyseQueue {
             s.note = "";
             tell.accept(s);
         }
-        if (!h.enabled()) s.why = "Automix is off";
+        if (!h.enabled()) s.why = "Automix v2 is off";
         return !s.stop && h.enabled();
     }
 
@@ -232,7 +232,7 @@ public final class AnalyseQueue {
             return;
         }
         if (!Automix.enabled()) {
-            done.accept("Not analysed: Automix is off.");
+            done.accept("Not analysed: Automix v2 is off.");
             return;
         }
         Context c = Automix.context();

@@ -21,7 +21,7 @@ turning on **Pre-release patches** in the source's options follows `dev`.
 
 - App: Offline Games
 - Package: `com.JindoBlu.OfflineGames`
-- Versions: `3.15.3` (`3327`, `arm64-v8a`), `3.14.1` (`3204`, `armeabi-v7a`)
+- Versions: `3.17.1` (`3483`, `arm64-v8a`), `3.15.3` (`3327`, `arm64-v8a`), `3.14.1` (`3204`, `armeabi-v7a`)
 - Input format: complete APKS or XAPK bundle
 
 - App: Bale
@@ -31,13 +31,43 @@ turning on **Pre-release patches** in the source's options follows `dev`.
 
 - App: 9GAG
 - Package: `com.ninegag.android.app`
-- Versions: `8.26.1` (`80260100`), `8.23.0` (`80230000`)
+- Versions: `8.30.07` (`80300700`), `8.26.1` (`80260100`), `8.23.0` (`80230000`)
 - Input format: APK
+
+- App: BimiBoo Puzzles
+- Package: `com.bimiboo.puzzles`
+- Version: `3.45` (`1353`, `arm64-v8a`)
+- Input format: complete base + ARM64 split APKS/XAPK
+- Opt-in patch: **Play all BimiBoo Puzzles characters**. Two branches in the
+  menu pack-open and in-scene character-open rules change to their existing success paths. This is a static
+  native-code patch, not a purchase or subscription change. Gameplay on a real
+  device has not yet been verified; see [3.45 evidence](docs/bimiboo-3.45.md).
+
+- App: BimiBoo Play and Learn
+- Package: `com.bimiboo.playandlearn`
+- Version: `1.135` (`1281`, `arm64-v8a`)
+- Input format: complete base + ARM64 split APKS/XAPK
+- Opt-in patch: **Play all PlayAndLearn counting-game main-menu buttons**. Six
+  local native consumer edits cover menu presentation, scene launch, per-scene
+  paywall Image setup and tap handling, collider interaction and camera navigation;
+  no global ownership/store code changes. The first four-site v1.14.0 build left
+  an in-scene paywall; see [1.135 evidence and limits](docs/playandlearn-1.135.md).
+  All 30 serialized menu scenes and their blocker components are present in the
+  base APK, but corrected-build device gameplay is unverified.
+
+- App: BimiBoo Mysteries
+- Package: `com.bimiboo.mysteries`
+- Version: `2.92` (`1347`, `arm64-v8a`)
+- Input format: complete base + ARM64 split APKS/XAPK
+- Opt-in patch: **Play all BimiBoo Mysteries worlds**. One shared native enum
+  gate opens all ten implemented worlds' access states; unimplemented game/world
+  combinations and scene-availability checks remain intact. No device gameplay
+  test yet; see [2.92 evidence and limits](docs/mysteries-2.92.md).
 
 ## Patches
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.10.0](https://github.com/ggYasin/ggyasin-morphe-patches/releases/tag/v1.10.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;19 patches total
+> **[v1.14.1](https://github.com/ggYasin/ggyasin-morphe-patches/releases/tag/v1.14.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;22 patches total
 <details open>
 <summary>📦 Bale&nbsp;&nbsp;•&nbsp;&nbsp;10 patches</summary>
 <br>
@@ -68,8 +98,8 @@ turning on **Pre-release patches** in the source's options follows `dev`.
 
 **🎯 Supported versions:**
 
-| 8.26.1 | 8.23.0 |
-| :---: | :---: |
+| 8.30.07 | 8.26.1 | 8.23.0 |
+| :---: | :---: | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
@@ -101,8 +131,8 @@ turning on **Pre-release patches** in the source's options follows `dev`.
 
 **🎯 Supported versions:**
 
-| 3.15.3 | 3.14.1 |
-| :---: | :---: |
+| 3.17.1 | 3.15.3 | 3.14.1 |
+| :---: | :---: | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
@@ -110,6 +140,51 @@ turning on **Pre-release patches** in the source's options follows `dev`.
 | [In-house ad not clickable](#in-house-ad-not-clickable) | Stops the in-house ad from opening the Play Store when tapped, so an accidental click does not leave the game. The ad and its close button are otherwise unchanged. |  |
 | [In-house ad only](#in-house-ad-only) | Stops Offline Games from requesting rewarded ads, so the game always falls back to its own in-house ad. Banners and interstitials are untouched. |  |
 | [Instant in-house ad close](#instant-in-house-ad-close) | Shows the house-ad close button on opening, hides the countdown, and initializes its counter as complete. Loads patched native code for mounted installs. |  |
+
+</details>
+
+<details open>
+<summary>📦 BimiBoo Mysteries&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 2.92 |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Play all BimiBoo Mysteries worlds](#play-all-bimiboo-mysteries-worlds) | Opens all ten worlds at the shared 2.92 ARM64 world-state gate. Does not modify store purchases, subscriptions or level progress. |  |
+
+</details>
+
+<details open>
+<summary>📦 BimiBoo Puzzles&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 3.45 |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Play all BimiBoo Puzzles characters](#play-all-bimiboo-puzzles-characters) | Open the menu packs and character blockers in BimiBoo Puzzles 3.45 ARM64; does not modify purchases, subscriptions, or the restore flow. |  |
+
+</details>
+
+<details open>
+<summary>📦 BimiBoo Play and Learn&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 1.135 |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Play all PlayAndLearn counting-game main-menu buttons](#play-all-playandlearn-counting-game-main-menu-buttons) | Routes the 1.135 ARM64 menu and click to existing open activity paths, disables the in-scene paywall blocker Image, enables local input and preserves camera navigation. Does not modify store receipts, subscription ownership or install missing scenes. |  |
 
 </details>
 
@@ -173,8 +248,8 @@ game's existing parallel path. Requests can continue in the background; this
 does not disable the game's internet access. Cached/default configuration and
 normal consent handling remain available. See the [startup analysis](docs/offlinegames-startup.md).
 
-All four Offline Games patches are opt-in and support `3.15.3` (`3327`) ARM64
-and `3.14.1` (`3204`) ARMv7, from a complete XAPK or APKS. Each build has its own
+All four Offline Games patches are opt-in and support `3.17.1` (`3483`) and
+`3.15.3` (`3327`) ARM64, and `3.14.1` (`3204`) ARMv7, from a complete XAPK or APKS. Each build has its own
 independently verified native instruction table. A normalized whole-library
 SHA-256 check accepts original and known previously patched inputs, while
 rejecting unknown changes. Obsolete edits from earlier releases are restored.

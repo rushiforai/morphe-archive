@@ -17,8 +17,7 @@ val qualityAndSpeedButtonsPatch = patch(
         "재생 속도 버튼을 길게 누르면 1배속으로 돌아갑니다. 다운로드한 에피소드는 화질이 고정되어 있어 화질 버튼을 숨깁니다. " +
         "패치 설정에서 끌 수 있습니다. " +
         "패치 설정 항목이 덮어쓰이지 않도록 라프텔 앱 내부 업데이트(CodePush)를 끕니다. Play 스토어 업데이트와는 관계없습니다.",
-    // Off by default: draws over the app's own player controls and taps its menu for you.
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_LAFTEL)
     dependsOn(playerOverlayPatch, patchSettingsPatch)

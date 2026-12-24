@@ -12,8 +12,11 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0xB8B004,
         targets = listOf(
+            // No version code: predates the version code rule.
             AppTarget("17.5.0"),
+            // No version code: predates the version code rule.
             AppTarget("17.4.0"),
+            // No version code: predates the version code rule.
             AppTarget("17.3.0"),
         )
     )

@@ -12,6 +12,12 @@ android {
         targetCompatibility = JavaVersion.VERSION_11
     }
 
+    testOptions {
+        unitTests.all {
+            it.maxHeapSize = "2g"
+        }
+    }
+
     lint {
         abortOnError = false
     }
@@ -20,6 +26,8 @@ android {
 dependencies {
     // Gboard's own copy is used: TypoStatusPreference is a Preference.
     compileOnly("androidx.preference:preference:1.2.1")
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.14.1")
 }
 
 tasks.named("syncExtension") {

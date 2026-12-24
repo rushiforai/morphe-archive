@@ -736,7 +736,7 @@ Hide the playlist bar	Скрывать панель плейлиста
 Hide the playlist bar along the bottom of videos that belong to a series.	Скрывать панель плейлиста внизу видео, которые относятся к сериалу.
 Hide the plus button under the creator's picture in the right column. Ticking Avatar and follow button above hides the picture with it.	Скрывать кнопку «плюс» под фото автора в правой колонке. Если выше отмечен пункт Аватар и кнопка «Подписаться», фото скрывается вместе с ней.
 Hide the purple rewards button beside Add friends on your profile.	Скрывать фиолетовую кнопку наград рядом с «Добавить друзей» в вашем профиле.
-Hide the question cards TikTok slides over a video near its end, and the buttons that ask if you're interested in it.	Скрывать карточки с вопросами, которые TikTok показывает поверх видео ближе к концу, и кнопки с вопросом, интересно ли вам это видео.
+Hide the question cards TikTok slides over a video near its end, and the Not interested, Interested and Follow buttons it puts under some videos.	Скрывать карточки с вопросами, которые TikTok показывает поверх видео ближе к концу, и кнопки «Не интересно», «Интересно» и «Подписаться», которые он ставит под некоторыми видео.
 Hide the rewards shortcut	Скрывать ярлык наград
 Hide the right column	Скрывать правую колонку
 The row of story avatars across the top of the Inbox goes. Stories still play from the feed and from profiles.	Строка аватаров историй вверху Входящих исчезает. Истории по-прежнему можно смотреть из ленты и с профилей.
@@ -1084,7 +1084,15 @@ Lab settings put back	Настройки Lab возвращены
 Restoring your settings	Настройки восстанавливаются
 Resume videos after scrolling	Возобновлять видео после прокрутки
 Keep the For You list after a restart	Сохранять ленту «Для вас» после перезапуска
-For You opens at the video you left, even after TikTok was closed. The videos around it come back too, and new ones follow below. Kept for two days.	«Для вас» открывается на том видео, где вы остановились, даже если TikTok был закрыт. Соседние видео тоже возвращаются, а новые идут ниже. Лента хранится два дня.
+For You opens at the video you left, even after TikTok was closed. The videos around it come back too, and new ones follow below.	«Для вас» открывается на том видео, где вы остановились, даже если TikTok был закрыт. Соседние видео тоже возвращаются, а новые идут ниже.
+12 hours	12 часов
+2 days	2 дня
+24 hours	24 часа
+3 days	3 дня
+6 hours	6 часов
+Counted from the last video you watched. After that, For You starts over.	Отсчёт идёт от последнего просмотренного видео. После этого «Для вас» начинается заново.
+How long the For You list is kept	Сколько хранится лента «Для вас»
+Refresh For You	Обновить «Для вас»
 Retry	Повторить
 Return a copy with the fields below changed	Вернуть копию с изменёнными ниже полями
 Return after using a TikTok feature to see every gate read during the recording.	Вернитесь сюда после использования функции TikTok, чтобы увидеть все обращения к переключателям за время записи.
@@ -2083,6 +2091,11 @@ A LIVE you swipe to comes back with its chat, gifts and buttons showing. This ke
 Hide LIVE chat	Скрыть чат LIVE
 # context: summary of Hide LIVE chat; the comment box is where you type a comment, the room's buttons are gifts, share and the rest (#525)
 Hides the chat messages that scroll over a LIVE's video. The comment box and the room's buttons stay.	Скрывает сообщения чата, которые идут поверх видео LIVE. Поле комментария и кнопки комнаты остаются.
+# context: Settings > Playback, a switch under Hide LIVE chat, and its text. Moderators are the people who look after a LIVE's chat. Deleted is the word the next row puts in front of such a comment (#798)
+Keep comments moderators delete in LIVE	Сохранять комментарии, удалённые модераторами в LIVE
+When a moderator deletes a comment from a LIVE's chat, it stays in place, dimmed, with Deleted in front. Comments deleted before you joined can't come back.	Когда модератор удаляет комментарий из чата LIVE, тот остаётся на месте, тусклый и со словом Удалено в начале. Комментарии, удалённые до вашего входа, вернуть нельзя.
+# context: The word in front of a LIVE comment a moderator deleted: Deleted · Anna: hello (#798)
+Deleted	Удалено
 # context: LIVE settings row under Keep clear screen in the next LIVE; adds TikTok's full screen button (turns the phone sideways for a wide stream) to LIVE rooms that lack it (#57)
 Offer full screen in more LIVEs	Полноэкранный режим в других LIVE
 # context: summary of Offer full screen in more LIVEs; streamed from a computer means TikTok LIVE Studio, a wide video is a landscape stream (#57)
@@ -2231,6 +2244,9 @@ Hide the LIVE bubble	Скрыть пузырь LIVE
 Stop the bubble TikTok floats at the top of the feed to point you to a LIVE.	Отключает пузырь, который TikTok показывает вверху ленты, чтобы позвать вас в LIVE.
 Auto-advance in search results	Автопереход в результатах поиска
 Also turns on TikTok's own Auto scroll for videos opened from search. Restart TikTok to apply this.	Также включает собственную автопрокрутку TikTok для видео, открытых из поиска. Перезапустите TikTok, чтобы применить.
+# context: Settings > Playback, a slider with Off, 1.25x and on to 3x, and its text. It's how long the feed takes to settle on the next video after a swipe up or down (#799)
+Slower swipes in the feed	Более медленное пролистывание ленты
+After you swipe, the next video takes this much longer to slide in, with a softer stop. It still follows your finger, and you can swipe again while it moves. Off is TikTok's own speed.	После свайпа следующее видео появляется во столько раз медленнее и останавливается мягче. Оно по-прежнему следует за пальцем, и можно свайпнуть ещё раз, пока оно движется. Выключено означает скорость TikTok.
 Use system emoji	Использовать системные эмодзи
 Shows every emoji in your phone's own emoji font. The newest emoji your phone doesn't have yet may show as a box or in pieces.	Показывает все эмодзи шрифтом эмодзи вашего телефона. Самые новые эмодзи, которых в телефоне ещё нет, могут выглядеть как квадрат или распасться на части.
 Open shared videos alone	Открывать видео по ссылке отдельно
@@ -4580,8 +4596,8 @@ Sticker blocked	Стикер заблокирован
 Sticker unblocked	Стикер разблокирован
 Replies per tap	Ответов за нажатие
 TikTok may show fewer replies.	TikTok может показать меньше ответов.
-Newest stories first in Following	Сначала новые истории в «Подписках»
-Sort the circles by each account's latest story. Your circle and LIVEs stay in place.	Сортировать кружки по последней истории каждого аккаунта. Ваш кружок и прямые эфиры останутся на месте.
+Newest stories first	Сначала новые истории
+Sort the circles in the Inbox and the Following feed by each account's latest story. Your circle and LIVEs stay in place.	Сортировать кружки во «Входящих» и в ленте «Подписки» по последней истории каждого аккаунта. Ваш кружок и прямые эфиры останутся на месте.
 Classic comment emoji	Классические эмодзи в комментариях
 Hold the emoji button while writing a comment to pick a face. Codes like [proud] show as emoji on your phone. Other people may see the code.	Когда пишете комментарий, зажмите кнопку эмодзи и выберите смайлик. На вашем телефоне коды вроде [proud] отображаются как эмодзи. Другие могут увидеть сам код.
 That emoji won't fit in this comment	Этот эмодзи не помещается в комментарий
@@ -4631,7 +4647,7 @@ How many collections to show before More.	Сколько коллекций по
 Collection order	Порядок коллекций
 Separate names with | to show them first in both lists. Other collections keep their order.	Разделите названия знаком |, чтобы они шли первыми в обоих списках. Порядок остальных коллекций сохранится.
 Hide Create new collection	Скрыть «Создать новую коллекцию»
-Remove the create button from the full list.	Убирает кнопку создания из полного списка.
+Remove the create button from the full list and from Collections on your profile.	Убирает кнопку создания из полного списка и из раздела «Коллекции» в вашем профиле.
 Glass feed tabs	Стеклянные вкладки ленты
 Show glass behind Following, For You and the other tabs at the top of the feed.	Стеклянный фон для вкладок «Подписки», «Рекомендации» и других вкладок вверху ленты.
 Choose streak friends	Выбрать друзей для серии
@@ -4848,10 +4864,12 @@ For OLED screens. Each landscape or square video sits a little higher or lower t
 # context: Playback page: a switch that fills the black space around a landscape or square video with a blurred still of it (#756)
 Blurred backdrop for wide videos	Размытый фон для широких видео
 Fill the black space above and below a landscape or square video with a blurred, darkened picture of it. It's one tiny still per video, taken as the video starts, so it doesn't move and costs next to no battery.	Заполняет чёрное место над и под горизонтальным или квадратным видео его размытой затемнённой картинкой. Это один крошечный кадр на видео, снятый при запуске, поэтому он не движется и почти не тратит батарею.
+Center tall videos	Высокие видео по центру
+TikTok moves most tall videos up to the top of their space, or down to the bottom on some phones, and leaves one black strip. Turn this on to put them in the middle, with the black split evenly above and below.	TikTok сдвигает большинство высоких видео к верху отведённого им места, а на некоторых телефонах к низу, и оставляет чёрную полосу. Включите, чтобы они стояли посередине, а чёрное делилось поровну сверху и снизу.
 # context: #754 Show when messages were seen, an Inbox switch; Seen is TikTok's own line under a chat whose last message was read, which counts from when the message was sent
 Show when messages were seen	Показывать, когда сообщения просмотрены
 # context: Summary of the row above; Seen and Seen by read the same as the two lines below
-Seen in the Inbox shows the time your message was read, instead of counting from when you sent it. Seen by 3:40 PM means it was read some time before then, while TikTok was closed or in the background. Messages read before you turn this on only say Seen. The times stay on this phone.	«Просмотрено» во Входящих показывает, когда сообщение прочитали, а не сколько прошло с отправки. «Просмотрено до 15:40» значит, что его прочитали когда-то раньше этого времени, пока TikTok был закрыт или работал в фоне. У сообщений, прочитанных до включения этой настройки, будет только «Просмотрено». Время хранится на этом телефоне.
+Seen shows the time your message was read, in the Inbox and inside a one-on-one chat, instead of counting from when you sent it. Seen by 3:40 PM means it was read some time before then, while TikTok was closed or in the background. Messages read before you turn this on only say Seen. The times stay on this phone.	«Просмотрено» во Входящих и в личных чатах показывает, когда сообщение прочитали, а не сколько прошло с отправки. «Просмотрено до 15:40» значит, что его прочитали когда-то раньше этого времени, пока TikTok был закрыт или работал в фоне. У сообщений, прочитанных до включения этой настройки, будет только «Просмотрено». Время хранится на этом телефоне.
 # context: The Inbox line under a chat; %s is a time like 3:40 PM, or a date and time
 Seen %s	Просмотрено %s
 # context: The Inbox line under a chat when it was read some time before %s, a time like 3:40 PM, or a date and time
@@ -4881,11 +4899,11 @@ Blocks	Блокировки
 # context: Inbox settings, a switch. A short message pops up when another account blocks or unblocks yours
 Say when someone blocks you	Сообщать, когда вас блокируют
 # context: Inbox settings, under Say when someone blocks you. Account facts is Hushfeed's own sheet on a profile's share menu
-When someone you follow or chat with blocks or unblocks you, a short note says so. It uses what TikTok already loads for your chats and profiles, so the note can come later than the block. Account facts shows it too.	Когда вас блокирует или разблокирует тот, на кого вы подписаны или с кем переписываетесь, появляется короткое сообщение. Оно берётся из того, что TikTok и так загружает для чатов и профилей, поэтому может прийти позже самой блокировки. Это видно и в сведениях об аккаунте.
+When someone blocks or unblocks you, a short note says so. It covers people you follow or chat with, and anyone else TikTok has shown you before, like commenters, followers and profiles you opened. It only uses what TikTok loads anyway, so a note can come late, and some blocks never show. Account facts shows it too.	Когда вас кто-то блокирует или разблокирует, появляется короткое сообщение. Это касается тех, на кого вы подписаны или с кем переписываетесь, и всех, кого TikTok вам уже показывал: авторов комментариев, подписчиков и открытых вами профилей. Используется только то, что TikTok и так загружает, поэтому сообщение может прийти с опозданием, а некоторые блокировки не видны никогда. Это видно и в сведениях об аккаунте.
 # context: Inbox settings, a row that opens a list of the people who blocked your account
 Show who blocked you	Показать, кто вас заблокировал
 # context: Inbox settings, under Show who blocked you
-Lists people you follow or chat with who blocked or unblocked you, newest first.	Список тех, на кого вы подписаны или с кем переписываетесь, кто заблокировал или разблокировал вас, сначала новые.
+Lists people who blocked or unblocked you, newest first.	Список тех, кто заблокировал или разблокировал вас, сначала новые.
 # context: A short message when the list of people who blocked you is empty
 No blocks noticed yet	Блокировок пока не замечено
 # context: The title of the list of people who blocked your account
@@ -4925,10 +4943,10 @@ Hide the loading line	Скрывать линию загрузки
 Hide the thin moving line along the bottom of a video while it loads. The progress bar stays.	Скрывать тонкую бегущую линию внизу видео, пока оно загружается. Полоса прогресса остаётся.
 # context: Settings > Feed screen, a switch. The "Search ..." bar TikTok puts under a video, above the bottom tabs
 See-through search bar	Прозрачная строка поиска
-Take the dark band off the search bar below videos, so the video shows behind its words. You can still tap it to search.	Убирать тёмную подложку строки поиска под видео, чтобы за словами было видно видео. Нажать на неё для поиска по-прежнему можно.
+Take the dark band off the search bar and the other links below videos, so the video shows behind the words. You can still tap them.	Убирать тёмную подложку строки поиска и других ссылок под видео, чтобы за словами было видно видео. Нажимать на них по-прежнему можно.
 # context: Feed screen page, a switch after the floating bar's rows (#766). Profile is TikTok's last bottom tab
 Collapse the bottom bar	Сворачивать нижнюю панель
-Tap a small arrow beside Profile to slide the bottom bar away on the main feed. The caption and buttons move down into its place, and the arrow brings the bar back.	Нажмите маленькую стрелку рядом с «Профилем», чтобы убрать нижнюю панель в основной ленте. Подпись и кнопки опустятся на её место, а стрелка вернёт панель.
+Tap a small arrow beside Profile to slide the bottom bar away, on the feed and on every other tab. What's on the page moves down into the bar's place. The arrow brings the bar back.	Нажмите маленькую стрелку рядом с «Профилем», чтобы убрать нижнюю панель в ленте и на любой другой вкладке. Содержимое страницы опускается на место панели. Стрелка вернёт панель.
 # context: spoken label of the small arrow beside Profile (#766); a tap slides the bottom tab bar away or back
 Hide the bottom bar	Скрыть нижнюю панель
 Show the bottom bar	Показать нижнюю панель
@@ -4940,3 +4958,36 @@ Hide film, show and game tags	Скрывать теги фильмов, сери
 Hide the tags above a video's description that name the film, series, anime, book, podcast or game it's about. Location labels and effect tags have their own switches.	Скрывать теги над описанием видео с названием фильма, сериала, аниме, книги, подкаста или игры, о которых оно. У меток геолокации и тегов эффектов свои переключатели.
 # context: search words for the bottom bar's see-through switches, never shown
 transparent navigation bar transparent bottom bar translucent bar	прозрачная панель навигации прозрачная нижняя панель полупрозрачная панель
+# context: Settings > App, a switch and its description. It holds the picture size, frame rate and bitrate of a LIVE you broadcast yourself
+Keep your LIVE's quality up	Не снижать качество вашего LIVE
+TikTok lowers your LIVE's picture size, frame rate and bitrate when your upload slows down or your phone works too hard. With this on, it stays at the quality it started with. Turn it on before you go LIVE. It needs a fast, steady upload. On a slow one your LIVE may stutter for viewers, and your phone may get warmer.	TikTok уменьшает размер картинки, частоту кадров и битрейт вашего LIVE, когда отправка замедляется или телефон перегружен. С этой настройкой LIVE остаётся в том качестве, с которого начался. Включите её до начала LIVE. Нужна быстрая и стабильная отправка. При медленной LIVE может подтормаживать у зрителей, а телефон может сильнее нагреваться.
+# context: Settings > Feed screen, a switch. A caption is the text under a video. TikTok links some of its words to a search
+Hide search words in captions	Скрывать слова для поиска в подписях
+TikTok puts a dotted line under some words in a caption, and tapping one opens a search. With this on they're plain text, and a tap on them does what it does on the rest of the caption.	TikTok ставит под некоторыми словами подписи точечную линию, и нажатие на такое слово открывает поиск. С этой настройкой это обычный текст, и нажатие на него работает так же, как на остальной подписи.
+# context: Settings > Feed screen, a switch. A caption is the text under a video or photo post
+Hide hashtags in captions	Скрывать хештеги в подписях
+Leave the hashtags out of captions, on videos and photo posts. The rest of the text stays, and a caption with nothing but hashtags takes no room.	Убирать хештеги из подписей к видео и фотопубликациям. Остальной текст остаётся, а подпись из одних хештегов не занимает места.
+# context: Settings > Feed screen, a switch. The bottom bar holds TikTok's tabs, Home to Profile
+Hide the line above the bottom bar	Скрывать линию над нижней панелью
+Hide the thin light line along the top edge of the bottom bar, on the feed and on every other tab.	Скрывать тонкую светлую линию по верхнему краю нижней панели, в ленте и на любой другой вкладке.
+# context: Settings > Comments, a switch. First comment is the small label TikTok puts under a comment
+Hide the First comment label	Скрывать метку «Первый комментарий»
+Hide the label TikTok puts under the first comment on a video. The comment stays.	Скрывать метку, которую TikTok ставит под первым комментарием к видео. Сам комментарий остаётся.
+# context: Settings > Feed screen, a switch. See translation, Translating and See original are TikTok's own link texts under a caption
+Hide See translation under captions	Скрывать «Посмотреть перевод» под подписями
+Hide the See translation link under captions, on videos and photo posts, and the Translating and See original texts that take its place. A caption TikTok translates by itself still shows translated.	Скрывать ссылку «Посмотреть перевод» под подписями к видео и фотопубликациям, а также надписи «Перевод» и «Показать оригинал», которые её заменяют. Подпись, которую TikTok переводит сам, по-прежнему показывается в переводе.
+# context: Settings > Comments, a slider from 0 to 100% under Comment sheet opacity, and its text
+Comment sheet blur	Размытие за панелью комментариев
+Blurs the video behind the comments, more as you raise it. It shows best with a lower Comment sheet opacity. If that's at 100, the sheet turns a little see-through while this is above 0. Needs Android 12 and up.	Размывает видео за комментариями, сильнее с увеличением значения. Лучше всего видно, если уменьшить «Непрозрачность панели комментариев». Если она равна 100, панель становится слегка прозрачной, пока это значение больше 0. Нужен Android 12 или новее.
+# context: Settings > Feed screen, a switch. TikTok's small line under a caption, Contains AI-generated media
+Hide the AI label	Скрывать метку ИИ
+# context: Help under that switch. Hide AI-generated videos is the title of another switch, keep it the same as that one's row
+Hide the line on a video that says it contains AI-generated media. The video stays. To skip those videos, use Hide AI-generated videos.	Скрывает строку о том, что видео содержит материалы, созданные ИИ. Видео остаётся. Чтобы пропускать такие видео, включите «Скрывать видео, созданные ИИ».
+# context: A row in the menu on the held Home tab, and its box in the settings. Same words as in Hide Search this image prompts
+Search this image	Искать по этому изображению
+# context: A short message at the bottom of the screen after tapping Search this image
+Image search is off for this post	Поиск по изображению здесь отключён
+# context: Settings, a switch. The + is the round blue button at the corner of your own profile picture. Keep the + sign
+Hide the + on my profile photo	Скрыть + на моём фото профиля
+# context: Help under that switch
+Take the small blue plus button off your picture on your own profile.	Убирает маленькую синюю кнопку с плюсом с вашего фото в вашем профиле.

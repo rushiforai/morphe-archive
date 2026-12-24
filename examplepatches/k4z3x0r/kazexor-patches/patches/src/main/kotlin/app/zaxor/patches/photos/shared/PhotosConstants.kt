@@ -47,7 +47,7 @@ internal object PhotosConstants {
     val COMPATIBILITY_PHOTOS = Compatibility(
         name = "Google Photos",
         packageName = PACKAGE_NAME,
-        description = "Customize Google Photos with Photos Aurora (35 consolidated Studio & Feature non-root patches, 56 live in-app controls, 32+ Flagship Studios, Aurora v5.1 · 222 languages + 26 variants, 17 RTL): Auto Pixel XL 4K Unlimited Original Device Profile Engine (with Media3/ExoPlayer/CameraX/WorkManager isolation) + 3-Layer Play Protect Guard, Smart Backup Grace Window, Quick Share Privacy & Watermark Profiles, Filename-to-EXIF Date & GPS Restorer, Immich & WebDAV Local NAS Bridge, Smart Screenshot Auto-Expiry, Restore Creations & Made-for-You Archive, Proactive On-Device AI & MDD Prefetcher, Floating Pill Dock & Story Typography, External SD & USB OTG Gallery Bridge, Pro AI Video Boost & Relighting, Local Face Clustering & Private Album Filters, RAW Retention & Locked Folder Readiness, 10 GiB 4K Cap & Smart Video Backup Filter, Auto-Scrub EXIF/GPS on Share, Storage Hygiene & Android 11+ System Trash, Portable AES-256-GCM Encrypted Vault (.kxv), Timeline Filter v2, MX Viewer Gestures, Live EXIF Camera HUD, Bottom Nav Customizer, 6 Real Adaptive Vector Launcher Icons, Hide AI/Gemini & Promos, DCIM Control, Dynamic AMOLED Pure Black, Biometric/PIN App Lock, MicroG-RE Support, and Side-by-Side Clone.",
+        description = "Google Photos viewer, sharing, local storage and privacy controls.",
         apkFileType = ApkFileType.APK,
         appIconColor = 0x4285F4,
         formFactor = FormFactor.MOBILE,
@@ -62,7 +62,7 @@ internal object PhotosConstants {
                 versionCodes = mapOf(
                     SupportedAbi.ARM64_V8A to 52841733,
                 ),
-                minSdk = 26,
+                minSdk = 32,
             ),
             AppTarget(
                 version = null,

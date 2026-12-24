@@ -10,10 +10,11 @@ import arpit.morphe.util.requireRootMount
 
 private const val EXTENSION_CLASS = "Larpit/morphe/extension/macrofactor/premium/UnlockPremiumPatch;"
 
-// Extension loading only. No activity context hook: 1.5.0 renamed the Flutter activity
-// (`MainActivity` extends `Lyf2;` and declares no `onCreate`), and `updateCustomerInfo`
-// is context-free, so a context would be unused anyway.
-// Workouts 1.5.0 only: MacroFactor diet (com.sbs.diet) has its own patch and extension.
+// Extension loading only. No activity context hook: 1.6.0 keeps the Flutter activity
+// (`MainActivity` extends `Lng2;` and declares no `onCreate`), `updateCustomerInfo`
+// is context-free, and the hook target (`ig9.b`) is `public static` with `.registers 22`,
+// so the JSONObject is `p0` (= v17) and `invoke-static/range { p0 .. p0 }` is required.
+// Workouts 1.6.0 only: MacroFactor diet (com.sbs.diet) has its own patch and extension.
 internal val extensionPatch = sharedExtensionPatch("macrofactor")
 
 @Suppress("unused")

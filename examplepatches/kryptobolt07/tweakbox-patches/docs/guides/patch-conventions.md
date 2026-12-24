@@ -7,6 +7,8 @@ Rules for patches, fingerprints, smali hooks and extension code in Tweakbox Patc
 ```text
 patches/src/main/kotlin/app/tweakbox/patches/
 ├ shared/Constants.kt          Compatibility declarations, one per app
+├ shared/HookFailures.kt       executeNamed and body: failures that name the hook
+├ shared/BundleConflicts.kt    warning for hooks shared with another patch source
 └ <app>/<category>/            one folder per feature, e.g. reddit/ads/
   ├ Fingerprints.kt
   └ <Name>Patch.kt
@@ -52,6 +54,7 @@ Review [`code-focus` evidence](../README.md#review-prompts) in context. For exam
 
 - Keep patches minimal: put logic in the extension and call one static method from smali.
 - Use `instructionMatches[i].getMethodCalled()` / `getFieldAccessed()` to reach called code, not `mutableClassDefBy(...)` lookups.
+- Write `executeNamed("<patch name>") { }` instead of `execute { }`, and `method.body` instead of `implementation!!`. A failed lookup then reports the patch, app version, file and line, and any other patch source in the run.
 - Use patcher helpers for registers (`p0Register`, `registersUsed[n]`, temporary `t0` registers, `findFreeRegister`, `cloneParameters()`), never hand-computed register numbers.
 - Prefer an inline label on a trailing `nop` over `ExternalLabel` to an existing instruction.
 - A branch to an instruction still lands on it after `addInstructions` at its index, skipping the new code. Before inserting, check whether the instruction is a branch target (a `:cond_`/`:goto_` label in smali). If it is, `replaceInstruction` it with the hook and add the original after it, and confirm with `dexdump` that every path reaches the hook.

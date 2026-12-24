@@ -14,6 +14,7 @@ import android.view.View;
 import android.view.ViewConfiguration;
 import android.widget.FrameLayout;
 import app.morphe.extension.shared.diagnostics.HookStatus;
+import app.morphe.extension.shared.settings.PausedProcess;
 import app.morphe.extension.tiktok.SettingsContextRule;
 import app.morphe.extension.tiktok.blockauthor.CurrentVideoAuthor;
 import app.morphe.extension.tiktok.settings.Settings;
@@ -155,6 +156,113 @@ public class RailHoldTest {
         }
     }
 
+    /** A video's cell on screen with the button column at its right edge, two 150 px buttons high. */
+    private static final class Cell {
+        final FrameLayout cell;
+        final FrameLayout column;
+        final View top;
+        final View below;
+
+        Cell(Activity activity) {
+            cell = new FrameLayout(activity);
+            column = new FrameLayout(activity);
+            top = new View(activity);
+            below = new View(activity);
+            column.addView(top);
+            column.addView(below);
+            cell.addView(column);
+            activity.addContentView(cell, new FrameLayout.LayoutParams(1080, 1920));
+            cell.layout(0, 0, 1080, 1920);
+            column.layout(900, 1000, 1080, 1400);
+            top.layout(15, 0, 165, 150);
+            below.layout(15, 170, 165, 320);
+        }
+
+        /** Whether a hold TikTok's check let through starts for a press at this height on the column. */
+        boolean holdsAt(float y) {
+            MotionEvent press = MotionEvent.obtain(0, 0, MotionEvent.ACTION_DOWN, 990, y, 0);
+            try {
+                return RailHold.holdStarts(1, cell, press);
+            } finally {
+                press.recycle();
+            }
+        }
+    }
+
+    /**
+     * #675: TikTok's check looks for Like where it was laid out. With the avatar and Comments
+     * hidden Like is the top button, and drawn higher to make room for a bar it answered for a
+     * spot below itself, so a hold on the heart was sped up.
+     */
+    @Test public void aHoldNeverStartsOnLikeWhereItsDrawn() {
+        Cell video = new Cell(Robolectric.setupActivity(Activity.class));
+        Object owner = new Object();
+        GestureActions.registerLikeView(owner, video.top);
+
+        assertFalse("a press on Like where it was laid out was held", video.holdsAt(1075));
+        assertTrue("a press over the column isn't one on Like", video.holdsAt(920));
+
+        video.column.setTranslationY(-120);
+        assertFalse("a press on the raised Like was held", video.holdsAt(920));
+        assertTrue("the spot Like left is still Like's", video.holdsAt(1100));
+        assertTrue("the kept press left no mark", HookStatus.report().toString().contains(RailHold.FAMILY));
+
+        MotionEvent press = MotionEvent.obtain(0, 0, MotionEvent.ACTION_DOWN, 990, 1500, 0);
+        assertFalse("a press TikTok turned down was held", RailHold.holdStarts(0, video.cell, press));
+        press.recycle();
+
+        video.column.setTranslationY(0);
+        video.top.setPivotY(150);
+        video.top.setPivotX(75);
+        video.top.setScaleX(1.25f);
+        video.top.setScaleY(1.25f);
+        assertFalse("a press on the part a larger Like grew by was held", video.holdsAt(975));
+
+        video.top.setVisibility(View.GONE);
+        assertTrue("a hidden Like kept its spot", video.holdsAt(1075));
+    }
+
+    @Test public void aHeartInAnotherCellKeepsNoHoldFromStarting() {
+        Activity activity = Robolectric.setupActivity(Activity.class);
+        Cell before = new Cell(activity);
+        Object owner = new Object();
+        GestureActions.registerLikeView(owner, before.top);
+        Cell video = new Cell(activity);
+        assertTrue("another video's heart counted here", video.holdsAt(1075));
+    }
+
+    /** The other buttons are TikTok's to find until they're drawn away from where it looks. */
+    @Test public void aRaisedShareIsNoPlaceForAHoldUnlessItsPicked() {
+        Cell video = new Cell(Robolectric.setupActivity(Activity.class));
+        RailHold.setShareLongClick(video.top, menu(true));
+        RailHold.favoritesBound(video.below);
+
+        assertTrue("TikTok's own answer on Share was changed", video.holdsAt(1075));
+
+        video.column.setTranslationY(-120);
+        assertFalse("a press on the raised Share was held", video.holdsAt(920));
+        assertFalse("a press on the raised Favorites was held", video.holdsAt(1100));
+
+        Settings.RAIL_HOLD_SHARE.save(true);
+        assertTrue("Share is picked for the hold speed", video.holdsAt(920));
+        video.top.performLongClick();
+        assertEquals("Share's menu opened over its hold", 0, menus[0]);
+        assertFalse("Favorites isn't picked", video.holdsAt(1100));
+    }
+
+    @Test public void aPausedHushfeedLeavesTikToksHoldOnLike() {
+        Cell video = new Cell(Robolectric.setupActivity(Activity.class));
+        Object owner = new Object();
+        GestureActions.registerLikeView(owner, video.top);
+        PausedProcess.set(true);
+        try {
+            assertTrue("a paused Hushfeed changed TikTok's answer", video.holdsAt(1075));
+        } finally {
+            PausedProcess.set(false);
+        }
+        assertFalse(video.holdsAt(1075));
+    }
+
     @Test public void eachSwitchFreesOnlyItsOwnButton() {
         Settings.RAIL_HOLD_COMMENT.save(true);
         assertFalse("Comment holds", RailHold.commentStopsHold(true));
@@ -258,6 +366,58 @@ public class RailHoldTest {
         RailHold.setShareLongClick(share, menu(true));
         share.performLongClick();
         assertEquals("Share's menu opens", 1, menus[0]);
+    }
+
+    /**
+     * #780: TikTok's menu timer asks the hold check with the press placed on the whole screen and
+     * its hold asks with it placed in the video, so near a side button one press could start both.
+     * A press TikTok has set itself to hold gets no menu, by either of the ways a long press comes.
+     */
+    @Test public void aPressTikTokHoldsAtTheHoldSpeedOpensNoMenu() {
+        int[] started = new int[1];
+        Handler handler = new Handler(Looper.getMainLooper());
+        Runnable start = () -> started[0]++;
+
+        assertTrue(RailHold.holdPosted(handler, start, 300));
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(500));
+
+        assertEquals("the hold starts", 1, started[0]);
+        assertTrue("the menu's timer opened it over the hold", GestureActions.onLongPress(900f));
+        MotionEvent press = MotionEvent.obtain(SystemClock.uptimeMillis() - 500, SystemClock.uptimeMillis(),
+                MotionEvent.ACTION_DOWN, 900f, 900f, 0);
+        assertTrue("the mask's long press opened it over the hold", GestureActions.onLongPress(press));
+        press.recycle();
+    }
+
+    /** Some accounts' second menu timer cancels the press before it opens the menu, so it must never be set. */
+    @Test public void theSecondMenuTimerIsToldAHeldPressIsHeld() {
+        assertFalse("no hold was set", RailHold.heldForMenu(false));
+        assertTrue("TikTok's own yes is lost", RailHold.heldForMenu(true));
+
+        Handler handler = new Handler(Looper.getMainLooper());
+        Runnable start = () -> { };
+        RailHold.holdPosted(handler, start, 300);
+        assertTrue("the timer is set on a press the hold has", RailHold.heldForMenu(false));
+        RailHold.holdDropped(handler, start);
+        assertFalse("the press is over", RailHold.heldForMenu(false));
+    }
+
+    @Test public void aPressTikTokDoesNotHoldStillOpensItsMenu() {
+        assertFalse("no hold was set", GestureActions.onLongPress(900f));
+
+        Handler handler = new Handler(Looper.getMainLooper());
+        Runnable start = () -> { };
+        RailHold.holdPosted(handler, start, 300);
+        RailHold.holdDropped(handler, start);
+        assertFalse("the last press's hold ended with it", GestureActions.onLongPress(900f));
+    }
+
+    /** A press whose end TikTok's listener never hears about doesn't keep the menu from the next ones. */
+    @Test public void aHoldWhoseEndWasMissedLetsGoByItself() {
+        RailHold.holdPosted(new Handler(Looper.getMainLooper()), () -> { }, 300);
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(
+                Duration.ofMillis(300 + ViewConfiguration.getLongPressTimeout() + RailHold.GRACE_MS));
+        assertFalse(GestureActions.onLongPress(900f));
     }
 
     /**

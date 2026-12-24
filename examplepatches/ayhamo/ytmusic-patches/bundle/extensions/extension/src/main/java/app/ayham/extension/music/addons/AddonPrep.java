@@ -432,7 +432,7 @@ public final class AddonPrep {
     public static synchronized void dropped(String id, String why) {
         Prepared p = ready.remove(id);
         // its file deleted under it (a storage cleanup, a file manager): searched and opened once
-        // more on the next tick, not YouTube's audio for RETRY_MS (the PC's f8b8b96); a second
+        // more on the next tick, not YouTube's audio for RETRY_MS (the PC's 88482f8); a second
         // loss of the same song is a failure as any other
         if (p != null && gone(p) && lostOnce.add(id)) {
             Log.w(TAG, "dropped " + id + ": its file is gone (" + why + "); searched again");
@@ -1110,11 +1110,11 @@ public final class AddonPrep {
         return p;
     }
 
-    /** The audition window (BitChord): this many seconds of the addon's audio are read to fit it. */
+    /** The audition window (upstream): this many seconds of the addon's audio are read to fit it. */
     static final double WINDOW_SEC = OffsetFit.WINDOW_SEC;
 
     /**
-     * Playback, streamed (BitChord; protocol.md §8): only a 12 s window of the addon's file is read,
+     * Playback, streamed (upstream; protocol.md §8): only a 12 s window of the addon's file is read,
      * at the playing song's position or at the start of the next one, and fitted to YouTube's audio
      * there (OffsetFit.window, offset-map.md Window check). The rest is read by the player as it
      * plays, through the same cache. Level: the window's RMS against YouTube's copy (streamWindow;

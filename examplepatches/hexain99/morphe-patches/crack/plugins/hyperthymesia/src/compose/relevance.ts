@@ -6,6 +6,7 @@
 // the composer asks only once the draft rests (composer.ts).
 import type { AbortSignalLike } from '@azure/abort-controller';
 import type { Ai, NoulQuestion } from '../../../ai/src/api.ts';
+import type { Criteria, PromptEdit } from '../prompts.ts';
 import renderQuestion from './question.hbs';
 import { statement } from './recall.ts';
 import type { Recalled } from './recall.ts';
@@ -30,21 +31,32 @@ export interface RelevanceDeps {
   ai: Pick<Ai, 'decide'>;
   /** The AI connection the room asks, by its ID, or undefined when it may not ask. */
   credential(chatId: string): string | undefined;
+  /** The player's edit of when a linked entry is worth a reminder. */
+  prompt(): PromptEdit;
   warn(message: string): void;
   log(message: string): void;
 }
 
-function question(found: Recalled): NoulQuestion {
+/** What a linked entry is asked, whose criteria the player may replace. */
+export const RELEVANCE: Criteria = {
+  true: 'player_message speaks of what this memory says, or the reply to it would need the memory to stay consistent.',
+  false:
+    'The memory is about something player_message does not touch; it only shares a person, place, or thing with what the message speaks of.',
+};
+
+const RELEVANCE_BY_RULES: Criteria = {
+  true: 'By the rules, the storyteller should be reminded of the memory.',
+  false: 'By the rules, the storyteller should not be reminded of the memory.',
+};
+
+function question(found: Recalled, edit: PromptEdit): NoulQuestion {
   return {
     instructions: renderQuestion({
+      ...edit,
       memory: statement(found.entry),
       linkedFrom: found.why.by === 'link' ? statement(found.why.from) : '',
     }),
-    criteria: {
-      true: 'player_message speaks of what this memory says, or the reply to it would need the memory to stay consistent.',
-      false:
-        'The memory is about something player_message does not touch; it only shares a person, place, or thing with what the message speaks of.',
-    },
+    criteria: edit.own ? RELEVANCE_BY_RULES : RELEVANCE,
   };
 }
 
@@ -55,7 +67,7 @@ export function createCheckLinks(deps: RelevanceDeps): CheckLinks {
       return null;
     }
     const questions = Object.fromEntries(
-      linked.map((found, index) => [`memory_${index}`, question(found)]),
+      linked.map((found, index) => [`memory_${index}`, question(found, deps.prompt())]),
     );
     const answer = await deps.ai.decide({ player_message: draft }, questions, {
       credential,

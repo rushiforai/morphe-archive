@@ -5,6 +5,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.security.GeneralSecurityException;
 import java.security.SecureRandom;
+import java.util.Arrays;
 
 import javax.crypto.Cipher;
 import javax.crypto.Mac;
@@ -29,7 +30,7 @@ public final class StreamingAead {
     static final int NONCE_PREFIX = 7;
     static final int TAG_SIZE = 16;
     static final int HEADER_SIZE = 1 + KEY_SIZE + NONCE_PREFIX;
-    static final int CIPHERTEXT_SEGMENT = 1 << 20;
+    public static final int CIPHERTEXT_SEGMENT = 1 << 20;
     static final int PLAINTEXT_SEGMENT = CIPHERTEXT_SEGMENT - TAG_SIZE;
     static final int FIRST_PLAINTEXT_SEGMENT = PLAINTEXT_SEGMENT - HEADER_SIZE;
 
@@ -120,6 +121,23 @@ public final class StreamingAead {
         }
     }
 
+    /**
+     * The plaintext of the first segment only: {@code start} is the first {@link #CIPHERTEXT_SEGMENT} bytes of an
+     * object, or all of it ({@code whole}) when it is not longer. Authenticated like {@link #decrypt}.
+     */
+    public static byte[] decryptStart(byte[] masterKey, byte[] associatedData, byte[] start, boolean whole)
+            throws GeneralSecurityException {
+        if (start.length < HEADER_SIZE + TAG_SIZE || (start[0] & 0xFF) != HEADER_SIZE) {
+            throw new GeneralSecurityException("bad ZVault object header");
+        }
+        byte[] salt = Arrays.copyOfRange(start, 1, 1 + KEY_SIZE);
+        byte[] prefix = Arrays.copyOfRange(start, 1 + KEY_SIZE, HEADER_SIZE);
+        SecretKeySpec key = new SecretKeySpec(hkdf(masterKey, salt, associatedData, KEY_SIZE), "AES");
+        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+        cipher.init(Cipher.DECRYPT_MODE, key, new GCMParameterSpec(TAG_SIZE * 8, nonce(prefix, 0, whole)));
+        return cipher.doFinal(start, HEADER_SIZE, start.length - HEADER_SIZE);
+    }
+
     private static byte[] nonce(byte[] prefix, int index, boolean last) {
         byte[] nonce = new byte[NONCE_PREFIX + 5];
         System.arraycopy(prefix, 0, nonce, 0, NONCE_PREFIX);
@@ -153,7 +171,7 @@ public final class StreamingAead {
     }
 
     /** Reads until {@code length} bytes or end of stream; returns the count read. */
-    static int readFully(InputStream in, byte[] buffer, int length) throws IOException {
+    public static int readFully(InputStream in, byte[] buffer, int length) throws IOException {
         int read = 0;
         while (read < length) {
             int count = in.read(buffer, read, length - read);

@@ -136,3 +136,13 @@ KickQuality.onPlaybackState
 KickQuality.onSeek
 KickQuality.constrain
 KickQuality.picked
+
+# if app_font emoji_font
+# App font: every typeface the app sets on a paint or a text view, new text paints, and which fonts are icons.
+AppFont.setTypeface
+AppFont.typeface
+AppFont.created
+AppFont.family
+AppFont.loaded
+AppFont.adjustment
+AppFont.drawAsMeasured

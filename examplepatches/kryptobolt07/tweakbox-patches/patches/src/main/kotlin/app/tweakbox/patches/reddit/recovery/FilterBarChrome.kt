@@ -6,6 +6,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
+import app.tweakbox.patches.shared.body
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -227,7 +228,7 @@ private fun patchSortBar(bodyColor: PaletteColorCall) {
     check(
         method.parameterTypes.size == 13 &&
             listOf(4, 5, 7, 8).all { method.parameterTypes[it].toString() == "Z" } &&
-            method.implementation!!.registerCount - 13 >= 3,
+            method.body.registerCount - 13 >= 3,
     ) { "Sort bar parameters changed" }
     method.addInstructions(
         0,

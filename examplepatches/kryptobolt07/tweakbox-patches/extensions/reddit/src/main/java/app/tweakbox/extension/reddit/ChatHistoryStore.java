@@ -181,14 +181,27 @@ final class ChatHistoryStore {
             if (history != null) load(catalog, history, row);
             return true;
         });
-        db.read(ROWS + " WHERE sent>=" + Math.max(1, catalog.floor) + " ORDER BY sent DESC", row -> {
-            ChatHistory history = rooms.get(row.number(0));
-            if (history == null) return true;
-            load(catalog, history, row);
-            if (catalog.weight < budget) return true;
-            catalog.floor = Math.max(catalog.floor, row.number(3));
-            return false;
-        });
+        // In pages, as in older().
+        String range = ROWS + " WHERE sent>=" + Math.max(1, catalog.floor);
+        long[] time = {Long.MAX_VALUE};
+        String[] last = {""};
+        boolean[] more = {true};
+        while (more[0]) {
+            int[] read = {0};
+            db.read(range + " AND sent<=" + time[0] + " AND (sent<" + time[0] + " OR event<?)"
+                    + " ORDER BY sent DESC,event DESC LIMIT " + PAGE, row -> {
+                read[0]++;
+                last[0] = row.text(1);
+                time[0] = row.number(3);
+                ChatHistory history = rooms.get(row.number(0));
+                if (history == null) return true;
+                load(catalog, history, row);
+                if (catalog.weight < budget) return true;
+                catalog.floor = Math.max(catalog.floor, row.number(3));
+                return more[0] = false;
+            }, last[0]);
+            more[0] &= read[0] == PAGE;
+        }
         loaded.putAll(rooms);
     }
 

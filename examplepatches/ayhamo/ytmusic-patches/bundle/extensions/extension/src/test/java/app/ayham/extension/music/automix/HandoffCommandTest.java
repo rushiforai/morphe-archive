@@ -8,7 +8,7 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 /**
- * spec/automix/playback.md ff53a87b, "The queue during a mix" rules 6 and 7 (BitChord v1.10.1
+ * spec/automix/playback.md ff53a87b, "The queue during a mix" rules 6 and 7 (upstream v1.10.1
  * f838cd4a, b826aa5a, 498b8447): a song is never mixed into itself, and a Next or Previous of the
  * listener's at the hand-over is one command, with no player left silent or playing under the deck.
  */

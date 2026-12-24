@@ -2,7 +2,7 @@
 // each contributing plugin (rooms.ts), and the stored messages that hold blocks (messages.ts).
 import type { Room } from './api.ts';
 import type { Held } from './messages.ts';
-import { integer, primaryKey, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import { integer, primaryKey, sqliteTable, text, unique } from 'drizzle-orm/sqlite-core';
 
 /** What the player chose about one plugin in one chat. A plugin without a row is as it says itself. */
 export const roomPlugin = sqliteTable(
@@ -19,19 +19,23 @@ export const roomPlugin = sqliteTable(
   (table) => [primaryKey({ columns: [table.kind, table.chatId, table.pluginId] })],
 );
 
-/** A stored message that holds blocks. */
-export const message = sqliteTable('message', {
-  /** Orders the records from the oldest. A record that changes keeps its place. */
-  id: integer('id').primaryKey(),
-  messageId: text('message_id').notNull().unique(),
-  kind: text('kind').$type<Room['kind']>().notNull(),
-  chatId: text('chat_id').notNull(),
-  /** What the player typed. */
-  original: text('original').notNull(),
-  /** The blocks the message holds, in the order of their texts. */
-  blocks: text('blocks', { mode: 'json' }).$type<ReadonlyArray<Held>>().notNull(),
-  /** The message as Crack last stored it. */
-  text: text('text').notNull(),
-  /** How often taking a block out has failed since the last edit Crack took. */
-  attempts: integer('attempts').notNull(),
-});
+/** A stored message that holds blocks, once per chat: a branch copies messages with their IDs. */
+export const message = sqliteTable(
+  'message',
+  {
+    /** Orders the records from the oldest. A record that changes keeps its place. */
+    id: integer('id').primaryKey(),
+    messageId: text('message_id').notNull(),
+    kind: text('kind').$type<Room['kind']>().notNull(),
+    chatId: text('chat_id').notNull(),
+    /** What the player typed. */
+    original: text('original').notNull(),
+    /** The blocks the message holds, in the order of their texts. */
+    blocks: text('blocks', { mode: 'json' }).$type<ReadonlyArray<Held>>().notNull(),
+    /** The message as Crack last stored it. */
+    text: text('text').notNull(),
+    /** How often taking a block out has failed since the last edit Crack took. */
+    attempts: integer('attempts').notNull(),
+  },
+  (table) => [unique().on(table.kind, table.chatId, table.messageId)],
+);

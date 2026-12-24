@@ -257,7 +257,7 @@ public final class PlayerTap {
         return b.toString();
     }
 
-    /** The codec under its usual name rather than its MIME type (BitChord's codecLabel). */
+    /** The codec under its usual name rather than its MIME type (upstream's codecLabel). */
     static String codecLabel(String mime) {
         if (mime.endsWith("opus")) return "Opus";
         if (mime.endsWith("mp4a-latm")) return "AAC";
@@ -280,7 +280,7 @@ public final class PlayerTap {
             int channels = Integer.parseInt(t[0]);
             // this media3 prints [channels, -1, sampleRate]: the rate is the last field
             int rate = Integer.parseInt(t[t.length - 1]);
-            // BitChord's stream line: codec · sample rate · bitrate · channels (no itag)
+            // Upstream's stream line: codec · sample rate · bitrate · channels (no itag)
             StringBuilder b = new StringBuilder(codec);
             if (rate > 0) b.append(" · ").append(String.format(java.util.Locale.ROOT, "%.1f kHz", rate / 1000f));
             if (bitrate > 0) b.append(" · ").append(Math.round(bitrate / 1000.0)).append(" kbps");

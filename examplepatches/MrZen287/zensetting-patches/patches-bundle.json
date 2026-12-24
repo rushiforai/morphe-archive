@@ -1,9 +1,9 @@
 {
-  "created_at": "2026-12-22T04:56:33Z",
-  "description": "Zalo Zen 2.8.0.4 (Zalo 26.12.01 · 53 bản vá)\n\n- Sửa tài khoản OA\n- Thêm tuỳ chọn bong bóng chat\n- Tinh chỉnh hệ thống\n\n### Chọn tệp cài đặt\n\nDành cho Android ARM64, nền Zalo 26.12.01. Chọn **arm64.apk** cho bản chính, **clone-arm64.apk** cho bản thứ hai hoặc **.mpp** nếu tự vá bằng Morphe.",
-  "download_url": "https://github.com/MrZen287/zensetting-patches/releases/download/v2.8.0.4/patches-2.8.0.4.mpp",
+  "created_at": "2026-12-23T15:22:38Z",
+  "description": "Zalo Zen 2.8.0.12 (Zalo 26.12.01 · 55 bản vá)\n\n- **Nova (Beta)**: Giao diện hoàn toàn mới cho máy thường và Fold. Vào Cài đặt Zen để bật.\n\n![](https://raw.githubusercontent.com/MrZen287/zensetting-patches/main/release-media/2.8.0.12/nova-1-gioi-thieu.png)\n\n- **Hôm nay**: Tin chưa đọc và cuộc gọi nhỡ gom vào một trang, trả lời ngay tại chỗ.\n- **Trò chuyện**: Vuốt để mở danh sách và trang Tổng quan. Nhãn, ghi chú hiện trên từng dòng.\n\n![](https://raw.githubusercontent.com/MrZen287/zensetting-patches/main/release-media/2.8.0.12/nova-2-tro-chuyen.png)\n\n- **Tab và phễu**: Giữ rồi kéo để đổi chỗ tab. Xem nhiều tab cùng lúc hoặc lọc bằng phễu.\n\n![](https://raw.githubusercontent.com/MrZen287/zensetting-patches/main/release-media/2.8.0.12/nova-3-tab-va-phieu.png)\n\n- **Sáng và tối**: Nova đi theo chế độ màu bạn đang dùng.\n\n![](https://raw.githubusercontent.com/MrZen287/zensetting-patches/main/release-media/2.8.0.12/nova-4-sang-toi.png)\n\n### Thay đổi khác\n\n- **Trình sửa ảnh**: Bảng dấu giờ và watermark tự co theo bàn phím, không che ô nhập.\n- **Tin thu hồi**: Khi bật Giữ tin nhắn đã thu hồi, tin người khác thu hồi được che lại, chạm để xem trong 8 giây.\n- **Bánh răng**: Nút cuộn xuống cuối đứng yên khi bạn kéo bánh răng đi chỗ khác.\n\nDành cho Zalo 26.12.01 ARM64. Chọn APK chính hoặc tệp có chữ Clone để cập nhật đúng bản đang dùng.",
+  "download_url": "https://github.com/MrZen287/zensetting-patches/releases/download/v2.8.0.12/patches-2.8.0.12.mpp",
   "signature_download_url": "",
-  "version": "2.8.0.4",
+  "version": "2.8.0.12",
   "patches": [
     {
       "name": "Bảng chọn cảm xúc",
@@ -76,6 +76,11 @@
       "default": true
     },
     {
+      "name": "Gửi vị trí tuỳ chọn",
+      "description": "Thêm ô Gửi vị trí tuỳ chọn vào bảng chia sẻ vị trí trong khung chat để ghim hoặc nhập nơi cần gửi. Không thay đổi GPS.",
+      "default": true
+    },
+    {
       "name": "Gửi ảnh chất lượng gốc",
       "description": "Gửi ảnh dưới dạng tệp gốc để giữ nguyên dữ liệu ảnh và tránh nén lại khi gửi.",
       "default": true
@@ -93,6 +98,11 @@
     {
       "name": "Lưới liên hệ đã tìm",
       "description": "Hiển thị tối đa 10 liên hệ vừa tìm theo lưới 5 cột, 2 hàng. Chạm để mở liên hệ hoặc chỉnh sửa lịch sử tìm kiếm.",
+      "default": true
+    },
+    {
+      "name": "Mốc thời gian tin nhắn tự xóa",
+      "description": "Thử nghiệm thời hạn cho tin gửi đi khi cuộc trò chuyện chưa có thời hạn.",
       "default": true
     },
     {

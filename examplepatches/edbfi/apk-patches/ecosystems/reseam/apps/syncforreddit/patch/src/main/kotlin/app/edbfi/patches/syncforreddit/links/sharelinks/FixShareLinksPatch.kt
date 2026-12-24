@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.patches.syncforreddit.links.sharelinks
 
-import app.edbfi.extension.syncforreddit.sharelinks.bindings.ShareLinks
+import app.edbfi.extension.syncforreddit.bindings.ShareLinks
 import app.edbfi.patches.syncforreddit.SyncPatchStrings
 import app.edbfi.patches.syncforreddit.syncForReddit
+import app.edbfi.patches.syncforreddit.volley
 import app.reseam.patch.Type
 import app.reseam.patch.before
 import app.reseam.patch.dex.AccessFlags
@@ -50,18 +51,16 @@ private val userAgent = method("Sync Reddit request headers") {
 val fixShareLinks = patch(SyncPatchStrings.fixShareLinks) {
     description(SyncPatchStrings.fixShareLinksDescription)
     compatibleWith(syncForReddit)
+    dependsOn(volley)
 
     execute {
-        routeLink.method
-        openLink.method
-        userAgent.method
         ShareLinks.openResolved.implement {
             call(openLink, param(0), param(1))
             returnVoid()
         }
         routeLink.before {
             // The share link is requested with the User-Agent Sync sends Reddit, Spoof client's when it is applied.
-            whenTrue(ShareLinks.resolve(param(0), param(3), call(userAgent))) {
+            whenTrue(ShareLinks.open(param(0), param(3), call(userAgent))) {
                 returnTrue()
             }
         }

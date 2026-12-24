@@ -7,8 +7,10 @@ plugins {
 android {
     namespace = "app.edbfi.extension.syncforreddit.stub"
     compileSdk = 34
-    // The stubs both editions compile against, in runtime/stubs/.
-    sourceSets.getByName("main").java.setSrcDirs(listOf(rootDir.resolve("../../runtime/stubs/syncforreddit/src/main/java")))
+    // The stubs both editions compile against, in runtime/stubs/, and the annotation Reseam reads the facades by.
+    sourceSets.getByName("main").java.setSrcDirs(
+        listOf("runtime/stubs/syncforreddit", "facades/export").map { rootDir.resolve("../../$it/src/main/java") },
+    )
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

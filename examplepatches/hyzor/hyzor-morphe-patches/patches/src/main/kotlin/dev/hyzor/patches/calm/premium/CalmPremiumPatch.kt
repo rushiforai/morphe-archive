@@ -3,13 +3,12 @@
  * https://github.com/rushiforai/morphe-patches
  *
  * Ported from the Calm "Unlock Premium" patch in rushiforai/morphe-patches (GPLv3),
- * re-resolved for 7.7.2.
+ * re-resolved for 7.8.
  */
 
 package dev.hyzor.patches.calm.premium
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstructions
 import app.morphe.patcher.patch.PatchException
@@ -20,25 +19,25 @@ import dev.hyzor.patches.calm.shared.Constants.CALM
 /**
  * Calm stores the subscription state in one `Subscription` object (`valid` field) and every
  * premium surface either reads `Subscription.getValid()` directly or goes through the
- * repository helper. 7.7.2 kept that shape but R8 renamed both repositories: the user
- * repository is now the obfuscated `Lz3f;` (`u()` is the cached-subscription getter, `B()`
- * the former `isSubscribed()` delegation) and the program repository is `Lsza;` (`I(Guide)`
- * is the former `isGuideInFreeAccessLimit(Guide)`).
+ * repository helper. 7.8 kept that shape but R8 renamed the classes again: the user
+ * repository is now `Lt5g;` (`u()` is the cached-subscription getter, `B()` the former
+ * `isSubscribed()` delegation) and the program repository is `Lttb;` (`I(Guide)` is the
+ * former `isGuideInFreeAccessLimit(Guide)`).
  *
  * ### What this patch changes
  *
  * 1. `Subscription.getValid()` → `true`. This is the root decision: the player, home tabs,
- *    upsell screens, billing refresh and account-deletion flow all read it, in 7.7.2 mostly
- *    through `Lz3f;->u()`. 7.6.1 needed a second repository helper
- *    (`getHasValidSubscription()`); 7.7.2 deleted it — the similarly shaped `Lz3f;->A()` is
- *    a free-trial-eligibility composite, and forcing this getter already flips it.
- * 2. `Lz3f;->B()` → `true`. The former `UserRepository.isSubscribed()` delegation
+ *    upsell screens, billing refresh and account-deletion flow all read it, in 7.8 mostly
+ *    through `Lt5g;->u()`. The second repository helper `getHasValidSubscription()` from
+ *    7.6.1 stayed deleted — the similarly shaped `Lt5g;->A()` is a free-trial-eligibility
+ *    composite, and forcing this getter already flips it.
+ * 2. `Lt5g;->B()` → `true`. The former `UserRepository.isSubscribed()` delegation
  *    `u().getValid()`; pack cells, the player banner and the free-access gate all read it.
- * 3. `Lsza;->I(Guide)` → `false`. The former `isGuideInFreeAccessLimit(Guide)`. The 7.6.1
+ * 3. `Lttb;->I(Guide)` → `false`. The former `isGuideInFreeAccessLimit(Guide)`. The 7.6.1
  *    `isFreeAccessSessionLocked(String, boolean)` hook has no successor method: the player
  *    view model now calls this gate first and only then counts completed free sessions, so
  *    forcing it stops both the in-player banner and the session lock.
- * 4. `Lzp0;->w(PackCell)` hides the card when its `PackItem` URL starts with
+ * 4. `Ljt0;->x(PackCell)` hides the card when its `PackItem` URL starts with
  *    `calm://upsell`, which is what the server-sent "Special Offer" cards on Home, Sleep and
  *    Discover use. The subscriber-only "Set a Bedtime Reminder" is also a BannerPromo but
  *    uses a Deeplink.BedtimeReminder URL, so it is left visible.
@@ -70,7 +69,7 @@ val calmPremiumPatch = patch(
             addInstructions(0, returnTrue)
         }
 
-        // 2. The repository helper delegating to it (Lz3f;->B()Z in 7.7.2).
+        // 2. The repository helper delegating to it (Lt5g;->B()Z in 7.8).
         UserRepositoryIsSubscribedFingerprint.method.apply {
             removeInstructions(0, instructions.count())
             addInstructions(0, returnTrue)
@@ -90,26 +89,26 @@ val calmPremiumPatch = patch(
         //    Returning before the original bind would leave the holder's cell view model unset
         //    (the adapter reads it when the row attaches), so the check is inserted before the
         //    method's single return-void and reads the cell from the view model installed by
-        //    Lit9;->x(Lkt9;)V (L0, whose `a` field is the PackCell). The bind method's tail
-        //    also holds a monitor/catchall block after the return, hence the opcode search
+        //    Laka;->y(Ldka;)V into Laka.R0 (whose `a` field is the PackCell). The bind method's
+        //    tail also holds a monitor/catchall block after the return, hence the opcode search
         //    instead of counting from the end. v0/v1 are scratch locals (.locals 4); the item
-        //    view is Lhfb;->d, the base holder's view field.
+        //    view is Lpac;->d, the base holder's RecyclerView.ViewHolder view field.
         val onBind = BannerPromoOnBindViewFingerprint.method
         val returnVoidIndices = onBind.instructions.withIndex()
             .filter { it.value.opcode == Opcode.RETURN_VOID }
             .map { it.index }
         val insertIdx = returnVoidIndices.singleOrNull()
             ?: throw PatchException(
-                "BannerPromo bind Lzp0;->w(PackCell) has ${returnVoidIndices.size} " +
+                "BannerPromo bind Ljt0;->x(PackCell) has ${returnVoidIndices.size} " +
                     "return-void instructions; expected the single normal exit to insert " +
                     "the upsell hide before it.",
             )
-        onBind.addInstructionsWithLabels(
+        onBind.addInstructions(
             insertIdx,
             """
-                iget-object v0, p0, Lit9;->L0:Lkt9;
+                iget-object v0, p0, Laka;->R0:Ldka;
                 if-eqz v0, :not_upsell
-                iget-object v0, v0, Lkt9;->a:Lcom/calm/android/data/packs/PackCell;
+                iget-object v0, v0, Ldka;->a:Lcom/calm/android/data/packs/PackCell;
                 if-eqz v0, :not_upsell
                 invoke-virtual {v0}, Lcom/calm/android/data/packs/PackCell;->getPackItem()Lcom/calm/android/data/packs/PackItem;
                 move-result-object v0
@@ -121,7 +120,7 @@ val calmPremiumPatch = patch(
                 invoke-virtual {v0, v1}, Ljava/lang/String;->startsWith(Ljava/lang/String;)Z
                 move-result v0
                 if-eqz v0, :not_upsell
-                iget-object v0, p0, Lhfb;->d:Landroid/view/View;
+                iget-object v0, p0, Lpac;->d:Landroid/view/View;
                 const/16 v1, 0x8
                 invoke-virtual {v0, v1}, Landroid/view/View;->setVisibility(I)V
                 invoke-virtual {v0}, Landroid/view/View;->getLayoutParams()Landroid/view/ViewGroup${'$'}LayoutParams;
@@ -130,13 +129,13 @@ val calmPremiumPatch = patch(
                 new-instance v1, Landroid/view/ViewGroup${'$'}LayoutParams;
                 const/4 v0, 0x0
                 invoke-direct {v1, v0, v0}, Landroid/view/ViewGroup${'$'}LayoutParams;-><init>(II)V
-                iget-object v0, p0, Lhfb;->d:Landroid/view/View;
+                iget-object v0, p0, Lpac;->d:Landroid/view/View;
                 invoke-virtual {v0, v1}, Landroid/view/View;->setLayoutParams(Landroid/view/ViewGroup${'$'}LayoutParams;)V
                 goto :after_layout_params
                 :have_layout_params
                 const/4 v0, 0x0
                 iput v0, v1, Landroid/view/ViewGroup${'$'}LayoutParams;->height:I
-                iget-object v0, p0, Lhfb;->d:Landroid/view/View;
+                iget-object v0, p0, Lpac;->d:Landroid/view/View;
                 invoke-virtual {v0}, Landroid/view/View;->requestLayout()V
                 :after_layout_params
                 :not_upsell

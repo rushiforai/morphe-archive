@@ -8,6 +8,7 @@ import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.bytecodePatch
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -22,6 +23,9 @@ import semicoloncolonel.mobilestream.patches.shared.misc.returnEarly
 // model follows the playback position and stores the segment the player is
 // inside as its active segment, which shows the Skip button. The button calls
 // a view model method that seeks to the segment's target.
+//
+// Apple's servers send the labels in the viewer's language, so SkipLabels
+// reads the words.
 //
 // The view model registers itself with PhoneAutoSkipper when it is created,
 // and every store of a new active segment is passed to PhoneAutoSkipper,
@@ -121,7 +125,8 @@ val autoSkipPatch = bytecodePatch(
             skipMethod = seek.name
         }
         val modelType = viewModel ?: throw PatchException("Apple TV player view model not found")
-        val packagePrefix = modelType.substringBeforeLast('/') + "/"
+        // 3.2.0 moved the player's classes to the root package, which has no slash.
+        val modelPackage = modelType.substringBeforeLast('/', "")
 
         mutableClassDefBy(modelType).methods.filter { it.name == "<init>" }.forEach { init ->
             val returns = init.implementation!!.instructions.withIndex()
@@ -132,10 +137,15 @@ val autoSkipPatch = bytecodePatch(
         }
 
         // Every store of a segment into a state holder, in the view model's
-        // package: check-cast to the segment, then setValue(segment).
+        // package. The app reads the old segment first, so the store directly
+        // follows a check-cast to the segment. A store of a register that was
+        // cast anywhere in the method is accepted only when there is none, as
+        // the register can hold something else by then.
         val hooks = mutableListOf<Pair<String, String>>()
+        val directHooks = mutableListOf<Pair<String, String>>()
         classDefForEach { classDef ->
-            if (!classDef.type.startsWith(packagePrefix)) return@classDefForEach
+            val inPackage = if (modelPackage.isEmpty()) '/' !in classDef.type else classDef.type.startsWith("$modelPackage/")
+            if (!inPackage) return@classDefForEach
             classDef.methods.forEach { method ->
                 val instructions = method.implementation?.instructions?.toList() ?: return@forEach
                 val casts = instructions.filter {
@@ -145,11 +155,15 @@ val autoSkipPatch = bytecodePatch(
                 if (casts.isEmpty()) return@forEach
                 val stores = instructions.any { isStoreOfCast(it, casts.map { c -> (c as OneRegisterInstruction).registerA }) }
                 if (stores) hooks += classDef.type to method.name
+                if (instructions.indices.any { followsCast(instructions, it, segmentType) }) {
+                    directHooks += classDef.type to method.name
+                }
             }
         }
         if (hooks.isEmpty()) throw PatchException("Apple TV active skip segment store not found")
 
-        hooks.distinct().forEach { (type, name) ->
+        val direct = directHooks.isNotEmpty()
+        (if (direct) directHooks else hooks).distinct().forEach { (type, name) ->
             mutableClassDefBy(type).methods.filter { it.name == name }.forEach { method ->
                 val instructions = method.implementation?.instructions?.toList() ?: return@forEach
                 val castRegisters = instructions.filter {
@@ -157,7 +171,9 @@ val autoSkipPatch = bytecodePatch(
                         ((it as ReferenceInstruction).reference as TypeReference).type == segmentType
                 }.map { (it as OneRegisterInstruction).registerA }
                 instructions.withIndex()
-                    .filter { isStoreOfCast(it.value, castRegisters) }
+                    .filter {
+                        if (direct) followsCast(instructions, it.index, segmentType) else isStoreOfCast(it.value, castRegisters)
+                    }
                     .map { it.index }
                     .reversed()
                     .forEach { index ->
@@ -218,11 +234,20 @@ val autoSkipPatch = bytecodePatch(
     }
 }
 
-// invoke-interface { state, segment }, ...->setValue(Ljava/lang/Object;)V
-private fun isStoreOfCast(instruction: com.android.tools.smali.dexlib2.iface.instruction.Instruction, registers: List<Int>): Boolean {
+/** Whether the instruction at [index] is a state store right after a check-cast to [segmentType]. */
+private fun followsCast(instructions: List<Instruction>, index: Int, segmentType: String): Boolean {
+    val cast = instructions.getOrNull(index - 1) ?: return false
+    return cast.opcode == Opcode.CHECK_CAST &&
+        ((cast as ReferenceInstruction).reference as TypeReference).type == segmentType &&
+        isStoreOfCast(instructions[index], null)
+}
+
+// invoke-interface { state, segment }, ...->setValue(Ljava/lang/Object;)V, with the segment in one
+// of the registers, or in any when null.
+private fun isStoreOfCast(instruction: Instruction, registers: List<Int>?): Boolean {
     if (instruction.opcode != Opcode.INVOKE_INTERFACE && instruction.opcode != Opcode.INVOKE_VIRTUAL) return false
     val reference = (instruction as ReferenceInstruction).reference as? MethodReference ?: return false
     if (reference.name != "setValue" || reference.parameterTypes.map { it.toString() } != listOf("Ljava/lang/Object;")) return false
     val call = instruction as FiveRegisterInstruction
-    return call.registerCount == 2 && call.registerD in registers
+    return call.registerCount == 2 && (registers == null || call.registerD in registers)
 }

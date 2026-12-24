@@ -119,6 +119,82 @@ public class FollowAnswersReportTest {
         assertTrue(report, report.contains("likes since TikTok started: 1 accepted, 0 refused"));
     }
 
+    /** What TikTok's batch detail call answers with, as its model names the list (#523). */
+    public static class BatchDetailList {
+        public java.util.List<Object> items;
+        public int status_code;
+        BatchDetailList(int code, Object... videos) {
+            status_code = code;
+            items = java.util.Arrays.asList(videos);
+        }
+    }
+
+    /** One card's state, as TikTok's SingleResourceRefreshResp names it (#523). */
+    public static class CardState {
+        public final Long resId;
+        public final Integer fallbackIconType;
+        CardState(long resId, Integer fallbackIconType) {
+            this.resId = resId;
+            this.fallbackIconType = fallbackIconType;
+        }
+    }
+
+    /** What TikTok's im/public/resource/refresh answers with, a PublicResourceResponse. */
+    public static class PublicResourceResponse {
+        public final java.util.List<Object> singleResourceRefreshRespList;
+        public int status_code;
+        PublicResourceResponse(int code, Object... cards) {
+            status_code = code;
+            singleResourceRefreshRespList = cards.length == 0 ? null : java.util.Arrays.asList(cards);
+        }
+    }
+
+    private static void chatCards(int code, Object... cards) {
+        FollowDiagnostics.logParsedResponse(
+                new FollowProfileReadbackTest.Request("/tiktok/v1/im/public/resource/refresh"),
+                new FollowProfileReadbackTest.ParsedResponse(new PublicResourceResponse(code, cards)));
+    }
+
+    /**
+     * #523: "Unavailable" on a shared post is TikTok marking its card restricted (4) or abnormal
+     * (5) in this answer, and the report has to say which, without the card's id.
+     */
+    @Test public void aChatCardTikTokMarksUnavailableIsCountedByItsType() {
+        chatCards(0, new CardState(7123456789012345678L, 0), new CardState(1, null));
+        String fine = report();
+        assertTrue(fine, fine.contains("cards in chats (shared posts) TikTok checked since it started: 2 fine"));
+        assertFalse(fine, fine.contains("marked unavailable"));
+
+        chatCards(0, new CardState(2, 4), new CardState(3, 4), new CardState(4, 5), new CardState(5, 9));
+        String report = report();
+        assertTrue(report, report.contains("cards in chats (shared posts) TikTok checked since it started: "
+                + "2 fine, 2 restricted, 1 abnormal, 1 something else"));
+        assertTrue(report, report.contains("last chat card TikTok marked unavailable: "));
+        assertFalse(report, report.contains("7123456789012345678"));
+        assertFalse(report, report.contains("sent no state"));
+
+        chatCards(2053);
+        report = report();
+        assertTrue(report, report.contains("last time TikTok sent no state for a chat's cards: "));
+        assertTrue(report, report.contains("(status_code 2053"));
+    }
+
+    @Test public void aSharedVideoTikTokSendsNothingForIsCounted() {
+        String path = "/aweme/v1/multi/aweme/detail/";
+        FollowDiagnostics.logParsedResponse(new FollowProfileReadbackTest.Request(path),
+                new FollowProfileReadbackTest.ParsedResponse(new BatchDetailList(0, "7123456789012345678")));
+        assertFalse(report(), report().contains("videos loaded by ID"));
+
+        FollowDiagnostics.logParsedResponse(new FollowProfileReadbackTest.Request(path),
+                new FollowProfileReadbackTest.ParsedResponse(new BatchDetailList(2053)));
+        String report = report();
+        assertTrue(report, report.contains(
+                "videos loaded by ID (chats, links) since TikTok started: 1 came back, 1 came back empty"));
+        assertTrue(report, report.contains("last video TikTok sent nothing for: "));
+        assertTrue(report, report.contains("(status_code 2053"));
+        assertFalse(report, report.contains("7123456789012345678"));
+    }
+
     @Test public void aSignInCodeTikTokTurnedDownStaysInTheReport() {
         signIn(SEND_CODE, "{\"data\":{\"captcha\":\"\",\"desc_url\":\"\",\"description\":\""
                 + MAX_ATTEMPTS + "\",\"error_code\":7},\"message\":\"error\"}");

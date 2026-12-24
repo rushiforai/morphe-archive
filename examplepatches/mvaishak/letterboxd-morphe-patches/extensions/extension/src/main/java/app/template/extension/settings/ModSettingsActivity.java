@@ -1,17 +1,18 @@
 package app.template.extension.settings;
 
-import android.app.Activity;
 import android.content.Intent;
-import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowInsets;
+import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
+import androidx.activity.ComponentActivity;
+import androidx.activity.OnBackPressedCallback;
 
 import app.template.extension.alerts.ReleaseAlerts;
 import app.template.extension.artwork.ArtworkHooks;
@@ -43,7 +44,7 @@ import static app.template.extension.settings.ConfigTransfer.*;
  * own header and applies the system-bar insets itself.
  */
 @SuppressWarnings("deprecation")
-public class ModSettingsActivity extends Activity {
+public class ModSettingsActivity extends ComponentActivity {
 
     private boolean refreshOnCreate;
     private byte[] pendingExport;
@@ -53,10 +54,16 @@ public class ModSettingsActivity extends Activity {
     private TextView title;
     private boolean guideOpen;
     private boolean alertsOpen;
+    private final OnBackPressedCallback subpageBack = new OnBackPressedCallback(false) {
+        @Override public void handleOnBackPressed() {
+            showPage(false);
+        }
+    };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        getOnBackPressedDispatcher().addCallback(this, subpageBack);
         if (savedInstanceState != null) {
             pendingExportSections = savedInstanceState.getInt("pendingExportSections");
         }
@@ -99,21 +106,28 @@ public class ModSettingsActivity extends Activity {
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setPadding(dp(16), dp(14), dp(16), dp(14));
+        header.setMinimumHeight(dp(56));
+        header.setPaddingRelative(0, 0, dp(16), 0);
 
-        TextView back = new TextView(this);
-        back.setText("‹");
-        back.setTextColor(Color.WHITE);
-        back.setTextSize(TypedValue.COMPLEX_UNIT_SP, 26f);
-        back.setPadding(0, 0, dp(18), 0);
+        ImageButton back = new ImageButton(this);
+        int arrow = getResources().getIdentifier("ic_arrow_back", "drawable", getPackageName());
+        back.setImageResource(arrow != 0 ? arrow : android.R.drawable.ic_menu_revert);
+        back.setColorFilter(SurfaceColors.primaryText(this));
+        TypedValue ripple = new TypedValue();
+        if (getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, ripple, true))
+            back.setBackgroundResource(ripple.resourceId);
         back.setContentDescription("Back");
-        back.setOnClickListener(v -> onBackPressed());
-        header.addView(back);
+        back.setOnClickListener(v -> getOnBackPressedDispatcher().onBackPressed());
+        header.addView(back, new LinearLayout.LayoutParams(dp(56), dp(56)));
 
         title = new TextView(this);
         title.setText("Letterboxd Mods");
-        title.setTextColor(Color.WHITE);
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f);
+        int titleStyle = getResources().getIdentifier("TextAppearance.Letterboxd.TitleLarge",
+                "style", getPackageName());
+        if (titleStyle != 0) title.setTextAppearance(titleStyle);
+        else title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f);
+        title.setTextColor(SurfaceColors.primaryText(this));
+        title.setAccessibilityHeading(true);
         header.addView(title);
 
         return header;
@@ -126,6 +140,7 @@ public class ModSettingsActivity extends Activity {
     public void openReleaseAlerts() {
         guideOpen = false;
         alertsOpen = true;
+        subpageBack.setEnabled(true);
         title.setText("Release alerts");
         body.removeAllViews();
         body.addView(new app.template.extension.alerts.ReleaseAlertsPage(this),
@@ -136,17 +151,12 @@ public class ModSettingsActivity extends Activity {
     private void showPage(boolean guide) {
         alertsOpen = false;
         guideOpen = guide;
+        subpageBack.setEnabled(guide);
         title.setText(guide ? "Feature Guide" : "Letterboxd Mods");
         body.removeAllViews();
         body.addView(guide ? new ModSettingsView(this, true) : settings,
                 new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
                         LinearLayout.LayoutParams.MATCH_PARENT));
-    }
-
-    @Override
-    public void onBackPressed() {
-        if (guideOpen || alertsOpen) showPage(false);
-        else super.onBackPressed();
     }
 
     private int dp(float value) {

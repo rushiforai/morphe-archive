@@ -3,7 +3,8 @@ package app.hushmessenger.patches
 import app.hushmessenger.patches.coexist.expectedDexSitesFor
 import app.hushmessenger.patches.controls.BASE_PROFILE
 import app.hushmessenger.patches.controls.ControlProfile
-import app.hushmessenger.patches.controls.PROFILE_348023504
+import app.hushmessenger.patches.controls.PROFILE_348119478
+import app.hushmessenger.patches.controls.PROFILE_348119500
 import app.hushmessenger.patches.controls.controlProfileFor
 import com.android.tools.smali.dexlib2.Opcode
 import java.io.File
@@ -88,8 +89,11 @@ class CompatProfileTest {
         }
     }
 
-    @Test fun record348023504GeneratesItsProfileAndSitesExactlyAsInTheSource(@TempDir dir: Path) =
-        assertRecordGeneratesTheSource(348023504, PROFILE_348023504, dir)
+    @Test fun record348119500GeneratesItsProfileAndSitesExactlyAsInTheSource(@TempDir dir: Path) =
+        assertRecordGeneratesTheSource(348119500, PROFILE_348119500, dir)
+
+    @Test fun record348119478GeneratesItsProfileAndSitesExactlyAsInTheSource(@TempDir dir: Path) =
+        assertRecordGeneratesTheSource(348119478, PROFILE_348119478, dir)
 
     private fun assertRecordGeneratesTheSource(code: Int, profile: ControlProfile, dir: Path) {
         assertSame(profile, controlProfileFor("$code"))
@@ -119,24 +123,24 @@ class CompatProfileTest {
     }
 
     @Test fun aRecordLikeAnotherBuildsReusesItsProfileAndSites(@TempDir dir: Path) {
-        assertEquals(BASE_PROFILE.lines(), controlLines(348023504))
+        assertEquals(BASE_PROFILE.lines(), controlLines(348119500))
         copyReport(dir)
         dir.resolve("profiles").createDirectories()
-        Files.copy(profiles.resolve("348023504.txt"), dir.resolve("profiles/348023504.txt"))
-        val twin = dir.resolve("profiles/348023505.txt")
-        twin.writeLines(record(348023504).map { if (it == "code 348023504") "code 348023505" else it })
+        Files.copy(profiles.resolve("348119500.txt"), dir.resolve("profiles/348119500.txt"))
+        val twin = dir.resolve("profiles/348119502.txt")
+        twin.writeLines(record(348119500).map { if (it == "code 348119500") "code 348119502" else it })
         val (exit, output) = compatReport("--kotlin", twin.toString(), script = dir.resolve("CompatReport.java").toString())
         assertEquals(0, exit, output)
         assertFalse("internal val" in output, output)
-        assertContains(output, "the controls match build 348023504.")
-        assertContains(output, "the permission loads match build 348023504.")
+        assertContains(output, "the controls match build 348119500.")
+        assertContains(output, "the permission loads match build 348119500.")
     }
 
     @Test fun aRecordWithUnresolvedControlsListsThemAndGeneratesNothing(@TempDir dir: Path) {
         val broken = dir.resolve("346999999.txt")
-        broken.writeLines(profiles.resolve("348023504.txt").readLines()
+        broken.writeLines(profiles.resolve("348119500.txt").readLines()
             .filterNot { it.startsWith("hook ai_fab ") || it.startsWith("browserPreferenceIndex ") }
-            .map { if (it == "code 348023504") "code 346999999" else it } + "hook people LX/Extra;->A00()Z")
+            .map { if (it == "code 348119500") "code 346999999" else it } + "hook people LX/Extra;->A00()Z")
         val (exit, output) = compatReport("--kotlin", broken.toString())
         assertEquals(1, exit, output)
         assertContains(output, "No profile generated. These controls did not resolve:")
@@ -182,8 +186,8 @@ class CompatProfileTest {
 
     @Test fun aMalformedRecordIsNamedInOneLineAndExitsTwo(@TempDir dir: Path) {
         copyReport(dir)
-        val record = dir.resolve("profiles").createDirectories().resolve("348023504.txt")
-        record.writeLines(profiles.resolve("348023504.txt").readLines() + "hook people")
+        val record = dir.resolve("profiles").createDirectories().resolve("348119500.txt")
+        record.writeLines(profiles.resolve("348119500.txt").readLines() + "hook people")
         val apk = dir.resolve("any.apk")
         ZipOutputStream(Files.newOutputStream(apk)).use { it.putNextEntry(ZipEntry("resources.arsc")); it.closeEntry() }
         val (exit, output) = compatReport(apk.toString(), script = dir.resolve("CompatReport.java").toString())

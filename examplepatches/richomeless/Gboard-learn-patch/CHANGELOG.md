@@ -1,3 +1,9 @@
+## [1.15.0](https://github.com/richomeless/Gboard-learn-patch/compare/v1.14.2...v1.15.0) (2026-12-24)
+
+### ✨ New Features
+
+* English digits on Arabic keyboard, Arabic-Indic on long press ([dc55aa1](https://github.com/richomeless/Gboard-learn-patch/commit/dc55aa100818528fc68b248551cc923129a6069a))
+
 ## [1.14.2](https://github.com/richomeless/Gboard-learn-patch/compare/v1.14.1...v1.14.2) (2026-12-18)
 
 ### 🐛 Bug Fixes

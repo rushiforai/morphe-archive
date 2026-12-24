@@ -51,14 +51,18 @@ export async function openHistory(orm: Orm, account: string) {
 
   async function readOlder(api: SpendingApi, current: () => boolean) {
     const first = Math.floor(charges.size / PAGE_SIZE) + 1;
-    const pages = await Promise.all(
-      Array.from({ length: PAGES_PER_BATCH }, (_, i) => api.history(first + i)),
-    );
-    if (!current()) {
-      return;
+    const batch: Array<HistoryRow> = [];
+    let atEnd = false;
+    for (let i = 0; i < PAGES_PER_BATCH && !atEnd; i++) {
+      const page = await api.history(first + i);
+      if (!current()) {
+        return;
+      }
+      batch.push(...page);
+      atEnd = page.length < PAGE_SIZE;
     }
-    await keep(pages.flat());
-    if (pages.some((page) => page.length < PAGE_SIZE)) {
+    await keep(batch);
+    if (atEnd) {
       await orm.insert(historyRead).values({ account }).onConflictDoNothing();
       complete = true;
     }

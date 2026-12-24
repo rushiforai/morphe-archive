@@ -10,8 +10,11 @@ import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import org.w3c.dom.Element
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -29,7 +32,7 @@ private const val EXTENSION_CLASS = "$EXTENSION_PACKAGE/AccountOrderPatch;"
 private const val PIKO_SETTINGS_REGISTRY = "Lapp/morphe/extension/crimera/settings/SettingsRegistry;"
 
 /** Piko Settings reads item titles and summaries from app string resources by name. */
-private val accountOrderStringsPatch = resourcePatch {
+private val accountOrderStringsPatch = patch {
     execute {
         document("res/values/strings.xml").use { document ->
             val resources = document.documentElement
@@ -64,7 +67,7 @@ internal object SelectionAccountToStringFingerprint : Fingerprint(
 )
 
 @Suppress("unused")
-val accountOrderPatch = bytecodePatch(
+val accountOrderPatch = patch(
     name = "NewX: Custom account order",
     description = "Lets you reorder your logged-in accounts in the account switcher, the side menu, " +
         "and the post composer's account picker. Change the order in Piko Settings > Accounts. " +

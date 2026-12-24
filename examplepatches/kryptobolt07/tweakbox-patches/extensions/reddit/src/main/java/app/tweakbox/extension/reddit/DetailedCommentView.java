@@ -55,7 +55,7 @@ final class DetailedCommentView extends LinearLayout {
     private static volatile boolean fontsLoaded;
 
     private final NameIcon communityIcon;
-    private final android.graphics.drawable.Drawable communityDefault;
+    private final android.graphics.drawable.Drawable communityDefault, profileDefault;
     private final TextView headerLineView;
     private final ImageView badgeView;
     private final TextView replyContextView;
@@ -109,6 +109,7 @@ final class DetailedCommentView extends LinearLayout {
         opColor = optionalColor(context, "rdt_ds_color_primary", Color.parseColor("#0045AC"));
         linkColor = optionalColor(context, "rdt_link_text_color", opColor);
         communityDefault = NameIcon.community(context);
+        profileDefault = NameIcon.plain(context, "icon_user_fill");
         opLabel = optionalString(context, "tag_label_op", "OP");
 
         // 1. Header row: community icon, then "r/Subreddit • post title" over the reply line, then the badge and ⋮.
@@ -244,12 +245,14 @@ final class DetailedCommentView extends LinearLayout {
                 + (next.author == null ? "" : next.author) + "|"
                 + (next.parentAuthor == null ? "" : next.parentAuthor) + "|"
                 + (next.bodyMarkdown == null ? "" : next.bodyMarkdown.length()) + "|"
-                + (next.subredditIcon == null ? "" : next.subredditIcon) + "|"
+                + next.subreddit + "|" + (next.subredditIcon == null ? "" : next.subredditIcon) + "|"
                 + mediaUrl + "|" + next.mediaKind + "|" + next.mediaCount;
         if (key.equals(boundKey)) return;
         boundKey = key;
 
-        String subLabel = next.subreddit.isEmpty() ? "" : "r/" + next.subreddit;
+        // A post in a profile is headed by its account, as in Reddit's own feeds.
+        boolean profile = ArchiveModel.profileOwner(next.subreddit) != null;
+        String subLabel = next.subreddit.isEmpty() ? "" : ArchiveModel.prefixed(next.subreddit);
         String title = next.postTitle == null ? "" : next.postTitle.trim();
         subredditSpanEnd = subLabel.length();
         SpannableStringBuilder headerLine = new SpannableStringBuilder();
@@ -270,7 +273,7 @@ final class DetailedCommentView extends LinearLayout {
         headerLineView.setText(headerLine);
         headerLineView.setVisibility(headerLine.length() == 0 ? GONE : VISIBLE);
 
-        communityIcon.bind(next.subredditIcon, communityDefault);
+        communityIcon.bind(next.subredditIcon, profile ? profileDefault : communityDefault);
 
         ActivityBadges.Kind kind = ActivityBadges.of(next.commentId);
         if (kind == null) {
@@ -430,6 +433,11 @@ final class DetailedCommentView extends LinearLayout {
                 case STRIKE:
                     ssb.setSpan(new android.text.style.StrikethroughSpan(), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                     break;
+                case SPOILER:
+                    // Covered. Opening the comment shows Reddit's own spoiler, which a tap reveals.
+                    ssb.setSpan(new ForegroundColorSpan(tone2), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    ssb.setSpan(new BackgroundColorSpan(tone2), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    break;
                 case CODE:
                 case CODE_BLOCK:
                     ssb.setSpan(new FontSpan(monoFace), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
@@ -483,7 +491,7 @@ final class DetailedCommentView extends LinearLayout {
         fontsLoaded = true;
     }
 
-    private static Typeface loadFont(Context context, String name, Typeface fallback) {
+    static Typeface loadFont(Context context, String name, Typeface fallback) {
         try {
             int id = context.getResources().getIdentifier(name, "font", context.getPackageName());
             if (id != 0) {

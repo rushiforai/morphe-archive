@@ -8,7 +8,7 @@ import java.util.TimeZone;
  * colour rules are unit tested; {@link ModernChat} applies them. Dimensions are parameters, not
  * constants of the drawing code, so presets can be added later.
  */
-public final class ChatStyle {
+final class ChatStyle {
     private ChatStyle() { }
 
     // ==================== dimensions (dp) ====================
@@ -74,7 +74,7 @@ public final class ChatStyle {
      * of the run drops to {@code join}: the top one unless this is the first bubble, the bottom one unless
      * it is the last.
      */
-    public static float[] corners(float radius, float join, boolean sent, boolean first, boolean last) {
+    static float[] corners(float radius, float join, boolean sent, boolean first, boolean last) {
         float top = first ? radius : join;
         float bottom = last ? radius : join;
         float topLeft = sent ? radius : top;
@@ -156,7 +156,7 @@ public final class ChatStyle {
     }
 
     /** Small grey footer text (time, status) and date separator. */
-    public static int footerColor(boolean dark) {
+    static int footerColor(boolean dark) {
         return senderNameColor(dark);
     }
 
@@ -237,7 +237,7 @@ public final class ChatStyle {
      * Fill of every sent bubble: the accent blended onto the chat page colour at 8% (Light) or 12% (Dark,
      * AMOLED), so the theme's own text colour stays readable on it. Opaque when {@code page} is.
      */
-    public static int sentFill(int accent, int page, boolean dark) {
+    static int sentFill(int accent, int page, boolean dark) {
         return blend(accent, page, dark ? SENT_TINT_DARK : SENT_TINT_LIGHT);
     }
 
@@ -255,7 +255,7 @@ public final class ChatStyle {
     static final int RECEIVED_DARK = 0xFF303030;
     static final int RECEIVED_AMOLED = 0xFF1C1C1E;
 
-    public static int receivedFill(boolean dark, boolean amoled) {
+    static int receivedFill(boolean dark, boolean amoled) {
         if (!dark) return RECEIVED_LIGHT;
         return amoled ? RECEIVED_AMOLED : RECEIVED_DARK;
     }
@@ -266,7 +266,7 @@ public final class ChatStyle {
     }
 
     /** {@code amount} (0..1) of {@code over} on {@code base}; the result is opaque when {@code base} is. */
-    public static int blend(int over, int base, float amount) {
+    static int blend(int over, int base, float amount) {
         float t = Math.max(0f, Math.min(1f, amount));
         int a = mix(over >>> 24, base >>> 24, t);
         int r = mix((over >> 16) & 0xFF, (base >> 16) & 0xFF, t);

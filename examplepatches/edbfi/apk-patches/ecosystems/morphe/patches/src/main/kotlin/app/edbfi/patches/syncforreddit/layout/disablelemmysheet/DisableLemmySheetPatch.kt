@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.patches.syncforreddit.layout.disablelemmysheet
 
+import app.edbfi.patches.shared.one
+import app.edbfi.patches.shared.prototype
+import app.edbfi.patches.shared.remove
 import app.edbfi.patches.syncforreddit.SYNC_FOR_REDDIT
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
-import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
-import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.matchSingle
@@ -17,7 +18,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 // The helper that shows a bottom sheet given its class.
-private val SHOW_SHEET_PARAMETERS = listOf("Ljava/lang/Class;", "Landroidx/fragment/app/FragmentManager;")
+private const val SHOW_SHEET = "(Ljava/lang/Class;Landroidx/fragment/app/FragmentManager;)V"
 
 @Suppress("unused")
 val disableLemmySheetPatch =
@@ -34,8 +35,7 @@ val disableLemmySheetPatch =
             val code = onCreate.instructions.toList()
 
             val sheetClass =
-                code.indices.singleOrNull { i -> code[i].opcode == Opcode.CONST_CLASS && code[i].getReference<TypeReference>()?.type == sheet }
-                    ?: throw PatchException("Expected one const-class $sheet in MainActivity.onCreate")
+                code.indices.filter { i -> code[i].opcode == Opcode.CONST_CLASS && code[i].getReference<TypeReference>()?.type == sheet }.one("const-class $sheet in MainActivity.onCreate")
             val classRegister = (code[sheetClass] as OneRegisterInstruction).registerA
 
             // The class goes to the show-sheet helper in the same straight-line code: no branch in or out, and no write
@@ -52,11 +52,10 @@ val disableLemmySheetPatch =
                         val reference = code[i].getReference<MethodReference>()
                         code[i].opcode == Opcode.INVOKE_STATIC &&
                             (code[i] as FiveRegisterInstruction).registerC == classRegister &&
-                            reference?.returnType == "V" &&
-                            reference.parameterTypes.map { it.toString() } == SHOW_SHEET_PARAMETERS
+                            reference?.prototype == SHOW_SHEET
                     }
-            val show = shows.singleOrNull() ?: throw PatchException("Expected one call that shows $sheet, found ${shows.size}")
-            onCreate.removeInstruction(show)
+            val show = shows.one("call that shows $sheet")
+            onCreate.remove(show).apply()
         }
     }
 

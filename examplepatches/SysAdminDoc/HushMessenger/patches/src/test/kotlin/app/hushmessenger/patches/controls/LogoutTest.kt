@@ -1,21 +1,19 @@
 package app.hushmessenger.patches.controls
 
+import app.hushmessenger.patches.stockApksByProfile
 import app.morphe.patcher.patch.PatchException
 import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.DexFileFactory
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
-import java.nio.file.Files
-import java.nio.file.Path
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
+import app.hushmessenger.patches.StockFixtureCache
 
 /** Messenger 584.1's account switcher Log out (346816973's KEQ.A00), the shape every supported build has. */
 private const val LAUNCHER = "LX/KEQ;->A00(Landroid/content/Context;)V"
@@ -44,6 +42,27 @@ private val LAUNCHER_BODY_590 = """
     invoke-static {p0, v1, v0, v2, v3}, $ACCOUNT_LOGIN_ACTIVITY->A1K(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Z)Landroid/content/Intent;
     move-result-object v0
     invoke-static {p0, v0}, LX/0Yb;->A09(Landroid/content/Context;Landroid/content/Intent;)Z
+    return-void
+""".trimIndent()
+
+/** 591's launcher (348119500's Qxo.A00): the builder takes an enum and no source, which goes on the intent after. */
+private const val LAUNCHER_591 = "LX/Qxo;->A00(Landroid/content/Context;)V"
+private val LAUNCHER_BODY_591 = """
+    sget-object v1, LX/ROL;->A01:LX/ROL;
+    sget-object v0, LX/0PC;->A0N:Ljava/lang/Integer;
+    invoke-virtual {v1, v0}, LX/ROL;->A00(Ljava/lang/Integer;)V
+    const/4 v6, 0x0
+    const-string v5, "entry_point_logout"
+    const-string v2, "ACCOUNT_SWITCHER"
+    const/4 v8, 0x0
+    sget-object v4, LX/QiO;->A02:LX/QiO;
+    move-object v3, v9
+    move-object v7, v6
+    invoke-static/range {v3 .. v8}, $ACCOUNT_LOGIN_ACTIVITY->A0N(Landroid/content/Context;LX/QiO;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Z)Landroid/content/Intent;
+    move-result-object v1
+    const-string v0, "logout_source"
+    invoke-virtual {v1, v0, v2}, Landroid/content/Intent;->putExtra(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;
+    invoke-static {v9, v1}, LX/0nY;->A0A(Landroid/content/Context;Landroid/content/Intent;)Z
     return-void
 """.trimIndent()
 
@@ -78,6 +97,14 @@ class LogoutTest {
             assertTrue(body != LAUNCHER_BODY_590, case)
             assertNull(findLogoutRoute(listOf(fixtureClass("LX/XSI;", listOf(launcher590(body))))), case)
         }
+    }
+
+    @Test fun the591LauncherPutsItsSourceOnTheIntent() {
+        fun route(body: String) = findLogoutRoute(listOf(fixtureClass("LX/Qxo;", listOf(fixtureMethod(LAUNCHER_591, body, 10,
+            AccessFlags.PUBLIC.value or AccessFlags.STATIC.value or AccessFlags.FINAL.value)))))
+        assertEquals(LAUNCHER_591, route(LAUNCHER_BODY_591))
+        assertNull(route(LAUNCHER_BODY_591.replace("const/4 v8, 0x0", "const/4 v8, 0x1")))
+        assertNull(route(LAUNCHER_BODY_591.replace("{v9, v1}, LX/0nY", "{v9, v4}, LX/0nY")))
     }
 
     @Test fun aLauncherThatMovedIsNoRoute() {
@@ -127,24 +154,20 @@ class LogoutTest {
         assertFailsWith<PatchException> { resolveLogoutRoute(listOf(fixtureClass("LX/KEQ;", listOf(launcher()))), null) }
     }
 
-    @Test fun everySupportedBuildHasMessengersOwnLogOut() {
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        assertEquals(controlProfiles.size, apks.size)
+    @Tag("native") @Test fun everySupportedBuildHasMessengersOwnLogOut() {
+        val apks = stockApksByProfile()
         for (apk in apks) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
-            val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val classes = dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes }
+            val classes = StockFixtureCache.classes(apk)
             val route = findLogoutRoute(classes)
             val launcher = classes.flatMap { it.methods }.single { it.hookId() == route }
             val built = launcher.implementation!!.instructions.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
                 .single { it.definingClass == ACCOUNT_LOGIN_ACTIVITY }
             // Redex names the login screen's intent builder differently from build to build, so its shape is what's pinned.
-            // 590 adds a third String and a flag.
-            val shape = listOf("Landroid/content/Context;", "Ljava/lang/String;", "Ljava/lang/String;") +
-                (if (code.startsWith("348")) listOf("Ljava/lang/String;", "Z") else emptyList())
-            assertEquals(shape, built.parameterTypes.map { it.toString() }, code)
+            // 591 takes an enum, whose name Redex picks, then three Strings and a flag.
+            val shape = built.parameterTypes.map { it.toString() }
+            assertEquals(listOf("Landroid/content/Context;", "Ljava/lang/String;", "Ljava/lang/String;", "Ljava/lang/String;", "Z"),
+                shape.filterIndexed { i, _ -> i != 1 }, code)
             assertEquals("Landroid/content/Intent;", built.returnType, code)
             val defined = classes.single { it.type == ACCOUNT_LOGIN_ACTIVITY }.methods
                 .single { it.name == built.name && it.parameterTypes.map { p -> p.toString() } == shape }

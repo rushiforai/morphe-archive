@@ -15,7 +15,7 @@ object Constants {
             // The patch finds React Native's own classes, which R8 keeps unobfuscated,
             // so it should keep working on later versions.
             AppTarget(version = null, isExperimental = true),
-            AppTarget(version = "2.2.12"),
+            AppTarget(version = "2.2.13"),
         ),
     )
 }

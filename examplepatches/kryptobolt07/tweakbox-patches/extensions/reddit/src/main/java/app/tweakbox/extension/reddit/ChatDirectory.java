@@ -229,8 +229,8 @@ final class ChatDirectory {
                 }
                 keep = next;
                 if (snapshot != null) {
-                    // Rows that were only in the deleted file must count as missing, so they can load again.
-                    if (erase || next == ChatPreferences.Keep.OFF || (wipe && catalog.floor > 0)) {
+                    // Deleted rows must count as missing. A new file would otherwise record them as read without having them.
+                    if (wipe) {
                         catalog.clearHistory();
                         skipped.clear();
                         catalog.seed();
@@ -239,7 +239,7 @@ final class ChatDirectory {
                     commit();
                 }
             } catch (RuntimeException failure) {
-                storage.failure();
+                storageFailed();
             }
             // A list that was never read, because search was off, loads the next time Chats or search is open.
             incomplete = next != ChatPreferences.Keep.OFF && !pages.resting();
@@ -257,18 +257,28 @@ final class ChatDirectory {
             try {
                 storage.limit(target, catalog);
             } catch (RuntimeException failure) {
-                storage.failure();
+                storageFailed();
             }
             wake(0);
             done.run();
         });
     }
 
+    /** Saving stopped. Messages that were only in the file count as missing again, so search can ask for them. */
+    private void storageFailed() {
+        storage.failure();
+        if (catalog.floor == 0) return;
+        catalog.clearHistory();
+        skipped.clear();
+        catalog.seed();
+        if (snapshot != null) commitSoon();
+    }
+
     private void save() {
         try {
             storage.begin(app, snapshot.currentUserId, catalog, pages);
         } catch (RuntimeException failure) {
-            storage.failure();
+            storageFailed();
         }
     }
 
@@ -321,7 +331,7 @@ final class ChatDirectory {
                     storage.open(app, me);
                     storage.directory(catalog, pages);
                 } catch (RuntimeException error) {
-                    storage.failure();
+                    storageFailed();
                 }
             }
             catalog.local(session, local);
@@ -329,7 +339,7 @@ final class ChatDirectory {
             try {
                 storage.preload(catalog);
             } catch (RuntimeException error) {
-                storage.failure();
+                storageFailed();
             }
             boolean traversing = false;
             if (keep != ChatPreferences.Keep.OFF) {
@@ -439,7 +449,7 @@ final class ChatDirectory {
         try {
             storage.saveDirectory(catalog, pages);
         } catch (RuntimeException error) {
-            storage.failure();
+            storageFailed();
         }
     }
 
@@ -448,7 +458,7 @@ final class ChatDirectory {
         try {
             storage.sync(catalog, pages);
         } catch (RuntimeException error) {
-            storage.failure();
+            storageFailed();
         }
     }
 
@@ -525,7 +535,7 @@ final class ChatDirectory {
                     return;
                 }
             } catch (RuntimeException unavailable) {
-                storage.failure();
+                storageFailed();
             }
             // Nothing is needed. Try the list again later if it did not finish.
             if (!incomplete) return;
@@ -605,7 +615,7 @@ final class ChatDirectory {
             if (catalog.rooms.lost(room)) storage.purge(catalog, pages);
             else if (!skipped.contains(room)) storage.savePage(catalog, history);
         } catch (RuntimeException unavailable) {
-            storage.failure();
+            storageFailed();
         }
     }
 

@@ -36,7 +36,7 @@ $ErrorActionPreference = 'Stop'
 # ---------------------------------------------------------------------------
 $script:LaftelRepoRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $script:LaftelPackage = 'laftel.net.laftel'
-$script:LaftelDefaultVersion = '3.124.0'
+$script:LaftelDefaultVersion = '3.126.0'
 $script:LaftelLogTag = 'LaftelPatches'
 $script:DesktopBundledPatcher = '2.9.0'      # morphe-desktop 2.7.0 이 번들한 morphe-patcher
 $script:RequiredJavaMajor = 21

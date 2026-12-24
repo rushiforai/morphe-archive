@@ -27,7 +27,8 @@ import dev.hyzor.patches.util.returnEarly
  * This is the same hook as rushiranpise/morphe-patches' 6.33.0 patch. Its `r()` no longer exists
  * in 6.48.0: the delegate chain was flattened and the equivalent isSubscribed bit is `P()`.
  * 6.50.0 keeps that bit as `P()` (the neighbouring getters were renamed `E()`/`K()` ->
- * `D()`/`J()`), so the hook is unchanged. 6.51.0 and 6.52.0 kept every letter.
+ * `D()`/`J()`), so the hook is unchanged. 6.51.0 kept every letter, 6.52.0 flattened `P()` to a
+ * direct field read and 6.53.0 restored the delegate chain; the hook and the patch are unchanged.
  */
 @Suppress("unused")
 val unlockSubscriptionPatch = patch(

@@ -1,0 +1,93 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
+  "version": "1.0.1",
+  "patches": [
+    {
+      "name": "Z-Board Tweaks & Glass",
+      "description": "Transforms Gboard with Z-Board frosted glass backdrop blur, luminous top/bottom contour glow, dynamic wallpaper Monet Enter accent, 120fps spring key press & neighbor glow animations, minimal monochrome key popups, Z-Board icons & typography, full sub-panel glass theming, optional O-Haptics, and a live customization screen. Works standalone or stacked alongside jasonwu1994/Gboard-patches.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.inputmethod.latin",
+          "name": "Gboard",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#1A73E8",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "18.8.3.1022711984-release-arm64-v8a",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Package Rename",
+      "description": "Renames Gboard's package and display name so it installs side-by-side alongside preinstalled system Gboard on non-root devices. Disable if root-mounting or using another Package Rename patch.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.inputmethod.latin",
+          "name": "Gboard",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#1A73E8",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "18.8.3.1022711984-release-arm64-v8a",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "package_name",
+          "title": "Package name",
+          "description": "Custom package name for side-by-side installation. Set to com.google.android.inputmethod.latin to keep the original package name.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "com.zboard.gboard",
+          "values": null
+        },
+        {
+          "key": "app_display_name",
+          "title": "App display name",
+          "description": "Display name shown in the Android keyboard picker and app list.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "Gboard Z-Board",
+          "values": null
+        }
+      ]
+    }
+  ]
+}

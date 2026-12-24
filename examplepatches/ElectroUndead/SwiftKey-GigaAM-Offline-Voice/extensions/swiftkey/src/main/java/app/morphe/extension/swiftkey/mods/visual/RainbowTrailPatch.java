@@ -23,6 +23,11 @@ public final class RainbowTrailPatch {
 
     private static float pointDistance;
 
+    /** Patched to return true by RainbowSwipeTrailPatch when the Morphe patch is enabled. */
+    public static boolean isPatchEnabled() {
+        return false;
+    }
+
     /**
      * Injected at the start of each trail draw call.
      *

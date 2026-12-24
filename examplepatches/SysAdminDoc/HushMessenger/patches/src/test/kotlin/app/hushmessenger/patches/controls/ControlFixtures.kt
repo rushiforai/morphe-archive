@@ -97,46 +97,50 @@ internal fun originalBuildMethod(body: String = "const-string v0, \"\"\nreturn-o
 internal fun nativeBubbleRoutesMethod(body: String = "const/4 v0, 0x0\nreturn v0") =
     fixtureMethod(NATIVE_BUBBLE_ROUTES, body, 1, AccessFlags.PUBLIC.value or AccessFlags.STATIC.value)
 
-/** Native A00/A01 bodies from build 348023523 (590), with the profile's mapped references. */
-internal fun bubbleEligibilityMethod(body: String? = null) = fixtureMethod(activeProfile.hooks.getValue("bubbles").single(), body ?: """
+/** Native A00/A01 bodies from build 348119500 (591), with the profile's mapped references. */
+internal fun bubbleEligibilityMethod(body: String? = null, flags: Int = AccessFlags.STATIC.value) =
+    fixtureMethod(activeProfile.hooks.getValue("bubbles").single(), body ?: """
     sget v1, Landroid/os/Build${'$'}VERSION;->SDK_INT:I
     const/16 v0, 0x1e
-    if-lt v1, v0, :not_eligible
-    iget-object v0, p0, ${activeProfile.hooks.getValue("bubbles").single().substringBefore("->")}->A02:LX/13Z;
-    invoke-interface {v0}, LX/13Y;->DpX()Ljava/lang/Object;
+    if-ge v1, v0, :new_enough
+    const-string v0, "unsupported_android_version"
+    return-object v0
+    :new_enough
+    iget-object v0, p0, ${activeProfile.hooks.getValue("bubbles").single().substringBefore("->")}->A02:LX/13Y;
+    invoke-interface {v0}, LX/13X;->DrS()Ljava/lang/Object;
     move-result-object v0
-    invoke-static {v0}, LX/ZGV;->A0o(Ljava/lang/Object;)V
+    invoke-static {v0}, LX/Vka;->A0r(Ljava/lang/Object;)V
     check-cast v0, Landroid/app/ActivityManager;
     invoke-virtual {v0}, Landroid/app/ActivityManager;->isLowRamDevice()Z
     move-result v0
-    if-nez v0, :not_eligible
-    const/4 v0, 0x1
-    return v0
-    :not_eligible
+    if-eqz v0, :eligible
+    const-string v0, "low_ram_device"
+    return-object v0
+    :eligible
     const/4 v0, 0x0
-    return v0
-""".trimIndent(), 3)
+    return-object v0
+""".trimIndent(), 3, flags)
 
 internal fun nativeBubbleModeMethod(body: String? = null) = fixtureMethod(activeProfile.hooks.getValue("bubble_mode").single(), body ?: """
     const/4 v2, 0x0
-    invoke-static {p1, v2}, LX/33W;->A0j(Ljava/lang/Object;I)V
-    invoke-virtual {p0}, ${activeProfile.hooks.getValue("bubbles").single()}
-    move-result v0
-    if-eqz v0, :not_native
-    iget-object v0, p0, ${activeProfile.hooks.getValue("bubbles").single().substringBefore("->")}->A01:LX/13Z;
-    invoke-interface {v0}, LX/13Y;->DpX()Ljava/lang/Object;
+    invoke-static {p1, v2}, LX/Vka;->A17(Ljava/lang/Object;I)V
+    invoke-static {p0}, ${activeProfile.hooks.getValue("bubbles").single()}
+    move-result-object v0
+    if-nez v0, :not_native
+    iget-object v0, p0, ${activeProfile.hooks.getValue("bubbles").single().substringBefore("->")}->A01:LX/13Y;
+    invoke-interface {v0}, LX/13X;->DrS()Ljava/lang/Object;
     move-result-object v1
-    invoke-static {v1}, LX/ZGV;->A0o(Ljava/lang/Object;)V
+    invoke-static {v1}, LX/Vka;->A0r(Ljava/lang/Object;)V
     check-cast v1, ${activeProfile.bubbleCapabilityGetter.substringBefore("->")}
     const/16 v0, 0x1c
     invoke-virtual {v1, p1, v0}, ${activeProfile.bubbleCapabilityGetter}
     move-result v0
     if-eqz v0, :not_native
-    iget-object v0, p0, ${activeProfile.hooks.getValue("bubbles").single().substringBefore("->")}->A03:LX/13Z;
-    invoke-interface {v0}, LX/13Y;->DpX()Ljava/lang/Object;
+    iget-object v0, p0, ${activeProfile.hooks.getValue("bubbles").single().substringBefore("->")}->A03:LX/13Y;
+    invoke-interface {v0}, LX/13X;->DrS()Ljava/lang/Object;
     move-result-object v0
-    invoke-static {v0}, LX/ZGV;->A0o(Ljava/lang/Object;)V
-    invoke-static {}, LX/1DP;->A08()LX/cIZ;
+    invoke-static {v0}, LX/Vka;->A0r(Ljava/lang/Object;)V
+    invoke-static {}, LX/2zN;->A07()LX/YnC;
     move-result-object v2
     const-wide v0, ${BUBBLE_ROLLOUT}L
     check-cast v2, Lcom/facebook/mobileconfig/factory/MobileConfigUnsafeContext;
@@ -346,7 +350,7 @@ internal fun peopleStoryMethod(
 internal fun peopleJewelMethod(
     key: String = "LX/JTx;->A01:LX/1BL;",
     resultRegister: String = "v0",
-    serverFlag: String = "72344098421423677L",
+    serverFlag: String = "72344081241554544L",
     serverTarget: String = ":shown",
     flags: Int = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
     inlinedReset: Boolean = false,

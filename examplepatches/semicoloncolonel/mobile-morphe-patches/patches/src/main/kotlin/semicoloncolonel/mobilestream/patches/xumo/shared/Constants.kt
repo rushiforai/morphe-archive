@@ -11,6 +11,9 @@ object Constants {
         description = "The mobile app (com.xumo.xumo), not the Android TV app (com.xumo.xumo.tv).",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x6C2BD9,
-        targets = listOf(AppTarget("4.6.21")),
+        targets = listOf(
+            // No version code: predates the version code rule.
+            AppTarget("4.6.21"),
+        ),
     )
 }

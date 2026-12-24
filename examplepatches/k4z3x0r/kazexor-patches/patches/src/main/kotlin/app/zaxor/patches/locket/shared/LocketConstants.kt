@@ -52,7 +52,6 @@ internal object LocketFeatureId {
     const val ZOOM_BAR = "lk_kx_zoom_bar"
     const val EXPOSURE_FOCUS = "lk_kx_exposure_focus"
     const val GRID_HORIZON = "lk_kx_grid_horizon"
-    const val TORCH_MIC = "lk_kx_torch_mic"
     const val SELFIE_FLASH = "lk_kx_selfie_flash"
     const val VOLUME_TIMER = "lk_kx_volume_timer"
     const val LANDSCAPE_POCKET = "lk_kx_landscape_pocket"
@@ -86,7 +85,6 @@ internal object LocketFeatureId {
     const val APP_LOCK = "lk_kx_app_lock"
     const val RECENTS_PUSH = "lk_kx_recents_push"
     const val EXIF_SCRUBBER = "lk_kx_exif_scrubber"
-    const val SCREENSHOT_PII = "lk_kx_screenshot_pii"
     const val FRIEND_DND = "lk_kx_friend_dnd"
 
     // 06 · Appearance & Speed (5)

@@ -18,8 +18,7 @@ import app.template.patches.shared.Constants.COMPATIBILITY_LETTERBOXD
 @Suppress("unused")
 val hideAdsPatch = bytecodePatch(
     name = "Hide ads",
-    description = "Stops the Google AdMob banners shown to free accounts from loading anywhere " +
-        "in the app. On by default.",
+    description = "Remove advertising banners throughout the app.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LETTERBOXD)

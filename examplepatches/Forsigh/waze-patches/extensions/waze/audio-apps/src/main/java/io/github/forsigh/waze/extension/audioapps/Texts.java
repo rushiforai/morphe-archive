@@ -6,6 +6,8 @@ import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 
+import io.github.forsigh.waze.extension.audioapps.settings.ForsighSettings;
+
 /**
  * The few visible strings, in the languages Waze ships. Literals rather than resources: an extension
  * ships no resource table. The language is Waze's own (a per-app language included), English otherwise.
@@ -21,13 +23,17 @@ final class Texts {
                 "nl", "Toevoegen", "pl", "Dodaj", "ru", "Добавить", "uk", "Додати", "tr", "Ekle",
                 "ar", "إضافة", "hi", "जोड़ें", "id", "Tambah", "ms", "Tambah", "th", "เพิ่ม",
                 "vi", "Thêm", "ja", "追加", "ko", "추가", "zh", "添加", "zh_TW", "新增",
-                "sv", "Lägg till", "fi", "Lisää", "et", "Lisa", "hu", "Hozzáadás");
+                "sv", "Lägg till", "fi", "Lisää", "et", "Lisa", "hu", "Hozzáadás",
+                "bg", "Добави", "cs", "Přidat", "da", "Tilføj", "el", "Προσθήκη", "hr", "Dodaj", "lt", "Pridėti",
+                "nb", "Legg til", "ro", "Adaugă", "sk", "Pridať", "sl", "Dodaj");
         put("back", "Back",
                 "fr", "Retour", "de", "Zurück", "es", "Atrás", "it", "Indietro", "pt", "Voltar",
                 "nl", "Terug", "pl", "Wstecz", "ru", "Назад", "uk", "Назад", "tr", "Geri",
                 "ar", "رجوع", "hi", "वापस", "id", "Kembali", "ms", "Kembali", "th", "ย้อนกลับ",
                 "vi", "Quay lại", "ja", "戻る", "ko", "뒤로", "zh", "返回", "zh_TW", "返回",
-                "sv", "Tillbaka", "fi", "Takaisin", "et", "Tagasi", "hu", "Vissza");
+                "sv", "Tillbaka", "fi", "Takaisin", "et", "Tagasi", "hu", "Vissza",
+                "bg", "Назад", "cs", "Zpět", "da", "Tilbage", "el", "Πίσω", "hr", "Natrag", "lt", "Atgal",
+                "nb", "Tilbake", "ro", "Înapoi", "sk", "Späť", "sl", "Nazaj");
         put("title", "Audio apps",
                 "fr", "Applications audio", "de", "Audio-Apps", "es", "Apps de audio", "it", "App audio",
                 "pt", "Apps de áudio", "nl", "Audio-apps", "pl", "Aplikacje audio", "ru", "Аудиоприложения",
@@ -35,7 +41,10 @@ final class Texts {
                 "hi", "ऑडियो ऐप्स", "id", "Aplikasi audio", "ms", "Apl audio", "th", "แอปเสียง",
                 "vi", "Ứng dụng âm thanh", "ja", "オーディオアプリ", "ko", "오디오 앱", "zh", "音频应用",
                 "zh_TW", "音訊應用程式", "sv", "Ljudappar", "fi", "Äänisovellukset", "et", "Heliäpid",
-                "hu", "Hangalkalmazások");
+                "hu", "Hangalkalmazások",
+                "bg", "Аудио приложения", "cs", "Zvukové aplikace", "da", "Lydapps", "el", "Εφαρμογές ήχου",
+                "hr", "Audio aplikacije", "lt", "Garso programėlės", "nb", "Lydapper", "ro", "Aplicații audio",
+                "sk", "Zvukové aplikácie", "sl", "Zvočne aplikacije");
         put("subtitle", "Choose the apps Waze offers in its audio player.",
                 "fr", "Choisissez les applications que Waze propose dans son lecteur audio.",
                 "de", "Wähle die Apps, die Waze in seinem Audioplayer anbietet.",
@@ -60,7 +69,17 @@ final class Texts {
                 "sv", "Välj vilka appar Waze erbjuder i sin ljudspelare.",
                 "fi", "Valitse sovellukset, joita Waze tarjoaa äänisoittimessaan.",
                 "et", "Vali rakendused, mida Waze oma helipleieris pakub.",
-                "hu", "Válaszd ki, mely alkalmazásokat kínálja a Waze a lejátszójában.");
+                "hu", "Válaszd ki, mely alkalmazásokat kínálja a Waze a lejátszójában.",
+                "bg", "Избери приложенията, които Waze предлага в аудио плейъра си.",
+                "cs", "Vyberte aplikace, které Waze nabízí ve svém přehrávači.",
+                "da", "Vælg de apps, Waze tilbyder i sin lydafspiller.",
+                "el", "Διάλεξε τις εφαρμογές που προσφέρει το Waze στο πρόγραμμα αναπαραγωγής του.",
+                "hr", "Odaberi aplikacije koje Waze nudi u svom audio playeru.",
+                "lt", "Pasirink programėles, kurias Waze siūlo savo garso grotuve.",
+                "nb", "Velg appene Waze tilbyr i lydspilleren sin.",
+                "ro", "Alege aplicațiile pe care Waze le oferă în playerul audio.",
+                "sk", "Vyberte aplikácie, ktoré Waze ponúka vo svojom prehrávači.",
+                "sl", "Izberi aplikacije, ki jih Waze ponuja v svojem predvajalniku.");
         put("empty", "No media app found on this phone.",
                 "fr", "Aucune application multimédia trouvée sur ce téléphone.",
                 "de", "Keine Medien-App auf diesem Telefon gefunden.",
@@ -85,13 +104,25 @@ final class Texts {
                 "sv", "Ingen medieapp hittades på telefonen.",
                 "fi", "Puhelimesta ei löytynyt mediasovelluksia.",
                 "et", "Selles telefonis ei leitud ühtegi meediarakendust.",
-                "hu", "Nem található médiaalkalmazás ezen a telefonon.");
+                "hu", "Nem található médiaalkalmazás ezen a telefonon.",
+                "bg", "На този телефон не е намерено медийно приложение.",
+                "cs", "V tomto telefonu nebyla nalezena žádná mediální aplikace.",
+                "da", "Der blev ikke fundet nogen medieapp på denne telefon.",
+                "el", "Δεν βρέθηκε εφαρμογή πολυμέσων σε αυτό το τηλέφωνο.",
+                "hr", "Na ovom telefonu nema nijedne medijske aplikacije.",
+                "lt", "Šiame telefone nerasta medijos programėlių.",
+                "nb", "Fant ingen medieapper på denne telefonen.",
+                "ro", "Nu s-a găsit nicio aplicație media pe acest telefon.",
+                "sk", "V tomto telefóne sa nenašla žiadna mediálna aplikácia.",
+                "sl", "V tem telefonu ni najdene nobene predstavnostne aplikacije.");
         put("done", "Done",
                 "fr", "Terminé", "de", "Fertig", "es", "Listo", "it", "Fine", "pt", "Concluído",
                 "nl", "Klaar", "pl", "Gotowe", "ru", "Готово", "uk", "Готово", "tr", "Bitti",
                 "ar", "تم", "hi", "हो गया", "id", "Selesai", "ms", "Selesai", "th", "เสร็จสิ้น",
                 "vi", "Xong", "ja", "完了", "ko", "완료", "zh", "完成", "zh_TW", "完成",
-                "sv", "Klar", "fi", "Valmis", "et", "Valmis", "hu", "Kész");
+                "sv", "Klar", "fi", "Valmis", "et", "Valmis", "hu", "Kész",
+                "bg", "Готово", "cs", "Hotovo", "da", "Færdig", "el", "Τέλος", "hr", "Gotovo", "lt", "Atlikta",
+                "nb", "Ferdig", "ro", "Gata", "sk", "Hotovo", "sl", "Končano");
         put("restart", "Waze restarts to apply changes.",
                 "fr", "Waze redémarre pour appliquer les changements.",
                 "de", "Waze startet neu, um die Änderungen zu übernehmen.",
@@ -116,7 +147,17 @@ final class Texts {
                 "sv", "Waze startar om för att tillämpa ändringarna.",
                 "fi", "Waze käynnistyy uudelleen muutosten käyttöönottoa varten.",
                 "et", "Waze taaskäivitub muudatuste rakendamiseks.",
-                "hu", "A Waze újraindul a módosítások alkalmazásához.");
+                "hu", "A Waze újraindul a módosítások alkalmazásához.",
+                "bg", "Waze се рестартира, за да приложи промените.",
+                "cs", "Waze se restartuje, aby se změny projevily.",
+                "da", "Waze genstarter for at anvende ændringerne.",
+                "el", "Το Waze επανεκκινείται για να εφαρμόσει τις αλλαγές.",
+                "hr", "Waze se ponovno pokreće radi primjene promjena.",
+                "lt", "Waze paleidžiama iš naujo, kad pakeitimai įsigaliotų.",
+                "nb", "Waze starter på nytt for å bruke endringene.",
+                "ro", "Waze repornește ca să aplice modificările.",
+                "sk", "Waze sa reštartuje, aby sa zmeny prejavili.",
+                "sl", "Waze se znova zažene, da uveljavi spremembe.");
     }
 
     private Texts() {
@@ -137,6 +178,11 @@ final class Texts {
         try {
             Context context = AudioApps.appContext();
             if (context != null) {
+                // the language picked in Forsigh Patches comes first
+                String chosen = ForsighSettings.text(context, ForsighSettings.KEY_PANEL_LANG, "");
+                if (!chosen.isEmpty()) {
+                    return chosen;
+                }
                 locale = context.getResources().getConfiguration().getLocales().get(0);
             }
         } catch (Throwable ignored) {
@@ -148,6 +194,9 @@ final class Texts {
         String language = locale.getLanguage();
         if ("in".equals(language)) {
             return "id"; // legacy code for Indonesian
+        }
+        if ("no".equals(language)) {
+            return "nb"; // Waze's Norwegian locale carries the older code
         }
         if ("zh".equals(language)) {
             String script = locale.getScript();

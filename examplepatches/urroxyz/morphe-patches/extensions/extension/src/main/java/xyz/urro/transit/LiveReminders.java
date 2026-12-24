@@ -17,49 +17,26 @@ public final class LiveReminders {
  private static volatile WeakReference<Object> service=new WeakReference<>(null),model=new WeakReference<>(null);
  private static final Handler main=new Handler(Looper.getMainLooper());
  private static final class Entry {
-  WeakReference<TextView> view;Object smart;SpannableString original;String rendered;
+  final WeakReference<TextView> view;final Object smart;final SpannableString original;String rendered;
   Entry(TextView view,Object smart,SpannableString original,String rendered){this.view=new WeakReference<>(view);this.smart=smart;this.original=original;this.rendered=rendered;}
  }
- public static synchronized void track(TextView view,Object smart,SpannableString original,String rendered,boolean eligible){
+ static synchronized void track(TextView view,Object smart,SpannableString original,String rendered,boolean eligible){
   if(view==null)return;
   for(Iterator<Entry> i=views.iterator();i.hasNext();){Entry e=i.next();if(e.view.get()==null||e.view.get()==view)i.remove();}
   if(eligible){if(views.size()>=128)views.remove(0);views.add(new Entry(view,smart,original,rendered));}
  }
- private static volatile boolean goSessionActive;
  /** GoService.a(GOLiveActivityPlatformData) entry: runs for every GO live update. */
  public static void notification(Object owner,Object data){
-  GoSimulation.realModel(data);
-  GoModelDiagnostics.trace("notification_builder",data==null?"null":data.getClass().getName());
-  boolean started=data!=null&&!goSessionActive;
-  goSessionActive=data!=null;
-  GoActivityTransmitter.onLive(TransitHooks.appContext(),data);
-
-  GoModelDiagnostics.onLiveModel(data);if(!GoSimulation.delivering){service=new WeakReference<>(owner);model=new WeakReference<>(data);}
+  try{
+   service=new WeakReference<>(owner);model=new WeakReference<>(data);
+   GoActivityTransmitter.onLive(TransitHooks.appContext(),data);
+  }catch(RuntimeException|LinkageError e){Failures.report("GO live update",e);}
  }
- /** Observe the returned notification text, not just entry into its model builder. */
- public static Notification notificationOutput(Notification n){
-  if(n==null||n.extras==null||!GoModelDiagnostics.isEnabled(TransitHooks.appContext()))return n;
-  Object data=model.get();String raw=GoStateExtractor.mainText(data);
-  for(String key:new String[]{Notification.EXTRA_TITLE,Notification.EXTRA_TEXT,Notification.EXTRA_BIG_TEXT}){
-   CharSequence value=n.extras.getCharSequence(key);
-   if(value!=null)output("notification_"+key,"notification_return",raw,value.toString());
-  }
-  return n;
- }
- static void output(String surface,String path,String original,String displayed){
-  Context c=TransitHooks.appContext();if(c==null||!GoModelDiagnostics.isEnabled(c))return;
-  GoInstruction.Result r=GoInstruction.classify(original);
-  boolean bike=c.getSharedPreferences("xyz.urro.transit.go.v1",0).getBoolean("bike",false);
-  GoInstruction.Result visible=GoInstruction.classify(displayed);
-  String expected="unclassified";
-  if(r.kind==GoInstruction.Kind.STOPS||r.kind==GoInstruction.Kind.NEXT||r.kind==GoInstruction.Kind.CURRENT){
-   ReminderFormatter.Event event=ReminderFormatter.Event.valueOf(r.kind.name());
-   String rendered=ReminderFormatter.render(bike,event,r.stops,c.getSharedPreferences("xyz.urro.transit.go.v1",0).getString(event.name(),null),original);
-   expected=Boolean.toString(java.util.Objects.equals(rendered,displayed));
-  }
-  GoModelDiagnostics.trace("reminder_final", "surface="+surface+" path="+path+" event="+r.kind+" stops="+r.stops+" bike="+bike+" stock_visible="+visible.kind+" matches_expected="+expected+" changed="+!java.util.Objects.equals(original,displayed));
- }
- public static void refresh(Context context){main.post(()->refreshNow(context));}
+ /** GO ended: keep nothing from its service, model or screens. */
+ static synchronized void release(){service.clear();model.clear();views.clear();}
+ static void refresh(Context context){main.post(()->{
+  try{refreshNow(context);}catch(RuntimeException|LinkageError e){Failures.report("GO reminder refresh",e);}
+ });}
  private static synchronized void refreshNow(Context context){
   GoComposeReminders.refresh();
   for(Iterator<Entry> i=views.iterator();i.hasNext();){
@@ -67,7 +44,7 @@ public final class LiveReminders {
    // Don't overwrite a recycled or otherwise edited view.
    if(!v.getText().toString().equals(e.rendered)){i.remove();continue;}
    String rendered=TransitHooks.text(e.smart,e.original.toString());
-   v.setText(rendered.equals(e.original.toString())?e.original:new SpannableString(rendered));e.rendered=rendered;output("in_app","tracked_view_refresh",e.original.toString(),v.getText().toString());
+   v.setText(rendered.equals(e.original.toString())?e.original:new SpannableString(rendered));e.rendered=rendered;
   }
   Object owner=service.get(),data=model.get();if(owner==null||data==null)return;
   try{
@@ -80,6 +57,6 @@ public final class LiveReminders {
    Notification updated=(Notification)owner.getClass().getMethod("a",data.getClass()).invoke(owner,data);
    updated.flags|=Notification.FLAG_ONLY_ALERT_ONCE;
    manager.notify(target.getTag(),target.getId(),updated);
-  }catch(ReflectiveOperationException|RuntimeException error){android.util.Log.w("TransitMorphe","GO preference refresh unavailable");}
+  }catch(ReflectiveOperationException e){Failures.report("GO notification refresh",e);}
  }
 }

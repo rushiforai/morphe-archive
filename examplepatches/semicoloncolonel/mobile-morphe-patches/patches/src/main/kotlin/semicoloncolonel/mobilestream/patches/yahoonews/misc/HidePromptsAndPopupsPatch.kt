@@ -21,6 +21,6 @@ val hidePromptsAndPopupsPatch: BytecodePatch = bytecodePatch(
         key = "popUps",
         default = true,
         title = "Pop-ups",
-        description = "Removes the rating request, the notification prompts, and the feature tooltips.",
+        description = "Removes the rating request, the notification prompts, the app announcements, and the feature tooltips.",
     )
 }

@@ -37,6 +37,17 @@ public class SmartCallShieldTest {
     private ActivityController<Activity> controller;
     private Activity activity;
 
+    @Test public void listOnlyNeverSilencesUnlistedStrangers() {
+        for (boolean quiet : new boolean[]{false, true}) {
+            assertEquals(SmartCallShield.Decision.ALLOW,
+                SmartCallShield.evaluate(true, false, false, quiet, 2, false, false, false, 0));
+            assertEquals(SmartCallShield.Decision.SILENCE,
+                SmartCallShield.evaluate(true, false, true, quiet, 2, false, true, true, 0));
+            assertEquals(SmartCallShield.Decision.ALLOW,
+                SmartCallShield.evaluate(true, false, false, quiet, 2, true, true, false, 1));
+        }
+    }
+
     @Before
     public void setUp() {
         SmartCallShield.invalidateCache();

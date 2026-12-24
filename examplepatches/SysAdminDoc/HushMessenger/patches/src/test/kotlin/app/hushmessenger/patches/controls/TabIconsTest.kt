@@ -1,10 +1,9 @@
 package app.hushmessenger.patches.controls
 
+import app.hushmessenger.patches.stockApksByProfile
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
-import com.android.tools.smali.dexlib2.DexFileFactory
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -12,20 +11,20 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableExceptionHandler
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableTryBlock
-import java.nio.file.Files
-import java.nio.file.Path
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
+import app.hushmessenger.patches.StockFixtureCache
 
 internal const val SYNTHETIC_TAB_ICONS = "LX/1sR;->A01(LX/1sR;)Lcom/google/common/collect/ImmutableList;"
 private const val TAB_HOLDER = "LX/1si;"
@@ -51,6 +50,7 @@ private fun builder(
     firstMove: String = "move-result-object v2",
     descriptionCall: String = "$TAB_DESCRIPTION-><init>(${TAB_HOLDER}Ljava/lang/String;Ljava/lang/String;Z)V",
     between: String = "nop",
+    beforeSecond: String = "",
     tail: String = "nop",
     registers: Int = 8,
 ): MutableMethod {
@@ -67,6 +67,7 @@ private fun builder(
         invoke-direct {v3, v2, v6, v6, v5}, $descriptionCall
         $between
         sget-object v0, $secondPlugin->A00:Ljava/lang/Object;
+        $beforeSecond
         invoke-static {$secondArguments}, $holderCall
         move-result-object v2
         new-instance v3, $TAB_DESCRIPTION
@@ -195,6 +196,19 @@ class TabIconsTest {
         assertEquals(target + 6, after.branchTarget(jump + 3))
     }
 
+    /** 591 jumps straight onto an icon call once it has picked the size, so the jump has to land on the hook. */
+    @Test fun aJumpOntoAnIconGoesThroughTheExtension() {
+        val method = builder(beforeSecond = "if-eqz v5, :icon\nconst-string v6, \"Bigger\"\n:icon")
+        val site = method.validateTabIcons().last()
+        val jump = method.body().indexOfFirst { it.opcode == Opcode.IF_EQZ }
+        assertEquals(site.at, method.body().branchTarget(jump))
+        injectControl("tab_icons", mapOf(TAB_ICONS to listOf(method)))
+        val after = method.body()
+        assertEquals(site.at + 3, after.branchTarget(jump + 3))
+        assertIconHook(after, site.at + 3, site, "jumped onto")
+        assertEquals(TAB_HOLDER, ((after[site.at + 6] as ReferenceInstruction).reference as MethodReference).returnType)
+    }
+
     /**
      * Every build catches around its tab icons, so a site inside a try is patched rather than refused. What keeps that
      * safe is the drawable's register: it holds a drawable before the call and a drawable after it, and the tab's name
@@ -262,16 +276,12 @@ class TabIconsTest {
         assertEquals(before, method.body().map { it.opcode })
     }
 
-    @Test fun everySupportedBuildSendsItsTabIconsThroughTheExtension() {
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        assertEquals(controlProfiles.size, apks.size)
+    @Tag("native") @Test fun everySupportedBuildSendsItsTabIconsThroughTheExtension() {
+        val apks = stockApksByProfile()
         for (apk in apks) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
             activeProfile = controlProfileFor(code)
-            val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val classes = dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes }
+            val classes = StockFixtureCache.classes(apk)
             val builders = findTabIcons(classes)
             assertEquals(activeProfile.hooks.getValue(TAB_ICONS), builders.map { it.hookId() }.toSet(), code)
             validateControls(mapOf(TAB_ICONS to builders), setOf(TAB_ICONS))

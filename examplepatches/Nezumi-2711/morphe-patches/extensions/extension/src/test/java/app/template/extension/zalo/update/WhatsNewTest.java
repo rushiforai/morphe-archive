@@ -24,30 +24,20 @@ public class WhatsNewTest {
             String name = "entry " + entry.id;
             assertNotNull(name, entry.id);
             assertTrue(name + ": duplicate id", ids.add(entry.id));
-            assertNotNull(name + ": mock", entry.mock);
+            assertNotNull(name + ": screen", entry.screen);
             assertNotNull(name + ": icon", entry.icon);
             for (boolean vi : new boolean[] { true, false }) {
                 assertFalse(name + ": title", entry.title(vi).trim().isEmpty());
                 assertFalse(name + ": body", entry.body(vi).trim().isEmpty());
+                assertFalse(name + ": caption", entry.caption(vi).trim().isEmpty());
             }
             if (entry.settingsKey != null) {
                 assertTrue(name + ": unknown settings key " + entry.settingsKey, SearchIndex.has(entry.settingsKey));
             }
-            assertTrue(name + ": 1 to 3 steps", entry.steps.size() >= 1 && entry.steps.size() <= 3);
             if (entry.patchId != null) {
                 boolean known = false;
                 for (Patch patch : Patch.values()) known |= patch.id.equals(entry.patchId);
                 assertTrue(name + ": unknown patch id " + entry.patchId, known);
-            }
-            for (WhatsNew.Step step : entry.steps) {
-                WhatsNew.Mock screen = entry.mockOf(step);
-                if (step.compare) {
-                    assertTrue(name + ": a compare step spotlights nothing", step.slot == null);
-                } else {
-                    assertTrue(name + ": slot " + step.slot + " not on " + screen, screen.slots.contains(step.slot));
-                }
-                assertFalse(name + ": caption", step.caption(true).trim().isEmpty());
-                assertFalse(name + ": caption", step.caption(false).trim().isEmpty());
             }
         }
     }
@@ -56,7 +46,7 @@ public class WhatsNewTest {
     public void carouselKeepsTheNewest() {
         List<WhatsNew.Entry> entries = new ArrayList<>();
         for (int i = 0; i < WhatsNewPrompt.MAX_ENTRIES + 3; i++) {
-            entries.add(new WhatsNew.Entry("e" + i, "search", null, WhatsNew.Mock.PICKER, "t", "t", "b", "b"));
+            entries.add(new WhatsNew.Entry("e" + i, "search", null, (context, dark, vi) -> null, "t", "t", "b", "b", "c", "c"));
         }
         List<WhatsNew.Entry> shown = WhatsNewPrompt.newest(entries);
         assertEquals(WhatsNewPrompt.MAX_ENTRIES, shown.size());

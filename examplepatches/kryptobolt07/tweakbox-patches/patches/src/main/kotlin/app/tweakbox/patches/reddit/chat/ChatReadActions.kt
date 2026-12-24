@@ -10,6 +10,7 @@ import app.morphe.patcher.methodCall
 import app.morphe.patcher.string
 import app.morphe.patcher.util.findFreeRegister
 import app.morphe.patcher.util.registersUsed
+import app.tweakbox.patches.shared.body
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
@@ -90,7 +91,7 @@ internal fun installReadActions(message: String) {
     }
     val menu = MessageActionsFingerprint.match()
     check(menu.method.parameterTypes.first().toString() == message)
-    val ctor = menu.method.implementation!!.instructions.filterIsInstance<ReferenceInstruction>()
+    val ctor = menu.method.body.instructions.filterIsInstance<ReferenceInstruction>()
         .map { it.reference }.filterIsInstance<MethodReference>().distinct().single {
             it.name == "<init>" && it.parameterTypes.map(CharSequence::toString).let { args ->
                 args.size == 5 && args[1] == "I" && args[2] == CLICK && args.last() == "I"

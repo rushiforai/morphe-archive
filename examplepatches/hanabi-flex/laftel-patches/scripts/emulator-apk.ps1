@@ -21,7 +21,7 @@
     입력 APK. 기본: work\out\laftel-<Version>-patched.apk
 
 .PARAMETER Version
-    기본 입력/출력 파일 이름에 쓰는 라프텔 버전. 기본 3.124.0
+    기본 입력/출력 파일 이름에 쓰는 라프텔 버전. 기본 3.126.0
 
 .PARAMETER Install
     만든 사본을 adb install -r 로 설치한다 (데이터 유지). 기기 상태를 바꾸므로 에이전트는 사용자 확인 후에만 쓴다.
@@ -31,7 +31,7 @@
 
 .EXAMPLE
     .\scripts\emulator-apk.ps1
-    work\emu\laftel-3.124.0-emulator.apk 생성.
+    work\emu\laftel-3.126.0-emulator.apk 생성.
 
 .EXAMPLE
     .\scripts\emulator-apk.ps1 -Install -Serial emulator-5554
@@ -40,7 +40,7 @@
 param(
     [string]$Apk,
     [ValidatePattern('^\d+(\.\d+)+$')]
-    [string]$Version = '3.124.0',
+    [string]$Version = '3.126.0',
     [switch]$Install,
     [string]$Serial
 )

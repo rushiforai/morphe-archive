@@ -12,19 +12,6 @@ Every patch is on by default. Morphe Manager groups them by category.
 | Premium | Premium unlock | Unlocks premium on your phone: every locked widget style, preset and feature, with no three-day trial limit. The patched app also opens normally instead of closing on Google Play's license check. |
 | Theme | Themed icon | Adds the themed (monochrome) app icon of Android 13 and later, which follows the wallpaper colors. |
 
-## How the unlock works
-
-The app stores your purchase in a private `unlocked` preference and every premium check funnels
-through one getter, `Unlock.isUnlocked()`: the three-day trial countdown (`isLocked()`), the
-locked rows in the preset picker, the widget providers and the entitlement query the cover-screen
-widgets use all read it. The patch makes that getter always say "unlocked", so the unlock happens
-on your phone only; no purchase is faked on the server. The app can still clear or rewrite the
-preference on a billing refresh, it makes no difference to what you see.
-
-The app also ships Google's PairIP protection. At startup it asks Google Play whether the app was
-signed by the developer, and closes itself when it was not. A patched app is always signed with
-another key, so the patch skips that check.
-
 ## Install
 
 The Play Store app must be uninstalled first: it is signed with another key. Uninstalling resets

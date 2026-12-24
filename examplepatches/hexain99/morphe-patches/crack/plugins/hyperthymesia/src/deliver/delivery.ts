@@ -1,6 +1,6 @@
 // What the reminders add to a chat's messages, for the chat plugin, which puts each message
 // together with the blocks of the other plugins the room switched on and may leave reminders out
-// for room. A message of a room that allowed it goes out with its preview's `[기억]` block after
+// for room. A message of a room that allowed it goes out with its preview's `[OOC 기억]` block after
 // what the player typed. Crack stores the message, and when the first piece of the reply arrives
 // the reply has its context, so the chat plugin takes the block out again, which starts no new
 // reply, and the reminder stays out of the chat's history from then on. Until then the chat shows
@@ -36,6 +36,7 @@ import type {
   Receipt,
   Snapshot,
 } from '../../../chat/src/api.ts';
+import { lastOfPlayer } from '../../../lib/crack-chat.ts';
 import { errorMessage } from '../../../lib/util.ts';
 
 export interface Delivery {
@@ -92,7 +93,7 @@ export interface Delivery {
    * text, so a message that still holds them after a failed edit, or that the player changed, shows
    * as it is.
    */
-  shown(messageId: string, content: string): string | undefined;
+  shown(chatId: string, messageId: string, content: string): string | undefined;
   onChange(listener: () => void): () => void;
 }
 
@@ -129,14 +130,16 @@ export interface DeliveryDeps {
     forget(chatId: string, messageId: string): Promise<void>;
     record(chatId: string, messageId: string): Promise<DeliveryRecord | undefined>;
   };
+  /** The note a message's reminders start with. */
+  note(): string;
   /** Whether the chat's messages in memory end with a reply. False when they are not in memory. */
   answered(chatId: string): boolean;
   /** The chat's newest stored messages, oldest first, read from Crack now. */
   recent(chatId: string): Promise<Array<Turn>>;
   /** Whether the chat plugin's record says the stored message, reading `content`, still holds this plugin's block. */
-  holdsBlock(messageId: string, content: string): boolean;
+  holdsBlock(chatId: string, messageId: string, content: string): boolean;
   /** What the chat plugin has the chat show in place of a stored message's text, or undefined. */
-  shown(messageId: string, content: string): string | undefined;
+  shown(chatId: string, messageId: string, content: string): string | undefined;
   /** Calls back when what `shown` answers changes. Returns the undo. */
   onShown(listener: () => void): () => void;
   /** What a chip's dialog shows of its entry, as the memory page does. Without it, nothing. */
@@ -161,7 +164,7 @@ const UNSENT: Partial<Record<Chip['status'], NonNullable<ChatChip['unsent']>>> =
 };
 
 const CLEANUP_FAILED =
-  '기억을 메시지에서 지우지 못했습니다 — 보낸 메시지에 [기억]이 남아 있습니다. 메시지를 수정해 지울 수 있습니다.';
+  '기억을 메시지에서 지우지 못했습니다 — 보낸 메시지에 [OOC 기억]이 남아 있습니다. 메시지를 수정해 지울 수 있습니다.';
 const PICKS_LEFT_OUT = '고른 기억을 붙이지 못했습니다 — 메시지는 쓴 그대로 보냈습니다.';
 const REROLL_UNREMINDED = '기억을 메시지에 붙이지 못했습니다 — 기억 없이 다시 생성합니다.';
 
@@ -204,7 +207,10 @@ export function createDelivery(deps: DeliveryDeps): Delivery {
     details: deps.details?.bind(null, chatId, chip),
   });
   const blockText = (chips: ReadonlyArray<Chip>) =>
-    render(chips.map((chip) => chip.statement)).trimStart();
+    render(
+      chips.map((chip) => chip.statement),
+      deps.note(),
+    ).trimStart();
 
   /** Crack stored the message with the block of `chips`, or took the reroll the block was written for. */
   function arrived(chatId: string, chips: ReadonlyArray<Chip>, receipt: Receipt): void {
@@ -335,12 +341,12 @@ export function createDelivery(deps: DeliveryDeps): Delivery {
   /** A reroll went out without being given reminders: the record of the message it answers goes, unless the message still holds the block. */
   async function unremind(chatId: string): Promise<void> {
     const recent = await deps.recent(chatId);
-    const index = recent.map((turn) => turn.role).lastIndexOf('user');
+    const index = lastOfPlayer(recent);
     if (index < 0) {
       return;
     }
     const { id, content } = recent[index];
-    if (id && !deps.holdsBlock(id, content)) {
+    if (id && !deps.holdsBlock(chatId, id, content)) {
       await deps.log.forget(chatId, id);
     }
   }
@@ -464,7 +470,7 @@ export function createDelivery(deps: DeliveryDeps): Delivery {
       keep(chatId, messageId, edit.reminders, edit.excluded);
     },
 
-    shown: (messageId, content) => deps.shown(messageId, content),
+    shown: (chatId, messageId, content) => deps.shown(chatId, messageId, content),
     onChange: (listener) => deps.onShown(listener),
   };
 }

@@ -5,8 +5,7 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * Automix v2's evidence from the mono song (the extension's host.js lowEnd, from Orchard
- * evidence.rs, chroma.rs and loudness.rs): the sub-bass ratio, the bass curve, the pitch profile
+ * Automix v2's evidence from the mono song (the extension's host.js lowEnd): the sub-bass ratio, the bass curve, the pitch profile
  * (whole song and every 0.5 s) and the 100 ms K-weighted loudness. Pure Java.
  */
 public final class Evidence {
@@ -26,7 +25,7 @@ public final class Evidence {
         return KickLock.biquad(x, lowpass, f, sr);
     }
 
-    /** A band: two high-passes, two low-passes (Orchard's band()). */
+    /** A band: two high-passes, two low-passes (host.js band()). */
     static float[] band(float[] x, double lo, double hi, double r) {
         return biquad(biquad(biquad(biquad(x, false, lo, r), false, lo, r), true, hi, r), true, hi, r);
     }

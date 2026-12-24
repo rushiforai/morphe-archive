@@ -157,6 +157,7 @@ public class StreamSwapSourcesTest {
         String song = copy.songId();
         var video = StreamSwapSources.issueVideo(song, copy, null);
         var audio = StreamSwapSources.issueVideoAudio(song, copy, null);
+        video.songTitle = "Recording";
 
         try {
             StreamSwapSources.select(java.util.List.of(video, audio));
@@ -165,10 +166,13 @@ public class StreamSwapSourcesTest {
             assertEquals(copy.audio().file(), lookup(audio).served.file());
             assertEquals(copy.videoId(), StreamSwapSources.selectedPairId(song));
             assertNull(StreamSwapSources.selectedPairId(copy.videoId()));
+            assertEquals("Recording", StreamSwapSources.selectedSongTitle(song));
+            assertNull(StreamSwapSources.selectedSongTitle(copy.videoId()));
 
             StreamSwapSources.invalidateVideoPair(song);
 
             assertNull(StreamSwapSources.selectedPairId(song));
+            assertNull(StreamSwapSources.selectedSongTitle(song));
             assertFalse(video.available);
             assertFalse(audio.available);
         } finally {

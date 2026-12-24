@@ -1,7 +1,7 @@
 # Reddit — Restore Deleted Content — Recovery handoff
 
 - **Parent:** [README](README.md)
-- **Updated:** `2026-12-21`
+- **Updated:** `2026-12-23`
 - **Summary:** Recovery handoff, filter layout and earlier open items.
 
 ## Recovery handoff
@@ -26,7 +26,7 @@
 
 Reddit's flair chips sit under its own Filter heading. With no flairs, as on every profile, the row was a lone All chip that filtered nothing; it is now dropped, so the section shows one Filter heading with Date, Post type, Show (profile-only, formerly Activity: All posts, Hidden only, Archived only) and Subreddit. Real flair chips stay. System Back in a submenu returns to the main menu, as the sheet's back arrow does; Back on the main menu closes the sheet. Subreddit opens a separate single-select dialog.
 
-A filter can empty whole pages, and Reddit asks for the next page only while the end of a visible list is on screen, so one empty page left the loading Snoo up for good. A feed request now reads on through Reddit's and the archive's next pages until something matches, for at most 6 pages or 10 seconds. If nothing matches, the request fails, Reddit shows its own paging error with Try again, and that retry carries on from where the scan stopped. Reddit has no feed Load more control to reuse. The arrangement remains open. Compare the sibling Reddit Tweaks checkout's `src/posts/discovery/filter-menu.ts`, `src/feeds/feed-filters/communities.ts`, `glyphs.ts` and `src/feeds/subreddit-archive/phone-options.ts` for behavior. Keep Android's native sheet and terminology.
+A filter can empty whole pages, and Reddit asks for the next page only while the end of a visible list is on screen, so one empty page left the loading Snoo up for good. A feed request now reads on through Reddit's and the archive's next pages until something matches, for at most 20 pages or 10 seconds. An archive that never answers ends a list that already shows rows instead (I18). If nothing matches, the request fails, Reddit shows its own paging error with Try again, and that retry carries on from where the scan stopped. Reddit has no feed Load more control to reuse. The arrangement remains open. Compare the sibling Reddit Tweaks checkout's `src/posts/discovery/filter-menu.ts`, `src/feeds/feed-filters/communities.ts`, `glyphs.ts` and `src/feeds/subreddit-archive/phone-options.ts` for behavior. Keep Android's native sheet and terminology.
 
 - Proposed hierarchy for I29: keep Reddit's Sort group with Oldest only where the archive can supply it. Follow with one Filter group ordered Date, Post type, Subreddit, then profile-only Activity when applicable. Keep view controls separate. Show only relevant rows for each screen. Preserve real flair choices and distinguish their All from resetting every filter.
 - Date opens presets and the existing DateSheet. Post type needs distinct Reddit glyphs. The reference keeps Post type and Subreddit open for multi-selection. Evaluate the same interaction on Android with checks, an applied summary, clear within a group and one refresh per committed change. The current version is single-select. Combine choices within a group by OR and different groups by AND if adopted.

@@ -9,6 +9,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.tweakbox.patches.reddit.signedout.replaceSignedOutBridge
+import app.tweakbox.patches.shared.body
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -20,6 +21,12 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
+
+/** Bit of the Compose defaults mask (bit 29) that says the feed's refresh indicator offset was left to its default. */
+private const val OFFSET_DEFAULT_MASK = 0x20000000
+
+/** The float 4.0 (`4.dp`) as raw bits: the space Comments leaves above its rows. */
+private const val SPACE_4_DP = 0x40800000
 
 /** Lets our buttons use the scrolling row of the Feed Options bar, and gives that bar History's strip on a profile. Returns Reddit's surface. */
 internal fun installScrollRow(composer: String): MethodReference {
@@ -304,7 +311,7 @@ internal fun installStrip(composer: String, modifier: String, modifierCompanion:
     }
     val sectionId = "${section.classDef.type}->${section.method.name}()Ljava/lang/String;"
     section.classDef.methods.single { it.name == draw.name && it.parameterTypes == draw.parameterTypes }.let { method ->
-        check(method.implementation!!.registerCount - 4 >= 3) { "Sort header section has too few registers" }
+        check(method.body.registerCount - 4 >= 3) { "Sort header section has too few registers" }
         method.addInstructions(
             0,
             """
@@ -323,7 +330,7 @@ internal fun installStrip(composer: String, modifier: String, modifierCompanion:
         filters = listOf(fieldAccess(type = FILTER_FUNCTION0, opcode = Opcode.IPUT_OBJECT)),
     ).match().method
     check(contextInit.parameterTypes.take(2).map(CharSequence::toString) == listOf(FILTER_FUNCTION1, FILTER_FUNCTION0))
-    val second = contextInit.implementation!!.registerCount - contextInit.parameterTypes.size + 1
+    val second = contextInit.body.registerCount - contextInit.parameterTypes.size + 1
     val key = contextInit.instructions.first { insn ->
         insn.opcode == Opcode.IPUT_OBJECT && (insn as TwoRegisterInstruction).registerA == second
     }.let { (it as ReferenceInstruction).reference as FieldReference }
@@ -397,7 +404,7 @@ internal fun installStrip(composer: String, modifier: String, modifierCompanion:
         parameters = feedParams,
         returnType = "V",
     ).match().method
-    check(feedMethod.instructions.any { (it as? NarrowLiteralInstruction)?.narrowLiteral == 0x20000000 }) {
+    check(feedMethod.instructions.any { (it as? NarrowLiteralInstruction)?.narrowLiteral == OFFSET_DEFAULT_MASK }) {
         "Feed refresh indicator offset default mask changed"
     }
     replaceSignedOutBridge(PILLS, "newDp", locals = 1) {
@@ -450,7 +457,7 @@ internal fun installStrip(composer: String, modifier: String, modifierCompanion:
 
     // Comments leaves 4dp above its rows, which would put our buttons lower than on every other tab.
     val space = comments.instructions.toList().subList(0, feed).indexOfLast {
-        it.opcode == Opcode.CONST_HIGH16 && (it as NarrowLiteralInstruction).narrowLiteral == 0x40800000
+        it.opcode == Opcode.CONST_HIGH16 && (it as NarrowLiteralInstruction).narrowLiteral == SPACE_4_DP
     }
     val spaceReg = (comments.getInstruction(space) as OneRegisterInstruction).registerA
     comments.addInstructions(

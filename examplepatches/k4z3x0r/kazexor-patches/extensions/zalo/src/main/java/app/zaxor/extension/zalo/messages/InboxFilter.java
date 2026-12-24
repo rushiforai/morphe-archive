@@ -830,6 +830,7 @@ public final class InboxFilter {
     /** Hooked at MessagesListFingerprint (gng.u) to compute unread counts and filter conversations. */
     @SuppressWarnings({ "rawtypes", "unchecked" })
     public static List filterList(List items) {
+        items = app.zaxor.extension.zalo.settings.ConversationTools.filterRows(items);
         if (items == null || items.isEmpty()) {
             if (!lastCounts.sameAs(CountSnapshot.empty())) {
                 lastCounts = CountSnapshot.empty();

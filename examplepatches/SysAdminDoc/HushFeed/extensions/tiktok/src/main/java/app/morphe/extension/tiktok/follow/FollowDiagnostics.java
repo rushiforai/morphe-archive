@@ -12,8 +12,10 @@ import java.security.GeneralSecurityException;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -25,6 +27,7 @@ import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.settings.BaseSettings;
 import app.morphe.extension.tiktok.featurecontrols.CaptchaGate;
+import app.morphe.extension.tiktok.inbox.BlockNotices;
 import app.morphe.extension.tiktok.settings.L10n;
 import app.morphe.extension.tiktok.settings.Settings;
 
@@ -305,6 +308,7 @@ public final class FollowDiagnostics {
     }
 
     public static void logParsedResponse(Object request, Object response) {
+        handOverPeople(request, response);
         String followPath = followPath(request);
         if (followPath != null) {
             final String finalPath = followPath;
@@ -372,6 +376,14 @@ public final class FollowDiagnostics {
             logSignInResponse(fullPath, response);
             return;
         }
+        if (fullPath != null && fullPath.contains("/multi/aweme/detail/")) {
+            logVideoLookupResponse(response);
+            return;
+        }
+        if (fullPath != null && fullPath.contains(CHAT_CARD_PATH)) {
+            logChatCardResponse(response);
+            return;
+        }
 
         String readbackPath = followReadbackPath(request);
         if (readbackPath == null || !reserveNetworkEvent()) return;
@@ -383,6 +395,16 @@ public final class FollowDiagnostics {
                 + " target=" + (context == null ? "unknown" : context.summary())
                 + " path=" + finalPath
                 + " " + describeReadbackResponse(response, context));
+    }
+
+    /** Say when someone blocks you reads who is in each answer (#550). Nothing is read with it off. */
+    private static void handOverPeople(Object request, Object response) {
+        try {
+            if (response == null || !BlockNotices.wantsAnswers()) return;
+            BlockNotices.answered(requestPath(request), readField(response, "LIZIZ"));
+        } catch (Throwable throwable) {
+            Logger.printDebug(() -> "[Morphe TikTok FollowProbe] people in an answer not read: " + throwable);
+        }
     }
 
     /**
@@ -494,6 +516,49 @@ public final class FollowDiagnostics {
         if (path == null || !path.toLowerCase(Locale.ROOT).contains("/comment/publish")) return null;
         int query = path.indexOf('?');
         return safeShort(query < 0 ? path : path.substring(0, query));
+    }
+
+    /**
+     * TikTok loads a video shared in a chat by its id, and shows "Unavailable" when the answer
+     * has no video in it (#523). Only whether one came back and TikTok's own code are kept.
+     */
+    private static void logVideoLookupResponse(Object response) {
+        try {
+            Object body = response == null ? null : readField(response, "LIZIZ");
+            if (body == null) return;
+            Object videos = readField(body, "items");
+            boolean found = videos instanceof java.util.List && !((java.util.List<?>) videos).isEmpty();
+            TikTokAnswers.INSTANCE.videoLookup(found, FollowVerdict.of(body));
+        } catch (Throwable throwable) {
+            Logger.printDebug(() -> "[Morphe TikTok FollowProbe] video lookup read failed: " + throwable);
+        }
+    }
+
+    /** Where TikTok asks for the state of the cards in a chat, a shared post's among them. */
+    static final String CHAT_CARD_PATH = "/im/public/resource/refresh";
+
+    /**
+     * A post shared in a chat is a card TikTok's server draws up for whoever looks at it. On 48.3.3
+     * the card says "Unavailable" when its icon type is restricted or abnormal, and the app keeps
+     * that type current with this one request, so its answer is what tells a card TikTok's server
+     * turned away from a video that wouldn't load (#523). Only the types are counted. The card
+     * ids and image links stay out.
+     */
+    private static void logChatCardResponse(Object response) {
+        try {
+            Object body = response == null ? null : readField(response, "LIZIZ");
+            if (body == null) return;
+            Object cards = readField(body, "singleResourceRefreshRespList");
+            List<Object> types = new ArrayList<>();
+            if (cards instanceof List) {
+                for (Object card : (List<?>) cards) {
+                    if (card != null) types.add(readField(card, "fallbackIconType"));
+                }
+            }
+            TikTokAnswers.INSTANCE.chatCards(types, FollowVerdict.of(body));
+        } catch (Throwable throwable) {
+            Logger.printDebug(() -> "[Morphe TikTok FollowProbe] chat card read failed: " + throwable);
+        }
     }
 
     /**

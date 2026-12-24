@@ -23,7 +23,7 @@ export interface Sessions {
   sent(chatId: string): void;
   /** A reply has finished. `summarized` says that Crack rewrote its memory of the chat with it. */
   replied(chatId: string, summarized: boolean): void;
-  /** The player edited or deleted a stored message: the messages read are no longer the chat's, and are read again. */
+  /** The player edited or deleted a stored message, or entered a story event: the messages read are no longer the chat's, and are read again. */
   rewritten(chatId: string): void;
   /** A rule or a pin changed: every view is prepared again. */
   changed(): void;

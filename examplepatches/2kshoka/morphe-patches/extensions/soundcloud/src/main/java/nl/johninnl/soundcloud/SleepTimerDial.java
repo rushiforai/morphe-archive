@@ -13,8 +13,7 @@ import android.view.View;
 import android.view.ViewConfiguration;
 
 /**
- * Circular time selector. The value is one continuous angle (see {@link SleepTimerMath}), so
- * every full turn adds 60 minutes in either direction and nothing resets at the 60 mark.
+ * Circular time selector with XML-driven localization (English inline fallback).
  */
 final class SleepTimerDial extends View {
     interface Listener {
@@ -40,9 +39,11 @@ final class SleepTimerDial extends View {
     private static final int PHASE_FLING = 1;
     private static final int PHASE_ANIMATE = 2;
 
-    private final boolean ru;
     private final String addLabel;
     private final String minUnit;
+    private final String minItemFmt;
+    private final String hourFmt;
+    private final String hourMinFmt;
 
     private final int trackColor;
     private final int tickColor;
@@ -111,11 +112,14 @@ final class SleepTimerDial extends View {
     private long holdStartAt;
     private long holdDoneAt;
 
-    SleepTimerDial(Context context, boolean dark, boolean ru) {
+    SleepTimerDial(Context context, boolean dark) {
         super(context);
-        this.ru = ru;
-        this.addLabel = ru ? "+5 мин" : "+5 min";
-        this.minUnit = ru ? "мин" : "min";
+        this.addLabel = PatchStrings.get(context, "morphe_sleep_timer_add_5m", "+5 min");
+        this.minUnit = PatchStrings.get(context, "morphe_sleep_timer_min_unit", "min");
+        this.minItemFmt = PatchStrings.get(context, "morphe_sleep_timer_chip_fmt", "%1$d min");
+        this.hourFmt = PatchStrings.get(context, "morphe_sleep_timer_hour_fmt", "%1$d h");
+        this.hourMinFmt = PatchStrings.get(context, "morphe_sleep_timer_hour_min_fmt", "%1$d h %2$d min");
+
         density = context.getResources().getDisplayMetrics().density;
         touchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
         trackColor = dark ? 0x33FFFFFF : 0x1F000000;
@@ -150,9 +154,8 @@ final class SleepTimerDial extends View {
         pillTextPaint.setTypeface(Typeface.DEFAULT_BOLD);
         pillTextPaint.setColor(ACCENT);
         setHapticFeedbackEnabled(true);
-        setContentDescription(ru
-                ? "Круговой выбор времени таймера сна"
-                : "Circular sleep timer selector");
+        setContentDescription(PatchStrings.get(
+                context, "morphe_sleep_timer_dial_desc", "Circular sleep timer selector"));
     }
 
     void setListener(Listener listener) {
@@ -292,7 +295,9 @@ final class SleepTimerDial extends View {
 
         int minutes = SleepTimerMath.minutesOf(drag.total);
         String main = String.valueOf(minutes);
-        String sub2 = minutes >= 60 ? SleepTimerMath.formatMinutes(minutes, ru) : null;
+        String sub2 = minutes >= 60
+                ? SleepTimerMath.formatMinutes(minutes, minItemFmt, hourFmt, hourMinFmt)
+                : null;
         mainTextPaint.setTextSize(Math.min(getWidth(), getHeight()) * (main.length() > 3 ? 0.17f : 0.22f));
         Paint.FontMetrics mf = mainTextPaint.getFontMetrics();
         Paint.FontMetrics sf = subTextPaint.getFontMetrics();

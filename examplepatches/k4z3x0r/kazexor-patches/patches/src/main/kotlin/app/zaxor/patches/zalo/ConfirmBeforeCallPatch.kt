@@ -34,6 +34,12 @@ internal val confirmBeforeCallPatch = patch {
         registerApplied(PatchId.CONFIRM_BEFORE_CALL)
         check(ChatHeaderActionFingerprint.matchAll(1..1).size == 1)
 
+        val chatRoot = ZaloChatViewAnchor.hookAfterSuper(
+            invokeSmali = "invoke-static/range {p0 .. p1}, Lapp/zaxor/extension/zalo/call/ChatCallWindow;->bind(Ljava/lang/Object;Landroid/view/View;)V",
+            verifyP1Untouched = true,
+            matchSameMethodSuper = true,
+        )
+        registerTouched(PatchId.CONFIRM_BEFORE_CALL, chatRoot)
         val method = ChatHeaderActionFingerprint.method
         check(method.implementation!!.registerCount >= 3) {
             "ChatView header action method has no free local register"
@@ -42,7 +48,7 @@ internal val confirmBeforeCallPatch = patch {
         method.addInstructionsWithLabels(
             0,
             """
-                invoke-static {p0, p1}, $CALL_CONFIRMATION->interceptChatAction(Ljava/lang/Object;Ljava/lang/Object;)Z
+                invoke-static/range {p0 .. p1}, $CALL_CONFIRMATION->interceptChatAction(Ljava/lang/Object;Ljava/lang/Object;)Z
                 move-result v0
                 if-eqz v0, :zaxor_proceed_chat_action
                 return-void

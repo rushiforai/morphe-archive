@@ -1,9 +1,8 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/penguin/banner-dark.jpg">
-    <source media="(prefers-color-scheme: light)" srcset="assets/penguin/banner-light.jpg">
-    <img src="assets/penguin/banner-light.jpg" alt="Penguin Gboard banner: a penguin typing on a frosted-glass keyboard with six coloured glass theme swatches">
-  </picture>
+  <source media="(prefers-color-scheme: dark)" srcset="readme-assets/pengusto-banner-v2-dark.jpg">
+  <img src="readme-assets/pengusto-banner-v2-light.jpg" alt="Penguin banner for Penguin Gboard" width="100%">
+</picture>
 </p>
 
 <p align="center">

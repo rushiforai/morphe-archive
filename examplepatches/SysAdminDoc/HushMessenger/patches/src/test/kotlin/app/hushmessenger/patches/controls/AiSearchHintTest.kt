@@ -1,19 +1,15 @@
 package app.hushmessenger.patches.controls
 
+import app.hushmessenger.patches.stockApksByProfile
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.DexFileFactory
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
-import java.nio.file.Files
-import java.nio.file.Path
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -21,6 +17,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
+import app.hushmessenger.patches.StockFixtureCache
 
 internal const val SYNTHETIC_SEARCH_BAR = "LX/28Z;->A00(LX/1SO;LX/1vn;Lcom/facebook/mig/scheme/interfaces/MigColorScheme;Z)LX/1GG;"
 
@@ -180,16 +178,12 @@ class AiSearchHintTest {
         assertEquals(before, jumped.code())
     }
 
-    @Test fun everySupportedBuildHooksItsOneSearchScreen() {
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        assertEquals(controlProfiles.size, apks.size)
+    @Tag("native") @Test fun everySupportedBuildHooksItsOneSearchScreen() {
+        val apks = stockApksByProfile()
         for (apk in apks) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
             activeProfile = controlProfileFor(code)
-            val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val screens = findAiSearchScreenHint(dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes })
+            val screens = findAiSearchScreenHint(StockFixtureCache.classes(apk))
             assertEquals(activeProfile.hooks.getValue(AI_SEARCH_SCREEN_HINT), screens.map { it.hookId() }.toSet(), code)
             validateControls(mapOf(AI_SEARCH_SCREEN_HINT to screens), setOf(AI_SEARCH_SCREEN_HINT))
             val method = MutableMethod(screens.single())
@@ -200,16 +194,12 @@ class AiSearchHintTest {
         }
     }
 
-    @Test fun everySupportedBuildHooksItsOneSearchBar() {
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        assertEquals(controlProfiles.size, apks.size)
+    @Tag("native") @Test fun everySupportedBuildHooksItsOneSearchBar() {
+        val apks = stockApksByProfile()
         for (apk in apks) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
             activeProfile = controlProfileFor(code)
-            val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val builders = findAiSearchHint(dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes })
+            val builders = findAiSearchHint(StockFixtureCache.classes(apk))
             assertEquals(activeProfile.hooks.getValue(AI_SEARCH_HINT), builders.map { it.hookId() }.toSet(), code)
             validateControls(mapOf(AI_SEARCH_HINT to builders), setOf(AI_SEARCH_HINT))
             val method = MutableMethod(builders.single())

@@ -474,6 +474,7 @@ final class ReportBuilder {
                 .put("cluster_satellite", ClusterSatellite.report())
                 .put("home_work", SafeMode.included(SafeMode.HOME_WORK) ? HomeWorkShortcuts.report() : JSONObject.NULL)
                 .put("search_card_collapsed", SafeMode.included(SafeMode.SEARCH_CARD_COLLAPSED) ? SearchCard.report() : JSONObject.NULL)
+                .put("zoom_buttons", SafeMode.included(SafeMode.ZOOM_BUTTONS) ? ZoomButtons.report(context) : JSONObject.NULL)
                 .put("traffic_delay", SafeMode.included(SafeMode.TRAFFIC_DELAY) ? TrafficDelay.report(context) : JSONObject.NULL)
                 .put("battery_icon", SafeMode.included(SafeMode.BATTERY_ICON) ? BatteryIcon.report(context) : JSONObject.NULL)
                 .put("navigation_speech", SafeMode.included(SafeMode.NAVIGATION_SPEECH) ? NavigationSpeech.report() : JSONObject.NULL)

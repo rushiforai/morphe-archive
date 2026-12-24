@@ -28,7 +28,7 @@ import semicoloncolonel.mobilestream.patches.visible.shared.Constants
 
 @Suppress("unused")
 val blockAnalyticsPatch: BytecodePatch = bytecodePatch(
-    name = "Block analytics & tracking",
+    name = "Block Visible analytics & tracking",
     description = "Blocks the tracking you choose in the patch options.",
 ) {
     category("Privacy")

@@ -3678,16 +3678,6 @@ public final class Settings {
     /** Whether Show the 40-character code option is on. */
     public static boolean recoveryCodeRow() { return enabled("recovery_code_row"); }
 
-    /**
-     * Message storage's flag that hides Turn off and Delete secure storage, as the page read it (non-zero is on). While
-     * Show turn off and delete for secure storage is on, the page reads it as off and shows Messenger's own rows. The
-     * switch counts as used on every draw of the page, flag or not, since an account without the flag already has them.
-     */
-    public static boolean secureStorageHidden(int flag) {
-        boolean show = enabled("secure_storage_rows");
-        return flag != 0 && !show;
-    }
-
     /** Whether Write longer notes is on. */
     public static boolean longerNotes() { return enabled("longer_notes"); }
 

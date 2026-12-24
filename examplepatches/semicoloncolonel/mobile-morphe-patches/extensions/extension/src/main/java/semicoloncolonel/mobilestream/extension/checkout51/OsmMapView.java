@@ -45,7 +45,7 @@ import java.util.concurrent.Executors;
 public final class OsmMapView extends View {
     private static final String TAG = "MSP-C51-MAP";
     private static final String TILE_URL = "https://tile.openstreetmap.org/%d/%d/%d.png";
-    private static final String USER_AGENT = "MobileStreamPatches-Checkout51/1.0 (+https://github.com/semicoloncolonel/mobile-morphe-patches)";
+    private static final String USER_AGENT = "MobileStreamPatches-Checkout51/1.0 (+https://github.com/semicoloncolonel/mobile-enhancement-patches)";
     private static final long CACHE_MS = 7L * 24 * 60 * 60 * 1000;
     private static final int MIN_ZOOM = 3;
     private static final int MAX_ZOOM = 18;

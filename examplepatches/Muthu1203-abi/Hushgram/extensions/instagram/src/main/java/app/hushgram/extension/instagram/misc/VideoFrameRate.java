@@ -186,12 +186,12 @@ public final class VideoFrameRate {
      */
     static boolean on() {
         return Utils.settingsReady() && !HushgramPause.isPaused()
-                && (Settings.MATCH_VIDEO_FRAME_RATE.get() || Settings.HIGHEST_REFRESH_RATE.get());
+                && (Settings.MATCH_VIDEO_FRAME_RATE.get() || RefreshRate.on());
     }
 
     /** Whether Use the highest refresh rate asks for the window itself right now, so the window gets the fastest mode a video fits. */
     static boolean highestAsks() {
-        return Settings.HIGHEST_REFRESH_RATE.get();
+        return RefreshRate.on();
     }
 
     /** Whether Match the video's frame rate asks a playing video's window for a rate the video fits. */

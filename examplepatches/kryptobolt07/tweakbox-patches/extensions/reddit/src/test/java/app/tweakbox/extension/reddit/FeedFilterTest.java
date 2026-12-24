@@ -16,7 +16,7 @@ public class FeedFilterTest {
         filter.minScore = 100;
         filter.minComments = 10;
         filter.sites.add("youtube.com");
-        assertTrue(filter.matches(new FeedFilter.Row("", "", "", null, null, -1, -1), false));
+        assertTrue(filter.matches(new FeedFilter.Row("pics", "", "", null, null, -1, -1), false));
         assertEquals(6, filter.moreCount());
         filter.reset();
         assertTrue(filter.isDefault());
@@ -57,5 +57,28 @@ public class FeedFilterTest {
         assertEquals(0, filter.moreCount(false));
         assertFalse(filter.isDefault(true));
         assertTrue(filter.isDefault(false));
+    }
+
+    @Test public void aCommunityFilterShowsOnlyChosenCommunities() {
+        FeedFilter filter = new FeedFilter();
+        filter.communities.add(NamePart.of("kry"));
+        assertTrue(filter.matches(new FeedFilter.Row("r/Kryptos", "", "", null, null, -1, -1), true));
+        assertFalse(filter.matches(new FeedFilter.Row("r/Jio", "", "", null, null, -1, -1), true));
+        assertFalse(filter.matches(new FeedFilter.Row("", "", "", null, null, -1, -1), true));
+    }
+
+    @Test public void aCommentOnADeletedPostIsJudgedByItsLink() throws Exception {
+        CommentCommunities.clear();
+        JSONObject node = new JSONObject().put("id", "t1_abc")
+                .put("postInfo", new JSONObject().put("__typename", "DeletedSubredditPost").put("id", "t3_x"));
+        JSONArray edges = new JSONArray().put(new JSONObject().put("node", node));
+        assertEquals(java.util.Collections.singletonList("t1_abc"), CommentCommunities.missing(edges));
+        CommentCommunities.learn(new JSONObject().put("commentsByIds", new JSONArray().put(JSONObject.NULL)
+                .put(new JSONObject().put("id", "t1_abc").put("permalink", "/r/Jio/comments/x/deleted_by_user/abc/"))));
+        assertEquals("Jio", ActivityMatching.community(node));
+        assertTrue(CommentCommunities.missing(edges).isEmpty());
+        assertEquals("u_some-one", CommentCommunities.fromPermalink("/user/some-one/comments/x/title/abc/"));
+        assertEquals("", CommentCommunities.fromPermalink(null));
+        CommentCommunities.clear();
     }
 }

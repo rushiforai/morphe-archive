@@ -2,6 +2,7 @@ package app.template.patches.amazon.darkmode
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.patch.Option
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.patch.stringOption
@@ -11,33 +12,30 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import org.w3c.dom.Element
 
-private const val HELPER = "Lapp/template/extension/extension/AmazonHelper;"
+private const val DARK_MODE = "Lxyz/urro/amazon/DarkMode;"
+
+private lateinit var modeOption: Option<String>
 
 private val amazonDarkModeResourcePatch = resourcePatch {
     execute {
-        // v32.12 and below: forceDarkAllowed lives in res/values-v29/styles.xml
-        // v32.13+: values-v29 removed, attribute moved to res/values/styles.xml
-        // Try both so the patch works across versions without an ENOENT crash.
-        val candidates = listOf("res/values-v29/styles.xml", "res/values/styles.xml")
+        if (modeOption.value == "off") return@execute
+
+        // v32.12 and below keep forceDarkAllowed in values-v29, v32.13 and above in values.
         var patched = 0
-        for (path in candidates) {
-            runCatching {
-                document(path).use { doc ->
-                    val items = doc.getElementsByTagName("item")
-                    for (i in 0 until items.length) {
-                        val item = items.item(i) as? Element ?: continue
-                        if (item.getAttribute("name") == "android:forceDarkAllowed") {
-                            item.textContent = "true"
-                            patched++
-                        }
+        for (path in listOf("res/values-v29/styles.xml", "res/values/styles.xml")) {
+            if (!get(path).exists()) continue
+            document(path).use { styles ->
+                val items = styles.getElementsByTagName("item")
+                for (i in 0 until items.length) {
+                    val item = items.item(i) as Element
+                    if (item.getAttribute("name") == "android:forceDarkAllowed") {
+                        item.textContent = "true"
+                        patched++
                     }
                 }
             }
         }
-        if (patched == 0) throw Exception(
-            "android:forceDarkAllowed not found in any styles.xml — " +
-                "check resource layout for this version",
-        )
+        check(patched > 0) { "This version of the app has no force-dark setting in its styles, so dark mode can't be applied." }
     }
 }
 
@@ -49,9 +47,9 @@ val amazonDarkModePatch = bytecodePatch(
 ) {
     compatibleWith(AMAZON_SHOPPING_COMPATIBILITY, AMAZON_IN_COMPATIBILITY)
     dependsOn(amazonDarkModeResourcePatch)
-    extendWith("extensions/extension.mpe")
+    extendWith("extensions/amazon.mpe")
 
-    val mode by stringOption(
+    modeOption = stringOption(
         key = "amazonDarkMode",
         default = "follow_system",
         values = mapOf(
@@ -64,37 +62,28 @@ val amazonDarkModePatch = bytecodePatch(
     )
 
     execute {
-        val m = mode ?: "follow_system"
-        if (m == "off") return@execute
+        val suffix = when (modeOption.value) {
+            "off" -> return@execute
+            "on" -> "Always"
+            else -> ""
+        }
 
-        // WebView CSS fixes: .locals 1, mWebView=v0, p1=url
+        // v0 is free here: the method starts by loading the same field into it. The page address in p1 is still needed.
         MShopWebViewContainerOnPageFinishedFingerprint.method.addInstructions(
             0,
             """
                 iget-object v0, p0, Lcom/amazon/mShop/web/MShopWebViewContainer;->mWebView:Lcom/amazon/mShop/web/MShopWebView;
-                const-string p1, "$m"
-                invoke-static {v0, p1}, $HELPER->injectDarkMode(Landroid/webkit/WebView;Ljava/lang/String;)V
-            """.trimIndent(),
+                invoke-static { v0 }, $DARK_MODE->stylePage$suffix(Landroid/webkit/WebView;)V
+            """,
         )
 
-        // Tab bar icon tint — inject before every return-object in getTabIcon()
-        // so the returned ImageView has a white SRC_IN filter applied.
-        // getTabIcon() returns Landroid/widget/ImageView; — we intercept the result
-        // register at each return site (working reversed to preserve indices).
-        val tabMethod = BaseTabControllerGetTabIconFingerprint.method
-        val returnIndices = tabMethod.implementation!!.instructions
-            .mapIndexedNotNull { i, instr -> if (instr.opcode == Opcode.RETURN_OBJECT) i else null }
-            .reversed()
-
-        for (idx in returnIndices) {
-            val reg = tabMethod.getInstruction<OneRegisterInstruction>(idx).registerA
-            tabMethod.addInstructions(
-                idx,
-                """
-                    const-string v0, "$m"
-                    invoke-static {v$reg, v0}, $HELPER->tintTabIconIfDark(Landroid/widget/ImageView;Ljava/lang/String;)V
-                """.trimIndent(),
-            )
-        }
+        // Last return first, so the earlier positions stay valid.
+        val tabIcon = BaseTabControllerGetTabIconFingerprint.method
+        tabIcon.implementation!!.instructions.toList().withIndex().reversed()
+            .filter { it.value.opcode == Opcode.RETURN_OBJECT }
+            .forEach { (index, _) ->
+                val icon = tabIcon.getInstruction<OneRegisterInstruction>(index).registerA
+                tabIcon.addInstructions(index, "invoke-static { v$icon }, $DARK_MODE->tintTabIcon$suffix(Landroid/widget/ImageView;)V")
+            }
     }
 }

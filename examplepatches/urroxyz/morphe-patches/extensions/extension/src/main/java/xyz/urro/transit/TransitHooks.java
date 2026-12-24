@@ -12,84 +12,69 @@ import android.text.InputFilter;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.widget.Switch;
 import java.lang.ref.WeakReference;
 import java.lang.reflect.*;
 import java.util.*;
-import java.util.regex.*;
 
 /** Exact-version adapter; reflection is limited to public, inspected Transit model APIs. */
 public final class TransitHooks {
  private static Application app;
- private static final SharedPreferences.OnSharedPreferenceChangeListener PREF_LISTENER=(p,k)->{if(app!=null){LiveReminders.refresh(app);GoSimulation.refresh();if("activity_spoof".equals(k))GoActivityTransmitter.preferenceChanged();}};
+ // SharedPreferences only holds listeners weakly, so this field keeps it alive for the process.
+ private static final SharedPreferences.OnSharedPreferenceChangeListener PREF_LISTENER=(p,k)->{
+  if("activity_spoof".equals(k))GoActivityTransmitter.preferenceChanged();else LiveReminders.refresh(app);
+ };
  private static WeakReference<Activity> activity=new WeakReference<>(null);
  private static final ArrayList<WeakReference<Object>> marked=new ArrayList<>();
- private static final Pattern STOPS=Pattern.compile("^Get off in ([0-9]+) stops?[.!]?$",Pattern.CASE_INSENSITIVE);
- private static volatile boolean bikeFeature,motionFeature,activityFeature;
+ private static volatile boolean bikeFeature,activityFeature;
  /** Injected by the Bike mode patch. */
  public static void enableBike(){bikeFeature=true;}
- /** Injected by the Motion Cues automation patch. */
- public static void enableMotion(){enableActivity();}
- public static void enableActivity(){activityFeature=true;motionFeature=false;}
+ /** Injected by the Physical Activity spoof [TRANSMITTER] patch. */
+ public static void enableActivity(){activityFeature=true;}
  static boolean activityFeature(){return activityFeature;}
- static boolean bikeFeature(){return bikeFeature;}
- static boolean motionFeature(){return motionFeature;}
  public static void init(Application a){
-  if(app!=null)return;app=a;GoActivityTransmitter.init(a);
-  if(GoSimulation.enabled)a.getSystemService(android.app.NotificationManager.class).cancel("go-simulation",0x47534d);
-  prefs().registerOnSharedPreferenceChangeListener(PREF_LISTENER);
-  GoModelDiagnostics.trace("process_start","file_logging_v1 package="+a.getPackageName()+" sdk="+android.os.Build.VERSION.SDK_INT+" overlay="+android.provider.Settings.canDrawOverlays(a)+" usage="+MotionStateListener.usageEnabled(a));
-  a.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks(){
-   public void onActivityResumed(Activity a){activity=new WeakReference<>(a);if(permissionsPending&&!permissionsDismissed)checkPermissionsPrompt(false);}
-   public void onActivityPaused(Activity a){if(activity.get()==a)activity.clear();}
-   public void onActivityCreated(Activity a,Bundle b){} public void onActivityStarted(Activity a){}
-   public void onActivityStopped(Activity a){} public void onActivitySaveInstanceState(Activity a,Bundle b){}
-   public void onActivityDestroyed(Activity a){GoSimulation.close(a);}
-  });
+  if(app!=null)return;app=a;
+  try{
+   GoActivityTransmitter.init(a);
+   prefs().registerOnSharedPreferenceChangeListener(PREF_LISTENER);
+   a.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks(){
+    public void onActivityResumed(Activity a){activity=new WeakReference<>(a);}
+    public void onActivityPaused(Activity a){if(activity.get()==a)activity.clear();}
+    public void onActivityCreated(Activity a,Bundle b){} public void onActivityStarted(Activity a){}
+    public void onActivityStopped(Activity a){} public void onActivitySaveInstanceState(Activity a,Bundle b){}
+    public void onActivityDestroyed(Activity a){}
+   });
+  }catch(RuntimeException|LinkageError e){Failures.report("Startup",e);}
  }
  static android.content.Context appContext(){return app;}
  static SharedPreferences prefs(){return app.getSharedPreferences("xyz.urro.transit.go.v1",0);}
- public static void resolverEnter(Object smart){chain("resolver_entry",smart,null);}
- private static void chain(String stage,Object smart,String resolved){
-  if(!GoSimulation.state.active)return;
-  GoInstruction.Result raw=GoInstruction.classify(GoStateExtractor.raw(smart));
-  GoInstruction.Result parsed=GoInstruction.classify(resolved);
-  if(raw.kind==GoInstruction.Kind.OTHER&&parsed.kind==GoInstruction.Kind.OTHER)return;
-  String value="stage="+stage+" identity="+System.identityHashCode(smart)+" raw_kind="+raw.kind+" raw_stops="+raw.stops+" resolved_kind="+parsed.kind+" marked="+marked(smart)+" bike="+prefs().getBoolean("bike",false)+" feature="+bikeFeature+" template="+(prefs().contains(raw.kind.name())?"custom":"default");
-  android.util.Log.i("TransitSimulation",value);GoModelDiagnostics.trace("simulation_chain",value);
- }
  public static synchronized void mark(Object smart){
   if(smart==null)return;
-  GoModelDiagnostics.trace("reminder_getter",smart.getClass().getName());
-  for(Iterator<WeakReference<Object>> i=marked.iterator();i.hasNext();){Object o=i.next().get();if(o==null)i.remove();else if(o==smart){chain("mark_existing",smart,null);return;}}
+  for(Iterator<WeakReference<Object>> i=marked.iterator();i.hasNext();){Object o=i.next().get();if(o==null)i.remove();else if(o==smart)return;}
   // Bound cache even if the host retains many models. Identity, never value equality.
-  if(marked.size()>=512)marked.remove(0);marked.add(new WeakReference<>(smart));chain("mark_registered",smart,null);
+  if(marked.size()>=512)marked.remove(0);marked.add(new WeakReference<>(smart));
  }
  private static synchronized boolean marked(Object smart){for(WeakReference<Object> r:marked)if(r.get()==smart)return true;return false;}
- private static String reminderCaller(){
-  StringBuilder out=new StringBuilder();for(StackTraceElement f:Thread.currentThread().getStackTrace()){String c=f.getClassName();if(c.startsWith("xyz.urro.transit.")||c.startsWith("java."))continue;if(out.length()>0)out.append(";");out.append(c).append(".").append(f.getMethodName());if(out.length()>300)break;}return out.toString();
- }
+ /** The reminder to show for a marked GO instruction, or the original text. */
  public static String text(Object smart,String original){
-  chain("text_entry",smart,original);
   if(app==null||original==null||!bikeFeature)return original;
-  GoInstruction.Result r=GoInstruction.classify(original);
-  ReminderFormatter.Event event; int n=r.stops;
-  if(r.kind==GoInstruction.Kind.STOPS)event=ReminderFormatter.Event.STOPS;
-  else if(r.kind==GoInstruction.Kind.NEXT)event=ReminderFormatter.Event.NEXT;
-  else if(r.kind==GoInstruction.Kind.CURRENT)event=ReminderFormatter.Event.CURRENT;
-  else return original;
-  GoModelDiagnostics.trace("reminder_formatter", "event="+event+" stops="+n+" caller="+reminderCaller()+" marked="+marked(smart)+" bike="+prefs().getBoolean("bike",false)+" model="+(smart==null?"null":smart.getClass().getName()));
-  if(!marked(smart))return original;
-  GoModelDiagnostics.reminder(event,n);
-  String rendered=ReminderFormatter.render(prefs().getBoolean("bike",false),event,n,prefs().getString(event.name(),null),original);
-  GoModelDiagnostics.trace("reminder_output", "event="+event+" changed="+!rendered.equals(original)+" caller="+reminderCaller());
-  return rendered;
+  try{
+   SharedPreferences p=prefs();if(!p.getBoolean("bike",false)||!marked(smart))return original;
+   GoInstruction.Result r=GoInstruction.classify(original);
+   ReminderFormatter.Event event;
+   if(r.kind==GoInstruction.Kind.STOPS)event=ReminderFormatter.Event.STOPS;
+   else if(r.kind==GoInstruction.Kind.NEXT)event=ReminderFormatter.Event.NEXT;
+   else if(r.kind==GoInstruction.Kind.CURRENT)event=ReminderFormatter.Event.CURRENT;
+   else return original;
+   return ReminderFormatter.render(true,event,r.stops,p.getString(event.name(),null),original);
+  }catch(RuntimeException|LinkageError e){Failures.report("GO reminder",e);return original;}
  }
  public static SpannableString styled(Object smart,SpannableString original,TextView view){
-  if(original==null)return null;String replacement=text(smart,original.toString());
-  LiveReminders.track(view,smart,original,replacement,marked(smart));
-  if(view!=null&&marked(smart)&&GoModelDiagnostics.isEnabled(app))view.post(()->LiveReminders.output("in_app","styled_view_after_bind",original.toString(),view.getText().toString()));
-  return replacement.equals(original.toString())?original:new SpannableString(replacement);
+  if(original==null)return null;
+  try{
+   String plain=original.toString(),replacement=text(smart,plain);
+   LiveReminders.track(view,smart,original,replacement,marked(smart));
+   return replacement.equals(plain)?original:new SpannableString(replacement);
+  }catch(RuntimeException|LinkageError e){Failures.report("Styled GO reminder",e);return original;}
  }
  static Object get(Object o,String name)throws ReflectiveOperationException{return o.getClass().getMethod(name).invoke(o);}
  static Object[] parts(Object o,int n)throws ReflectiveOperationException{Object[] p=new Object[n];for(int i=0;i<n;i++)p[i]=get(o,"component"+(i+1));return p;}
@@ -129,16 +114,15 @@ public final class TransitHooks {
   p[7]=null;p[13]=checked;p[14]=action(old.getClass().getClassLoader(),key);p[15]=p[14];p[16]=null;
   return copy(old,p);
  }
- /** Return a copy, never mutate an existing immutable model list. Fail closed on unknown layout. */
  /** Patched ProfileBottomSheet.getComponents(): reads the unpatched list, then decorates a copy. */
  public static ArrayList decorate(Object model){
   return decorate(model,components(model));
  }
- static ArrayList components(Object model){
-  try{return (ArrayList)get(model,"component3");}catch(ReflectiveOperationException|RuntimeException ignored){}
-  try{Field f=model.getClass().getDeclaredField("components");f.setAccessible(true);return (ArrayList)f.get(model);}
-  catch(ReflectiveOperationException|RuntimeException e){throw new IllegalStateException("ProfileBottomSheet layout changed",e);}
+ private static ArrayList components(Object model){
+  try{return (ArrayList)get(model,"component3");}
+  catch(ReflectiveOperationException|LinkageError|RuntimeException e){Failures.report("Settings list",e);return new ArrayList();}
  }
+ /** Return a copy, never mutate an existing immutable model list. Fail closed on unknown layout. */
  static ArrayList decorate(Object model,ArrayList original){
   if(app==null||original==null)return original;
   try{
@@ -167,13 +151,13 @@ public final class TransitHooks {
    else if(settings){
     if(heading==null)return original;
     Object[] h=parts(heading,10);h[0]="xyz.urro.transit.heading";h[7]=null;h[8]=label(h[8],"MORPHE");out.add(copy(heading,h));
+    // Also here, because GO Settings only gets the switch when all its rows are recognized.
+    if(bikeFeature)out.add(toggle(template,"bike","Bike mode","Bicycle wording for GO reminders",prefs().getBoolean("bike",false)));
     if(bikeFeature)out.add(rowButton(template,"editor","Bike mode settings","Customize reminders; previews and reset to defaults"));
     if(activityFeature)out.add(toggle(template,"activity_spoof","Spoof Physical Activity","Tells patched receiver apps IN_VEHICLE while GO confirms you are aboard",prefs().getBoolean("activity_spoof",false)));
-    if(GoSimulation.enabled)out.add(rowButton(template,"simulation","GO Simulation / Developer Testing","Local GO model replay; not real navigation"));
-    out.add(rowButton(template,"diagnostics","GO diagnostics","Opt-in troubleshooting traces; no locations or stop names"));
    }
    return out;
-  }catch(ReflectiveOperationException|RuntimeException e){android.util.Log.w("TransitMorphe","Unsupported settings model; leaving unchanged");return original;}
+  }catch(ReflectiveOperationException|LinkageError|RuntimeException e){Failures.report("Settings entries",e);return original;}
  }
  public static boolean action(Object action){
   if(app==null||action==null)return false;
@@ -183,46 +167,14 @@ public final class TransitHooks {
    if(id.equals("xyz.urro.transit.bike"))prefs().edit().putBoolean("bike",!prefs().getBoolean("bike",false)).apply();
    else if(id.equals("xyz.urro.transit.activity_spoof"))prefs().edit().putBoolean("activity_spoof",!prefs().getBoolean("activity_spoof",false)).apply();
    else if(id.equals("xyz.urro.transit.editor")){Activity a=activity.get();if(a!=null)a.runOnUiThread(()->editor(a));}
-   else if(id.equals("xyz.urro.transit.simulation")){Activity a=activity.get();if(a!=null)a.runOnUiThread(()->GoSimulation.show(a));}
-   else if(id.equals("xyz.urro.transit.diagnostics")){Activity a=activity.get();if(a!=null)a.runOnUiThread(()->diagnostics(a));}
    return true;
-  }catch(ReflectiveOperationException|RuntimeException e){return false;}
+  }catch(ReflectiveOperationException|LinkageError|RuntimeException e){Failures.report("Settings action",e);return false;}
  }
- static volatile boolean permissionsPending, permissionsDismissed;
- static volatile AlertDialog permissionsDialog;
- public static void checkPermissionsPrompt(boolean fromGoStart){
-  if(app==null||!motionFeature)return;
-  boolean enabled=prefs().getBoolean("automatic",true);
-  boolean overlay=android.provider.Settings.canDrawOverlays(app);
-  boolean usage=MotionStateListener.usageEnabled(app);
-  PermissionCheck.Need need=PermissionCheck.evaluate(enabled,overlay,usage);
-  if(need==PermissionCheck.Need.NONE){permissionsPending=false;return;}
-  if(fromGoStart)permissionsDismissed=false;
-  else if(permissionsDismissed)return;
-  Activity a=activity.get();
-  if(a==null)return;
-  AlertDialog shown=permissionsDialog;
-  if(shown!=null&&shown.isShowing())return;
-  permissionsPending=true;
-  a.runOnUiThread(()->{
-   String msg=need==PermissionCheck.Need.BOTH
-    ?"Motion Cues when aboard requires Display over other apps (to launch Motion Cues in the background) and Usage Access (to confirm service state)."
-    :need==PermissionCheck.Need.OVERLAY
-    ?"Motion Cues when aboard requires Display over other apps to launch Motion Cues in the background."
-    :"Motion Cues when aboard requires Usage Access to confirm when Motion Cues starts or stops.";
-   AlertDialog.Builder b=new AlertDialog.Builder(a).setTitle("Permissions needed for Motion Cues").setMessage(msg).setNegativeButton("Not now",(d,w)->{permissionsDismissed=true;permissionsPending=false;}).setOnCancelListener(d->{permissionsDismissed=true;permissionsPending=false;});
-   if(need==PermissionCheck.Need.BOTH||need==PermissionCheck.Need.OVERLAY){
-    b.setPositiveButton("Overlay settings",(d,w)->{try{a.startActivity(new android.content.Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,android.net.Uri.parse("package:"+a.getPackageName())));}catch(RuntimeException ignored){}});
-   }
-   if(need==PermissionCheck.Need.BOTH){
-    b.setNeutralButton("Usage Access",(d,w)->{try{a.startActivity(new android.content.Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS));}catch(RuntimeException ignored){}});
-   }else if(need==PermissionCheck.Need.USAGE){
-    b.setPositiveButton("Usage Access",(d,w)->{try{a.startActivity(new android.content.Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS));}catch(RuntimeException ignored){}});
-   }
-   permissionsDialog=b.show();
-  });
+ private static void editor(Activity a){
+  if(a.isFinishing()||a.isDestroyed())return;
+  try{showEditor(a);}catch(RuntimeException e){Failures.report("Bike reminder editor",e);}
  }
- static void editor(Activity a){
+ private static void showEditor(Activity a){
   LinearLayout root=new LinearLayout(a);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(32,16,32,16);
   EditText[] fields=new EditText[3];String[] keys={"STOPS","NEXT","CURRENT"};
   TextView preview=new TextView(a);
@@ -232,16 +184,5 @@ public final class TransitHooks {
   root.addView(preview);update.run();
   new AlertDialog.Builder(a).setTitle("Bike reminder templates").setView(root).setPositiveButton("Save",(d,w)->{SharedPreferences.Editor e=prefs().edit();for(int i=0;i<3;i++)e.putString(keys[i],fields[i].getText().toString());e.apply();})
    .setNeutralButton("Reset to defaults",(d,w)->{SharedPreferences.Editor e=prefs().edit();for(String k:keys)e.remove(k);e.apply();}) .setNegativeButton("Cancel",null).show();
- }
- static void diagnostics(Activity a){
-  LinearLayout root=new LinearLayout(a);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(32,16,32,16);
-  TextView info=new TextView(a);info.setText("Records GO model types, instruction kinds and Motion Cues decisions. No locations, stop names or trip IDs.");root.addView(info);
-  android.widget.Button toggle=new android.widget.Button(a);toggle.setText(GoModelDiagnostics.isEnabled(app)?"Disable diagnostics":"Enable diagnostics");
-  toggle.setOnClickListener(v->toggle.setText(GoModelDiagnostics.toggle(app)?"Disable diagnostics":"Enable diagnostics"));root.addView(toggle);
-  android.widget.TextView logStatus=new android.widget.TextView(a);logStatus.setText(DiagnosticFiles.status()+"\nFull logs are saved automatically while diagnostics are enabled.");root.addView(logStatus);
-  android.widget.Button copy=new android.widget.Button(a);copy.setText("Copy diagnostics preview");
-  copy.setOnClickListener(v->a.getSystemService(android.content.ClipboardManager.class).setPrimaryClip(android.content.ClipData.newPlainText("GO diagnostics",GoModelDiagnostics.report())));root.addView(copy);
-  android.widget.Button clear=new android.widget.Button(a);clear.setText("Clear preview (keeps files)");clear.setOnClickListener(v->GoModelDiagnostics.clear(app));root.addView(clear);
-  new AlertDialog.Builder(a).setTitle("GO diagnostics").setView(root).setPositiveButton("Done",null).show();
  }
 }

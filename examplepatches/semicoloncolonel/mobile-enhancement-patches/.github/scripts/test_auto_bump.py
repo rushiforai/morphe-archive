@@ -59,12 +59,12 @@ class BumpConstantsTest(unittest.TestCase):
         self.assertIn(auto_bump.DEV_TARGET_IMPORT, text)
 
     def test_multi_line_adds_a_line_after_the_newest_pin(self):
-        reason, text = self.bump(MULTI_LINE, "com.cnn.mobile.android.phone", "26.23.0", "26.24.0")
+        reason, text = self.bump(MULTI_LINE, "com.cnn.mobile.android.phone", "26.23.0", "26.24.0", 2624)
         self.assertIsNone(reason)
         self.assertIn(
             '            AppTarget("26.21.0"),\n'
             '            devTarget("26.23.0", description = "Phone build"),\n'
-            '            devTarget("26.24.0", description = "Phone build"),\n'
+            '            devTarget("26.24.0", versionCode = 2624, description = "Phone build"),\n'
             '        )', text)
         self.assertEqual(text.count(auto_bump.DEV_TARGET_IMPORT), 1)
 
@@ -72,6 +72,30 @@ class BumpConstantsTest(unittest.TestCase):
         reason, text = self.bump(MULTI_LINE, "com.cnn.mobile.android.phone", "26.23.0", "26.21.0")
         self.assertEqual(reason, "26.21.0 is already a target")
         self.assertEqual(text, MULTI_LINE)
+
+    def test_missing_version_code_is_refused(self):
+        reason, text = self.bump(MULTI_LINE, "com.cnn.mobile.android.phone", "26.23.0", "26.24.0")
+        self.assertEqual(reason, "no version code was read from the APK")
+        self.assertEqual(text, MULTI_LINE)
+
+    def test_pin_without_a_code_on_purpose_passes_the_comment_on(self):
+        comment = '            // No version code: two builds share a version.\n'
+        pin = 'devTarget("26.23.0", description = "Phone build")'
+        for ending in (",", ""):
+            source = MULTI_LINE.replace(f"            {pin},", f"{comment}            {pin}{ending}")
+            reason, text = self.bump(source, "com.cnn.mobile.android.phone", "26.23.0", "26.24.0", 2624)
+            self.assertIsNone(reason)
+            self.assertIn(f'{comment}            {pin},\n{comment}'
+                          f'            devTarget("26.24.0", description = "Phone build"){ending}\n', text)
+
+    def test_legacy_comment_is_not_passed_on(self):
+        comment = f"            // {auto_bump.NO_CODE_MARKER} {auto_bump.LEGACY_REASON}.\n"
+        pin = '            devTarget("26.23.0", description = "Phone build"),'
+        source = MULTI_LINE.replace(pin, comment + pin)
+        reason, text = self.bump(source, "com.cnn.mobile.android.phone", "26.23.0", "26.24.0", 2624)
+        self.assertIsNone(reason)
+        self.assertIn('devTarget("26.24.0", versionCode = 2624, description = "Phone build"),', text)
+        self.assertEqual(text.count(auto_bump.NO_CODE_MARKER), 1)
 
     def test_unknown_pin_is_refused(self):
         reason, text = self.bump(SINGLE_LINE, "com.usablenet.mobile.walgreen", "117.0", "118.1")

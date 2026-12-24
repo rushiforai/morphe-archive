@@ -3,8 +3,8 @@ package app.ayham.extension.music.automix;
 import android.content.Context;
 import android.util.Log;
 
-import com.music.bitchord.playback.smart.MelSpectrogram;
-import com.music.bitchord.playback.smart.VocalSpectrogram;
+import app.ayham.extension.music.natives.MelSpectrogram;
+import app.ayham.extension.music.natives.VocalSpectrogram;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -20,7 +20,7 @@ import ai.onnxruntime.OrtEnvironment;
 import ai.onnxruntime.OrtSession;
 
 /**
- * The two models BitChord's analysis runs (the extension's too): Beat This! (beats and downbeats)
+ * The two models upstream's analysis runs (the extension's too): Beat This! (beats and downbeats)
  * and open-unmix's vocal mask. They ship in the APK's assets (automix/) and are copied to the
  * app's files on first use, where ONNX Runtime opens them.
  */
@@ -40,13 +40,13 @@ public final class Models {
     /** The native resampler (the analysis' and the decks'), for other packages. */
     public static float[] resample(float[] x, int from, int to) {
         loadNative();
-        return com.music.bitchord.playback.smart.MelSpectrogram.nativeResample(x, from, to);
+        return app.ayham.extension.music.natives.MelSpectrogram.nativeResample(x, from, to);
     }
 
     static synchronized void loadNative() {
         if (nativeLoaded) return;
-        System.loadLibrary("bitchord_analysis");
-        System.loadLibrary("bitchord_loopmix");
+        System.loadLibrary("automix_analysis");
+        System.loadLibrary("automix_loopmix");
         nativeLoaded = true;
     }
 

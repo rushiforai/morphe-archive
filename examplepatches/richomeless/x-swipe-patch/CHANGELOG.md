@@ -1,3 +1,31 @@
+## [1.10.3](https://github.com/richomeless/x-swipe-patch/compare/v1.10.2...v1.10.3) (2026-12-24)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** Frosted glass navigation bar, cleanups, Hide status bar patch disabled ([59daf2b](https://github.com/richomeless/x-swipe-patch/commit/59daf2bb28019193c78bcff48567951ea484eb47))
+
+## [1.10.2](https://github.com/richomeless/x-swipe-patch/compare/v1.10.1...v1.10.2) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** Swipe video to dismiss patch moves to the Video & audio section ([fe13c00](https://github.com/richomeless/x-swipe-patch/commit/fe13c00f7a0aa23307b318e7ec23c756c799b75a))
+
+## [1.10.1](https://github.com/richomeless/x-swipe-patch/compare/v1.10.0...v1.10.1) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** Swipe video to dismiss - enable the any-direction throw for everyone ([cd01833](https://github.com/richomeless/x-swipe-patch/commit/cd0183387b2d9b3f0b54e30f96f102b9c29eb698))
+
+## [1.10.0](https://github.com/richomeless/x-swipe-patch/compare/v1.9.3...v1.10.0) (2026-12-23)
+
+### ✨ New Features
+
+* **Twitter:** Modern side menu, hide status bar with video controls ([b2c41b6](https://github.com/richomeless/x-swipe-patch/commit/b2c41b6c2aa61765ac87287d9c3598fc2aab2fff))
+
+### 🐛 Bug Fixes
+
+* **Twitter:** build error in DrawerGuard ([58bf574](https://github.com/richomeless/x-swipe-patch/commit/58bf5740ff9c805686137d7f3fbb26806f3fa495))
+
 ## [1.9.3](https://github.com/richomeless/x-swipe-patch/compare/v1.9.2...v1.9.3) (2026-12-22)
 
 ### 🐛 Bug Fixes

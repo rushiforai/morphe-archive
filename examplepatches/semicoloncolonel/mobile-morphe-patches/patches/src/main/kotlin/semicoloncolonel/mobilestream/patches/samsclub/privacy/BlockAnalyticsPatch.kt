@@ -16,9 +16,8 @@ import semicoloncolonel.mobilestream.patches.shared.privacy.blockTrackersAtDns
 // payment, and the membership card.
 @Suppress("unused")
 val blockAnalyticsPatch = bytecodePatch(
-    name = "Block analytics & tracking",
+    name = "Block Sam's Club analytics & tracking",
     description = "Stops Quantum Metric session replay, Firebase Analytics, and Meta app events.",
-    default = false,
 ) {
     category("Privacy")
     compatibleWith(Constants.COMPATIBILITY)

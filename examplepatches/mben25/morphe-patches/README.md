@@ -12,15 +12,15 @@ an in-app QR scanner).
 
 | App | Package | Verified version | File type |
 | --- | --- | --- | --- |
-| DeviceInfo | `com.ytheekshana.deviceinfo` | 3.4.4.7, 3.4.4.0 | APK |
+| DeviceInfo | `com.ytheekshana.deviceinfo` | 3.4.5.2, 3.4.4.7, 3.4.4.0 | APK |
 | Google Contacts | `com.google.android.contacts` | 4.90.16.998876676 | APK |
-| MT Capsule | `com.pryshedko.mtisland` | 20.0, 17.3 (minSdk 32) | APK |
-| Salaat First | `org.hicham.salaat` | 6.4.1 | APK |
-| SigStick | `com.sigstick.myapp` | 5.28.1 | APK |
+| MT Capsule | `com.pryshedko.mtisland` | 20.8, 20.0, 17.3 (minSdk 32) | APK |
+| Salaat First | `org.hicham.salaat` | 6.4.2, 6.4.1 | APK |
+| SigStick | `com.sigstick.myapp` | 5.33.1, 5.28.1 | APK |
 | Speedtest by Ookla | `org.zwanoo.android.speedtest` | 7.1.5, 7.1.2, 7.1.1 | APK |
 | StayFree | `com.burockgames.timeclocker` | 20.20.0 | XAPK |
 | Strava | `com.strava` | 491.10 | XAPK |
-| Windy | `com.windyty.android` | 51.4.4, 51.3.2, 51.2.1, 51.0.1 | APK |
+| Windy | `com.windyty.android` | 51.5.0, 51.4.4, 51.3.2, 51.2.1, 51.0.1 | APK |
 
 Any app not listed above is **not** supported by this bundle.
 
@@ -53,9 +53,9 @@ A few targets need the right APK:
   supported. Use a download that carries the `arm64-v8a` libraries: an `.xapk`
   with only the `config.armeabi_v7a` split installs only on phones that still run
   32-bit apps.
-- **MT Capsule** accepts versions newer than 20.0 as **experimental** targets. The
+- **MT Capsule** accepts versions newer than 20.8 as **experimental** targets. The
   patches are fingerprint based, so they may or may not resolve against a build they
-  were not verified on; if one fails to apply, downgrade to 20.0.
+  were not verified on; if one fails to apply, downgrade to 20.8.
 
 ### Notable patches
 
@@ -65,6 +65,8 @@ every release. Highlights:
 | Patch | App | What it does |
 | --- | --- | --- |
 | Unlock Pro | MT Capsule | Unlocks all pro features without a purchase. |
+| Remove Review Popup | MT Capsule | Never shows the "Leave positive review?" dialog. Enabled by default. |
+| Disable License Check | MT Capsule | Skips the pairip Play license check, which opened the Play Store when the capsule service started. Enabled by default. |
 | Unlock all premium features | StayFree | Every theme and custom app icon, without levels, pairing or sign-up. |
 | Unlock Premium | Windy | Premium UI and features client-side (server-side data still needs a real subscription). |
 | Unlock Premium | SigStick | Premium client-side: no ads, 60 stickers per pack, unlimited packs. Server-enforced limits may still apply. Enabled by default. |
@@ -76,7 +78,7 @@ every release. Highlights:
 | In-app QR scanner | StayFree | Scans the extension's pairing QR inside the app, via ZXing (no Play Services). |
 | Remove Tell us about yourself | StayFree | Never shows the demographic survey (gender, student, gamer, …). Enabled by default. |
 | Remove rating and survey popups | StayFree | Never shows the "Rate StayFree" dialog, the Play Store review sheet or the "Take the survey" popup. Enabled by default. |
-| Custom icon | StayFree | Replaces the launcher icon with your own mipmap PNGs (same folder layout as YouTube's *Custom branding*). Disabled by default. |
+| Custom icon | Universal (any app) | Replaces the launcher icon with your own mipmap PNGs (same folder layout as YouTube's *Custom branding*). Disabled by default. |
 | AMOLED dark mode | DeviceInfo, Google Contacts, SigStick | Pure-black backgrounds; on DeviceInfo and Google Contacts it covers both the default palette and "Use system colors". |
 | Remove Donate Screen | DeviceInfo | Removes every entry into the Donate screen (Settings, overflow menu, About) and closes it if anything still opens it. |
 | Neutralize Signature Check | Salaat First | Stubs the anti-tamper check that `System.exit(0)`s a re-signed build, and restores the `META-INF/services` files that merge tools strip. Required by every other Salaat patch. Enabled by default. |
@@ -107,10 +109,11 @@ promos` and `Extra settings screen` are enabled by default; its `AMOLED Dark The
 
 - **Local device sync** (StayFree) needs the patched browser extension on the other
   end; the app serves sync on port `8787`.
-- **Custom icon** (StayFree) needs a **folder**, not a picked image: `mipmap-mdpi` …
+- **Custom icon** (any app) needs a **folder**, not a picked image: `mipmap-mdpi` …
   `mipmap-xxxhdpi`, each holding `morphe_adaptive_background_custom.png` and
   `morphe_adaptive_foreground_custom.png` (108/162/216/324/432 px). A folder made for
-  YouTube's *Custom branding* works as is. The in-app alternative icons are left unchanged.
+  YouTube's *Custom branding* works as is. Disabled alternative icons (e.g. StayFree's in-app
+  icon picker) are left unchanged.
 - **Add microG support** (Google Contacts) needs **microG** already installed —
   [MicroG-RE](https://github.com/WSTxda/MicroG-RE) or ReVanced GmsCore — and an account
   added inside it. It is **unavailable for root (mount) installs**: a mount install keeps
@@ -136,15 +139,15 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 > Generated by semantic-release on every release — never edit this block by hand.
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.26.0](https://github.com/mben25/morphe-patches/releases/tag/v1.26.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;75 patches total
+> **[v1.28.0](https://github.com/mben25/morphe-patches/releases/tag/v1.28.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;77 patches total
 <details open>
 <summary>📦 DeviceInfo&nbsp;&nbsp;•&nbsp;&nbsp;11 patches</summary>
 <br>
 
 **🎯 Supported versions:**
 
-| 3.4.4.7 | 3.4.4.0 |
-| :---: | :---: |
+| 3.4.5.2 | 3.4.4.7 | 3.4.4.0 |
+| :---: | :---: | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
@@ -184,8 +187,8 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 
 **🎯 Supported versions:**
 
-| 5.28.1 |
-| :---: |
+| 5.33.1 | 5.28.1 |
+| :---: | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
@@ -225,7 +228,7 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 </details>
 
 <details open>
-<summary>📦 StayFree&nbsp;&nbsp;•&nbsp;&nbsp;23 patches</summary>
+<summary>📦 StayFree&nbsp;&nbsp;•&nbsp;&nbsp;22 patches</summary>
 <br>
 
 **🎯 Supported versions:**
@@ -236,7 +239,6 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
 | [Assume device is online](#assume-device-is-online) | Fixes "Something went wrong, please try again…" when pairing with the browser extension. StayFree gates all sync behind a precheck that must reach Google and that also refuses to sync while usage-data collection is opted out; local pairing is served from the phone itself and needs neither, so report the device as free to sync. |  |
-| [Custom icon](#custom-icon) | Replaces the StayFree launcher icon with icons from a folder. | • Custom icon |
 | [Debug QR pairing path](#debug-qr-pairing-path) | Diagnostic only. Records why StayFree's QR pairing does or does not issue its pairing request — the two guards on the scanned code, and the device-group status the pairing coroutine checks before it reaches the network — to the same log as "Local device sync". Leave this off unless you are debugging a pairing failure. |  |
 | [Disable All Telemetry](#disable-all-telemetry) | Removes and blocks all telemetry and analytics: SensorTower usage-data upload (app/web usage, browsing, shopping, AI prompts), Amplitude, Singular, Bugsnag, Firebase Analytics/Crashlytics/Performance/Sessions, Google App Measurement, Facebook app events and the advertising ID. Telemetry endpoints are also rewritten to localhost. |  |
 | [Fix MIUI permission check crash](#fix-miui-permission-check-crash) | Stops the Xiaomi/Redmi/Poco "background pop-up" permission check from crashing on AOSP-based ROMs ("Bad operation #10021"), which otherwise aborts device pairing with "Something went wrong". |  |
@@ -267,8 +269,8 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 
 **🎯 Supported versions:**
 
-| 6.4.1 |
-| :---: |
+| 6.4.2 | 6.4.1 |
+| :---: | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
@@ -283,21 +285,23 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 </details>
 
 <details open>
-<summary>📦 MT Capsule&nbsp;&nbsp;•&nbsp;&nbsp;6 patches</summary>
+<summary>📦 MT Capsule&nbsp;&nbsp;•&nbsp;&nbsp;8 patches</summary>
 <br>
 
 **🎯 Supported versions:**
 
-| 20.0 | 17.3 |
-| :---: | :---: |
+| 20.8 | 20.0 | 17.3 |
+| :---: | :---: | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
 | [Disable All Telemetry](#disable-all-telemetry) | Disables all analytics and telemetry: Firebase Analytics, Installations and Transport auto-registration, the Google Measurement and DataTransport upload services, and the AdServices / Advertising ID attribution surface. |  |
+| [Disable License Check](#disable-license-check) | Stops the app from opening the Play Store because the patched APK is not licensed. |  |
 | [Remove AdServices Attribution](#remove-adservices-attribution) | Removes the ACCESS_ADSERVICES_ATTRIBUTION / ACCESS_ADSERVICES_AD_ID permissions and the android.ext.adservices uses-library entry, so the Privacy Sandbox AdServices APIs are never touched. |  |
 | [Remove Advertising ID](#remove-advertising-id) | Removes the Google Play Services Advertising ID permission. |  |
 | [Remove Analytics Services](#remove-analytics-services) | Removes the Google Measurement and DataTransport services and receivers that upload analytics events, so no scheduled job or alarm can wake the app to send telemetry. |  |
 | [Remove Firebase Component Discovery](#remove-firebase-component-discovery) | Removes the Firebase ComponentDiscoveryService and FirebaseInitProvider, which is how Analytics and Installations auto-register themselves on startup. |  |
+| [Remove Review Popup](#remove-review-popup) | Never shows the "Leave positive review?" dialog. |  |
 | [Unlock Pro](#unlock-pro) | Unlocks all pro features without a purchase. |  |
 
 </details>
@@ -325,8 +329,8 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 
 **🎯 Supported versions:**
 
-| 51.4.4 | 51.3.2 | 51.2.1 | 51.0.1 |
-| :---: | :---: | :---: | :---: |
+| 51.5.0 | 51.4.4 | 51.3.2 | 51.2.1 | 51.0.1 |
+| :---: | :---: | :---: | :---: | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
@@ -335,12 +339,13 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 </details>
 
 <details open>
-<summary>🌐 Universal&nbsp;&nbsp;•&nbsp;&nbsp;4 patches</summary>
+<summary>🌐 Universal&nbsp;&nbsp;•&nbsp;&nbsp;5 patches</summary>
 <br>
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
 | [Change package name](#change-package-name) | Installs the patched app under the package name you specify instead of the original one. Not every app works under a new package name; some may crash or lose features that check their own package. | • Package name<br>• Update permissions<br>• Update providers |
+| [Custom icon](#custom-icon) | Replaces the app's launcher icon with icons from a folder. | • Custom icon |
 | [Force hasSystemFeature true (narrow)](#force-hassystemfeature-true-narrow) | Return true from public static boolean methods calling PackageManager.hasSystemFeature with a String arg. Narrow-scoped to avoid lifecycle callbacks. |  |
 | [Spoof Pixel model check (narrow)](#spoof-pixel-model-check-narrow) | In-APK utility methods checking Pixel model return true. Narrow-scoped to avoid lifecycle callbacks. |  |
 | [Strip root detection (narrow)](#strip-root-detection-narrow) | Force public static boolean methods referencing "Magisk" to return false. Narrow-scoped. |  |

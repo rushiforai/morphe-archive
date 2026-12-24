@@ -7,6 +7,7 @@ import androidx.annotation.NonNull;
 import java.util.Arrays;
 
 import app.morphe.extension.music.settings.Settings;
+import app.morphe.extension.music.shared.VideoInformation;
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.Utils;
 
@@ -45,6 +46,17 @@ public class CustomPlaybackSpeedPatch {
      */
     public static int getSize(int original) {
         return userChangedCustomPlaybackSpeed() ? 0 : original;
+    }
+
+    /** The native list has no selected index until Music publishes the track's rates. */
+    public static int selectedIndex(float[] original) {
+        float[] speeds = getArray(original);
+        float current = VideoInformation.getVideoId().isEmpty()
+                ? Settings.DEFAULT_PLAYBACK_SPEED.get() : VideoInformation.getPlaybackSpeed();
+        for (int i = 0; i < speeds.length; i++) {
+            if (speeds[i] == current) return i;
+        }
+        return -1;
     }
 
     private static void resetCustomSpeeds(@NonNull String toastMessage) {

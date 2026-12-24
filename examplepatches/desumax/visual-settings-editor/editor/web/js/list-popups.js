@@ -11,7 +11,7 @@ import { GLIDE_REDUCED } from "./list-glide.js";
 import { commit } from "./list-search.js";
 import { storeBaseline } from "./list-changes.js";
 import { snack } from "./interactions.js";
-import { kbPredict } from "./press.js";
+import { kbSoon, kbPredict } from "./press.js";
 import { glassSample } from "./layout.js";
 
 // ------------------------------------------------------------------ restart handling
@@ -125,7 +125,7 @@ function dlgFocusBack() {
 // covers the page instead of shrinking it) and goes back down when it goes.
 function lowFit() {
   const dlg = $("dlg"), box = $("dlgBox"), top = dlg._lowTop || 0, D = dlg.getBoundingClientRect(), k = D.height / (dlg.offsetHeight || 1) || 1;
-  const vv = window.visualViewport, kb = Math.max(vv ? Math.max(0, Math.round((D.bottom - vv.offsetTop - vv.height) / k)) : 0, Math.round((dlg._kbp || 0) / k));
+  const vv = window.visualViewport, kb = Math.max(vv ? Math.max(0, Math.round((D.bottom - vv.offsetTop - vv.height) / k)) : 0, Math.round((dlg._kbp || kbSoon) / k));
   dlg.style.setProperty("--dlg-kb", kb + "px"); dlg.style.setProperty("--dlg-top", top + "px"); dlg.style.setProperty("--dlg-dim", top + "px");
   // the room the dialog has under the preview, from the scrim's height (its padding: 8 above, 12 + the keyboard below), and
   // the height its contents need (scrollHeight counts them whole even while the box is squeezed). The colour square gives

@@ -6,7 +6,7 @@ import app.morphe.patcher.patch.Compatibility
 
 object Constants {
     /**
-     * The YouTube versions Jimaku was tested on, each a stable target of Morphe's own YouTube
+     * The YouTube versions Jimaku supports, each a stable target of Morphe's own YouTube
      * patches. The signatures and file type are the ones Morphe declares, from
      * morphe-patches `patches/src/main/kotlin/app/morphe/patches/youtube/shared/Constants.kt`.
      */
@@ -23,7 +23,7 @@ object Constants {
         ),
         targets = listOf(
             AppTarget(
-                version = "21.30.216",
+                version = "21.35.448",
                 minSdk = 29,
             ),
             AppTarget(

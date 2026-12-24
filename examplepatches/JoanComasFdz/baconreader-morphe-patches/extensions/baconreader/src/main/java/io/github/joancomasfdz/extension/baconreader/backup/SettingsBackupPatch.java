@@ -201,7 +201,7 @@ public final class SettingsBackupPatch {
         document.maps.put(SECTION_BACONREADER, baconReader);
 
         Map<String, Object> patches = new LinkedHashMap<>();
-        for (Setting<?> setting : patchSettings()) patches.put(name(setting), setting.get());
+        for (Setting<?> setting : patchSettings()) patches.put(name(setting), exportedValue(setting));
         document.maps.put(SECTION_PATCHES, patches);
 
         Map<String, Object> accountColors = new TreeMap<>();
@@ -274,7 +274,10 @@ public final class SettingsBackupPatch {
         if (patches != null) {
             for (Setting<?> setting : patchSettings()) {
                 Object value = patches.get(name(setting));
-                if (setting instanceof BooleanSetting) {
+                if (setting == Settings.IMGUR_PROXY) {
+                    int index = value == null ? -1 : IMGUR_PROXIES.indexOf(String.valueOf(value));
+                    Settings.IMGUR_PROXY.save(index >= 0 ? index : Settings.IMGUR_PROXY.defaultValue);
+                } else if (setting instanceof BooleanSetting) {
                     Object converted = value == null ? null : convert(value, Boolean.FALSE);
                     ((BooleanSetting) setting).save(converted instanceof Boolean
                             ? (Boolean) converted : ((BooleanSetting) setting).defaultValue);
@@ -318,13 +321,20 @@ public final class SettingsBackupPatch {
     static {
         CHOICES.put(Settings.USER_AVATAR_SIZE, 4);
         CHOICES.put(Settings.AUTO_LOAD_MORE_COMMENTS, 6);
+        CHOICES.put(Settings.CHRISTMAS_THEME, 3);
     }
+
+    /** Imgur proxy's values in the file, as the Reseam patches name them, by their number here. */
+    private static final List<String> IMGUR_PROXIES = Arrays.asList("off", "duckduckgo", "custom");
 
     /** The settings of the applied patches, as the settings screen shows them. */
     private static List<Setting<?>> patchSettings() {
         List<Setting<?>> settings = new ArrayList<>();
         if (IncludedPatches.accountColors()) {
             settings.add(Settings.ACCOUNT_COLORS);
+        }
+        if (IncludedPatches.christmasTheme()) {
+            settings.add(Settings.CHRISTMAS_THEME);
         }
         if (IncludedPatches.userAvatars()) {
             Collections.addAll(settings, Settings.USER_AVATARS, Settings.USER_AVATAR_SIZE, Settings.USER_AVATAR_BACKGROUND);
@@ -339,8 +349,14 @@ public final class SettingsBackupPatch {
             Collections.addAll(settings, Settings.LOADING_PREVIEW, Settings.LINK_PREVIEW_JAVASCRIPT,
                     Settings.LINK_PREVIEW_JAVASCRIPT_BLOCKED, Settings.LINK_PREVIEW_JAVASCRIPT_ALLOWED);
         }
+        if (IncludedPatches.imgurProxy()) {
+            Collections.addAll(settings, Settings.IMGUR_PROXY, Settings.IMGUR_PROXY_CUSTOM_URL);
+        }
         if (IncludedPatches.videoAutoplayInDetailView()) {
             settings.add(Settings.AUTOPLAY_VIDEOS_IN_DETAIL_VIEW);
+        }
+        if (IncludedPatches.clearerQuotes()) {
+            settings.add(Settings.QUOTE_LINE_COLOR);
         }
         if (IncludedPatches.loadMoreComments()) {
             Collections.addAll(settings, Settings.COMMENT_LIMIT, Settings.AUTO_LOAD_MORE_COMMENTS);
@@ -354,8 +370,19 @@ public final class SettingsBackupPatch {
         return settings;
     }
 
+    /** The setting's value as the file has it, the same for both patchers. */
+    private static Object exportedValue(Setting<?> setting) {
+        if (setting == Settings.IMGUR_PROXY) {
+            int index = Settings.IMGUR_PROXY.get();
+            return IMGUR_PROXIES.get(index >= 0 && index < IMGUR_PROXIES.size() ? index : 0);
+        }
+        return setting.get();
+    }
+
     /** The name in the file, the same for both patchers: the key without its prefix. */
     private static String name(Setting<?> setting) {
+        // The Reseam patches' key for it is "imgur_proxy.custom_url", which their file has without its group.
+        if (setting == Settings.IMGUR_PROXY_CUSTOM_URL) return "custom_url";
         return setting.key.startsWith(KEY_PREFIX) ? setting.key.substring(KEY_PREFIX.length()) : setting.key;
     }
 

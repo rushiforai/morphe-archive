@@ -65,4 +65,27 @@ public class VaultStatusTest {
         status.broken = true;
         assertEquals(State.INCOMPATIBLE, status.state(NOW));
     }
+
+    @Test
+    public void saysWhatAFileWaitsFor() {
+        VaultStore.Item item = new VaultStore.Item();
+        assertEquals(VaultStatus.Waiting.ZALO, VaultStatus.waitingFor(item, false, NOW));
+        assertEquals(VaultStatus.Waiting.NETWORK, VaultStatus.waitingFor(item, true, NOW));
+        item.state = VaultStore.READY;
+        assertEquals(VaultStatus.Waiting.UPLOAD, VaultStatus.waitingFor(item, false, NOW));
+        item.nextTry = NOW + HOUR;
+        item.attempts = 1;
+        assertEquals(VaultStatus.Waiting.RETRY, VaultStatus.waitingFor(item, true, NOW));
+    }
+
+    @Test
+    public void wifiOnlyHoldsFilesForDays() {
+        VaultStore.Item item = new VaultStore.Item();
+        item.enqueued = NOW - HOUR;
+        assertEquals(true, VaultWorker.waitsForWifi(item, false, true, NOW));
+        assertEquals(false, VaultWorker.waitsForWifi(item, true, true, NOW));
+        assertEquals(false, VaultWorker.waitsForWifi(item, false, false, NOW));
+        item.enqueued = NOW - 73 * HOUR;
+        assertEquals(false, VaultWorker.waitsForWifi(item, false, true, NOW));
+    }
 }

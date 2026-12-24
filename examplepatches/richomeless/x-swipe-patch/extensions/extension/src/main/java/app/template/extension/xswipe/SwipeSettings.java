@@ -172,8 +172,10 @@ public final class SwipeSettings {
                 try { android.util.Log.d("XSwipe", "settings: blur not registered: " + t); } catch (Throwable ignored) { }
             }
 
-            group(reg, GROUP_AUDIO, "swipepatches_group_audio_title", "swipepatches_group_audio_summary", 200);
-            toggle(reg, GROUP_AUDIO, AUDIO, "swipepatches_audio_title", "swipepatches_audio_summary", 100);
+            // Keep audio playing was removed from the bundle 2026-12-21; its dead toggle is no longer
+            // registered. Code and strings kept for possible revival.
+            // group(reg, GROUP_AUDIO, "swipepatches_group_audio_title", "swipepatches_group_audio_summary", 200);
+            // toggle(reg, GROUP_AUDIO, AUDIO, "swipepatches_audio_title", "swipepatches_audio_summary", 100);
 
             action(reg, CATEGORY, "swipepatches.video.app_icon",
                     "swipepatches_app_icon_title", "swipepatches_app_icon_summary", 320,

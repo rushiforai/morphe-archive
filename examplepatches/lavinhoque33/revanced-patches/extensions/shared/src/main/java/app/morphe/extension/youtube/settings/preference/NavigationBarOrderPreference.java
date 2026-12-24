@@ -37,6 +37,7 @@
  *    derived from this material must maintain a visible credit or
  *    acknowledgment to the original author(s) within the application's
  *    user interface (e.g., in an "About" or "Credits" section).
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.extension.youtube.settings.preference;
@@ -100,6 +101,8 @@ public class NavigationBarOrderPreference extends Preference {
             buttons.remove(NavigationButton.SEARCH);
             buttons.remove(NavigationButton.SETTINGS);
             buttons.remove(NavigationButton.WATCH_LATER);
+            buttons.remove(NavigationButton.DOWNLOADS);
+            buttons.remove(NavigationButton.HISTORY);
         }
         return List.copyOf(buttons);
     }
@@ -297,6 +300,7 @@ public class NavigationBarOrderPreference extends Preference {
         String resourceName = switch (button) {
             case LIBRARY -> "revanced_navigation_bar_order_you";
             case WATCH_LATER -> "revanced_change_start_page_entry_watch_later";
+            case DOWNLOADS -> "revanced_offline_library_title";
             default -> "revanced_change_start_page_entry_" + button.name().toLowerCase(Locale.ROOT);
         };
         return str(resourceName);
@@ -339,12 +343,15 @@ public class NavigationBarOrderPreference extends Preference {
                 case SEARCH -> Settings.SHOW_SEARCH_BUTTON;
                 case SETTINGS -> Settings.SHOW_SETTINGS_BUTTON;
                 case WATCH_LATER -> Settings.SHOW_WATCH_LATER_BUTTON;
+                case DOWNLOADS -> Settings.SHOW_DOWNLOADS_BUTTON;
+                case HISTORY -> Settings.SHOW_HISTORY_BUTTON;
             };
         }
 
         private static boolean isShowSetting(NavigationButton button) {
             return button == NavigationButton.SEARCH || button == NavigationButton.SETTINGS
-                    || button == NavigationButton.WATCH_LATER;
+                    || button == NavigationButton.WATCH_LATER || button == NavigationButton.DOWNLOADS
+                    || button == NavigationButton.HISTORY;
         }
 
         boolean isEnabled(NavigationButton button) {

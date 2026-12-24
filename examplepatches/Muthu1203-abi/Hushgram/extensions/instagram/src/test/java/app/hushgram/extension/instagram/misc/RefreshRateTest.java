@@ -30,6 +30,12 @@ import app.hushgram.extension.shared.settings.PauseForTests;
 /** Which display mode Instagram's windows ask for. */
 @RunWith(RobolectricTestRunner.class)
 public class RefreshRateTest {
+    @Test public void adaptiveBoundaryAndUnknownBattery() {
+        assertEquals(true, RefreshRate.conserve(40, 200, false));
+        assertFalse(RefreshRate.conserve(21, 100, false));
+        assertFalse(RefreshRate.conserve(-1, 0, false));
+        assertEquals(true, RefreshRate.conserve(90, 100, true));
+    }
     @Rule public final SettingsContextRule settings = new SettingsContextRule();
 
     private static RefreshRate.Mode[] panel() {

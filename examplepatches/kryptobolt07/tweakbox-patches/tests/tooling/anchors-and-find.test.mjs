@@ -97,10 +97,10 @@ test('resolves instructions injected via local aliases of named and inline match
   ]);
 });
 
-test('extracts real example patch fingerprints and hooks from this repository', () => {
+test('extracts real patch fingerprints and hooks from this repository', () => {
   const { fingerprints, hooks } = collectRepoAnchors(DEFAULT_ROOT);
-  assert.ok(fingerprints.some((f) => f.name === 'AdLoaderFingerprint'));
-  assert.ok(hooks.some((h) => h.fingerprint === 'AdLoaderFingerprint' && h.extensionCalls.includes('ExamplePatch.showAds()Z')));
+  assert.ok(fingerprints.some((f) => f.name === 'SendTypingFingerprint'));
+  assert.ok(hooks.some((h) => h.fingerprint === 'SendTypingFingerprint' && h.extensionCalls.includes('ChatPrivacy.blockTyping()Z')));
 });
 
 test('anchors check counts unique, multiple, and missing anchors across apktool smali, public.xml, and local notes', (t) => {

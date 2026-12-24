@@ -35,6 +35,8 @@ public final class SoftCommit extends InputConnectionWrapper {
      */
     private String closedText = "";
     private long closedAt;
+    /** The text before the open sentence, for WordOffer (null: not asked). */
+    private String beforeSentence, afterSentence = "";
     /** Gboard set a composing region itself (reconversion): pass everything through. */
     private boolean native_;
     /** Last selection the editor reported. */
@@ -118,6 +120,7 @@ public final class SoftCommit extends InputConnectionWrapper {
                 current = new SoftCommit(ic);
                 current.refreshMeltypeContext();
                 SegmentStrip.refreshInlineEditor();
+                WordOffer.editorReplaced();
                 d("wrap " + ic.getClass().getName() + (current.inlineEditor ? " (inline)" : ""));
             }
             return current;
@@ -149,6 +152,7 @@ public final class SoftCommit extends InputConnectionWrapper {
         d("selection " + ss + "-" + se + " cand " + cs + "-" + ce + " start=" + start
             + " len=" + written.length() + " expected=" + expected.size());
         final boolean unchanged = ss == se && selStart == ss && selEnd == se;
+        if (WordOffer.capturing() && !unchanged && selStart >= 0) WordOffer.captureLeft();
         selStart = ss;
         selEnd = se;
         if (passThroughInline() || native_ || cs >= 0) {
@@ -263,8 +267,10 @@ public final class SoftCommit extends InputConnectionWrapper {
             d("soft commit closed by selection " + ss + "-" + se);
             closedText = written;
             closedAt = android.os.SystemClock.uptimeMillis();
+            if (beforeSentence != null) WordOffer.sentenceFixed(beforeSentence, afterSentence, written, "", "");
             SegmentStrip.onSentenceClosed();
         }
+        WordOffer.editorChanged();
         start = -1;
         written = "";
         expected.clear();
@@ -372,6 +378,10 @@ public final class SoftCommit extends InputConnectionWrapper {
                 }
                 return super.setComposingText(text, newCursorPosition);
             }
+            if (WordOffer.capturing()) {
+                WordOffer.captureComposing(text == null ? "" : text.toString());
+                return true;
+            }
             if (native_) return super.setComposingText(text, newCursorPosition);
             String t = text == null ? "" : text.toString();
             if (start < 0) {
@@ -397,6 +407,9 @@ public final class SoftCommit extends InputConnectionWrapper {
                     selEnd = selStart = start;
                 }
                 written = "";
+                beforeSentence = WordOffer.on() ? textAt() : null;
+                afterSentence = beforeSentence == null ? "" : textNext();
+                if (beforeSentence != null) WordOffer.sentenceOpened(beforeSentence, afterSentence);
             }
             // Backspace in （|） with only the closing bracket open (the engine dropped it):
             // the opening one before it goes too.
@@ -414,6 +427,7 @@ public final class SoftCommit extends InputConnectionWrapper {
             if (t.isEmpty()) {
                 start = -1;
                 written = "";
+                if (beforeSentence != null) WordOffer.sentenceDropped();
                 SegmentStrip.onSentenceClosed();
             } else {
                 written = t;
@@ -439,6 +453,13 @@ public final class SoftCommit extends InputConnectionWrapper {
                 // commit are dropped here, else the next commit elsewhere would act on them
                 dropCommitMarks();
                 return super.commitText(text, newCursorPosition);
+            }
+            if (WordOffer.capturing()) {
+                boolean byEnter = MozkeyBridge.takeEnterCommit();
+                dropCommitMarks();
+                WordOffer.captureCommit(text == null ? "" : text.toString(),
+                    byEnter || "\n".contentEquals(text == null ? "" : text));
+                return true;
             }
             boolean enter = MozkeyBridge.takeEnterCommit();
             boolean space = MozkeyBridge.takeSpaceCommit();
@@ -488,6 +509,10 @@ public final class SoftCommit extends InputConnectionWrapper {
                 start = -1;
                 written = "";
                 ok = true;
+                if (beforeSentence != null) {
+                    WordOffer.sentenceFixed(beforeSentence, afterSentence, committed, MozkeyBridge.takeCommitSegments(),
+                        enter ? "\n" : space ? (meltypeEn ? " " : spaceAfter(spacePrev)) : "");
+                }
                 SegmentStrip.onSentenceClosed();
                 // An arrow key at the sentence's edge: step out of it, as in any text.
                 int edge = MozkeyBridge.takeEdgeMove();
@@ -545,6 +570,10 @@ public final class SoftCommit extends InputConnectionWrapper {
     @Override
     public boolean deleteSurroundingText(int before, int after) {
         synchronized (LOCK) {
+            if (WordOffer.capturing()) {
+                WordOffer.captureDelete(before == 0 && after > 0);
+                return true;
+            }
             if (before == 1 && after == 0 && inEmptyPair()) {
                 d("empty bracket pair deleted");
                 return super.deleteSurroundingText(1, 1);
@@ -556,6 +585,17 @@ public final class SoftCommit extends InputConnectionWrapper {
     @Override
     public boolean sendKeyEvent(android.view.KeyEvent e) {
         synchronized (LOCK) {
+            if (WordOffer.capturing()) {
+                if (e.getAction() == android.view.KeyEvent.ACTION_DOWN) {
+                    int k = e.getKeyCode();
+                    if (k == android.view.KeyEvent.KEYCODE_DEL) WordOffer.captureDelete(false);
+                    if (k == android.view.KeyEvent.KEYCODE_FORWARD_DEL) WordOffer.captureDelete(true);
+                    if (k == android.view.KeyEvent.KEYCODE_ENTER) WordOffer.captureEnter();
+                    if (k == android.view.KeyEvent.KEYCODE_DPAD_LEFT) WordOffer.captureMove(-1);
+                    if (k == android.view.KeyEvent.KEYCODE_DPAD_RIGHT) WordOffer.captureMove(1);
+                }
+                return true;
+            }
             if (e.getKeyCode() == android.view.KeyEvent.KEYCODE_DEL && e.hasNoModifiers()) {
                 if (e.getAction() == android.view.KeyEvent.ACTION_DOWN && inEmptyPair()) {
                     d("empty bracket pair deleted");
@@ -638,6 +678,88 @@ public final class SoftCommit extends InputConnectionWrapper {
         }
     }
 
+    /** The text before and after the cursor (WordMaker.WINDOW characters each at most), or null. */
+    static String[] textAround() {
+        synchronized (LOCK) {
+            if (current == null || current.start >= 0) return null;
+            String b = current.textAt();
+            return b == null ? null : new String[] {b, current.textNext()};
+        }
+    }
+
+    private String textNext() {
+        try {
+            CharSequence a = super.getTextAfterCursor(WordMaker.WINDOW, 0);
+            return a == null ? "" : a.toString();
+        } catch (RuntimeException e) {
+            return "";
+        }
+    }
+
+    private String textAt() {
+        try {
+            CharSequence b = super.getTextBeforeCursor(WordMaker.WINDOW, 0);
+            return b == null ? null : b.toString();
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    /**
+     * Gboard composes a reading for WordOffer, [length] characters that are not in the editor: tells
+     * it the cursor moved to their start, so that it asks the engine (which drops them). Main thread.
+     */
+    static boolean pokeCaptured(android.inputmethodservice.InputMethodService ims, int length) {
+        int s;
+        synchronized (LOCK) {
+            SoftCommit sc = current;
+            if (sc == null) return false;
+            if (sc.selStart < 0) sc.queryCursor();
+            s = Math.max(0, sc.selStart);
+        }
+        synthetic = true;
+        try {
+            ims.onUpdateSelection(s + length, s + length, s, s, s, s + length);
+        } finally {
+            synthetic = false;
+        }
+        return true;
+    }
+
+    // While a word or its reading is typed for WordOffer, Gboard sees that field, not the editor.
+
+    @Override
+    public CharSequence getTextBeforeCursor(int n, int flags) {
+        if (WordOffer.capturing()) {
+            String t = WordOffer.captureText(false);
+            return t.substring(Math.max(0, t.length() - n));
+        }
+        return super.getTextBeforeCursor(n, flags);
+    }
+
+    @Override
+    public CharSequence getTextAfterCursor(int n, int flags) {
+        if (WordOffer.capturing()) {
+            String t = WordOffer.captureText(true);
+            return t.substring(0, Math.min(n, t.length()));
+        }
+        return super.getTextAfterCursor(n, flags);
+    }
+
+    @Override
+    public CharSequence getSelectedText(int flags) {
+        return WordOffer.capturing() ? null : super.getSelectedText(flags);
+    }
+
+    @Override
+    public boolean performEditorAction(int action) {
+        if (WordOffer.capturing()) {
+            WordOffer.captureEnter();
+            return true;
+        }
+        return super.performEditorAction(action);
+    }
+
     static boolean inPasswordField() {
         return passwordField();
     }
@@ -718,11 +840,16 @@ public final class SoftCommit extends InputConnectionWrapper {
                 native_ = false;
                 return super.finishComposingText();
             }
+            if (WordOffer.capturing()) {
+                WordOffer.captureCommit("", false);
+                return true;
+            }
             if (native_) {
                 native_ = false;
                 return super.finishComposingText();
             }
             if (start < 0) return super.finishComposingText();
+            if (beforeSentence != null) WordOffer.sentenceFixed(beforeSentence, afterSentence, written, "", "");
             // The text is already committed; just forget the sentence.
             SegmentStrip.onSentenceClosed();
             start = -1;
@@ -736,6 +863,10 @@ public final class SoftCommit extends InputConnectionWrapper {
     @Override
     public boolean setSelection(int s, int e) {
         synchronized (LOCK) {
+            if (WordOffer.capturing()) {
+                if (s == e) WordOffer.captureSelection(s, selStart);
+                return true;
+            }
             return selection(s, e, 0);
         }
     }
@@ -767,6 +898,7 @@ public final class SoftCommit extends InputConnectionWrapper {
     @Override
     public boolean setComposingRegion(int s, int e) {
         synchronized (LOCK) {
+            if (WordOffer.capturing()) return true;
             start = -1;
             written = "";
             expected.clear();
@@ -780,7 +912,7 @@ public final class SoftCommit extends InputConnectionWrapper {
     public boolean setComposingText(CharSequence text, int newCursorPosition,
                                     android.view.inputmethod.TextAttribute attr) {
         synchronized (LOCK) {
-            if (native_ || passThroughInline()) {
+            if ((native_ && !WordOffer.capturing()) || passThroughInline()) {
                 if (passThroughInline() && start >= 0) {
                     start = -1;
                     written = "";

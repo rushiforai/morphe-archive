@@ -95,6 +95,11 @@ public final class LocketSettings {
     static boolean hasLiveControl(LocketPatchFeature feature) {
         if (!isApplied(feature)) return false;
         switch (feature) {
+            case EMAIL_LOGIN:
+            case UPDATE_BYPASS:
+            case GOLD_SUITE:
+            case RECALL_VAULT:
+            case GHOST_MODE:
             case WIDGET_BATTERY:
             case WIDGET_PRIVACY:
             case GALLERY_IMPORT:

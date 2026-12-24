@@ -1,10 +1,10 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.11.1",
+  "version": "1.12.0",
   "patches": [
     {
-      "name": "AMOLED dark theme",
-      "description": "Changes dark theme surfaces, the bottom navigation bar, and the mini-player footer to true black (#000000) for AMOLED screens while preserving SoundCloud orange accents.",
+      "name": "AMOLED theme & colors",
+      "description": "Customizes dark theme backgrounds (true black AMOLED or any hex color), static accent colors, and optional Android 12+ Material You dynamic wallpaper accents.",
       "default": true,
       "category": "Interface",
       "compatiblePackages": [
@@ -34,11 +34,55 @@
           ]
         }
       ],
-      "options": []
+      "options": [
+        {
+          "key": "darkBackgroundColor",
+          "title": "Dark theme background color",
+          "description": "Hex color (#RRGGBB or #AARRGGBB) for dark theme surfaces, dialogs, bottom navigation bar, and mini-player footer.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "#000000",
+          "values": {
+            "Pure black (AMOLED)": "#000000",
+            "Charcoal": "#121212",
+            "Midnight blue": "#0B1020",
+            "Deep violet": "#130D1F",
+            "Dark emerald": "#0A1714",
+            "Warm espresso": "#18110E"
+          }
+        },
+        {
+          "key": "accentColor",
+          "title": "Accent color",
+          "description": "Hex color (#RRGGBB or #AARRGGBB) for SoundCloud accent controls and waveform progress. Used as fallback on Android 9-11 when Material You is enabled.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "#FF5500",
+          "values": {
+            "SoundCloud Orange (default)": "#FF5500",
+            "Crimson": "#DC143C",
+            "Blue": "#1E90FF",
+            "Green": "#32CD32",
+            "Purple": "#8A2BE2",
+            "Pink": "#FF69B4",
+            "Cyan": "#00BCD4",
+            "Gold": "#FFB300"
+          }
+        },
+        {
+          "key": "materialYouAccents",
+          "title": "Material You accents (Android 12+)",
+          "description": "Applies Android 12+ dynamic wallpaper palette (Monet) to accent controls, links, and waveform progress. Overrides the static accent color on API 31+.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        }
+      ]
     },
     {
       "name": "Advanced audio settings",
-      "description": "Adds a studio audio panel to track menus with a 10-band EQ, real-time logarithmic FFT spectrum, preset carousel, independent Speed & Pitch, stereo/reverb DSP, overlapping crossfade, loudness normalization, resampling, enhancement chain, and A/B comparison.",
+      "description": "Adds a studio audio panel to track menus with a 10-band EQ, real-time logarithmic FFT spectrum, preset carousel, independent Speed & Pitch, stereo/reverb DSP, overlapping crossfade, A-B loop with waveform handles, lossless/MP3 export, loudness normalization, enhancement chain, and A/B comparison.",
       "default": true,
       "category": "Playback & Features",
       "compatiblePackages": [
@@ -171,6 +215,85 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "Dynamic cover theme",
+      "description": "Dynamically themes SoundCloud's Compose design system, bars, comments, scrims, and player gradient smoothly from the playing track's cover art.",
+      "default": false,
+      "category": "Interface",
+      "compatiblePackages": [
+        {
+          "packageName": "com.soundcloud.android",
+          "name": "SoundCloud",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": null,
+          "signatures": [
+            "aff930d671fa0a57b8c41d1678cc2a8ea717075a74e346942a140afa441339d2"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2026.12.04-release",
+              "versionCodes": {
+                "ARM64_V8A": 384070,
+                "ARMEABI_V7A": 384070,
+                "X86_64": 384070,
+                "X86": 384070
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "gradientStyle",
+          "title": "Gradient style",
+          "description": "Controls how strongly the cover art colors tint dark theme surfaces and gradients.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "full",
+          "values": {
+            "Full gradient": "full",
+            "AMOLED fade (black bottom)": "amoled",
+            "Subtle tint": "subtle"
+          }
+        },
+        {
+          "key": "transitionSpeed",
+          "title": "Transition speed",
+          "description": "Duration of the smooth color crossfade when switching tracks.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "650",
+          "values": {
+            "Fast (350 ms)": "350",
+            "Smooth (650 ms)": "650",
+            "Slow (1100 ms)": "1100"
+          }
+        },
+        {
+          "key": "tintLightMode",
+          "title": "Tint light theme",
+          "description": "Apply soft pastel cover tints when SoundCloud uses the light theme.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "waitForPlayback",
+          "title": "Keep default theme until playback",
+          "description": "Wait until the first track plays before fading from the default or AMOLED background into the cover colors.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
     },
     {
       "name": "Enable SoundCloud Go",
@@ -309,6 +432,40 @@
       "options": []
     },
     {
+      "name": "Hide plus icon",
+      "description": "Hides SoundCloud's Plus (+) create/upload button from the bottom navigation bar.",
+      "default": false,
+      "category": "Interface",
+      "compatiblePackages": [
+        {
+          "packageName": "com.soundcloud.android",
+          "name": "SoundCloud",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": null,
+          "signatures": [
+            "aff930d671fa0a57b8c41d1678cc2a8ea717075a74e346942a140afa441339d2"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2026.12.04-release",
+              "versionCodes": {
+                "ARM64_V8A": 384070,
+                "ARMEABI_V7A": 384070,
+                "X86_64": 384070,
+                "X86": 384070
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Home in Android Auto",
       "description": "Fills the car Home tab with regular cover tiles from the phone's Home, using the app's existing account. Tracks, mixes and artists play; playlists and albums open. Publishes the real playback queue for Up next, with queue item selection. Falls back to SoundCloud's original car Home if the phone Home cannot load.",
       "default": true,
@@ -343,8 +500,42 @@
       "options": []
     },
     {
+      "name": "Japanese language",
+      "description": "Adds support for Japanese UI resources and known server-provided interface labels, preserves content titles, and enables Japanese in app locale selection.",
+      "default": false,
+      "category": "Languages",
+      "compatiblePackages": [
+        {
+          "packageName": "com.soundcloud.android",
+          "name": "SoundCloud",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": null,
+          "signatures": [
+            "aff930d671fa0a57b8c41d1678cc2a8ea717075a74e346942a140afa441339d2"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2026.12.04-release",
+              "versionCodes": {
+                "ARM64_V8A": 384070,
+                "ARMEABI_V7A": 384070,
+                "X86_64": 384070,
+                "X86": 384070
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Liquid glass tab bar",
-      "description": "Replaces SoundCloud's bottom navigation bar and mini-player with a full-width Liquid Glass bar featuring real-time backdrop blur, refraction and RGB dispersion.",
+      "description": "Replaces SoundCloud's bottom navigation bar and mini-player with a full-width Liquid Glass bar featuring real-time backdrop blur, refraction, RGB dispersion, swipe-down Play Next and long-press track menu.",
       "default": false,
       "category": "Interface",
       "compatiblePackages": [
@@ -378,7 +569,7 @@
     },
     {
       "name": "Realtime miniplayer audio visualizer",
-      "description": "Real-time audio visualizer using Fast Fourier Transform frequency analysis to react to music, bass, and rhythm.",
+      "description": "Real-time audio visualizer using Fast Fourier Transform frequency analysis to react to music, bass, and rhythm. Works standalone on the stock mini-player and integrated with Liquid glass tab bar.",
       "default": false,
       "category": "Interface",
       "compatiblePackages": [
@@ -447,8 +638,8 @@
     {
       "name": "Russian language",
       "description": "Adds support for Russian UI resources and known server-provided interface labels, preserves content titles, and enables russian in app locale selection.",
-      "default": true,
-      "category": "Interface",
+      "default": false,
+      "category": "Languages",
       "compatiblePackages": [
         {
           "packageName": "com.soundcloud.android",
@@ -551,6 +742,40 @@
       "description": "Swipe up on the player to open interactive synced lyrics (LRCLIB + Lyrically) with cover blur, waveform animation, Google romanization, 0.1s sync offset, slowed/speed-up sync, and built-in LRC editor.",
       "default": true,
       "category": "Playback & Features",
+      "compatiblePackages": [
+        {
+          "packageName": "com.soundcloud.android",
+          "name": "SoundCloud",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": null,
+          "signatures": [
+            "aff930d671fa0a57b8c41d1678cc2a8ea717075a74e346942a140afa441339d2"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2026.12.04-release",
+              "versionCodes": {
+                "ARM64_V8A": 384070,
+                "ARMEABI_V7A": 384070,
+                "X86_64": 384070,
+                "X86": 384070
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Vietnamese language",
+      "description": "Adds support for Vietnamese UI resources and known server-provided interface labels, preserves content titles, and enables Vietnamese in app locale selection.",
+      "default": false,
+      "category": "Languages",
       "compatiblePackages": [
         {
           "packageName": "com.soundcloud.android",

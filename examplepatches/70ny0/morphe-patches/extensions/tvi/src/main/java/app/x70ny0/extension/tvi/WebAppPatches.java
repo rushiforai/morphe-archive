@@ -63,6 +63,13 @@ public final class WebAppPatches {
                 + "throw new Error\\(\"Network response was not ok\"\\);return \\2\\.json\\(\\)\\}\\)",
             "return Promise.resolve({})",
             1),
+        // Subscription state default: The local guest profile starts subscribed from boot, before
+        // the account page's checkSubscription call has ever run.
+        new Rule(
+            "subscription state",
+            "hasValidSubscriptionActive:!1",
+            "hasValidSubscriptionActive:!0",
+            1),
         // Rights check (subscription and geo): Always allowed, no server call.
         new Rule(
             "rights check",

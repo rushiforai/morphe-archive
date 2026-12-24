@@ -23,16 +23,19 @@ fun main() {
         }!!.first()
     )
     val loadedPatches = loadPatchesFromJar(patchFiles)
-    val patchClassLoader = URLClassLoader(patchFiles.map { it.toURI().toURL() }.toTypedArray())
-    val manifest = patchClassLoader.getResources("META-INF/MANIFEST.MF")
+    URLClassLoader(patchFiles.map { it.toURI().toURL() }.toTypedArray()).use { patchClassLoader ->
+        val manifest = patchClassLoader.getResources("META-INF/MANIFEST.MF")
 
-    while (manifest.hasMoreElements()) {
-        Manifest(manifest.nextElement().openStream())
-            .mainAttributes
-            .getValue("Version")
-            ?.let {
-                generatePatchList(it, loadedPatches)
+        while (manifest.hasMoreElements()) {
+            manifest.nextElement().openStream().use { stream ->
+                Manifest(stream)
+                    .mainAttributes
+                    .getValue("Version")
+                    ?.let {
+                        generatePatchList(it, loadedPatches)
+                    }
             }
+        }
     }
 }
 

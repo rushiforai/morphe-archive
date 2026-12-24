@@ -31,7 +31,7 @@
 .shared > .shead { padding: 12px 16px 0; font-size: calc(12px * var(--tx, 1)); font-weight: 500; color: var(--m-on-var); letter-spacing: .02em; }
 .shared > .shead + .row { padding-top: 6px; }
 .shared + .row, .row + .shared, .unit + .shared, .shared + .shared, .shared + .unit > .row:first-child { border-top: 1px solid rgba(67,71,78,.55); }
-.row:hover { background: rgba(227,226,230,.04); }
+@media (hover: hover) { .row:hover { background: rgba(227,226,230,.04); } }
 .row:is(.sel, .selout) { background: rgba(164,201,255,calc(.12 * var(--sel))); }
 .row:is(.sel, .selout)::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0; background: var(--m-primary); opacity: var(--sel); }
 .row.dis .kind, .row.dis .ttl, .row.dis .sum:not(.need), .row.dis .ctl, .row.dis .sw { opacity: var(--disabled); }
@@ -49,7 +49,7 @@
 .row > .txt > .ttl.tone { white-space: nowrap; width: max-content; }
 .row > .txt > .ttl .twm { display: inline-block; }
 .row > .txt > .ttl .tghost { position: absolute; margin: 0; pointer-events: none; white-space: nowrap; }
-.row.tmeas > .txt > .sum.open { max-height: 2.8em; }
+.row.tmeas > .txt > .sum { max-height: 2.8em !important; } /* (over the height an unfolding description is given inline) */
 .row > .txt > .ttl.tsplit .tico { display: block; }
 .row > .txt > .ttl.tsplit .tico > :first-child { margin-left: 0; }
 /* the sub-options pill up in the card's top right corner, the toggle moved down under it (fitTitles); the line's last
@@ -69,8 +69,8 @@
 /* one card height for every setting with a description (title + two lines), one for those without */
 .row:has(> .txt > .sum) { min-height: 70px; }
 .row:not(:has(> .txt > .sum)) { min-height: 56px; }
-.kidbtn.kidoff { opacity: .55; cursor: pointer; }
-.kidbtn.kidoff[aria-expanded="true"] { opacity: .85; }
+.kidbtn.kidoff { --op: .55; cursor: pointer; }
+.kidbtn.kidoff[aria-expanded="true"] { --op: .85; }
 .kidbtn.kidin { cursor: default; } /* a sub-option's own sub-options: shown under it, no folding */
 .kidbtn.kidoff svg { width: 12px; height: 12px; }
 .row .sum.need { color: var(--m-warning); display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; -webkit-line-clamp: unset; }
@@ -78,7 +78,7 @@
 .row .sum.part .ico { width: 16px; height: 16px; flex: none; fill: currentColor; margin-top: 1px; }
 .goto { display: inline-flex; align-items: center; gap: 4px; border-radius: 999px; border: 0; background: var(--m-primary-c); color: var(--m-on-primary-c); font-weight: 600; cursor: pointer; }
 .goto svg { width: 14px; height: 14px; fill: currentColor; }
-html:not(.touchwait) .goto:active { transform: scale(.96); }
+html .goto:active:not(.touchwait) { transform: scale(.96); }
 .tag { display: inline-flex; align-items: center; gap: 3px; font-size: calc(10px * var(--tx, 1)); font-weight: 600; padding: 1px 6px 1px 4px; border-radius: 999px; background: rgba(164,201,255,.14); color: var(--m-primary); margin-left: 6px; vertical-align: 2px; text-transform: uppercase; letter-spacing: .04em; }
 .ctl { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 /* a number or colour box sits on the right of the card, where a toggle would be: no extra line */
@@ -166,7 +166,7 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 .lchip { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px; min-width: 0; height: 30px; padding: 0 2px 0 8px; border-radius: 15px; background: var(--m-c-highest); color: var(--m-on); font-size: calc(13px * var(--tx, 1)); font-variant-numeric: tabular-nums; text-align: center; white-space: nowrap; overflow: hidden; }
 .lchip .lx { width: 22px; height: 22px; border: 0; border-radius: 50%; background: transparent; display: grid; place-items: center; cursor: pointer; padding: 0; }
 .lchip .lx svg { width: 14px; height: 14px; fill: var(--m-on-var); }
-.lchip .lx:hover { background: rgba(255,255,255,.08); }
+@media (hover: hover) { .lchip .lx:hover { background: rgba(255,255,255,.08); } }
 .ladd { grid-column: 1 / -1; justify-self: start; margin-left: calc(-1 * var(--lcenter, 0px)); display: inline-flex; align-items: center; height: 30px; border-radius: 15px; border: 1px dashed var(--m-outline); padding: 0 2px 0 11px; }
 .ctl .ladd input.lin { width: 92px; border: 0; background: transparent; padding: 0; height: 28px; font-size: calc(13px * var(--tx, 1)); color: var(--m-on); outline: none; }
 .ladd .lplus { width: 26px; height: 26px; border: 0; border-radius: 50%; background: var(--m-secondary-c); display: grid; place-items: center; cursor: pointer; padding: 0; }
@@ -176,7 +176,7 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 .ttlrow { display: flex; align-items: flex-start; gap: 8px; }
 .ttlrow > .ttl { flex: 1; min-width: 0; }
 .resetbtn.lreset { flex: none; height: 26px; margin: -3px 0; padding: 0 10px 0 7px; background: var(--m-c-highest); }
-.resetbtn.lreset:hover:not(:disabled) { background: var(--m-c-highest); filter: brightness(1.15); }
+@media (hover: hover) { .resetbtn.lreset:hover:not(:disabled) { background: var(--m-c-highest); filter: brightness(1.15); } }
 .resetbtn.lreset:disabled { background: var(--m-c-highest); }
 /* a sole list's Reset under its switch's toggle (soleList in list-render.js): closed it takes no room (its margin
    cancels the column's gap); it opens with the drop-down's own timing (.kids in workbench.css) while the
@@ -249,7 +249,7 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 .dbtn:disabled { opacity: .38; cursor: default; } /* a Reset or Default with nothing to reset (list-dialogs.js resetGuard) */
 .dbtn.primary { background: var(--m-primary); color: var(--m-on-primary); }
 .dbtn.tonal { background: var(--m-secondary-c); color: #D8E3F8; }
-html:not(.touchwait) .dbtn:active { transform: scale(.98); }
+html .dbtn:active:not(.touchwait) { transform: scale(.98); }
 .dbtn.text { background: transparent; color: var(--m-primary); height: 44px; }
 .dbtn.text.neg { color: #ffb4ab; } /* resetting changes: the quiet, red-text choice */
 .dbtn.primary.neg { background: #8c1d18; color: #ffdad6; }
@@ -289,7 +289,7 @@ html:not(.touchwait) .dbtn:active { transform: scale(.98); }
 .tut .steps button i { display: block; width: 26px; height: 5px; border-radius: 3px; background: var(--m-c-highest); transition: background var(--dur), transform var(--dur-short); }
 .tut .steps button.done i { background: rgba(164,201,255,.4); }
 .tut .steps button.on i { background: var(--m-primary); transform: scaleY(1.3); }
-.tut .steps button:hover i { background: rgba(164,201,255,.7); }
+@media (hover: hover) { .tut .steps button:hover i { background: rgba(164,201,255,.7); } }
 .tut .tlist { position: relative; width: 300px; max-width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: var(--r-l); background: #2a2c31; overflow: hidden; }
 .tut .tlist.sel { background: var(--m-secondary-c); }
 .tut .tlist .lt7 { pointer-events: none; height: 26px; font-size: calc(11px * var(--tx, 1)); }
@@ -392,7 +392,7 @@ html:not(.touchwait) .dbtn:active { transform: scale(.98); }
 .actpill svg { width: 15px; height: 15px; fill: currentColor; }
 .theme-yt .actpill { background: #272727; color: #3ea6ff; }
 .theme-glass .actpill { background-color: var(--g-ctl); box-shadow: var(--g-ctl-edge); }
-html:not(.touchwait) .actpill:active { filter: brightness(1.25); }
+html .actpill:active:not(.touchwait) { filter: brightness(1.25); }
 /* Morphe design: the same card list as Glass: every setting its own rounded card, a hair apart; rows that belong together (a unit, a shared sub-screen, a zone grid) stay one card */
 /* Morphe design = Morphe Manager's settings cards: the fill is Manager's cardFill(), surface raised
    3dp (surface #1A1C1E with its primary tint at 8%), and every card has Manager's 1dp edge (CardBorder: the outline
@@ -590,7 +590,7 @@ body.vediting :is(#devTourBtn, #devTour) { visibility: hidden; }
 .captile > span { font-size: calc(11.5px * var(--tx, 1)); color: var(--m-on-var); overflow-wrap: anywhere; text-align: center; }
 .captile[aria-checked="true"] { box-shadow: inset 0 0 0 2px var(--on-green); }
 .captile[aria-checked="true"] > span { color: var(--m-on); font-weight: 600; }
-html:not(.touchwait) :is(.capsw, .captile):active { transform: scale(.96); }
+html :is(.capsw, .captile):active:not(.touchwait) { transform: scale(.96); }
 .capask { margin: 8px 0 0; padding: 12px; border-radius: 16px; background: var(--m-c-highest, #303134); }
 .capask p { margin-bottom: 10px; text-align: left; }
 .capaskl, .capaskb { display: grid; gap: 8px; }

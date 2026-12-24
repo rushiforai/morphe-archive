@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.view.View;
 import android.widget.TextView;
+import java.lang.ref.WeakReference;
 import java.lang.reflect.Method;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -23,7 +24,7 @@ public final class RemainingTimeHelper {
     }
 
     private static final class TickInfo {
-        Object presenter;
+        WeakReference<Object> presenter;
         int lastCurrentMs;
         String updateMethodName;
     }
@@ -66,7 +67,9 @@ public final class RemainingTimeHelper {
                     info = new TickInfo();
                     VIEW_TICKS.put(view, info);
                 }
-                info.presenter = presenter;
+                if (info.presenter == null || info.presenter.get() != presenter) {
+                    info.presenter = new WeakReference<>(presenter);
+                }
                 info.lastCurrentMs = currentMs;
                 info.updateMethodName = updateMethodName;
             }
@@ -98,7 +101,10 @@ public final class RemainingTimeHelper {
             if (info == null || info.presenter == null || info.updateMethodName == null) {
                 return;
             }
-            presenter = info.presenter;
+            presenter = info.presenter.get();
+            if (presenter == null) {
+                return;
+            }
             currentMs = info.lastCurrentMs;
             methodName = info.updateMethodName;
         }

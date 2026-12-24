@@ -18,7 +18,7 @@ private fun posterGetter(owner: String, name: String) =
 @Suppress("unused")
 val adultPostersPatch = bytecodePatch(
     name = "Adult posters",
-    description = "Adds a Mods setting to show unblurred adult film posters supplied by Letterboxd.",
+    description = "Add a switch in Letterboxd Mods to show unblurred adult film posters.",
     default = false,
 ) {
     compatibleWith(
@@ -26,7 +26,7 @@ val adultPostersPatch = bytecodePatch(
             name = "Letterboxd",
             packageName = "com.letterboxd.letterboxd",
             apkFileType = ApkFileType.APK,
-            targets = listOf(AppTarget(version = "3.6.7"), AppTarget(version = "3.6.9")),
+            targets = listOf(AppTarget(version = "3.6.7"), AppTarget(version = "3.6.9"), AppTarget(version = "3.6.14"), AppTarget(version = "3.6.15")),
         ),
     )
     dependsOn(modSettingsPatch)

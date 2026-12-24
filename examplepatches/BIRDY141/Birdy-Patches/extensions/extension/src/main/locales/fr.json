@@ -343,5 +343,12 @@
   "subs.search.empty": "Aucune chaîne correspondante",
   "subs.search.no_channels": "Parcourez Abonnements pour charger vos chaînes",
   "subs.search.setting_title": "Recherche de chaînes (Abonnements)",
-  "subs.search.setting_summary": "Ajoute un bouton Rechercher dans la liste des chaînes Abonnements pour trouver rapidement une chaîne"
+  "subs.search.setting_summary": "Ajoute un bouton Rechercher dans la liste des chaînes Abonnements pour trouver rapidement une chaîne",
+  "appearance.sidebar_order.title": "Ordre du menu latéral",
+  "appearance.sidebar_order.summary": "Réorganisez Recherche, Accueil, Abonnements, Bibliothèque, Shorts et les onglets thématiques",
+  "appearance.sidebar_order.default": "Par défaut",
+  "appearance.sidebar_order.custom": "Personnalisé",
+  "appearance.sidebar_order.hint": "Appuyez sur OK pour saisir un onglet, Haut/Bas pour le déplacer et OK pour le poser",
+  "appearance.sidebar_order.save": "Enregistrer",
+  "appearance.sidebar_order.reset": "Réinitialiser"
 }

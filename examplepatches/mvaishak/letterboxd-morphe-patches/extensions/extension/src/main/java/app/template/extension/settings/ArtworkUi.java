@@ -45,17 +45,21 @@ import app.template.extension.artwork.ArtworkStore.Film;
 import app.template.extension.artwork.ArtworkStore.Type;
 import app.template.extension.artwork.ProfileBackdrop;
 import app.template.extension.artwork.ProfileBackdrop.Schedule;
+import app.template.extension.artwork.TitleLogoLanguage;
 import app.template.extension.artwork.TmdbClient;
 import app.template.extension.artwork.TmdbCredential;
 import app.template.extension.ui.LoadingIndicator;
 
 import java.lang.ref.WeakReference;
+import java.text.Collator;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.WeakHashMap;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
@@ -418,6 +422,8 @@ public final class ArtworkUi {
             }
             screen.section(body, "Custom artwork");
             screen.titleLogosToggle(body, connected);
+            screen.row(body, "Title logo language", TitleLogoLanguage.label(TitleLogoLanguage.preference()),
+                    () -> chooseTitleLogoLanguage(screen));
             int count = store.films().size();
             screen.row(body, "Manage custom artwork", count + (count == 1 ? " customized film" : " customized films"),
                     () -> manage(activity, screen.redraw));
@@ -448,6 +454,9 @@ public final class ArtworkUi {
             screen.row(body, "Clear custom film backdrops", null, () -> clear(screen,
                     "Clear custom film backdrops?", "This restores the original backdrop for every customized film.",
                     () -> store.clear(Type.BACKDROP, true, null)));
+            screen.row(body, "Clear custom title logos", null, () -> clear(screen,
+                    "Clear custom title logos?", "Film pages will use automatic logos or the text title.",
+                    () -> store.clear(Type.LOGO, true, null)));
             if (account != null) {
                 screen.row(body, "Clear profile backdrop", null, () -> clear(screen,
                         "Clear profile backdrop?", "This restores the original backdrop for your signed-in profile.",
@@ -455,8 +464,8 @@ public final class ArtworkUi {
             }
             screen.row(body, "Clear all custom artwork", null, () -> clear(screen,
                     "Clear all custom artwork?", account == null
-                            ? "This clears all local film posters and backdrops."
-                            : "This clears all local film posters and backdrops and your signed-in profile backdrop.",
+                            ? "This clears all local film posters, backdrops and logos."
+                            : "This clears all local film artwork and your signed-in profile backdrop.",
                     () -> store.clear(null, true, account)));
             screen.section(body, "Credits");
             try (java.io.InputStream logo = activity.getAssets().open("morphe/tmdb.png")) {
@@ -509,6 +518,59 @@ public final class ArtworkUi {
         confirm.show(false);
     }
 
+    private static void chooseTitleLogoLanguage(Screen parent) {
+        Screen chooser = new Screen(parent.context, "Title logo language", null);
+        LinearLayout body = chooser.body();
+        String current = TitleLogoLanguage.preference();
+        Callback<String> select = language -> {
+            Prefs.putString(Prefs.KEY_TMDB_LOGO_LANGUAGE, language);
+            ArtworkHooks.refreshTitleLogos();
+            parent.redraw.run();
+            chooser.dismiss();
+        };
+        logoLanguageOption(chooser, body, TitleLogoLanguage.label(TitleLogoLanguage.APP),
+                TitleLogoLanguage.APP.equals(current),
+                () -> select.accept(TitleLogoLanguage.APP));
+        logoLanguageOption(chooser, body, TitleLogoLanguage.label(TitleLogoLanguage.ORIGINAL),
+                TitleLogoLanguage.ORIGINAL.equals(current),
+                () -> select.accept(TitleLogoLanguage.ORIGINAL));
+
+        EditText search = chooser.input("Find a language", InputType.TYPE_CLASS_TEXT);
+        body.addView(search);
+        LinearLayout languages = chooser.column();
+        body.addView(languages);
+        Map<String, String> options = new TreeMap<>(Collator.getInstance());
+        for (String iso : Locale.getISOLanguages()) {
+            String code = Locale.forLanguageTag(iso).toLanguageTag();
+            if (code.matches("[a-z]{2}")) options.put(TitleLogoLanguage.label(code), code);
+        }
+        Runnable render = () -> {
+            String query = search.getText().toString().trim().toLowerCase(Locale.ROOT);
+            languages.removeAllViews();
+            options.forEach((label, code) -> {
+                if (label.toLowerCase(Locale.ROOT).contains(query) || code.equals(query))
+                    logoLanguageOption(chooser, languages, label, code.equals(current),
+                            () -> select.accept(code));
+            });
+        };
+        search.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) { render.run(); }
+            @Override public void afterTextChanged(Editable text) {}
+        });
+        render.run();
+        chooser.show(true);
+    }
+
+    private static void logoLanguageOption(Screen screen, LinearLayout list, String label, boolean selected,
+                                           Runnable select) {
+        float density = screen.context.getResources().getDisplayMetrics().density;
+        View option = OptionCard.build(screen.context, density, label, selected, screen.accent, select);
+        option.setMinimumHeight(screen.dp(48));
+        option.setSelected(selected);
+        list.addView(option);
+    }
+
     private static void manage(Context context, Runnable after) {
         Screen screen = new Screen(context, "Manage custom artwork", null);
         ArtworkStore store = new ArtworkStore(context);
@@ -520,19 +582,24 @@ public final class ArtworkUi {
             for (Film film : films) {
                 String poster = store.url(film.id, Type.POSTER);
                 String backdrop = store.url(film.id, Type.BACKDROP);
+                String logo = store.url(film.id, Type.LOGO);
                 LinearLayout item = screen.horizontal();
                 item.setPadding(0, screen.dp(6), 0, screen.dp(6));
                 ImageView thumb = new ImageView(context);
-                thumb.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                thumb.setScaleType(poster == null && backdrop == null
+                        ? ImageView.ScaleType.FIT_CENTER : ImageView.ScaleType.CENTER_CROP);
                 thumb.setBackground(screen.shape(screen.surface, 8, 0));
                 thumb.setClipToOutline(true);
                 item.addView(thumb, new LinearLayout.LayoutParams(screen.dp(52), screen.dp(72)));
-                ArtworkImages.load(thumb, poster != null ? poster : backdrop, null);
+                ArtworkImages.load(thumb, poster != null ? poster : backdrop != null ? backdrop : logo, null);
                 LinearLayout name = screen.column();
                 name.setPadding(screen.dp(12), 0, screen.dp(6), 0);
                 name.addView(screen.text(film.label(), 16, Color.WHITE));
-                name.addView(screen.text(poster != null && backdrop != null ? "Poster and backdrop"
-                        : poster != null ? "Poster" : "Backdrop", 14, Screen.SECONDARY));
+                List<String> choices = new ArrayList<>();
+                if (poster != null) choices.add("Poster");
+                if (backdrop != null) choices.add("Backdrop");
+                if (logo != null) choices.add("Logo");
+                name.addView(screen.text(TextUtils.join(" · ", choices), 14, Screen.SECONDARY));
                 item.addView(name, new LinearLayout.LayoutParams(0, -2, 1));
                 item.addView(screen.button("Manage", false, () -> new Picker(context, film, null, () -> {
                     screen.redraw.run();
@@ -626,19 +693,19 @@ public final class ArtworkUi {
     private static void preview(Context context, Type type, String url, String member,
                                 Runnable apply, Runnable useOnProfile, Runnable after) {
         preview(context, type, url, member, apply, useOnProfile, after,
-                type == Type.POSTER ? "Use poster" : "Use backdrop");
+                "Use " + type.label);
     }
 
     private static void preview(Context context, Type type, String url, String member,
                                 Runnable apply, Runnable useOnProfile, Runnable after, String primaryLabel) {
         String title = member != null ? "Preview profile backdrop"
-                : type == Type.POSTER ? "Preview poster" : "Preview film backdrop";
+                : type == Type.BACKDROP ? "Preview film backdrop" : "Preview " + type.label;
         Screen screen = new Screen(context, title, null);
         LinearLayout body = screen.body();
         ImageView image = new ImageView(context);
         image.setBackground(screen.shape(screen.surface, 10, 0));
         image.setClipToOutline(true);
-        image.setScaleType(type == Type.POSTER ? ImageView.ScaleType.FIT_CENTER
+        image.setScaleType(type != Type.BACKDROP ? ImageView.ScaleType.FIT_CENTER
                 : member == null ? ImageView.ScaleType.CENTER_CROP : ImageView.ScaleType.FIT_START);
         image.setContentDescription(title);
         float aspect = type == Type.POSTER ? 1.5f : 9f / 16f;
@@ -722,12 +789,14 @@ public final class ArtworkUi {
         final LinearLayout toolbar;
         final TextView posters;
         final TextView backdrops;
+        final TextView logos;
         final GridAdapter adapter;
         final ProfileEditor profile;
         final Screen profileSource;
         Type type = Type.POSTER;
         TmdbClient.Images images;
         int languageFilter;
+        String logoLanguageFilter = "";
         String message;
         String browseLabel;
         Runnable browseClick;
@@ -756,12 +825,15 @@ public final class ArtworkUi {
                 type = Type.BACKDROP;
                 posters = null;
                 backdrops = null;
+                logos = null;
             } else {
                 LinearLayout tabs = screen.horizontal();
                 posters = screen.button("Posters", false, () -> switchTo(Type.POSTER));
                 backdrops = screen.button("Backdrops", false, () -> switchTo(Type.BACKDROP));
+                logos = screen.button("Logos", false, () -> switchTo(Type.LOGO));
                 screen.share(tabs, posters);
                 screen.share(tabs, backdrops);
+                screen.share(tabs, logos);
                 toolbar.addView(tabs);
             }
             status = screen.note(screen.root, "");
@@ -834,11 +906,12 @@ public final class ArtworkUi {
             if (url != null && (profile == null || !profile.rotating)) {
                 options.put("View saved artwork",
                         () -> ArtworkUi.preview(screen.context, type, url, member, null, null, null));
-                if (member == null) options.put("Restore original " + type.label, this::restore);
+                if (member == null) options.put(type == Type.LOGO ? "Clear custom logo"
+                        : "Restore original " + type.label, this::restore);
             }
             if (member == null && after != null && store.url(film.id, Type.POSTER) != null
                     && store.url(film.id, Type.BACKDROP) != null) {
-                options.put("Restore both film images", () -> {
+                options.put("Restore film artwork", () -> {
                     store.restore(film.id, null);
                     selection.clear();
                     render();
@@ -969,6 +1042,18 @@ public final class ArtworkUi {
 
         void chooseLanguage() {
             Map<String, Runnable> options = new LinkedHashMap<>();
+            if (type == Type.LOGO) {
+                options.put("All languages", () -> filterLogos(""));
+                Map<String, String> languages = new TreeMap<>(Collator.getInstance());
+                for (TmdbClient.Image image : images.logos) {
+                    if (image.language != null) languages.put(TitleLogoLanguage.label(image.language), image.language);
+                }
+                languages.forEach((label, code) -> options.put(label, () -> filterLogos(code)));
+                if (images.logos.stream().anyMatch(image -> image.language == null))
+                    options.put("Untagged", () -> filterLogos("untagged"));
+                screen.showMenu(filter, options, logoFilterLabel());
+                return;
+            }
             for (int i = 0; i < 4; i++) {
                 if (i == 2 && film.language == null) continue;
                 int index = i;
@@ -979,6 +1064,18 @@ public final class ArtworkUi {
                 });
             }
             screen.showMenu(filter, options, languageLabel(languageFilter));
+        }
+
+        void filterLogos(String language) {
+            logoLanguageFilter = language;
+            render();
+            gallery.setSelection(0);
+        }
+
+        String logoFilterLabel() {
+            if (logoLanguageFilter.isEmpty()) return "All languages";
+            if ("untagged".equals(logoLanguageFilter)) return "Untagged";
+            return TitleLogoLanguage.label(logoLanguageFilter);
         }
 
         String languageLabel(int index) {
@@ -994,14 +1091,20 @@ public final class ArtworkUi {
             if (posters != null) {
                 screen.paintTab(posters, type == Type.POSTER);
                 screen.paintTab(backdrops, type == Type.BACKDROP);
+                screen.paintTab(logos, type == Type.LOGO);
                 posters.setSelected(type == Type.POSTER);
                 backdrops.setSelected(type == Type.BACKDROP);
+                logos.setSelected(type == Type.LOGO);
             }
             List<TmdbClient.Image> options = images == null ? Collections.emptyList()
-                    : type == Type.POSTER ? images.posters : images.backdrops;
+                    : type == Type.POSTER ? images.posters : type == Type.LOGO ? images.logos : images.backdrops;
             List<TmdbClient.Image> filtered = new ArrayList<>();
             for (TmdbClient.Image image : options) {
-                if (languageFilter == 0
+                if (type == Type.LOGO) {
+                    if (logoLanguageFilter.isEmpty() || logoLanguageFilter.equals(image.language)
+                            || ("untagged".equals(logoLanguageFilter) && image.language == null))
+                        filtered.add(image);
+                } else if (languageFilter == 0
                         || (languageFilter == 1 && "en".equals(image.language))
                         || (languageFilter == 2 && film.language.equals(image.language))
                         || (languageFilter == 3 && image.language == null)) filtered.add(image);
@@ -1010,8 +1113,9 @@ public final class ArtworkUi {
             adapter.resize(gallery.getWidth() > 0 ? gallery.getWidth() : screen.width());
             adapter.savedUrl = saved();
             ((View) filter.getParent()).setVisibility(options.isEmpty() ? View.GONE : View.VISIBLE);
-            filter.setText(languageFilter == 0 ? "Language" : languageLabel(languageFilter));
-            filter.setContentDescription("Language: " + languageLabel(languageFilter));
+            String activeLanguage = type == Type.LOGO ? logoFilterLabel() : languageLabel(languageFilter);
+            filter.setText("All languages".equals(activeLanguage) ? "Language" : activeLanguage);
+            filter.setContentDescription("Language: " + activeLanguage);
             browseAction.setText(browseLabel);
             browseAction.setVisibility(browseLabel == null ? View.GONE : View.VISIBLE);
             String text = images == null ? message : options.isEmpty() ? "TMDB has no " + type.label + " artwork for this film."
@@ -1076,12 +1180,12 @@ public final class ArtworkUi {
                 boolean inRotation = profile != null && profile.rotating;
                 boolean selected = inRotation ? profile.images.contains(item.url) : item.url.equals(savedUrl);
                 view.setVisibility(View.VISIBLE);
-                view.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                view.setScaleType(type == Type.LOGO ? ImageView.ScaleType.FIT_CENTER : ImageView.ScaleType.CENTER_CROP);
                 view.setBackground(screen.shape(screen.surface, 8, 0));
                 view.setClipToOutline(true);
                 view.setForeground(selected ? screen.shape(Color.TRANSPARENT, 8, screen.accent) : null);
                 view.setSelected(selected);
-                view.setContentDescription((type == Type.POSTER ? "Preview poster " : "Preview backdrop ") + (index + 1)
+                view.setContentDescription("Preview " + type.label + " " + (index + 1)
                         + (selected ? inRotation ? ", in rotation" : ", current artwork" : ""));
                 view.setOnClickListener(v -> selectAndPreview(item.url));
                 view.setFocusable(true);
@@ -1392,7 +1496,7 @@ public final class ArtworkUi {
         }
 
         void titleLogosToggle(LinearLayout container, boolean connected) {
-            String title = "Use TMDB title logos";
+            String title = "Use TMDB title logos automatically";
             LinearLayout row = new LinearLayout(context);
             row.setMinimumHeight(dp(48));
             row.setGravity(Gravity.CENTER_VERTICAL);
@@ -1401,7 +1505,7 @@ public final class ArtworkUi {
 
             LinearLayout labels = column();
             labels.addView(text(title, 16, Color.WHITE));
-            labels.addView(text(connected ? "Show logos on film pages when available."
+            labels.addView(text(connected ? "Show a TMDB logo when you haven’t chosen one for the film."
                     : "Connect TMDB to show logos on film pages.", 14, SECONDARY));
             row.addView(labels, new LinearLayout.LayoutParams(0, -2, 1));
 
@@ -1409,7 +1513,10 @@ public final class ArtworkUi {
             toggle.setAccent(accent);
             toggle.setContentDescription(title);
             toggle.setChecked(Prefs.getBoolean(Prefs.KEY_TMDB_TITLE_LOGOS, false), false);
-            toggle.setOnToggle(checked -> Prefs.putBoolean(Prefs.KEY_TMDB_TITLE_LOGOS, checked));
+            toggle.setOnToggle(checked -> {
+                Prefs.putBoolean(Prefs.KEY_TMDB_TITLE_LOGOS, checked);
+                ArtworkHooks.refreshTitleLogos();
+            });
             row.addView(toggle, new LinearLayout.LayoutParams(-2, -2));
             row.setOnClickListener(view -> toggle.performClick());
             container.addView(row);

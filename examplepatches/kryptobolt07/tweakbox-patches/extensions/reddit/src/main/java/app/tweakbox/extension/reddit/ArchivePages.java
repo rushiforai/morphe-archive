@@ -224,6 +224,14 @@ final class ArchivePages {
         } else if (held != null && after.startsWith(ArchiveComments.DEEP)) {
             forest = held.subtree(after.substring(ArchiveComments.DEEP.length()), false, depth, icons);
         }
+        if (forest == null && enabled() && archive != null && archive.active()
+                && after.startsWith(ArchiveComments.CURSOR) && id.equals(ArchiveComments.cursorPost(after))) {
+            forest = ArchiveComments.retry(after);
+            if (held == null) {
+                return new JSONObject().put("postInfoById", ArchiveModel.commentsPage(
+                        new JSONObject().put("id", id.substring(3)), null, forest));
+            }
+        }
         if (forest == null) {
             JSONObject post = held != null ? held.post : new JSONObject().put("id", id.startsWith("t3_") ? id.substring(3) : "0");
             return new JSONObject().put("postInfoById", ArchiveModel.commentsPage(post, held == null ? null

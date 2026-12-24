@@ -2,34 +2,33 @@
 package app.edbfi.patches.rifisfun.api.spoofclient
 
 import app.edbfi.behaviour.reddit.oauth.OAuthOptions
-import app.edbfi.patches.rifisfun.OkHttpClientFactoryFingerprint
 import app.edbfi.patches.rifisfun.RIF_IS_FUN
-import app.edbfi.patches.rifisfun.UserAgentFingerprint
+import app.edbfi.patches.rifisfun.matchUserAgent
 import app.edbfi.patches.rifisfun.misc.extension.EXTENSION
 import app.edbfi.patches.rifisfun.misc.extension.extensionPatch
 import app.edbfi.patches.shared.Edit
-import app.edbfi.patches.shared.checkKeeps
-import app.edbfi.patches.shared.checkNoBranchTo
-import app.edbfi.patches.shared.ignoreInvalidResponses
-import app.edbfi.patches.shared.queryParameterRead
-import app.edbfi.patches.shared.resultOfOneCall
+import app.edbfi.patches.shared.callee
+import app.edbfi.patches.shared.fillStandIn
+import app.edbfi.patches.shared.insert
+import app.edbfi.patches.shared.one
+import app.edbfi.patches.shared.parameterList
+import app.edbfi.patches.shared.prototype
+import app.edbfi.patches.shared.remove
+import app.edbfi.patches.shared.replace
+import app.edbfi.patches.shared.replaceBody
 import app.edbfi.patches.shared.returnEarlyEdit
 import app.edbfi.patches.shared.rewriteStrings
+import app.edbfi.patches.shared.smali
 import app.edbfi.patches.shared.string
-import app.morphe.patcher.Match
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
-import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
-import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.stringOption
 import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
-import app.morphe.patcher.util.smali.ExternalLabel
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -100,41 +99,35 @@ val spoofClientPatch =
                 )
             }
 
-            // The login WebView's callback: Reddit's answer at the redirect URI's address only, and an error only
-            // with the login's state.
-            val checkCallback = LoginCallbackFingerprint.matchSingle().method.checkCallback(authorize.definingClass)
+            val checkCallback = LoginCallbackFingerprint.matchSingle().method.checkCallback(authorize.definingClass, redirect)
+            val basic = TokenHeaderFingerprint.matchSingle().method.setAuthorization(OAuthOptions.basicAuthorization(id))
 
-            val basic = BasicAuthFingerprint.matchSingle().setBasicCredentials(OAuthOptions.basicCredentials(id))
-
-            // Logged out, every Reddit API request takes the app-only token; see behaviour/app/reddit/api.
-            val appTokenCheck = AppTokenCheckFingerprint.matchSingle().method
-            if ((appTokenCheck.implementation?.registerCount ?: 0) < 1) throw PatchException("${appTokenCheck.name} has no register")
+            // Logged out, every Reddit API request takes the app-only token; see AppToken in behaviour/.
+            val checkAppToken = AppTokenCheckFingerprint.matchSingle().method.replaceBody(
+                """
+                    invoke-static { p0 }, $SPOOF->usesAppToken(Landroid/net/Uri;)Z
+                    move-result p0
+                    return p0
+                """,
+            )
+            // The note of which client the token was issued to is kept in the app's preferences.
+            val init = ApplicationOnCreateFingerprint.matchSingle().method.insert(0, "invoke-static/range { p0 .. p0 }, $SPOOF->init(Landroid/app/Application;)V")
             val keepAppToken = AppTokenFingerprint.matchSingle().method.keepAppTokenOfThisClient()
 
             // Reddit blocks the login page when the WebView identifies itself as the API client.
             val loginSettings = LoginSettingsFingerprint.matchSingle().method
             val setters = loginSettings.instructions.withIndex().filter { it.value.isStringCall("Landroid/webkit/WebSettings;", "setUserAgentString") }
-            val setter = setters.singleOrNull()?.index ?: throw PatchException("Expected one login User-Agent override, found ${setters.size}")
-            val keepBrowserAgent = Edit(1) { loginSettings.removeInstruction(setter) }
+            val setter = setters.one("login User-Agent override").index
+            val keepBrowserAgent = loginSettings.remove(setter)
 
-            // The User-Agent method's class fingerprint must be unique too: the class fingerprint resolves to its first match.
-            OkHttpClientFactoryFingerprint.matchSingle()
             val returns =
                 listOf(
-                    UserAgentFingerprint.matchSingle().method.returnEarlyEdit(agent),
-                    ClientIdOptionFingerprint.matchSingle().method.returnEarlyEdit(id),
+                    matchUserAgent().method.returnEarlyEdit(agent),
+                    fillStandIn("$SPOOF->clientId()Ljava/lang/String;", id),
                 )
 
             // String rewrites first: they hold indices that the inserts after them would move.
-            (listOf(toAuthorizeUrl) + redirectEdits + setClientId + checkCallback + basic + keepAppToken + keepBrowserAgent + returns).forEach { it.apply() }
-            appTokenCheck.addInstructions(
-                0,
-                """
-                    invoke-static/range { p0 .. p0 }, $SPOOF->usesAppToken(Landroid/net/Uri;)Z
-                    move-result p0
-                    return p0
-                """,
-            )
+            (listOf(toAuthorizeUrl) + redirectEdits + setClientId + checkCallback + basic + init + keepAppToken + checkAppToken + keepBrowserAgent + returns).forEach { it.apply() }
         }
     }
 
@@ -151,32 +144,36 @@ private fun MutableMethod.setQueryParameter(
             instruction.isStringCall("Landroid/net/Uri\$Builder;", "appendQueryParameter") && index > 0 &&
                 getInstruction<Instruction>(index - 1).let { it.string == name && (it as OneRegisterInstruction).registerA == (instruction as FiveRegisterInstruction).registerD }
         }
-    val index = calls.singleOrNull()?.index ?: throw PatchException("Expected one $name parameter in ${this.name}, found ${calls.size}")
+    val index = calls.one("$name parameter in ${this.name}").index
     val register = getInstruction<FiveRegisterInstruction>(index).registerE
-    checkNoBranchTo(index)
-    return Edit(1) { addInstructions(index, "const-string v$register, \"$value\"") }
+    return insert(index, "const-string v$register, \"$value\"")
 }
 
-/**
- * Makes the Basic authorization the matched method builds, `"Basic " + base64(id:secret)`, `"Basic " + [credentials]`.
- * The fingerprint's filters are the prefix and the two appends right after it.
- */
-private fun Match.setBasicCredentials(credentials: String): Edit {
-    val (prefix, appendPrefix, appendCredentials) = instructionMatches
-    if (appendPrefix.getInstruction<FiveRegisterInstruction>().registerD != prefix.getInstruction<OneRegisterInstruction>().registerA) {
-        throw PatchException("${method.name} doesn't append \"Basic \" right after loading it")
+/** Makes the method, which sets a token request's Authorization header, set [authorization]. */
+private fun MutableMethod.setAuthorization(authorization: String): Edit {
+    val name = instructions.indices.filter { instructions[it].string == "Authorization" }.one("Authorization header in $name")
+    val setHeader = instructions.getOrNull(name + 1)?.getReference<MethodReference>()
+    if (AccessFlags.STATIC.isSet(accessFlags) || returnType != "V" || parameterTypes.size < 2 ||
+        setHeader?.parameterList != "Ljava/lang/String;Ljava/lang/String;" || setHeader.definingClass != parameterTypes[1]
+    ) {
+        throw PatchException("${this.name} doesn't set the header on its request")
     }
-    val register = appendCredentials.getInstruction<FiveRegisterInstruction>().registerD
-    val target = method
-    target.checkNoBranchTo(appendCredentials.index)
-    return Edit(1) { target.addInstructions(appendCredentials.index, "const-string v$register, \"$credentials\"") }
+    return replaceBody(
+        """
+            const-string v0, "Authorization"
+            const-string v1, "$authorization"
+            invoke-virtual { p2, v0, v1 }, ${setHeader.smali()}
+            return-void
+        """,
+        locals = 2,
+    )
 }
 
 /**
  * Makes the app-only token getter get a new token when the cached one wasn't issued to this client ID, and note each
  * token it hands out; see SpoofClient.appTokenExpiry.
  */
-private fun MutableMethod.keepAppTokenOfThisClient(): Edit {
+private fun MutableMethod.keepAppTokenOfThisClient(): List<Edit> {
     // The first long it reads is the expiry; the time comes after.
     val expiry = instructions.indexOfFirst { it.opcode == Opcode.MOVE_RESULT_WIDE }
     val readToken = expiry - 2
@@ -189,23 +186,20 @@ private fun MutableMethod.keepAppTokenOfThisClient(): Edit {
     val token = getInstruction<OneRegisterInstruction>(readToken).registerA
     val expiryRegister = getInstruction<OneRegisterInstruction>(expiry).registerA
     val returns = instructions.withIndex().filter { it.value.opcode == Opcode.RETURN_OBJECT }.map { it.index }
-    val returnIndex = returns.singleOrNull() ?: throw PatchException("Expected one return in $name, found ${returns.size}")
+    val returnIndex = returns.one("return in $name")
     val returned = getInstruction<OneRegisterInstruction>(returnIndex).registerA
-    if (listOf(token, expiryRegister + 1, returned).any { it > 15 }) throw PatchException("$name uses registers above v15")
     // The expiry's move-result-wide writes both halves of the pair; the token must survive it to reach the hook.
     if (token == expiryRegister || token == expiryRegister + 1) throw PatchException("$name reads its expiry into the token's register")
-    checkNoBranchTo(expiry + 1)
-    checkNoBranchTo(returnIndex)
-    return Edit(2) {
-        addInstructions(returnIndex, "invoke-static { v$returned }, $SPOOF->appTokenIssued(Ljava/lang/String;)V")
-        addInstructions(
+    return listOf(
+        insert(
             expiry + 1,
             """
                 invoke-static { v$token, v$expiryRegister, v${expiryRegister + 1} }, $SPOOF->appTokenExpiry(Ljava/lang/String;J)J
                 move-result-wide v$expiryRegister
             """,
-        )
-    }
+        ),
+        insert(returnIndex, "invoke-static { v$returned }, $SPOOF->appTokenIssued(Ljava/lang/String;)V"),
+    )
 }
 
 /** Whether this is a virtual call to [definingClass]'s [name] that takes only strings. */
@@ -219,83 +213,46 @@ private fun Instruction.isStringCall(
 }
 
 /**
- * Makes the login WebView's callback take only Reddit's answer at the redirect URI's address: the prefix check becomes
- * SpoofClient.matchesEndpoint, a navigation there that isn't Reddit's answer is ignored, and so is an error whose state
- * isn't the login's. A code with another state still gets the app's own error: the app keeps its state only while its
- * process lives. [helper] is the OAuth helper class, which holds the login's state.
+ * Makes the login WebView's callback take only Reddit's answer at the [redirect] URI's address: its prefix check becomes
+ * SpoofClient.matchesEndpoint, and it stays on the page when SpoofClient says a navigation can't be this login's answer.
+ * [helper] is the OAuth helper class, which holds the login's state.
  */
-private fun MutableMethod.checkCallback(helper: String): Edit {
+private fun MutableMethod.checkCallback(
+    helper: String,
+    redirect: String,
+): List<Edit> {
     // The redirect URI, then url.startsWith(redirect).
-    val endpoint =
-        resultOfOneCall("redirect URI prefix check") { instruction, reference ->
-            instruction.opcode == Opcode.INVOKE_VIRTUAL && reference.definingClass == "Ljava/lang/String;" && reference.name == "startsWith"
-        }
-    val prefixCheck = getInstruction<FiveRegisterInstruction>(endpoint - 1)
-    val url = prefixCheck.registerC
-    val redirect = prefixCheck.registerD
-    if (getInstruction<Instruction>(endpoint - 2).let { it.string != APP_REDIRECT_URI || (it as OneRegisterInstruction).registerA != redirect } ||
-        url != implementation!!.registerCount - 1
-    ) {
+    val check = instructions.indices.filter { instructions[it].isStringCall("Ljava/lang/String;", "startsWith") }.one("prefix check in $name")
+    val call = getInstruction<FiveRegisterInstruction>(check)
+    val literal = instructions.getOrNull(check - 1)
+    if (literal?.string != APP_REDIRECT_URI || (literal as OneRegisterInstruction).registerA != call.registerD) {
         throw PatchException("$name doesn't check that its URL starts with the redirect URI")
     }
-    val ignoreInvalid = ignoreInvalidResponses(endpoint, url, "$SPOOF->validResponse(Ljava/lang/String;)Z")
-
-    // An error goes first, without a state check: TextUtils.isEmpty(error) falls through to it.
-    val (stateRead, _) = queryParameterRead("state")
-    val state = getInstruction<OneRegisterInstruction>(stateRead).registerA
-    val (errorRead, _) = queryParameterRead("error")
-    val error = getInstruction<OneRegisterInstruction>(errorRead).registerA
-    val noError =
-        resultOfOneCall("error check") { instruction, reference ->
-            instruction.opcode == Opcode.INVOKE_STATIC && reference.definingClass == "Landroid/text/TextUtils;" &&
-                reference.name == "isEmpty" && (instruction as FiveRegisterInstruction).registerC == error
-        }
-    if (stateRead >= noError) throw PatchException("$name reads its state after its error check")
-    val scratch = getInstruction<OneRegisterInstruction>(noError).registerA
-    if (scratch > 15 || state > 15) throw PatchException("$name keeps its state or error check above v15")
-    checkKeeps(state, stateRead + 1..noError)
-    val session = singleCall(Opcode.INVOKE_STATIC) { it.definingClass == helper && it.parameterTypes.isEmpty() && it.returnType == helper }
-    val stateCheck =
-        singleCall(Opcode.INVOKE_VIRTUAL) {
-            it.definingClass == helper && it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;") && it.returnType == "Z"
-        }
-    val onError = noError + 1
-    checkNoBranchTo(onError)
-    if (onError <= endpoint) throw PatchException("$name checks its error before the endpoint")
-
-    return Edit(3) {
-        // The last insert first, so the earlier ones don't move it. The check's result register is 0 on the way to the
-        // error, and goes back to 0 when the state is the login's.
-        addInstructionsWithLabels(
-            onError,
+    val session = callee("login session", Opcode.INVOKE_STATIC) { it.definingClass == helper && it.prototype == "()$helper" }
+    val stateCheck = callee("state check", Opcode.INVOKE_VIRTUAL) { it.definingClass == helper && it.prototype == "(Ljava/lang/String;)Z" }
+    return listOf(
+        replace(check, "invoke-static { v${call.registerC}, v${call.registerD} }, $SPOOF->matchesEndpoint(Ljava/lang/String;Ljava/lang/String;)Z"),
+        fillStandIn(
+            "$SPOOF->isLoginState(Ljava/lang/String;)Z",
+            locals = 1,
             """
-                if-nez v$scratch, :stock
-                invoke-static { }, $session
-                move-result-object v$scratch
-                invoke-virtual { v$scratch, v$state }, $stateCheck
-                move-result v$scratch
-                if-nez v$scratch, :login
-                const/4 v$scratch, 0x1
-                return v$scratch
-                :login
-                const/4 v$scratch, 0x0
+                invoke-static { }, ${session.smali()}
+                move-result-object v0
+                invoke-virtual { v0, p0 }, ${stateCheck.smali()}
+                move-result v0
+                return v0
             """,
-            ExternalLabel("stock", getInstruction(onError)),
-        )
-        replaceInstruction(
-            endpoint - 1,
-            "invoke-static { v$url, v$redirect }, $SPOOF->matchesEndpoint(Ljava/lang/String;Ljava/lang/String;)Z",
-        )
-        ignoreInvalid.apply()
-    }
-}
-
-/** The one call of [opcode] in the method whose reference [accepts], as smali. */
-private fun MutableMethod.singleCall(
-    opcode: Opcode,
-    accepts: (MethodReference) -> Boolean,
-): String {
-    val references = instructions.filter { it.opcode == opcode }.mapNotNull { it.getReference<MethodReference>() }.filter(accepts).distinct()
-    val reference = references.singleOrNull() ?: throw PatchException("Expected one such ${opcode.name} in $name, found ${references.size}")
-    return "${reference.definingClass}->${reference.name}(${reference.parameterTypes.joinToString("")})${reference.returnType}"
+        ),
+        insert(
+            0,
+            """
+                const-string v0, "$redirect"
+                invoke-static { p2, v0 }, $SPOOF->ignores(Ljava/lang/String;Ljava/lang/String;)Z
+                move-result v0
+                if-eqz v0, :original
+                return v0
+            """,
+            locals = 1,
+        ),
+    )
 }

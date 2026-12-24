@@ -160,9 +160,9 @@ Official SoundCloud APKM builds matching this version, build number, and signing
 ## Patch Index
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.11.0](https://github.com/2kshoka/morphe-patches/releases/tag/v1.11.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;17 patches total
-<details>
-<summary>📦 SoundCloud&nbsp;&nbsp;•&nbsp;&nbsp;17 patches</summary>
+> **[v1.12.0](https://github.com/2kshoka/morphe-patches/releases/tag/v1.12.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;21 patches total
+<details open>
+<summary>📦 SoundCloud&nbsp;&nbsp;•&nbsp;&nbsp;21 patches</summary>
 <br>
 
 **🎯 Supported versions:**
@@ -172,25 +172,30 @@ Official SoundCloud APKM builds matching this version, build number, and signing
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ✅&nbsp;Default | ⚙️&nbsp;Options |
 |----------|----------------| :---: |-----------|
-| [Advanced audio settings](#1-advanced-audio-settings-on) | Adds a studio audio panel to track menus with a 10-band EQ, real-time logarithmic FFT spectrum, preset carousel, independent Speed & Pitch, stereo/reverb DSP, overlapping crossfade, loudness normalization, resampling, enhancement chain, and A/B comparison. | ON |  |
-| [AMOLED dark theme](#9-amoled-dark-theme-on) | Changes dark theme surfaces, the bottom navigation bar, and the mini-player footer to true black (#000000) for AMOLED screens while preserving SoundCloud orange accents. | ON |  |
-| [Disable analytics](#14-disable-analytics-on) | Stops SoundCloud's TrackingHandler from storing and dispatching analytics events. Other tracking SDKs and online services remain active. | ON |  |
-| [Disable consent popup](#15-disable-consent-popup-on) | Uses SoundCloud's no-op consent controller to skip the OneTrust popup. Does not grant consent or disable tracking; select Disable analytics separately. | ON |  |
-| [Download tracks from anywhere](#8-download-tracks-from-anywhere-on) | Adds native offline download buttons to Artist Top Tracks, User Likes/Reposts, and Artist All Tracks. | ON |  |
-| [Enable SoundCloud Go](#12-enable-soundcloud-go-on) | Enables client-side Go+ UI flags and standard-quality (SQ) offline track/playlist caching. High-quality audio streaming (HQ / 256kbps AAC) and high-quality downloads do NOT work because stream quality entitlements are enforced server-side. | ON |  |
-| [Glass player widget](#5-glass-player-widget-on) | Redesigns SoundCloud's home screen player widget with dark glassmorphism, rounded artwork, minimalist controls, and adaptive colors extracted from the current track cover. | ON |  |
-| [Hide Cast icon](#16-hide-cast-icon-off) | Hides SoundCloud's Cast button in both the toolbar menu and standalone media route views. | OFF |  |
-| [Hide Message icon](#17-hide-message-icon-off) | Hides SoundCloud's direct message / inbox icon on user profile headers and the top toolbar. | OFF |  |
-| [Home in Android Auto](#11-home-in-android-auto-on) | Fills the car Home tab with regular cover tiles from the phone's Home, using the app's existing account. Tracks, mixes and artists play; playlists and albums open. Publishes the real playback queue for Up next, with queue item selection. Falls back to SoundCloud's original car Home if the phone Home cannot load. | ON |  |
-| [Liquid glass tab bar](#3-liquid-glass-tab-bar-off) | Replaces SoundCloud's bottom navigation bar and mini-player with a full-width Liquid Glass bar featuring real-time backdrop blur, refraction and RGB dispersion. | OFF |  |
-| [Realtime miniplayer audio visualizer](#4-realtime-miniplayer-audio-visualizer-off) | Real-time audio visualizer using Fast Fourier Transform frequency analysis to react to music, bass, and rhythm. | OFF |  |
-| [Remove ads and upsells](#13-remove-ads-and-upsells-on) | Stops SoundCloud from requesting audio/display ads and hides Go upsell prompts. Does not change the account's plan, features or entitlements. | ON |  |
-| [Russian language](#10-russian-language-on) | Adds support for Russian UI resources and known server-provided interface labels, preserves content titles, and enables russian in app locale selection. | ON |  |
-| [Sleep timer in track menu](#6-sleep-timer-in-track-menu-on) | Adds a customizable sleep timer to SoundCloud with a circular time selector, fade-out timer, saved presets, and one-tap controls to start, stop, or extend playback time. | ON |  |
-| [Smooth Waveform](#7-smooth-waveform-on) | Fixes 2 FPS waveform stuttering during playback by keeping 60 FPS ProgressAnimator active across power-saving/animation scales and increasing ExoPlayer progress polling from 500ms to 100ms. | ON |  |
-| [Synced Lyrics Overlay](#2-synced-lyrics-overlay-on) | Swipe up on the player to open interactive synced lyrics (LRCLIB + Lyrically) with cover blur, waveform animation, Google romanization, 0.1s sync offset, slowed/speed-up sync, and built-in LRC editor. | ON |  |
+| [Advanced audio settings](#advanced-audio-settings) | Adds a studio audio panel to track menus with a 10-band EQ, real-time logarithmic FFT spectrum, preset carousel, independent Speed & Pitch, stereo/reverb DSP, overlapping crossfade, A-B loop with waveform handles, lossless/MP3 export, loudness normalization, enhancement chain, and A/B comparison. | ON |  |
+| [AMOLED theme & colors](#amoled-theme--colors) | Customizes dark theme backgrounds (true black AMOLED or any hex color), static accent colors, and optional Android 12+ Material You dynamic wallpaper accents. | ON | • Dark theme background color<br>• Accent color<br>• Material You accents (Android 12+) |
+| [Disable analytics](#disable-analytics) | Stops SoundCloud's TrackingHandler from storing and dispatching analytics events. Other tracking SDKs and online services remain active. | ON |  |
+| [Disable consent popup](#disable-consent-popup) | Uses SoundCloud's no-op consent controller to skip the OneTrust popup. Does not grant consent or disable tracking; select Disable analytics separately. | ON |  |
+| [Download tracks from anywhere](#download-tracks-from-anywhere) | Adds native offline download buttons to Artist Top Tracks, User Likes/Reposts, and Artist All Tracks. | ON |  |
+| [Dynamic cover theme](#dynamic-cover-theme) | Dynamically themes SoundCloud's Compose design system, bars, comments, scrims, and player gradient smoothly from the playing track's cover art. | OFF | • Gradient style<br>• Transition speed<br>• Tint light theme<br>• Keep default theme until playback |
+| [Enable SoundCloud Go](#enable-soundcloud-go) | Enables client-side Go+ UI flags and standard-quality (SQ) offline track/playlist caching. High-quality audio streaming (HQ / 256kbps AAC) and high-quality downloads do NOT work because stream quality entitlements are enforced server-side. | ON |  |
+| [Glass player widget](#glass-player-widget) | Redesigns SoundCloud's home screen player widget with dark glassmorphism, rounded artwork, minimalist controls, and adaptive colors extracted from the current track cover. | ON |  |
+| [Hide Cast icon](#hide-cast-icon) | Hides SoundCloud's Cast button in both the toolbar menu and standalone media route views. | OFF |  |
+| [Hide Message icon](#hide-message-icon) | Hides SoundCloud's direct message / inbox icon on user profile headers and the top toolbar. | OFF |  |
+| [Hide plus icon](#hide-plus-icon) | Hides SoundCloud's Plus (+) create/upload button from the bottom navigation bar. | OFF |  |
+| [Home in Android Auto](#home-in-android-auto) | Fills the car Home tab with regular cover tiles from the phone's Home, using the app's existing account. Tracks, mixes and artists play; playlists and albums open. Publishes the real playback queue for Up next, with queue item selection. Falls back to SoundCloud's original car Home if the phone Home cannot load. | ON |  |
+| [Japanese language](#japanese-language) | Adds support for Japanese UI resources and known server-provided interface labels, preserves content titles, and enables Japanese in app locale selection. | OFF |  |
+| [Liquid glass tab bar](#liquid-glass-tab-bar) | Replaces SoundCloud's bottom navigation bar and mini-player with a full-width Liquid Glass bar featuring real-time backdrop blur, refraction, RGB dispersion, swipe-down Play Next and long-press track menu. | OFF |  |
+| [Realtime miniplayer audio visualizer](#realtime-miniplayer-audio-visualizer) | Real-time audio visualizer using Fast Fourier Transform frequency analysis to react to music, bass, and rhythm. Works standalone on the stock mini-player and integrated with Liquid glass tab bar. | OFF |  |
+| [Remove ads and upsells](#remove-ads-and-upsells) | Stops SoundCloud from requesting audio/display ads and hides Go upsell prompts. Does not change the account's plan, features or entitlements. | ON |  |
+| [Russian language](#russian-language) | Adds support for Russian UI resources and known server-provided interface labels, preserves content titles, and enables russian in app locale selection. | OFF |  |
+| [Sleep timer in track menu](#sleep-timer-in-track-menu) | Adds a customizable sleep timer to SoundCloud with a circular time selector, fade-out timer, saved presets, and one-tap controls to start, stop, or extend playback time. | ON |  |
+| [Smooth Waveform](#smooth-waveform) | Fixes 2 FPS waveform stuttering during playback by keeping 60 FPS ProgressAnimator active across power-saving/animation scales and increasing ExoPlayer progress polling from 500ms to 100ms. | ON |  |
+| [Synced Lyrics Overlay](#synced-lyrics-overlay) | Swipe up on the player to open interactive synced lyrics (LRCLIB + Lyrically) with cover blur, waveform animation, Google romanization, 0.1s sync offset, slowed/speed-up sync, and built-in LRC editor. | ON |  |
+| [Vietnamese language](#vietnamese-language) | Adds support for Vietnamese UI resources and known server-provided interface labels, preserves content titles, and enables Vietnamese in app locale selection. | OFF |  |
 
 </details>
+
 <!-- PATCHES_END -->
 
 ## Building from source

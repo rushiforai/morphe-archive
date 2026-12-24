@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.patches.syncforreddit.misc.fixmedialinks
 
+import app.edbfi.patches.shared.insert
 import app.edbfi.patches.syncforreddit.SYNC_FOR_REDDIT
 import app.edbfi.patches.syncforreddit.misc.extension.EXTENSION
 import app.edbfi.patches.syncforreddit.misc.extension.extensionPatch
 import app.edbfi.patches.syncforreddit.misc.fixslinks.LinkRouterFingerprint
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.matchSingle
 
@@ -26,18 +25,16 @@ val fixMediaLinksPatch =
         dependsOn(extensionPatch)
 
         execute {
-            val router = LinkRouterFingerprint.matchSingle().method
-            val locals = (router.implementation?.registerCount ?: 0) - router.parameters.sumOf { if (it.type == "J" || it.type == "D") 2 else 1 }
-            if (locals < 1) throw PatchException("The link router has no local register")
             // The URL is p3, which may be above v15. Its order beside Fix /s/ links' hook doesn't matter: a share
             // link's path is never one this unwraps.
-            router.addInstructions(
+            LinkRouterFingerprint.matchSingle().method.insert(
                 0,
                 """
                     invoke-static/range { p3 .. p3 }, $EXTENSION/MediaLinks;->unwrap(Ljava/lang/String;)Ljava/lang/String;
                     move-result-object v0
                     move-object/from16 p3, v0
                 """,
-            )
+                locals = 1,
+            ).apply()
         }
     }

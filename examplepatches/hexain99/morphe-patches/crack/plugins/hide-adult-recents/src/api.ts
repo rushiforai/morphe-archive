@@ -12,6 +12,8 @@ export interface HideAdultRecents {
    * only for story chats.
    */
   AdultChatWatch: Component<{ chatId: string }>;
+  /** The same for a screen that shows a story's content outside a chat, given whether the story is for adults. */
+  AdultStoryWatch: Component<{ isAdult: boolean }>;
 }
 
 /**

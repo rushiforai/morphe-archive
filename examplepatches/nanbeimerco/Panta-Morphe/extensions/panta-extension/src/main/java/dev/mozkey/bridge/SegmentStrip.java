@@ -657,7 +657,7 @@ public final class SegmentStrip {
         float stripTop = lowTop + (highTop - lowTop) * raise;
         strip.setTranslationY(stripTop);
         // Show the strip only while there is active content (no blank idle band).
-        boolean hasContent = tempAscii || !segments.isEmpty() || glidePreview != null;
+        boolean hasContent = tempAscii || !segments.isEmpty() || glidePreview != null || offering();
         boolean show = !inlineEditorActive && hasContent;
         int vis = show ? View.VISIBLE : View.INVISIBLE;
         if (strip.getVisibility() != vis) {
@@ -736,6 +736,7 @@ public final class SegmentStrip {
             }
             generation++;
             segments.clear();
+            longest = "";
             completion = null;
             main.removeCallbacksAndMessages(COMPLETE_TOKEN);
             main.removeCallbacksAndMessages(TYPO_TOKEN);
@@ -745,6 +746,31 @@ public final class SegmentStrip {
             tempAscii = false;
             render();
         });
+    }
+
+    // ------------------------------------------------------------------ word register
+
+    private static WordOfferView offerView;
+    private static String longest = "";  // the longest reading the open sentence had
+
+    /** The open sentence's segments as last shown. Main thread. */
+    static List<String[]> shown() {
+        return new ArrayList<>(segments);
+    }
+
+    static String longestReading() {
+        return longest;
+    }
+
+    /** The register button (WordOffer) came, changed or went. Main thread. */
+    static void showOffer() {
+        if (strip == null) return;
+        render();
+        if (wrapper != null) wrapper.requestLayout();
+    }
+
+    private static boolean offering() {
+        return WordOffer.showing() && segments.isEmpty() && glidePreview == null;
     }
 
     // ------------------------------------------------------------------ logic
@@ -762,6 +788,7 @@ public final class SegmentStrip {
         }
         segments.clear();
         segments.addAll(now);
+        if (currentReading().length() > longest.length()) longest = currentReading();
         if (completion != null && !completion[4].equals(currentReading())) completion = null;
         render();
         scheduleComplete(gen);
@@ -1118,7 +1145,7 @@ public final class SegmentStrip {
     private static String lastHapticPrefs = "";
 
     /** The vibration of a key press, as Gboard's settings ask, for the strip's own buttons. */
-    private static void keyHaptic(View v) {
+    static void keyHaptic(View v) {
         try {
             Context ctx = v.getContext();
             String name = ctx.getPackageName() + "_preferences";
@@ -1214,7 +1241,7 @@ public final class SegmentStrip {
         main.postDelayed(SegmentStrip::refresh, 250);
     }
 
-    private static List<String[]> parseSegments(String s) {
+    static List<String[]> parseSegments(String s) {
         List<String[]> out = new ArrayList<>();
         for (String line : s.split("\n")) {
             if (line.isEmpty()) continue;
@@ -1630,6 +1657,9 @@ public final class SegmentStrip {
             ViewGroup.LayoutParams.WRAP_CONTENT);
         clp.setMarginStart(dp(ctx, 6));
         strip.addView(rightColumn, clp);
+        offerView = WordOffer.view(ctx);
+        offerView.setVisibility(View.GONE);
+        strip.addView(offerView, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
         render();
     }
 
@@ -1663,7 +1693,7 @@ public final class SegmentStrip {
      */
     private static void fitLines(Context ctx, boolean multi, int focused) {
         boolean detached = isDetachedCard();
-        int want = 1;
+        int want = !multi && maxLines > 1 && offering() && WordOffer.editing() ? 2 : 1;
         if (multi && wrapper != null && wrapper.getWidth() > 0) {
             int sideMargin = detached ? dp(ctx, CARD_SIDE_DP) * 2 : 0;
             int avail = (floatingWidth > 0 ? floatingWidth : wrapper.getWidth() - sideMargin)
@@ -1761,14 +1791,15 @@ public final class SegmentStrip {
     private static void render() {
         if (strip == null) return;
         Context ctx = strip.getContext();
-        if (keyboardColors == null && !segments.isEmpty()) scheduleSample(0);
+        boolean offer = offering();
+        if (keyboardColors == null && (!segments.isEmpty() || offer)) scheduleSample(0);
         int[] pal = palette(ctx);
         int bg = pal[0], chip = pal[1], text = pal[2], lowBg = pal[3], lowText = pal[4], accent = pal[5];
         int onAccent = pal.length > 6 ? pal[6] : bg;
         int focusedNow = -1;
         for (int i = 0; i < segments.size(); i++) if ("1".equals(segments.get(i)[2])) focusedNow = i;
         boolean userDictHit = autoShowUserDict && UserDictTracker.matches(ctx, segments);
-        setRaised(focusedNow >= 0 || userDictHit || listRaised);
+        setRaised(focusedNow >= 0 || userDictHit || listRaised || WordOffer.converting());
         boolean detached = isDetachedCard();
         // Fit chip height: 44dp inside detached Expressive card, header-matched when lowered in
         // Expressive mode, or classic v1.3.2 sizing (48dp / 1-line header fit) when flat.
@@ -1781,6 +1812,18 @@ public final class SegmentStrip {
         chipHeight = chipH;
         applyCardStyle(ctx, bg);
         segBand.setColors(pal, dark(ctx));
+        offerView.setVisibility(offer ? View.VISIBLE : View.GONE);
+        WordOffer.fill(offerView, pal, dark(ctx));
+        rightColumn.setVisibility(offer ? View.GONE : View.VISIBLE);
+        if (offer) {
+            segScroll.setVisibility(View.GONE);
+            flowScroll.setVisibility(View.GONE);
+            segBand.setData(segments, new boolean[0], chipH, false);
+            offerView.setButtonHeight(chipH, maxLines > 1 && WordOffer.editing() ? dp(ctx, 4) : -1);
+            fitLines(ctx, false, -1);
+            applyRaise();
+            return;
+        }
         if (glidePreview != null) {
             if (segBand.getParent() instanceof ViewGroup) ((ViewGroup) segBand.getParent()).removeView(segBand);
             segRow.removeAllViews();
@@ -1906,81 +1949,6 @@ public final class SegmentStrip {
         segRow.addView(t, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
             ViewGroup.LayoutParams.MATCH_PARENT));
         segScroll.post(() -> segScroll.fullScroll(View.FOCUS_RIGHT));
-    }
-
-    private static int fold(int c) {
-        return c >= 0x30A1 && c <= 0x30F6 ? c - 0x60 : c;  // katakana -> hiragana
-    }
-
-    private static String sub(int[] cps, int from, int to) {
-        return new String(cps, from, Math.max(0, to - from));
-    }
-
-    private static boolean isKana(int c) {
-        int f = fold(c);
-        return (f >= 0x3041 && f <= 0x3096) || c == 0x30FC;  // hiragana, katakana, ー
-    }
-
-    /**
-     * Splits a segment into {base, ruby} parts. Kana in the segment match the reading as they
-     * are, so each kanji run gets just its own reading: 良い天気を -> 良(い) い 天気(てんき) を.
-     * When the reading cannot be matched that way, the kana at both ends are still kept apart.
-     */
-    static List<String[]> rubyParts(String value, String reading) {
-        int[] v = value.codePoints().toArray();
-        int[] k = reading.codePoints().toArray();
-        List<String[]> runs = new ArrayList<>();  // {text, "1" if kana}
-        StringBuilder regex = new StringBuilder("^");
-        int i = 0;
-        while (i < v.length) {
-            boolean kana = isKana(v[i]);
-            int j = i;
-            while (j < v.length && isKana(v[j]) == kana) j++;
-            String text = sub(v, i, j);
-            runs.add(new String[] {text, kana ? "1" : "0"});
-            if (kana) {
-                StringBuilder folded = new StringBuilder();
-                for (int c : text.codePoints().toArray()) folded.appendCodePoint(fold(c));
-                regex.append(java.util.regex.Pattern.quote(folded.toString()));
-            } else {
-                regex.append("(.+?)");
-            }
-            i = j;
-        }
-        regex.append("$");
-        StringBuilder foldedReading = new StringBuilder();
-        for (int c : k) foldedReading.appendCodePoint(fold(c));
-        List<String[]> parts = new ArrayList<>();
-        java.util.regex.Matcher m = java.util.regex.Pattern.compile(regex.toString())
-            .matcher(foldedReading.toString());
-        if (m.matches()) {
-            int g = 1;
-            for (String[] run : runs) {
-                if (run[1].equals("1")) {
-                    parts.add(new String[] {run[0], ""});
-                } else {
-                    String r = m.group(g++);
-                    parts.add(new String[] {run[0], r.equals(run[0]) ? "" : r});  // iPhone: no ruby
-                }
-            }
-            return parts;
-        }
-        // Fallback: kana at both ends match the reading; the rest gets the rest of it.
-        int n = Math.min(v.length, k.length);
-        int p = 0;
-        while (p < n && fold(v[p]) == fold(k[p])) p++;
-        int q = 0;
-        if (!(p == v.length && p == k.length)) {
-            while (q < n - p && fold(v[v.length - 1 - q]) == fold(k[k.length - 1 - q])) q++;
-        }
-        if (p + q >= v.length) {
-            parts.add(new String[] {value, ""});
-            return parts;
-        }
-        if (p > 0) parts.add(new String[] {sub(v, 0, p), ""});
-        parts.add(new String[] {sub(v, p, v.length - q), sub(k, p, k.length - q)});
-        if (q > 0) parts.add(new String[] {sub(v, v.length - q, v.length), ""});
-        return parts;
     }
 
     private static TextView chip(Context ctx, String label, int fill, int fg, int stroke) {

@@ -2,7 +2,7 @@
 
 package app.edbfi.patches.syncforreddit
 
-import app.edbfi.extension.syncforreddit.volley.bindings.Volley
+import app.edbfi.extension.syncforreddit.bindings.Volley
 import app.reseam.patch.ExtMethod
 import app.reseam.patch.before
 import app.reseam.patch.klass
@@ -14,7 +14,7 @@ internal const val VOLLEY_REQUEST = "com.android.volley.Request"
 internal const val VOLLEY_RESPONSE = "com.android.volley.NetworkResponse"
 
 /** Volley, which Sync bundles with its class names kept, sends every API, Redgifs and Imgur request from here. */
-internal val performRequest = klass("com.android.volley.toolbox.BasicNetwork").method("performRequest") {
+private val performRequest = klass("com.android.volley.toolbox.BasicNetwork").method("performRequest") {
     params(VOLLEY_REQUEST)
     returns(VOLLEY_RESPONSE)
 }
@@ -29,7 +29,6 @@ val volley = patch {
     compatibleWith(syncForReddit)
 
     execute {
-        clientGetter.method
         Volley.client.implement { returnValue(call(clientGetter)) }
     }
 }

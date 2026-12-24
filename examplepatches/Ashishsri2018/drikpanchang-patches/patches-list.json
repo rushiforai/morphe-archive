@@ -1,0 +1,93 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
+  "version": "1.0.2",
+  "patches": [
+    {
+      "name": "Disable PairIP checks",
+      "description": "Disables PairIP signature verification, the Play license check entry points and the PairIP startup program. Required for the re-signed patched app to start; enable it together with the other patches.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.drikp.core",
+          "name": "Hindu Calendar - Drik Panchang",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#454478",
+          "signatures": [
+            "c220127d4bd508d1fbdeb2b6e0c57776a12e4ffbe9ef9030e93bd808f8f9bb11"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.7",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ads",
+      "description": "Disables the ads SDK initialization and banner, native and interstitial ads; removes ad permissions.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.drikp.core",
+          "name": "Hindu Calendar - Drik Panchang",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#454478",
+          "signatures": [
+            "c220127d4bd508d1fbdeb2b6e0c57776a12e4ffbe9ef9030e93bd808f8f9bb11"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.7",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove telemetry",
+      "description": "Disables Firebase Crashlytics reporting, Analytics screen reporting and the measurement, sessions and data-transport upload components; removes the install-referrer permission. Firebase initialization is kept so FCM push reminders keep working.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.drikp.core",
+          "name": "Hindu Calendar - Drik Panchang",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#454478",
+          "signatures": [
+            "c220127d4bd508d1fbdeb2b6e0c57776a12e4ffbe9ef9030e93bd808f8f9bb11"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.7",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    }
+  ]
+}

@@ -94,7 +94,7 @@ val postDownloadAllPatch = bytecodePatch(
             requireRegisterCount(22)
             val sendIndex = indexOfReference(Opcode.SGET_OBJECT, GrokNames.POST_DOWNLOAD_SINGLETON)
             requireRegisters(sendIndex, 0)
-            // Preserve verified registers and download callback discriminator 0x19.
+            // Preserve verified registers and download callback discriminator 0x14.
             // Current media still passes through original branch after dispatching remaining media.
             addInstructionsWithLabels(
                 sendIndex,

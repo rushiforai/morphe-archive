@@ -17,7 +17,7 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x0C9BFF,
         targets = listOf(
-            AppTarget("26.23.0", versionCode = 794251990, isExperimental = true),
+            AppTarget("26.23.0", versionCode = 794251990),
         )
     )
 
@@ -30,7 +30,7 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x0C9BFF,
         targets = listOf(
-            AppTarget("26.24.0", versionCode = 795547888, isExperimental = true, minSdk = 32),
+            AppTarget("26.24.0", versionCode = 795547888, minSdk = 32),
         )
     )
 }

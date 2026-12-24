@@ -2,6 +2,7 @@ package app.template.patches.zalo
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
 import app.morphe.patcher.fieldAccess
@@ -16,9 +17,12 @@ import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import org.w3c.dom.Element
 
@@ -163,6 +167,139 @@ private fun hookPinBanner(): MutableMethod {
     return bannerCtor
 }
 
+private const val HOST_FRAME_LAYOUT = "Lcom/zing/zalo/comm/chathead/minichat/ui/container/HostFrameLayout;"
+private const val CONTACT_PROFILE = "Lcom/zing/zalo/control/ContactProfile;"
+private val CALL_ACTIVITIES = listOf("Lzm/voip/ui/incall/ZmInCallActivity;", "Lzm/voip/ui/incall/GroupCallActivity;")
+
+/** The single funnel for the start and stop of Zalo's screens and both call screens. */
+private object ScreenTrackerFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),
+    returnType = "V",
+    parameters = listOf("I", "Landroid/app/Activity;", "J"),
+    filters = listOf(
+        methodCall(opcode = Opcode.INVOKE_STATIC, parameters = listOf("Landroid/app/Activity;", "J"), returnType = "V"),
+    ),
+    custom = { _, classDef -> !classDef.isExtensionClass() },
+)
+
+private class MiniChatStartRunnableFingerprint(flag: FieldReference) : Fingerprint(
+    name = "run",
+    returnType = "V",
+    parameters = emptyList(),
+    filters = listOf(
+        fieldAccess(opcode = Opcode.SGET_BOOLEAN, definingClass = flag.definingClass, name = flag.name, type = flag.type),
+        methodCall(definingClass = "L${MINI_CHAT_SERVICE.replace('.', '/')};", name = "b", parameters = emptyList(), returnType = "V"),
+    ),
+    custom = { _, classDef -> !classDef.isExtensionClass() },
+)
+
+private class MiniChatNotifierFingerprint(flag: FieldReference) : Fingerprint(
+    returnType = "Z",
+    parameters = listOf(CONTACT_PROFILE, "L", "L"),
+    filters = listOf(
+        fieldAccess(opcode = Opcode.SGET_BOOLEAN, definingClass = flag.definingClass, name = flag.name, type = flag.type),
+        string("KILL_CHAT_HEAD_COUNT"),
+    ),
+    custom = { _, classDef -> !classDef.isExtensionClass() },
+)
+
+private fun MutableMethod.booleanReads(): List<Pair<Int, FieldReference>> =
+    implementation?.instructions?.withIndex()?.filter { it.value.opcode == Opcode.SGET_BOOLEAN }
+        ?.map { it.index to (it.value as ReferenceInstruction).reference as FieldReference } ?: emptyList()
+
+/**
+ * A call minimised to picture-in-picture is paused but never stopped, so Zalo stays "in the foreground"
+ * and hides mini chat. The extension tracks that state and overrides what mini chat sees: its reads of
+ * the background flag and the chat head show/hide call.
+ */
+private fun hookMiniChatInCall(): List<MutableMethod> {
+    val hostReads = mutableClassDefBy(HOST_FRAME_LAYOUT).methods
+        .filter { it.parameterTypes.isEmpty() && it.returnType == "V" && it.booleanReads().isNotEmpty() }
+    check(hostReads.size == 1 && hostReads.single().booleanReads().size == 1) {
+        "HostFrameLayout: expected one method with one boolean read, found ${hostReads.size}"
+    }
+    val host = hostReads.single()
+    val flag = host.booleanReads().single().second
+
+    val serviceDestroy = mutableClassDefBy("L${MINI_CHAT_SERVICE.replace('.', '/')};").methods
+        .single { it.name == "onDestroy" && it.parameterTypes.isEmpty() }
+    val destroyCode = serviceDestroy.implementation!!.instructions.toList()
+    val controllers = destroyCode.zipWithNext().mapNotNull { (get, call) ->
+        if (get.opcode != Opcode.SGET_OBJECT || call.opcode != Opcode.INVOKE_VIRTUAL) return@mapNotNull null
+        val field = (get as ReferenceInstruction).reference as FieldReference
+        field.takeIf { ((call as ReferenceInstruction).reference as MethodReference).definingClass == it.type }
+    }
+    check(controllers.size == 1) { "MiniChatService.onDestroy: expected one controller field, found ${controllers.size}" }
+    val controller = controllers.single()
+
+    val controllerClass = mutableClassDefBy(controller.type)
+    val shows = controllerClass.methods.filter {
+        it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == listOf("Z")
+    }
+    check(shows.size == 1) { "${controller.type}: expected one (Z)V method, found ${shows.size}" }
+    val show = shows.single()
+    check(controllerClass.methods.count { it.name == "i" && it.returnType == "V" && it.parameterTypes.isEmpty() } == 1) {
+        "${controller.type}: collapse method i()V not found"
+    }
+
+    check(ScreenTrackerFingerprint.matchAll(1..1).size == 1)
+    val tracker = ScreenTrackerFingerprint.method
+
+    val runnableFingerprint = MiniChatStartRunnableFingerprint(flag)
+    check(runnableFingerprint.matchAll(1..1).size == 1)
+    val notifierFingerprint = MiniChatNotifierFingerprint(flag)
+    check(notifierFingerprint.matchAll(1..1).size == 1)
+    val notifiers = mutableClassDefBy(notifierFingerprint.method.definingClass).methods.filter { method ->
+        method.booleanReads().any { it.second.toString() == flag.toString() }
+    }
+    check(notifiers.size == 2 && notifiers.all { it.parameterTypes.firstOrNull()?.toString() == CONTACT_PROFILE }) {
+        "Mini chat notifier: expected two methods reading $flag, found ${notifiers.size}"
+    }
+
+    val flagReaders = listOf(host, runnableFingerprint.method) + notifiers
+    flagReaders.forEach { method ->
+        val reads = method.booleanReads().filter { it.second.toString() == flag.toString() }
+        check(reads.size == 1) { "${method.definingClass}->${method.name}: expected one $flag read, found ${reads.size}" }
+        val index = reads.single().first
+        val register = (method.implementation!!.instructions[index] as OneRegisterInstruction).registerA
+        method.addInstructions(index + 1, """
+            invoke-static/range {v$register .. v$register}, $MINI_CHAT_CALL->isAppInBackground(Z)Z
+            move-result v$register
+        """.trimIndent())
+    }
+
+    show.addInstructions(0, """
+        invoke-static {p1}, $MINI_CHAT_CALL->isVisible(Z)Z
+        move-result p1
+    """.trimIndent())
+
+    val pipChanges = CALL_ACTIVITIES.map { activity ->
+        val method = mutableClassDefBy(activity).methods.single {
+            it.name == "onPictureInPictureModeChanged" &&
+                it.parameterTypes.map(CharSequence::toString) == listOf("Z", "Landroid/content/res/Configuration;")
+        }
+        method.addInstruction(0,
+            "invoke-static/range {p0 .. p1}, $MINI_CHAT_CALL->onPictureInPictureChanged(Landroid/app/Activity;Z)V")
+        method
+    }
+    tracker.addInstruction(0,
+        "invoke-static/range {p0 .. p1}, $MINI_CHAT_CALL->onScreenTracked(ILandroid/app/Activity;)V")
+
+    val controllerGet = "sget-object p0, ${controller.definingClass}->${controller.name}:${controller.type}"
+    fillStub(MINI_CHAT_CALL, "setVisible", 2, """
+        $controllerGet
+        invoke-virtual {p0, p1}, ${controller.type}->${show.name}(Z)V
+        return-void
+    """)
+    fillStub(MINI_CHAT_CALL, "collapse", 1, """
+        $controllerGet
+        invoke-virtual {p0}, ${controller.type}->i()V
+        return-void
+    """)
+
+    return flagReaders + show + pipChanges + tracker
+}
+
 @Suppress("unused")
 val chatHeadsPatch = patch(
     name = "Chat heads instead of Android bubbles",
@@ -235,7 +372,7 @@ val chatHeadsPatch = patch(
                 return-void
             """.trimIndent(), ExternalLabel("zalo_observe_posture", postureInstructions[flowIndex]))
 
-            registerHooks(PatchId.CHAT_HEADS_INSTEAD_OF_ANDROID_BUBBLES, initializer, service, posture, hookPinBanner(), hookMiniChatForeground(), hookMiniChatPermissionResult(), *hookChatFrame().toTypedArray())
+            registerHooks(PatchId.CHAT_HEADS_INSTEAD_OF_ANDROID_BUBBLES, initializer, service, posture, hookPinBanner(), hookMiniChatForeground(), hookMiniChatPermissionResult(), *hookChatFrame().toTypedArray(), *hookMiniChatInCall().toTypedArray())
             return@execute
     }
 }

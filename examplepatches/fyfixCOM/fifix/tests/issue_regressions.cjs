@@ -77,7 +77,7 @@ function createHarness(opts = {}) {
     ctx.global = ctx;
 
     const marker = 'global.__fifixPatches = Object.freeze(';
-    const probe = 'global.__fifixTest = { settingsSections, status, hubBackgroundColor, hubBackgroundValue, HubBackgroundControls, FifixHubPage, serverNativeExperiment, serverNativePrepare, serverNativeStop, serverNativeOpen, ImageZoomSheet, imageZoomClamp, imageZoomFit, imageZoomBound, imageZoomAt, imageZoomAttachment, favouriteTagsClean, favouriteTagsSet, favouriteTags, favouriteGifKey, favouriteFilter, favouriteTagSheet, FavouriteGifTagsEditor, favouriteGifEvent, favouriteGifInit, favouriteGifSearch, favouriteGifNoResults, translateScopeTargetsClean, translateScopeSet, translateScopeTarget, translateTarget, translateRow, translateReply, translateBatch, translate, translateScopeBlocked, translateToggleScope, bookmarkCleanTags, localBookmarkSetTags, serverSettingsOverview, serverSettingsRequestMembers, serverSettingsCopySnapshot, sessionKeeper, sessionKeeperHold, sessionKeeperState, hookAuthStore, sharpEmojiWalk, sharpEmojiCornersContent, draftPreviewParts, serverHiddenBarProps, sentHistory, sentHistoryLoad, sentHistoryRecord, sentHistoryKey, sentHistoryData, serverEdits, serverEditSet, serverEditClean, serverEditData, serverSettingsSnapshot, serverInfoMenu, localBookmarksImportJson, persistentDraftsInit, listeners, notify, localBookmarkSetNote, localBookmarksSanitize, localBookmarksMap, reopenDiscord, settingsSnapshot, nitroThemeSet, nitroTheme, settings, defaultSettings, setSetting, acceptedSetting, migrateSettings, featureFor, safeDecodeUri, fetchWithTimeout, backupContents, backupIsDefault, backupText, backupParse, backupApply, rearmFeatureInits, sanitizeThemeSpec, sanitizeCustomIconPack, customThemes, BUILTIN_THEMES, platformChanged, platformSubscribe, currentId, rawDeleted, debugLogStart, diagnosticsText, fifixFlux, safeStoreListen, quest, questRetryAfter, questsScan, questsSettingChanged, badges, badgeStartGame, badgeProblem, bgKeepAlive, bgDataSyncRemaining, backgroundSync, bgKeepAliveDetach, persistDeleted, staffTagKind, staffTag, autoMuteGuildState, keepScreenAwakeSync, deleted, edits, noDeleteDismiss, noDeletePruneByAge, noDeleteExportJson, noDeleteFormatAt, fixCustomHostMap, fixContent, messagePlainText, sendGuardSecrets, sendGuardReasons, textExtrasStyle, textExtrasCommand, messageLinkList, translateOutgoingParse, translateOutgoingMask, translateOutgoingFetch, textMacrosExpand, extractCodeBlocks, quoteForwardPayload, keywordAlertsMatch, callTimerState, persistDraftState, persistentDraftsLoad, typingAvatarIds, typingAvatarMax, typingAvatarsBar, TypingAvatarsSettings, TypingIndicatorUnlockSettings, typingIndicatorUnlockConfig, viewerTarget, expandBar, expandBarCap, expandBarVisibleCap, expandBarLayout, expandBarStyle, expandBarProps, expandBarContent, expandBarSet, expandBarWrap, expandBarHeights, expandBarScale, expandBarSyncScale, nativeRegistry, wakeLockState, compileWordRules, matchWordRules, cleanLocalNicknamesData, localNicknamesMap, localNicknamesRow, localNicknamesMergeJson, localNicknameSet, betterFoldersInit, betterFoldersCollapseAll, wordMuteReason, wordMuteApplyRow, wordMuteMessageRow, wordMuteSheet, wordMuteHiddenKeys, wordMuteCollapsedKeys, chatRowPass, hideBlockedChannelStream, wordMuteRevealed, wordMuteChannelHidden, wordMuteMergeRules, lastSeenMap, lastSeenLoad, lastSeenRecord, lastSeenSummary, lastSeenInit, LastSeenSettings, initFiles, cleanSnowflakeList, channelIsDm, noTypingShouldBlock, noMosaicHook, silentReadOrig, silentReadState, silentReadBlocksChannel, silentReadMarkChannel, silentReadInit, silentReadChannelSheet, withSilentReadBypass, channelNotesMap, channelNotesState, channelNotesLoad, channelNoteSet, channelNotesExportJson, channelNotesMergeJson, channelNotesClear, channelNotesChannelSheet, ChannelNoteSheet, ChannelNotesSettings, readingAnchorMap, readingAnchorState, readingAnchorLoad, readingAnchorSet, readingAnchorClearOne, readingAnchorClearAll, readingAnchorJump, readingAnchorExportJson, readingAnchorMergeJson, readingAnchorMessageSheet, readingAnchorChannelSheet, ReadingAnchorSettings, hideCosmeticsMessageRow, hideCosmeticsReturnNull, hideCosmeticsReturnFalse, reduceStickerAnim, reduceGifAnim, reduceProfileEffectAnim, ReduceAnimationsSettings, NoTypingSettings, NoMosaicSettings, SilentReadSettings, swipeGuardReplyUseHook, swipeGuardMembersUseHook, swipeGuardMembersFnHook, SwipeGuardsSettings, hideReactionsFilterBurst, hideReactionsMessageRow, hideReactionsTransformHook, HideReactionsSettings, unreadDigestInit, unreadDigestCollect, unreadDigestJump, unreadDigestMarkRead, UnreadDigestSettings, linkSafetyState, cleanDomainList, linkSafetyAnalyze, linkSafetyOpenUrl, linkSafetyMaskedClick, linkSafetyMessageRow, LinkSafetySettings, PrivacyQuickPanelSettings, revealMaskedLinksRow, isDiscordExpressionCdn, shareLink, emojiMessage, sendStickers, reviewJson, translateRequest, isOnWifiNetwork, FullImagesSettings, OriginalQualitySettings, HideSystemMessagesSettings, hideSystemMessageShouldDropMsg, collapseCategoriesInit, collapseCategoriesToggleGuild, collapseCategoriesServerMenu, collapseCategoriesChannelSheet, CollapseCategoriesSettings, quickPinsOpen, quickPinsHeader, quickPinsChannelSheet, quickPinsThreadSheet, QuickPinsSettings, redactorMessage, ScreenshotRedactorSettings, NoVoiceCancelSettings, ForceKrispSettings, forceKrispApplyNow, VoicePlaybackSettings, HideIcymiSettings, messageRequestsCollect, messageRequestsAct, messageRequestsRejectBatch, MessageRequestsSettings, pollToolsFormat, pollToolsOpenModal, PollToolsSettings, CodecControlSettings, modViewCollectSnapshot, modViewBuildSummaryText, modViewInvokeAction, openModView, ModViewSheet, ModViewSettings };\n    ';
+    const probe = 'global.__fifixTest = { settingsSections, status, hubBackgroundColor, hubBackgroundValue, HubBackgroundControls, FifixHubPage, serverNativeExperiment, serverNativePrepare, serverNativeStop, serverNativeOpen, ImageZoomSheet, imageZoomClamp, imageZoomFit, imageZoomBound, imageZoomAt, imageZoomAttachment, favouriteTagsClean, favouriteTagsSet, favouriteTags, favouriteGifKey, favouriteFilter, favouriteTagSheet, FavouriteGifTagsEditor, favouriteGifEvent, favouriteGifInit, favouriteGifSearch, favouriteGifNoResults, translateScopeTargetsClean, translateScopeSet, translateScopeTarget, translateTarget, translateRow, translateReply, translateBatch, translate, translateScopeBlocked, translateToggleScope, bookmarkCleanTags, localBookmarkSetTags, serverSettingsOverview, serverSettingsRequestMembers, serverSettingsCopySnapshot, sessionKeeper, sessionKeeperHold, sessionKeeperState, hookAuthStore, sharpEmojiWalk, sharpEmojiCornersContent, sharpEmojiTransformEmbeds, questIntercept, questExecutable, badgesConnected, badgesLoaded, badgesSettingChanged, badgeNowCard, badgeActivity, draftPreviewParts, serverHiddenBarProps, sentHistory, sentHistoryLoad, sentHistoryRecord, sentHistoryKey, sentHistoryData, serverEdits, serverEditSet, serverEditClean, serverEditData, serverSettingsSnapshot, serverInfoMenu, localBookmarksImportJson, persistentDraftsInit, listeners, notify, localBookmarkSetNote, localBookmarksSanitize, localBookmarksMap, reopenDiscord, settingsSnapshot, nitroThemeSet, nitroTheme, settings, defaultSettings, setSetting, acceptedSetting, migrateSettings, featureFor, safeDecodeUri, fetchWithTimeout, backupContents, backupIsDefault, backupText, backupParse, backupApply, rearmFeatureInits, sanitizeThemeSpec, sanitizeCustomIconPack, customThemes, BUILTIN_THEMES, platformChanged, platformSubscribe, currentId, rawDeleted, debugLogStart, diagnosticsText, fifixFlux, safeStoreListen, quest, questRetryAfter, questsScan, questsSettingChanged, badges, badgeStartGame, badgeProblem, bgKeepAlive, bgDataSyncRemaining, backgroundSync, bgKeepAliveDetach, persistDeleted, staffTagKind, staffTag, autoMuteGuildState, keepScreenAwakeSync, deleted, edits, noDeleteDismiss, noDeletePruneByAge, noDeleteExportJson, noDeleteFormatAt, fixCustomHostMap, fixContent, messagePlainText, sendGuardSecrets, sendGuardReasons, textExtrasStyle, textExtrasCommand, messageLinkList, translateOutgoingParse, translateOutgoingMask, translateOutgoingFetch, textMacrosExpand, extractCodeBlocks, quoteForwardPayload, keywordAlertsMatch, callTimerState, persistDraftState, persistentDraftsLoad, typingAvatarIds, typingAvatarMax, typingAvatarsBar, TypingAvatarsSettings, TypingIndicatorUnlockSettings, typingIndicatorUnlockConfig, viewerTarget, expandBar, expandBarCap, expandBarVisibleCap, expandBarLayout, expandBarStyle, expandBarProps, expandBarContent, expandBarSet, expandBarWrap, expandBarHeights, expandBarScale, expandBarSyncScale, nativeRegistry, wakeLockState, compileWordRules, matchWordRules, cleanLocalNicknamesData, localNicknamesMap, localNicknamesRow, localNicknamesMergeJson, localNicknameSet, betterFoldersInit, betterFoldersCollapseAll, wordMuteReason, wordMuteApplyRow, wordMuteMessageRow, wordMuteSheet, wordMuteHiddenKeys, wordMuteCollapsedKeys, chatRowPass, hideBlockedChannelStream, wordMuteRevealed, wordMuteChannelHidden, wordMuteMergeRules, lastSeenMap, lastSeenLoad, lastSeenRecord, lastSeenSummary, lastSeenInit, LastSeenSettings, initFiles, cleanSnowflakeList, channelIsDm, noTypingShouldBlock, noMosaicHook, silentReadOrig, silentReadState, silentReadBlocksChannel, silentReadMarkChannel, silentReadInit, silentReadChannelSheet, withSilentReadBypass, channelNotesMap, channelNotesState, channelNotesLoad, channelNoteSet, channelNotesExportJson, channelNotesMergeJson, channelNotesClear, channelNotesChannelSheet, ChannelNoteSheet, ChannelNotesSettings, readingAnchorMap, readingAnchorState, readingAnchorLoad, readingAnchorSet, readingAnchorClearOne, readingAnchorClearAll, readingAnchorJump, readingAnchorExportJson, readingAnchorMergeJson, readingAnchorMessageSheet, readingAnchorChannelSheet, ReadingAnchorSettings, hideCosmeticsMessageRow, hideCosmeticsReturnNull, hideCosmeticsReturnFalse, reduceStickerAnim, reduceGifAnim, reduceProfileEffectAnim, ReduceAnimationsSettings, NoTypingSettings, NoMosaicSettings, SilentReadSettings, swipeGuardReplyUseHook, swipeGuardMembersUseHook, swipeGuardMembersFnHook, SwipeGuardsSettings, hideReactionsFilterBurst, hideReactionsMessageRow, hideReactionsTransformHook, HideReactionsSettings, unreadDigestInit, unreadDigestCollect, unreadDigestJump, unreadDigestMarkRead, UnreadDigestSettings, linkSafetyState, cleanDomainList, linkSafetyAnalyze, linkSafetyOpenUrl, linkSafetyMaskedClick, linkSafetyMessageRow, LinkSafetySettings, PrivacyQuickPanelSettings, revealMaskedLinksRow, isDiscordExpressionCdn, shareLink, emojiMessage, sendStickers, reviewJson, translateRequest, isOnWifiNetwork, FullImagesSettings, OriginalQualitySettings, HideSystemMessagesSettings, hideSystemMessageShouldDropMsg, collapseCategoriesInit, collapseCategoriesToggleGuild, collapseCategoriesServerMenu, collapseCategoriesChannelSheet, CollapseCategoriesSettings, quickPinsOpen, quickPinsHeader, quickPinsChannelSheet, quickPinsThreadSheet, QuickPinsSettings, redactorMessage, ScreenshotRedactorSettings, NoVoiceCancelSettings, ForceKrispSettings, forceKrispApplyNow, VoicePlaybackSettings, HideIcymiSettings, messageRequestsCollect, messageRequestsAct, messageRequestsRejectBatch, MessageRequestsSettings, pollToolsFormat, pollToolsOpenModal, PollToolsSettings, CodecControlSettings, modViewCollectSnapshot, modViewBuildSummaryText, modViewInvokeAction, openModView, ModViewSheet, ModViewSettings };\n    ';
     const instrumented = SRC
         .replace('const features = /*__FEATURES__*/{};', 'const features = new Proxy({}, { get: (t, k) => k === "toJSON" ? undefined : true });')
         .replace(marker, probe + marker);
@@ -4786,7 +4786,104 @@ async function run() {
         assert.equal(zero.props.style.borderRadius, 0, 'already-sharp stays sharp');
         const cyclic = { props: {} }; cyclic.props.children = cyclic;
         internal.sharpEmojiWalk(cyclic, new Set());   // must not throw
-        ok('#23: sharp corners walk zeroes radii, keeps other styles, and survives cycles');
+        const cornerRadii = { props: { radiusPx: 12, style: { borderTopLeftRadius: 8, borderBottomRightRadius: 6, width: 32 } } };
+        internal.sharpEmojiWalk(cornerRadii, new Set());
+        assert.equal(cornerRadii.props.radiusPx, 0, 'props.radiusPx zeroed');
+        assert.equal(cornerRadii.props.style.borderTopLeftRadius, 0, 'borderTopLeftRadius zeroed');
+        assert.equal(cornerRadii.props.style.borderBottomRightRadius, 0, 'borderBottomRightRadius zeroed');
+        assert.equal(cornerRadii.props.style.width, 32, 'width untouched');
+
+        // Animated-only toggle & transformEmbeds (#9385) for Free Nitro CDN .gif emoji links
+        internal.settings.sharpEmojiCorners = true;
+        internal.settings.sharpEmojiCornersAnimatedOnly = true;
+        const staticNode = internal.sharpEmojiCornersContent(() => ({ props: { style: { borderRadius: 8 } } }), null, [{ emojiNode: { animated: false } }]);
+        assert.equal(staticNode.props.style.borderRadius, 8, 'static emoji stays rounded when animatedOnly is true');
+        const animNode = internal.sharpEmojiCornersContent(() => ({ props: { style: { borderRadius: 8 } } }), null, [{ emojiNode: { animated: true } }]);
+        assert.equal(animNode.props.style.borderRadius, 0, 'animated emoji is sharp when animatedOnly is true');
+
+        const embedsOut = internal.sharpEmojiTransformEmbeds(() => [
+            { url: 'https://cdn.discordapp.com/emojis/123456789012345678.gif?size=48&quality=lossless', media: { radiusPx: 16 } },
+            { url: 'https://cdn.discordapp.com/emojis/123456789012345678.png?size=48', media: { radiusPx: 16 } },
+            { url: 'https://example.com/photo.gif', media: { radiusPx: 16 } },
+        ], null, [[]]);
+        assert.equal(embedsOut[0].media.radiusPx, 0, 'animated emoji CDN embed radiusPx zeroed');
+        assert.equal(embedsOut[1].media.radiusPx, 16, 'static emoji CDN embed kept rounded when animatedOnly is true');
+        assert.equal(embedsOut[2].media.radiusPx, 16, 'non-emoji embed radiusPx untouched');
+        internal.settings.sharpEmojiCornersAnimatedOnly = false;
+        const embedsAll = internal.sharpEmojiTransformEmbeds(() => [
+            { url: 'https://cdn.discordapp.com/emojis/123456789012345678.png?size=48', media: { radiusPx: 16 } },
+        ], null, [[]]);
+        assert.equal(embedsAll[0].media.radiusPx, 0, 'static emoji CDN embed zeroed when animatedOnly is false');
+        ok('#23: sharp corners walk zeroes radii, respects animated-only, and clears radiusPx on emoji CDN embeds');
+    }
+
+    // #25: Auto-Quest & Auto-Badge sign-out protections
+    {
+        const h = createHarness();
+        const { ctx, __r, internal } = h;
+        // 1. questIntercept preserves response headers for Retry-After
+        let capturedErr = null;
+        internal.questIntercept({ ok: false, status: 429, body: {}, headers: { 'retry-after': '120' } }, null, e => { capturedErr = e; });
+        assert.equal(capturedErr.headers['retry-after'], '120', 'questIntercept preserves response headers');
+        assert.equal(internal.questRetryAfter(capturedErr), 120000, 'questRetryAfter reads preserved header');
+
+        // 2. questExecutable rethrows 403 and 429 instead of proceeding to desktop heartbeat
+        ctx.__d((g, r, id, ia, m) => {
+            m.exports = {
+                HTTP: {
+                    get: () => Promise.reject(Object.assign(new Error('HTTP 403'), { status: 403 })),
+                    post: () => Promise.resolve({ body: {} }),
+                },
+            };
+        }, 1285, []);
+        let execErr = null;
+        try { await internal.questExecutable('999'); } catch (e) { execErr = e; }
+        assert.equal(execErr && execErr.status, 403, 'questExecutable rethrows 403 instead of swallowing');
+
+        // 3. badges pauses on 403/401, clears all presence slots, does not restart on reconnect/loaded/sub-toggle, and clears on toggle
+        internal.settings.badges = true;
+        internal.settings.badgesGameTime = true;
+        internal.badges.user = 'u1';
+        internal.badges.current = { game: { id: 'g1', name: 'G1', exePath: 'g1.exe' }, user: 'u1', generation: internal.badges.generation, startedAt: 1000 };
+        internal.badges.extra = [{ game: { id: 'g2', name: 'G2', exePath: 'g2.exe' }, user: 'u1', generation: internal.badges.generation, startedAt: 1000 }];
+        internal.badgeProblem({ status: 403 });
+        assert.equal(internal.badges.authPaused, true, 'badges.authPaused trips on 403');
+        assert.equal(internal.badges.current, null, 'badges.current cleared on 403');
+        assert.equal(internal.badges.extra.length, 0, 'badges.extra cleared on 403');
+        internal.badgesConnected({ user: { id: 'u1' } });
+        internal.badgesLoaded();
+        internal.badgesSettingChanged('badgesGameTime', false);
+        internal.badgesSettingChanged('badgesGameTime', true);
+        assert.equal(internal.badges.startTimer, undefined, 'badges does not restart while authPaused');
+        assert.equal(internal.badges.error, 403, 'badges.error records 403');
+        internal.badgesSettingChanged('badges', false);
+        assert.equal(internal.badges.authPaused, false, 'toggling badges off clears authPaused');
+
+        // 4. badgeActivity does not send Android session_id on Windows-spoofed /activities
+        {
+            const h4 = createHarness();
+            const actBodies = [];
+            h4.ctx.__d((g, r, id, ia, m) => {
+                m.exports = {
+                    HTTP: {
+                        post: req => { actBodies.push(req.body); return Promise.resolve({ body: { token: 't1' } }); },
+                    },
+                };
+            }, 1285, []);
+            h4.ctx.__d((g, r, id, ia, m) => {
+                m.exports = { getToken: () => 'tok' };
+            }, 1098, []);
+            h4.ctx.__d((g, r, id, ia, m) => {
+                m.exports = { default: { getId: () => 'u1', getToken: () => 'tok', getSessionId: () => 'android-session-123' } };
+            }, 502, []);
+            h4.internal.badges.user = 'u1';
+            const actEntry = { game: { id: 'g1', exePath: 'g1.exe' }, user: 'u1', generation: h4.internal.badges.generation, activityAt: h4.getNow() - 5000 };
+            h4.internal.badges.current = actEntry;
+            await h4.internal.badgeActivity(actEntry, false);
+            assert.equal(actBodies.length, 1, 'badgeActivity sent request');
+            assert.equal(actBodies[0].session_id, null, 'badgeActivity does not leak Android session_id');
+        }
+        ok('#25: Auto-Quest & Auto-Badge refusal pauses, header preservation, and session_id isolation verified');
     }
 
     console.log(`\nissue regressions OK: ${passed}/${passed} passed`);

@@ -42,9 +42,12 @@ export interface Consolidator {
    * vectors go, since they describe text that changed. Returns the stored entry.
    */
   apply(entries: Array<LoreEntry>, target: LoreEntry, merged: EntryDraft): LoreEntry;
-  /** How many entries undoing the last merge would bring back; 0 when there is none to undo. */
+  /**
+   * How many entries undoing the last merge would bring back; 0 when there is none to undo, or when
+   * the lore it touched has changed since, so undoing it would lose that change.
+   */
   undoable(): number;
-  /** Takes the last merge back. Returns the packs it touched. */
+  /** Takes the last merge back. Returns the packs it touched, none when `undoable` is 0. */
   undo(): Array<string>;
   /** Makes the packs' vectors current again after a merge or an undo, and says how that went. */
   reembed(packNames: Array<string>, onProgress?: (text: string) => void): Promise<string>;
@@ -53,16 +56,47 @@ export interface Consolidator {
 /** The last merge, kept until the next one or until the app closes, as the userscript keeps it. */
 interface Undo {
   mergedId: number;
+  /** What the merge stored, as `contentOf` gives it. */
+  mergedContent: string;
   originals: Array<LoreEntry>;
   /** The earlier versions of the entries the merge deleted. */
   versions: Array<EntryVersionRow>;
+  /** Per pack of the originals, the IDs of the entries the merge left in it. */
+  left: Map<string, Set<number>>;
+  /** The entries table's `replacements` at the merge. */
+  replacements: number;
 }
+
+/** An entry's content, to tell whether it was edited. Injecting an entry only notes the turn. */
+const contentOf = (entry: LoreEntry) => JSON.stringify({ ...entry, lastMentionedTurn: undefined });
 
 export function createConsolidator(deps: ConsolidatorDeps): Consolidator {
   const { store, state, generate, resolve, embeddings } = deps;
   const { db } = store;
   const now = deps.now || Date.now;
   let last: Undo | null = null;
+
+  /** The last merge, while the lore it touched is still as the merge left it. */
+  function current(): Undo | null {
+    if (!last || last.replacements !== db.entries.replacements()) {
+      return null;
+    }
+    const { mergedId, mergedContent, originals, left } = last;
+    const merged = db.entries.get(mergedId);
+    if (!merged || contentOf(merged) !== mergedContent) {
+      return null;
+    }
+    if (originals.some(({ id }) => id !== mergedId && db.entries.get(id))) {
+      return null;
+    }
+    // A pack that lost every entry the merge left in it was deleted, renamed, or restored. One the
+    // merge emptied may be gone, since listing the packs removes it, but entries in it are newer.
+    const packsKept = Array.from(left).every(([packName, ids]) => {
+      const rows = db.entries.filter((entry) => entry.packName === packName);
+      return ids.size ? rows.some((entry) => ids.has(entry.id)) : !rows.length;
+    });
+    return packsKept ? last : null;
+  }
 
   return {
     entries(chatKey) {
@@ -136,20 +170,31 @@ export function createConsolidator(deps: ConsolidatorDeps): Consolidator {
       db.entries.deleteWhere((entry) => removed.has(entry.id));
       db.entryVersions.deleteWhere((row) => removed.has(row.entryId));
       db.embeddings.deleteWhere((row) => ids.has(row.entryId));
-      new Set(entries.map((entry) => entry.packName)).forEach((packName) =>
-        updatePackCount(db, packName),
-      );
-      last = { mergedId: target.id, originals, versions };
+      const left = new Map<string, Set<number>>();
+      new Set(entries.map((entry) => entry.packName)).forEach((packName) => {
+        updatePackCount(db, packName);
+        const rows = db.entries.filter((entry) => entry.packName === packName);
+        left.set(packName, new Set(rows.map((entry) => entry.id)));
+      });
+      last = {
+        mergedId: target.id,
+        mergedContent: contentOf(stored),
+        originals,
+        versions,
+        left,
+        replacements: db.entries.replacements(),
+      };
       return stored;
     },
 
-    undoable: () => (last ? last.originals.length : 0),
+    undoable: () => current()?.originals.length ?? 0,
 
     undo() {
-      if (!last) {
+      const undo = current();
+      if (!undo) {
         return [];
       }
-      const { mergedId, originals, versions } = last;
+      const { mergedId, originals, versions } = undo;
       const ids = new Set(originals.map((entry) => entry.id).concat(mergedId));
       db.entries.delete(mergedId);
       originals.forEach((entry) => db.entries.put(entry));

@@ -6,6 +6,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLa
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
@@ -136,6 +137,11 @@ val capitalIPatch = bytecodePatch(name = "Capital I", description = "Adds an opt
     dependsOn(modsToolbarPatch)
     extendWith("extensions/swiftkey.mpe")
     execute {
+        mutableClassDefBy(CAPITAL)
+            .methods.singleOrNull { it.name == "isPatchEnabled" }
+            ?.replaceInstructions(0, "const/4 v0, 0x1\nreturn v0")
+            ?: throw PatchException("Could not find CapitalIPatch.isPatchEnabled()")
+
         mutableClassDefBy("Lcom/touchtype/KeyboardService;").methods.single { it.name == "onCreate" && it.parameterTypes.isEmpty() }
             .addInstructions(0, "invoke-static {p0}, $CAPITAL->init(Landroid/content/Context;)V")
         for ((method, convert, terms) in listOf(Triple(Prediction.method, "convertPrediction", false), Triple(Term.method, "convertTerms", true))) {

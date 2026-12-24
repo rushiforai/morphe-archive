@@ -16,11 +16,13 @@ import java.io.StringReader
 import java.lang.reflect.Proxy
 import java.nio.file.Files
 import java.nio.file.Path
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.function.Supplier
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
+import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 import javax.xml.parsers.DocumentBuilderFactory
 import org.w3c.dom.Document
@@ -86,7 +88,79 @@ private fun fixtureCall(target: Any, name: String, vararg arguments: Any): Any? 
 }.invoke(target, *arguments)
 
 /** The supported build number the lifecycle manifest claims. Its classes follow the synthetic mapping instead. */
-internal const val LIFECYCLE_VERSION_CODE = 348023504
+internal const val LIFECYCLE_VERSION_CODE = 348119500
+
+private data class LifecycleResourcesKey(val fixtureModified: Long, val manifestExtra: String, val applicationExtra: String)
+
+private val lifecycleResourcesCache = ConcurrentHashMap<LifecycleResourcesKey, ByteArray>()
+
+private fun buildLifecycleResources(resourceFixture: File, manifestExtra: String, applicationExtra: String): ByteArray {
+    val moduleType = Class.forName("com.reandroid.apk.ApkModule")
+    val module = moduleType.getMethod("loadApkFile", File::class.java).invoke(null, resourceFixture)
+    val resources = Files.createTempFile("hush-lifecycle-resources-", ".apk")
+    try {
+        (module as Closeable).use {
+            val table = fixtureCall(module, "getTableBlock")!!
+            val pkg = fixtureCall(table, "getOrCreatePackage", 0x7f, "com.facebook.orca")!!
+            // The ARSCLib the patcher pins since 2.4.0 calls these setDataAs*, where 2.3.0's called them setValueAs*.
+            fixtureCall(fixtureCall(pkg, "getOrCreate", "", "string", "stock")!!, "setDataAsString", "Stock")
+            // The full resource writer reads ids.xml even when these patches introduce no new IDs.
+            fixtureCall(fixtureCall(pkg, "getOrCreate", "", "id", "stock_id")!!, "setDataAsBoolean", false)
+            fixtureCall(fixtureCall(pkg, "getOrCreate", "", "xml", "stock_shortcuts")!!,
+                "setDataAsString", "res/xml/stock_shortcuts.xml")
+            moduleType.getMethod("initializeAndroidFramework", Int::class.javaObjectType).invoke(module, null)
+            val parser = Class.forName("com.reandroid.xml.XMLFactory").getMethod("newPullParser", Reader::class.java)
+            val manifest = fixtureCall(module, "getAndroidManifest")!!
+            fixtureCall(manifest, "clear")
+            fixtureCall(manifest, "setPackageBlock", pkg)
+            fixtureCall(manifest, "parse", parser.invoke(null, StringReader("""
+                <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.facebook.orca"
+                    android:versionCode="$LIFECYCLE_VERSION_CODE" android:versionName="591.1.0.72.94">
+                  <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="36"/>
+                  $manifestExtra
+                  <application android:appComponentFactory="$APP_COMPONENT_FACTORY">
+                    <activity android:name="stock.Main"/>
+                    $applicationExtra
+                    <activity android:name="$SCREEN_HOST" android:exported="false"
+                        android:parentActivityName="com.facebook.messenger.neue.MainActivity">
+                      <meta-data android:name="android.support.PARENT_ACTIVITY" android:value="com.facebook.messenger.neue.MainActivity"/>
+                    </activity>
+                    <activity android:name="$SHORTCUT_HOST" android:exported="false" android:taskAffinity=""
+                        android:theme="@android:style/Theme.Translucent.NoTitleBar"
+                        android:configChanges="keyboard|keyboardHidden|orientation|screenLayout|screenSize"/>
+                    <activity-alias android:name="com.facebook.orca.auth.StartScreenActivity"
+                        android:targetActivity="stock.Main" android:exported="true">
+                      <intent-filter><action android:name="android.intent.action.MAIN"/>
+                        <category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+                      <meta-data android:name="android.app.shortcuts" android:resource="@xml/stock_shortcuts"/>
+                    </activity-alias>
+                  </application>
+                </manifest>
+            """.trimIndent())))
+            val shortcuts = Class.forName("com.reandroid.arsc.chunk.xml.ResXmlDocument").getConstructor().newInstance()
+            fixtureCall(shortcuts, "setPackageBlock", pkg)
+            fixtureCall(shortcuts, "parse", parser.invoke(null, StringReader("""
+                <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+                  <shortcut android:shortcutId="stock_compose">
+                    <intent android:action="android.intent.action.VIEW" android:targetPackage="com.facebook.orca" android:targetClass="stock.Main"/>
+                  </shortcut>
+                  <share-target android:targetClass="com.facebook.messenger.intents.ShareIntentHandler">
+                    <category android:name="stock.share"/><data android:mimeType="*/*"/>
+                  </share-target>
+                </shortcuts>
+            """.trimIndent())))
+            val source = Class.forName("com.reandroid.archive.BlockInputSource")
+                .getConstructor(String::class.java, Class.forName("com.reandroid.arsc.base.Block"))
+                .newInstance("res/xml/stock_shortcuts.xml", shortcuts)
+            fixtureCall(module, "add", source)
+            fixtureCall(table, "refreshFull")
+            fixtureCall(module, "writeApk", resources.toFile())
+        }
+        return Files.readAllBytes(resources)
+    } finally {
+        Files.deleteIfExists(resources)
+    }
+}
 
 internal fun lifecycleApk(directory: Path, classes: List<ClassDef>, manifestExtra: String = "", applicationExtra: String = ""): File {
     // Patching reads the profile by the manifest's version code, and these classes carry the synthetic names.
@@ -95,73 +169,18 @@ internal fun lifecycleApk(directory: Path, classes: List<ClassDef>, manifestExtr
     val resourceFixture = Path.of("../extensions/messenger/build/intermediates/linked_resources_binary_format/release/" +
         "processReleaseResources/linked-resources-binary-format-release.ap_").toFile()
     assertTrue(resourceFixture.isFile, "The compiled extension resource fixture is missing")
-    val moduleType = Class.forName("com.reandroid.apk.ApkModule")
-    val module = moduleType.getMethod("loadApkFile", File::class.java).invoke(null, resourceFixture)
-    val resources = directory.resolve("resources.apk")
-    (module as Closeable).use {
-        val table = fixtureCall(module, "getTableBlock")!!
-        val pkg = fixtureCall(table, "getOrCreatePackage", 0x7f, "com.facebook.orca")!!
-        // The ARSCLib the patcher pins since 2.4.0 calls these setDataAs*, where 2.3.0's called them setValueAs*.
-        fixtureCall(fixtureCall(pkg, "getOrCreate", "", "string", "stock")!!, "setDataAsString", "Stock")
-        // The full resource writer reads ids.xml even when these patches introduce no new IDs.
-        fixtureCall(fixtureCall(pkg, "getOrCreate", "", "id", "stock_id")!!, "setDataAsBoolean", false)
-        fixtureCall(fixtureCall(pkg, "getOrCreate", "", "xml", "stock_shortcuts")!!,
-            "setDataAsString", "res/xml/stock_shortcuts.xml")
-        moduleType.getMethod("initializeAndroidFramework", Int::class.javaObjectType).invoke(module, null)
-        val parser = Class.forName("com.reandroid.xml.XMLFactory").getMethod("newPullParser", Reader::class.java)
-        val manifest = fixtureCall(module, "getAndroidManifest")!!
-        fixtureCall(manifest, "clear")
-        fixtureCall(manifest, "setPackageBlock", pkg)
-        fixtureCall(manifest, "parse", parser.invoke(null, StringReader("""
-            <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.facebook.orca"
-                android:versionCode="$LIFECYCLE_VERSION_CODE" android:versionName="590.0.0.61.199">
-              <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="36"/>
-              $manifestExtra
-              <application android:appComponentFactory="$APP_COMPONENT_FACTORY">
-                <activity android:name="stock.Main"/>
-                $applicationExtra
-                <activity android:name="$SCREEN_HOST" android:exported="false"
-                    android:parentActivityName="com.facebook.messenger.neue.MainActivity">
-                  <meta-data android:name="android.support.PARENT_ACTIVITY" android:value="com.facebook.messenger.neue.MainActivity"/>
-                </activity>
-                <activity android:name="$SHORTCUT_HOST" android:exported="false" android:taskAffinity=""
-                    android:theme="@android:style/Theme.Translucent.NoTitleBar"
-                    android:configChanges="keyboard|keyboardHidden|orientation|screenLayout|screenSize"/>
-                <activity-alias android:name="com.facebook.orca.auth.StartScreenActivity"
-                    android:targetActivity="stock.Main" android:exported="true">
-                  <intent-filter><action android:name="android.intent.action.MAIN"/>
-                    <category android:name="android.intent.category.LAUNCHER"/></intent-filter>
-                  <meta-data android:name="android.app.shortcuts" android:resource="@xml/stock_shortcuts"/>
-                </activity-alias>
-              </application>
-            </manifest>
-        """.trimIndent())))
-        val shortcuts = Class.forName("com.reandroid.arsc.chunk.xml.ResXmlDocument").getConstructor().newInstance()
-        fixtureCall(shortcuts, "setPackageBlock", pkg)
-        fixtureCall(shortcuts, "parse", parser.invoke(null, StringReader("""
-            <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
-              <shortcut android:shortcutId="stock_compose">
-                <intent android:action="android.intent.action.VIEW" android:targetPackage="com.facebook.orca" android:targetClass="stock.Main"/>
-              </shortcut>
-              <share-target android:targetClass="com.facebook.messenger.intents.ShareIntentHandler">
-                <category android:name="stock.share"/><data android:mimeType="*/*"/>
-              </share-target>
-            </shortcuts>
-        """.trimIndent())))
-        val source = Class.forName("com.reandroid.archive.BlockInputSource")
-            .getConstructor(String::class.java, Class.forName("com.reandroid.arsc.base.Block"))
-            .newInstance("res/xml/stock_shortcuts.xml", shortcuts)
-        fixtureCall(module, "add", source)
-        fixtureCall(table, "refreshFull")
-        fixtureCall(module, "writeApk", resources.toFile())
-    }
+    val resourcesBytes = lifecycleResourcesCache.computeIfAbsent(
+        LifecycleResourcesKey(resourceFixture.lastModified(), manifestExtra, applicationExtra),
+    ) { buildLifecycleResources(resourceFixture, manifestExtra, applicationExtra) }
     val apk = directory.resolve("input.apk")
     ZipOutputStream(Files.newOutputStream(apk)).use { output ->
-        ZipFile(resources.toFile()).use { source ->
-            source.entries().asSequence().forEach { entry ->
+        ZipInputStream(ByteArrayInputStream(resourcesBytes)).use { source ->
+            while (true) {
+                val entry = source.nextEntry ?: break
                 output.putNextEntry(ZipEntry(entry.name))
-                source.getInputStream(entry).use { it.copyTo(output) }
+                source.copyTo(output)
                 output.closeEntry()
+                source.closeEntry()
             }
         }
         output.putNextEntry(ZipEntry("classes.dex"))

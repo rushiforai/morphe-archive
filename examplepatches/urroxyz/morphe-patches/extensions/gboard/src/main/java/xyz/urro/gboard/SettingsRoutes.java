@@ -46,6 +46,7 @@ public final class SettingsRoutes {
         try {
             String summary = summary(preference);
             if (summary == null) return;
+            if ("urro_clipcascade_status".equals(key(preference))) statusRow = new java.lang.ref.WeakReference<>(preference);
             // Set the model before its native bind, without notifying an adapter mid-layout.
             Class<?> type = preference.getClass();
             while (type != null && !type.getName().equals("androidx.preference.Preference")) type = type.getSuperclass();
@@ -53,6 +54,12 @@ public final class SettingsRoutes {
             java.lang.reflect.Field field = type.getDeclaredField(NativeApi.preferenceSummary());
             field.setAccessible(true); field.set(preference, summary);
         } catch (ReflectiveOperationException exception) { log(exception); }
+    }
+    /** The row on screen, if any; main thread only. */
+    private static java.lang.ref.WeakReference<Object> statusRow = new java.lang.ref.WeakReference<>(null);
+    static void statusChanged() {
+        Object preference = statusRow.get();
+        if (preference != null) changed(preference);
     }
     private static void changed(Object preference) {
         try { TranslationHooks.call(preference, NativeApi.preferenceSummarySetter(), new Class<?>[]{CharSequence.class}, summary(preference)); }

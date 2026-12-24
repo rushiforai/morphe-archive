@@ -11,8 +11,7 @@ object Constants {
         description = "OverDrive's Libby library e-book and audiobook app.",
         apkFileType = ApkFileType.APK,
         appIconColor = 0xA61C49,
-        // Experimental until an on-device launch is confirmed. Libby is a thin
-        // WebView shell for libbyapp.com; the patchable surface is resources.
-        targets = listOf(AppTarget("9.6.0", versionCode = 960000, isExperimental = true)),
+        // Libby is a thin WebView shell for libbyapp.com; the patchable surface is resources.
+        targets = listOf(AppTarget("9.6.0", versionCode = 960000)),
     )
 }

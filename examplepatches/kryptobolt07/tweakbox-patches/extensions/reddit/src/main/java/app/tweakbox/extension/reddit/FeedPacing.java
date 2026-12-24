@@ -18,7 +18,7 @@ import java.util.concurrent.TimeUnit;
  * error with Try again; that retry carries on from where the scan stopped instead of reading the same pages again.
  */
 final class FeedPacing {
-    static final int MORE_PAGES = 6;
+    static final int MORE_PAGES = 20;
     static final long BUDGET_MS = 10_000;
     /** A stopped scan is only worth carrying on for a moment: later, newer rows may match. */
     static final long RESUME_MS = 120_000;
@@ -58,9 +58,10 @@ final class FeedPacing {
     /**
      * Reads past pages that show nothing; throws when the budget ends with nothing to show yet.
      *
+     * @param rowsShown whether the request continues a list that already shows rows
      * @param key from {@link #key} for the request as Reddit sent it, before any resume changed its cursor
      */
-    static void fill(String op, String key, JSONObject data, Pages pages) throws IOException {
+    static void fill(String op, String key, JSONObject data, boolean rowsShown, Pages pages) throws IOException {
         if (!emptyWithMore(op, data)) return;
         long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(BUDGET_MS);
         int read = 0;
@@ -79,12 +80,25 @@ final class FeedPacing {
         }
         // A page that could not be read is not the end of the list either: an empty one would say so.
         if (!emptyWithMore(op, data)) return;
+        if (rowsShown && ActivityRecovery.Unavailable.complete(failed)) {
+            // Reddit's list was read to its end. An archive that is down is no reason for an error under it.
+            end(op, data);
+            return;
+        }
         if (key != null) {
             synchronized (RESUME) {
                 RESUME.put(key, new Stop(endCursor(op, data)));
             }
         }
         throw new Paused(failed);
+    }
+
+    private static void end(String op, JSONObject data) throws IOException {
+        try {
+            ActivityRows.connection(op, data).put("pageInfo", ActivityRows.pageInfo(null));
+        } catch (JSONException invalid) {
+            throw new IOException("Unexpected feed page", invalid);
+        }
     }
 
     static boolean emptyWithMore(String op, JSONObject data) {

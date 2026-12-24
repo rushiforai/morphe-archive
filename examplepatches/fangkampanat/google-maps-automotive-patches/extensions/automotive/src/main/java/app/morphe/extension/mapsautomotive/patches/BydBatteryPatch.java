@@ -294,6 +294,10 @@ public final class BydBatteryPatch {
     // Maps' energy forecasts during guidance (BydForecast) and the guided drives they make; the drive records (BydDriveLog);
     // the optional signals (BydSignalProbe, DiLink 3 only). None of these changes what Maps receives.
     private static final String KEY_GUIDED = "guided_drives";
+    // What the car's odometer and speed are in when it is not set to km (worker; the report reads it).
+    private static final String KEY_CAR_UNITS = "car_units";
+    private static volatile BydCarUnits carUnits;
+    private static String carUnitsText;
     private static volatile BydForecast.Tracker guided = new BydForecast.Tracker();
     private static final AtomicLong forecastCount = new AtomicLong();
     private static volatile long lastForecastAt;
@@ -652,6 +656,8 @@ public final class BydBatteryPatch {
                 if (reader instanceof BydEnergyReader) readingAllowed();
                 // Data only (the learning windows' speed, the standing drain, DiLink 5's drive records): never decides a reading.
                 sample.gpsKmh = BydAltitude.speedKmh(context);
+                toKilometres(sample);
+                MapsUnits.store(context);
                 publish(sample);
                 failures = 0;
                 // BYD's trip log, once a day after the table is chosen: the file with the storage permission (DiLink 3)
@@ -689,6 +695,32 @@ public final class BydBatteryPatch {
             ReportLog.i(TAG, "battery reading is stale, energy model withdrawn");
         }
         worker.postDelayed(BydBatteryPatch::poll, POLL_MS);
+    }
+
+    // A car set to miles: its odometer and speed in km before anything uses them (BydCarUnits).
+    private static void toKilometres(BydEnergyReader.Sample sample) throws JSONException {
+        BydCarUnits units = carUnits;
+        if (units == null) {
+            carUnits = units = new BydCarUnits(context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+                    .getString(KEY_CAR_UNITS, null));
+        }
+        int changed = units.apply(sample);
+        if (reader instanceof BydEnergyReader) ((BydEnergyReader) reader).speedUnit = units.speed();
+        if (changed != BydCarUnits.UNCHANGED) {
+            context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit().putString(KEY_CAR_UNITS, units.save()).apply();
+        }
+        // What was stored of the odometer was in the car's miles, taken as km.
+        if (changed == BydCarUnits.ODOMETER_CHANGED) {
+            guided.forgetOdometer();
+            BydCalibration c = calibration, fc = fallbackCalibration;
+            if (c != null) c.forgetOdometer();
+            if (fc != null) fc.forgetOdometer();
+        }
+        String text = units.describe();
+        if (!text.equals(carUnitsText)) {
+            carUnitsText = text;
+            ReportLog.i(TAG, "car units: " + text);
+        }
     }
 
     private static void publish(BydEnergyReader.Sample sample) {
@@ -2003,17 +2035,18 @@ public final class BydBatteryPatch {
     }
 
     // The dialog's line: the summary, the read in progress, why it failed, or how to read it.
-    private static String tripLogText(boolean thai) {
+    private static String tripLogText(boolean thai, MapsUnits.Shown u) {
         if (tripLogReading) return thai ? "กำลังอ่าน…" : "Reading…";
         BydTripLog.Summary s = tripLog;
         String error = tripLogError;
         StringBuilder text = new StringBuilder();
         if (s != null && s.km > 0) {
-            text.append(String.format(Locale.ROOT, thai ? "%.1f" + NBSP + "kWh/100" + NBSP + "km จาก %d ทริป %.0f" + NBSP + "กม. ใน 120 วัน"
-                    : "%.1f" + NBSP + "kWh/100" + NBSP + "km over %d trips, %.0f" + NBSP + "km in 120 days", s.consumption(), s.trips, s.km));
+            text.append(String.format(Locale.ROOT, thai ? "%.1f" + NBSP + u.per100 + " จาก %d ทริป %.0f" + NBSP + u.distance + " ใน 120 วัน"
+                    : "%.1f" + NBSP + u.per100 + " over %d trips, %.0f" + NBSP + u.distance + " in 120 days", u.consumption(s.consumption()),
+                    s.trips, u.of(s.km)));
             if (!Double.isNaN(s.ratio)) {
-                text.append(String.format(Locale.ROOT, thai ? "\nทริปเฉลี่ย 20" + NBSP + "กม./ชม. ขึ้นไป ใช้ไฟ ×%.2f ของตาราง BYD"
-                        : "\nTrips averaging 20" + NBSP + "km/h or more used ×%.2f of BYD's table", s.ratio));
+                text.append(String.format(Locale.ROOT, thai ? "\nทริปเฉลี่ย %d" + NBSP + u.speed + " ขึ้นไป ใช้ไฟ ×%.2f ของตาราง BYD"
+                        : "\nTrips averaging %d" + NBSP + u.speed + " or more used ×%.2f of BYD's table", Math.round(u.of(20)), s.ratio));
             }
         } else if (s != null) {
             text.append(thai ? "ไม่มีทริปใน 120 วัน" : "No trips in 120 days");
@@ -2085,13 +2118,15 @@ public final class BydBatteryPatch {
     private static final class RangeData {
         static final long REUSE_MS = 15 * 60 * 1000;
         final BydVehicleEnergyFile file;
+        final boolean miles;
         final long startedAt = SystemClock.elapsedRealtime();
         // The reader publishes both fields by writing measured last.
         BydVehicleEnergyFile.Predictor predictor;
         volatile BydSpeedRange measured;
 
-        RangeData(BydVehicleEnergyFile file) {
+        RangeData(BydVehicleEnergyFile file, boolean miles) {
             this.file = file;
+            this.miles = miles;
         }
 
         void read(File dir, long fromWall) {
@@ -2099,10 +2134,10 @@ public final class BydBatteryPatch {
                 try {
                     Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND);
                     predictor = file.predictor();
-                    measured = BydSpeedRange.read(dir, fromWall);
+                    measured = BydSpeedRange.read(dir, fromWall, miles);
                 } catch (Exception error) {
                     ReportLog.w(TAG, "speed range unavailable from records", error);
-                    measured = new BydSpeedRange();
+                    measured = new BydSpeedRange(miles);
                 }
             }, "BydSpeedRange").start();
         }
@@ -2138,7 +2173,8 @@ public final class BydBatteryPatch {
                     loadName(loadKg, thai).toLowerCase(Locale.ROOT));
         }
         BydVehicleModel.Status status = BydVehicleModel.status();
-        return String.format(Locale.ROOT, "%s · %.0f%% · %.1f kWh/100 km", thai ? "เปิด" : "On", soc, status.consumption);
+        MapsUnits.Shown u = MapsUnits.shown(thai);
+        return String.format(Locale.ROOT, "%s · %.0f%% · %.1f " + u.per100Plain, thai ? "เปิด" : "On", soc, u.consumption(status.consumption));
     }
 
     /**
@@ -2190,6 +2226,8 @@ public final class BydBatteryPatch {
     private static final class BatteryDialog {
         private static final float NAME_WEIGHT = 1.4f;
         final boolean thai;
+        // Miles or km as Maps shows them when the dialog opens.
+        private final MapsUnits.Shown u;
         final ScrollView root;
         private final Activity host;
         private final Context themed;
@@ -2255,6 +2293,7 @@ public final class BydBatteryPatch {
             this.themed = themed;
             this.colors = colors;
             thai = UiDensityPatch.isThai(host);
+            u = MapsUnits.shown(thai);
             primary = colors.onSurface;
             secondary = colors.onSurfaceVariant;
             accent = colors.primary;
@@ -2549,15 +2588,16 @@ public final class BydBatteryPatch {
             usageHeader = (TextView) usage.getChildAt(0);
             bandTable = vertical();
             LinearLayout heading = horizontal();
-            heading.addView(cell("kWh/100 km", Gravity.START), weight(NAME_WEIGHT));
+            heading.addView(cell(u.per100Plain, Gravity.START), weight(NAME_WEIGHT));
             heading.addView(cell(thai ? "วัดได้" : "Measured", Gravity.END), weight(1));
             heading.addView(cell(thai ? "ตาราง BYD" : "BYD table", Gravity.END), weight(1));
             heading.addView(cell(thai ? "ต่างกัน" : "Difference", Gravity.END), weight(1));
             bandTable.addView(heading);
             rows[0] = row(bandTable, thai ? "ทุกความเร็ว" : "All speeds", "");
-            rows[1] = row(bandTable, thai ? "ในเมือง" : "City", thai ? "ต่ำกว่า 60 กม./ชม." : "below 60 km/h");
-            rows[2] = row(bandTable, thai ? "ปานกลาง" : "Mixed", thai ? "60–80 กม./ชม." : "60–80 km/h");
-            rows[3] = row(bandTable, thai ? "ทางหลวง" : "Highway", thai ? "80 กม./ชม. ขึ้นไป" : "80 km/h and above");
+            long mixed = Math.round(u.of(60)), highway = Math.round(u.of(80));
+            rows[1] = row(bandTable, thai ? "ในเมือง" : "City", (thai ? "ต่ำกว่า " : "below ") + mixed + " " + u.speed);
+            rows[2] = row(bandTable, thai ? "ปานกลาง" : "Mixed", mixed + "–" + highway + " " + u.speed);
+            rows[3] = row(bandTable, thai ? "ทางหลวง" : "Highway", highway + " " + u.speed + (thai ? " ขึ้นไป" : " and above"));
             rows[4] = row(bandTable, thai ? "แบตมากกว่า 90%" : "Battery above 90%",
                     thai ? "ทุกความเร็ว แยกจากแถวบน" : "any speed, kept out of the rows above");
             usage.addView(bandTable);
@@ -2566,7 +2606,7 @@ public final class BydBatteryPatch {
             levelTable.setPadding(0, px(12), 0, 0);
             LinearLayout levelHeading = horizontal();
             levelHeading.addView(cell(thai ? "ต่อแบต 1%" : "Per 1% of battery", Gravity.START), weight(NAME_WEIGHT));
-            levelHeading.addView(cell(thai ? "กม." : "km", Gravity.END), weight(1));
+            levelHeading.addView(cell(u.distance, Gravity.END), weight(1));
             levelHeading.addView(cell("kWh", Gravity.END), weight(1));
             levelHeading.addView(cell(thai ? "วัดแล้ว" : "Measured", Gravity.END), weight(1));
             levelTable.addView(levelHeading);
@@ -2673,9 +2713,9 @@ public final class BydBatteryPatch {
                 if (Double.isNaN(km)) {
                     setBadge(kmBadge, thai ? "กำลังเรียนรู้" : "learning", null, BydBadge.NONE);
                 } else {
-                    // One rounding for the text and its level.
+                    // One rounding for the text and its level (in miles the level's own, still in km).
                     double shown = Math.round(km * 10) / 10.0;
-                    setBadge(kmBadge, String.format(Locale.ROOT, "%.1f", shown), thai ? "กม." : "km",
+                    setBadge(kmBadge, String.format(Locale.ROOT, "%.1f", u.miles ? u.of(km) : shown), u.distance,
                             fresh ? BydBadge.kmPerPercent(shown) : BydBadge.NONE);
                 }
                 show(kmBadge.box, true);
@@ -2716,11 +2756,11 @@ public final class BydBatteryPatch {
                 BydCalibration.Status s = fallbackAdjusted && c != null && curve != null ? c.status() : null;
                 fallbackUsage.setText(s != null && s.tractionWh > 0
                         ? String.format(Locale.ROOT, thai
-                        ? "อัตรากินไฟที่ Maps ใช้ %.1f" + NBSP + "kWh/100" + NBSP + "km ×%.2f จากค่าทำนายของ Maps %d เส้นทาง"
-                        : "Consumption Maps uses: %.1f" + NBSP + "kWh/100" + NBSP + "km ×%.2f from Maps' forecasts, %d routes",
-                        curve.consumption, s.factor, s.routes)
+                        ? "อัตรากินไฟที่ Maps ใช้ %.1f" + NBSP + u.per100 + " ×%.2f จากค่าทำนายของ Maps %d เส้นทาง"
+                        : "Consumption Maps uses: %.1f" + NBSP + u.per100 + " ×%.2f from Maps' forecasts, %d routes",
+                        u.consumption(curve.consumption), s.factor, s.routes)
                         : String.format(Locale.ROOT, (thai ? "อัตรากินไฟที่ Maps ใช้ " : "Consumption Maps uses: ")
-                        + "%.1f" + NBSP + "kWh/100" + NBSP + "km · %s", model.consumption, sourceText(model, thai)));
+                        + "%.1f" + NBSP + u.per100 + " · %s", u.consumption(model.consumption), sourceText(model, thai)));
             }
             String notice = file != null ? modelNotice(thai) : null;
             modelNotice.setText(notice);
@@ -2788,7 +2828,7 @@ public final class BydBatteryPatch {
                 show(tripLogButtons, !tripLogReading);
             }
             show(tripLogSection, detailsOpen && file != null);
-            if (detailsOpen) tripLogCaption.setText(tripLogText(thai));
+            if (detailsOpen) tripLogCaption.setText(tripLogText(thai, u));
 
             show(usage, detailsOpen && energyFileChecked);
             if (file != null) {
@@ -2796,17 +2836,18 @@ public final class BydBatteryPatch {
                         : "Measured consumption (for comparison, not sent to Maps)");
                 show(bandTable, true);
                 rows[0].sub.setText(sourceText(model, thai));
-                values(rows[0], number(model.consumption), "", "");
+                values(rows[0], number(u.consumption(model.consumption)), "", "");
                 BydSpeedBands.Status[] bands = BydSpeedBands.status();
                 for (int i = 0; i < bands.length; i++) {
                     BydSpeedBands.Status band = bands[i];
                     if (band.pools > 0) {
                         double ratio = band.ratio();
-                        values(rows[i + 1], number(band.measured), number(band.predicted), Double.isNaN(ratio) ? ""
+                        values(rows[i + 1], number(u.consumption(band.measured)), number(u.consumption(band.predicted)), Double.isNaN(ratio) ? ""
                                 : String.format(Locale.ROOT, "%+.0f%%", (ratio - 1) * 100));
                     } else {
                         pending(rows[i + 1], band.poolKm > 0
-                                ? String.format(Locale.ROOT, thai ? "สะสม %.1f / 10" + NBSP + "กม." : "%.1f of 10" + NBSP + "km", band.poolKm)
+                                ? String.format(Locale.ROOT, thai ? "สะสม %.1f / %s" + NBSP + u.distance : "%.1f of %s" + NBSP + u.distance,
+                                u.of(band.poolKm), tenKm())
                                 : (thai ? "ยังไม่มีข้อมูล" : "no data yet"));
                     }
                 }
@@ -2817,9 +2858,9 @@ public final class BydBatteryPatch {
                 show(bandTable, false);
                 // No-break spaces keep "5% per segment" on one line.
                 usageCaption.setText(thai
-                        ? "ปรับอัตโนมัติจากการขับต่อเนื่องช่วงละ 10 กม. และ 5 นาทีขึ้นไป ไม่เกิน" + NBSP + "5%" + NBSP + "ต่อช่วง"
+                        ? "ปรับอัตโนมัติจากการขับต่อเนื่องช่วงละ " + tenKm() + " " + u.distance + " และ 5 นาทีขึ้นไป ไม่เกิน" + NBSP + "5%" + NBSP + "ต่อช่วง"
                         + " หรือ 25% เมื่อสองช่วงติดกันต่างไปทางเดียวกันเกิน 15%"
-                        : "Adjusted from continuous driving segments of 10 km and 5 minutes or more, at most 5%" + NBSP + "per" + NBSP
+                        : "Adjusted from continuous driving segments of " + tenKm() + " " + u.distance + " and 5 minutes or more, at most 5%" + NBSP + "per" + NBSP
                         + "segment, or 25% when two segments in a row differ by more than 15% the same way.");
             }
             // The whole percents need no table (DiLink 5 too).
@@ -2828,7 +2869,7 @@ public final class BydBatteryPatch {
             for (int i = 0; i < levels.length; i++) {
                 BydSpeedBands.LevelStatus level = levels[i];
                 if (level.count > 0) {
-                    values(levelRows[i], String.format(Locale.ROOT, "%.1f", level.kmPerPercent),
+                    values(levelRows[i], String.format(Locale.ROOT, "%.1f", u.of(level.kmPerPercent)),
                             String.format(Locale.ROOT, "%.2f", level.kwhPerPercent),
                             thai ? level.count + " ครั้ง" : level.count + "×");
                 } else {
@@ -2841,7 +2882,7 @@ public final class BydBatteryPatch {
             if (Double.isNaN(wholeKm)) {
                 pending(levelRows[2], thai ? "ยังไม่มีข้อมูล" : "no data yet");
             } else {
-                values(levelRows[2], String.format(Locale.ROOT, "%.1f", wholeKm),
+                values(levelRows[2], String.format(Locale.ROOT, "%.1f", u.of(wholeKm)),
                         Double.isNaN(wholeKwh) ? "–" : String.format(Locale.ROOT, "%.2f", wholeKwh),
                         thai ? counted + " ครั้ง" : counted + "×");
             }
@@ -2884,7 +2925,7 @@ public final class BydBatteryPatch {
                     : paused ? " – " + clock(drive.endWall) + (thai ? " · หยุดนำทางชั่วคราว" : " · guidance paused")
                     : " – " + clock(drive.endWall) + " · " + endReasonText(drive.endReason, thai));
             double km = drive.km();
-            if (km > 0) out.append(String.format(Locale.ROOT, " · %.0f" + NBSP + (thai ? "กม." : "km"), km));
+            if (km > 0) out.append(String.format(Locale.ROOT, " · %.0f" + NBSP + u.distance, u.of(km)));
             int waypoints = drive.waypoints();
             if (waypoints > 0) {
                 out.append(thai ? " · แวะ " + waypoints + NBSP + "จุด" : " · " + waypoints + NBSP + (waypoints == 1 ? "stop" : "stops"));
@@ -3060,11 +3101,11 @@ public final class BydBatteryPatch {
                 row.setDividerPadding(px(2));
                 row.setShowDividers(LinearLayout.SHOW_DIVIDER_MIDDLE);
             }
-            speeds.addView(cell(thai ? "กม./ชม." : "km/h", Gravity.START), weight(1.2f));
-            values.addView(cell(thai ? "กม." : "km", Gravity.START), weight(1.2f));
+            speeds.addView(cell(u.speed, Gravity.START), weight(1.2f));
+            values.addView(cell(u.distance, Gravity.START), weight(1.2f));
             for (int i = 0; i < distances.length; i++) {
                 TextView header = text(16, secondary, true);
-                header.setText(String.valueOf(BydSpeedRange.speed(i)));
+                header.setText(String.valueOf(BydSpeedRange.shownSpeed(i, u.miles)));
                 header.setGravity(Gravity.CENTER);
                 speeds.addView(header, weight(1));
                 TextView value = text(22, primary, true);
@@ -3107,9 +3148,9 @@ public final class BydBatteryPatch {
                 return;
             }
             // Reuse a recent read across dialog opens. The two-second refresh only reprices the current energy.
-            if (rangeData == null || rangeData.file != file || (displayedRange != rangeData
+            if (rangeData == null || rangeData.file != file || rangeData.miles != u.miles || (displayedRange != rangeData
                     && rangeData.measured != null && now - rangeData.startedAt > RangeData.REUSE_MS)) {
-                rangeData = new RangeData(file);
+                rangeData = new RangeData(file, u.miles);
                 long since = host.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).getLong(KEY_RANGE_FROM, 0);
                 rangeData.read(new File(host.getFilesDir(), BydDriveLog.DIR), since);
             }
@@ -3131,17 +3172,17 @@ public final class BydBatteryPatch {
                 double rate = data.measuredWhKm(i);
                 boolean model = Double.isNaN(rate);
                 if (model && displayedRange.predictor != null) {
-                    rate = BydSpeedRange.modelWhKm(i, displayedRange.predictor, outsideC, auxW, energyWh, capacityWh);
+                    rate = data.modelWhKm(i, displayedRange.predictor, outsideC, auxW, energyWh, capacityWh);
                 }
-                int km = BydSpeedRange.kilometres(availableWh, rate);
-                if (km >= 0) {
+                int distance = data.distance(availableWh, rate);
+                if (distance >= 0) {
                     if (model) modelCount++;
                     else tripCount++;
                 }
-                String value = km < 0 ? "–" : String.valueOf(km);
-                distances[i].setText(model && km >= 0 ? value + "*" : value);
-                distances[i].setContentDescription(BydSpeedRange.speed(i) + (thai ? " กม./ชม. " : " km/h ")
-                        + (km < 0 ? (thai ? "ไม่มีข้อมูล" : "unavailable") : value + (thai ? " กม." : " km")
+                String value = distance < 0 ? "–" : String.valueOf(distance);
+                distances[i].setText(model && distance >= 0 ? value + "*" : value);
+                distances[i].setContentDescription(BydSpeedRange.shownSpeed(i, u.miles) + " " + u.speed + " "
+                        + (distance < 0 ? (thai ? "ไม่มีข้อมูล" : "unavailable") : value + " " + u.distance
                         + (model ? (thai ? " จากแบบจำลอง BYD" : " from the BYD model") : "")));
             }
             if (tripCount == 0 && modelCount == 0) {
@@ -3223,8 +3264,8 @@ public final class BydBatteryPatch {
                     : " · measured %d" + NBSP + "W, above the %d" + NBSP + "W limit, not used", Math.round(tooHigh),
                     Math.round(BydCalibration.PLAUSIBLE_AUX_W))));
             line(text, thai ? "แรงต้านและการสูญเสีย" : "Road load and losses", (s.tractionWh > 0
-                    ? String.format(Locale.ROOT, thai ? "×%.2f จากค่าทำนายของ Maps %.0f" + NBSP + "กม. %d เส้นทาง"
-                    : "×%.2f from Maps' forecasts over %.0f" + NBSP + "km, %d routes", s.factor, s.km, s.routes)
+                    ? String.format(Locale.ROOT, thai ? "×%.2f จากค่าทำนายของ Maps %.0f" + NBSP + u.distance + " %d เส้นทาง"
+                    : "×%.2f from Maps' forecasts over %.0f" + NBSP + u.distance + ", %d routes", s.factor, u.of(s.km), s.routes)
                     : s.center != 1 ? String.format(Locale.ROOT, thai ? "×%.2f จากบันทึกทริปของ BYD (ยังไม่มีค่าทำนายของ Maps ให้เทียบ)"
                     : "×%.2f from BYD's trip log (no Maps forecast to compare yet)", s.factor)
                     : (thai ? "×1.00 (ยังไม่มีค่าทำนายของ Maps ให้เทียบ)" : "×1.00 (no Maps forecast to compare yet)"))
@@ -3248,21 +3289,21 @@ public final class BydBatteryPatch {
                         : "ignores".equals(s.tripMaps) ? String.format(Locale.ROOT, thai
                         ? "Maps ไม่รับค่าที่ปรับ เส้นทางนี้กลับไปใช้ ×%.2f" : "Maps did not take a change; this route is back on ×%.2f", back)
                         : "pending".equals(s.speedStart) ? String.format(Locale.ROOT, thai
-                        ? "เส้นทางนี้กำลังลอง ×%.2f ตามแรงต้านพื้นฐานของ Maps %.1f" + NBSP + "kWh/100" + NBSP + "km รอดูว่า Maps รับไหม"
-                        : "This route is trying ×%.2f for Maps' base road load of %.1f" + NBSP + "kWh/100" + NBSP
-                        + "km and checking that Maps takes it", s.routeSpeedFactor, s.routeWhKm / 10)
+                        ? "เส้นทางนี้กำลังลอง ×%.2f ตามแรงต้านพื้นฐานของ Maps %.1f" + NBSP + u.per100 + " รอดูว่า Maps รับไหม"
+                        : "This route is trying ×%.2f for Maps' base road load of %.1f" + NBSP + u.per100
+                        + " and checking that Maps takes it", s.routeSpeedFactor, u.consumption(s.routeWhKm / 10))
                         : onSpeed ? String.format(Locale.ROOT, thai
-                        ? "เส้นทางนี้เริ่มที่ ×%.2f ตามแรงต้านพื้นฐานของ Maps %.1f" + NBSP + "kWh/100" + NBSP + "km อาจปรับตามที่ใช้จริงหลัง %.0f" + NBSP + "กม."
-                        : "This route starts with ×%.2f for Maps' base road load of %.1f" + NBSP + "kWh/100" + NBSP
-                        + "km and may follow its own use after %.0f" + NBSP + "km", s.routeSpeedFactor, s.routeWhKm / 10,
-                        BydCalibration.TRIP_FROM_KM)
+                        ? "เส้นทางนี้เริ่มที่ ×%.2f ตามแรงต้านพื้นฐานของ Maps %.1f" + NBSP + u.per100 + " อาจปรับตามที่ใช้จริงหลัง %.0f" + NBSP + u.distance
+                        : "This route starts with ×%.2f for Maps' base road load of %.1f" + NBSP + u.per100
+                        + " and may follow its own use after %.0f" + NBSP + u.distance, s.routeSpeedFactor, u.consumption(s.routeWhKm / 10),
+                        u.of(BydCalibration.TRIP_FROM_KM))
                         : "pending".equals(s.tripMaps) && !Double.isNaN(s.tripFactor) ? String.format(Locale.ROOT, thai
                         ? "เส้นทางนี้กำลังลองค่าใหม่ (×%.2f) รอดูว่า Maps รับไหม" : "This route is trying ×%.2f and checking that Maps takes it", s.tripFactor)
                         : !Double.isNaN(s.tripFactor) ? String.format(Locale.ROOT, thai
                         ? "เส้นทางนี้ปรับตามที่ใช้จริงแล้ว (×%.2f)" : "This route now follows its own use (×%.2f)", s.tripFactor)
-                        : String.format(Locale.ROOT, thai ? "เส้นทางนี้ใช้ค่าตอนเริ่ม (×%.2f) อาจปรับตามที่ใช้จริงหลัง %.0f" + NBSP + "กม."
-                        : "This route starts with ×%.2f and may follow its own use after %.0f" + NBSP + "km", start,
-                        BydCalibration.TRIP_FROM_KM))
+                        : String.format(Locale.ROOT, thai ? "เส้นทางนี้ใช้ค่าตอนเริ่ม (×%.2f) อาจปรับตามที่ใช้จริงหลัง %.0f" + NBSP + u.distance
+                        : "This route starts with ×%.2f and may follow its own use after %.0f" + NBSP + u.distance, start,
+                        u.of(BydCalibration.TRIP_FROM_KM)))
                         .append(String.format(Locale.ROOT, thai ? " · Maps ได้ค่าที่เผื่อไว้อีก %d%%" : " · Maps gets it with %d%% to spare",
                                 Math.round((BydCalibration.SAFE_MARGIN - 1) * 100)));
             } else if (text.length() > 0 && text.charAt(text.length() - 1) == '\n') {
@@ -3606,8 +3647,8 @@ public final class BydBatteryPatch {
             line(text, thai ? "อุณหภูมิแบต" : "Battery temperature", temperatureDetails(thai));
             line(text, thai ? "ค่าเฉลี่ยจากรถ" : "Car's average", Double.isNaN(model.carTotal) && Double.isNaN(model.carRecent)
                     ? (thai ? "ไม่มีข้อมูล" : "unavailable")
-                    : String.format(Locale.ROOT, thai ? "%s สะสม · %s ล่าสุด (kWh/100 km)" : "%s total · %s recent (kWh/100 km)",
-                    number(model.carTotal), number(model.carRecent)));
+                    : String.format(Locale.ROOT, (thai ? "%s สะสม · %s ล่าสุด (" : "%s total · %s recent (") + u.per100Plain + ")",
+                    number(u.consumption(model.carTotal)), number(u.consumption(model.carRecent))));
             long readAt = lastMapsReadAt;
             line(text, thai ? "Maps อ่านล่าสุด" : "Maps last read", readAt == 0 ? (thai ? "ยังไม่ได้อ่าน" : "not read yet")
                     : ago(SystemClock.elapsedRealtime() - readAt, thai));
@@ -3616,8 +3657,8 @@ public final class BydBatteryPatch {
                 line(text, thai ? "การเรียนรู้" : "Learning", learningText(model.learning, thai));
                 line(text, thai ? "ช่วงล่าสุดที่วัดได้" : "Last measured segment", Double.isNaN(model.lastWindow)
                         ? (thai ? "ยังไม่มี" : "none yet")
-                        : String.format(Locale.ROOT, thai ? "%.1f kWh/100 km · %.1f" + NBSP + "กม. · %s" : "%.1f kWh/100 km · %.1f" + NBSP + "km · %s",
-                        model.lastWindow, model.lastWindowMetres / 1000.0, model.lastWindowAccepted
+                        : String.format(Locale.ROOT, "%.1f " + u.per100Plain + " · %.1f" + NBSP + u.distance + " · %s",
+                        u.consumption(model.lastWindow), u.of(model.lastWindowMetres / 1000.0), model.lastWindowAccepted
                                 ? (thai ? "นำมาเรียนรู้แล้ว" : "learned")
                                 : (thai ? "ไม่ผ่านการตรวจ ไม่นำมาใช้" : "failed the checks, not used")));
                 fallbackDetails(text, thai);
@@ -3638,9 +3679,9 @@ public final class BydBatteryPatch {
             BydCalibration.Status s = c.status();
             line(text, thai ? "เทียบกับค่าทำนายของ Maps" : "Against Maps' forecasts", (s.tractionWh > 0
                     ? String.format(Locale.ROOT, thai
-                    ? "×%.2f จาก %.0f" + NBSP + "กม. %d เส้นทาง · ใช้กับ %.1f" + NBSP + "kWh/100" + NBSP + "km ที่ตรึงไว้ตั้งแต่เส้นทางแรก"
-                    : "×%.2f over %.0f" + NBSP + "km, %d routes · on %.1f" + NBSP + "kWh/100" + NBSP + "km, kept since the first route",
-                    s.factor, s.km, s.routes, curve.consumption)
+                    ? "×%.2f จาก %.0f" + NBSP + u.distance + " %d เส้นทาง · ใช้กับ %.1f" + NBSP + u.per100 + " ที่ตรึงไว้ตั้งแต่เส้นทางแรก"
+                    : "×%.2f over %.0f" + NBSP + u.distance + ", %d routes · on %.1f" + NBSP + u.per100 + ", kept since the first route",
+                    s.factor, u.of(s.km), s.routes, u.consumption(curve.consumption))
                     : (thai ? "×1.00 (ยังไม่มีค่าทำนายของ Maps ให้เทียบ)" : "×1.00 (no Maps forecast to compare yet)"))
                     + (s.tractionWh > 0 && s.learning ? (thai ? " · ยังเรียนรู้" : " · still learning") : "")
                     + wideText(s.wideBy, thai)
@@ -3649,14 +3690,19 @@ public final class BydBatteryPatch {
             if (!Double.isNaN(s.relationAtMean)) line(text, thai ? "ทางไกลถนนโล่ง" : "Long open roads", relationText(s, thai));
         }
 
+        // The learning segment's length.
+        private String tenKm() {
+            return u.miles ? String.format(Locale.ROOT, "%.1f", u.of(10)) : "10";
+        }
+
         // The speed relation's line (BydCalibration.RELATION_*): the factor a long open-road route starts with when Maps'
         // base road load (at factor 1) is the learned routes' mean and RELATION_SHOWN_SPREAD either side, or how many long
         // drives it still needs.
         private String relationText(BydCalibration.Status s, boolean thai) {
-            double mean = s.relationMeanWhKm / 10, spread = BydCalibration.RELATION_SHOWN_SPREAD;
+            double mean = u.consumption(s.relationMeanWhKm / 10), spread = BydCalibration.RELATION_SHOWN_SPREAD;
             return !Double.isNaN(s.relationAtMean) ? String.format(Locale.ROOT, thai
-                    ? "×%.2f เมื่อแรงต้านพื้นฐานของ Maps %.1f" + NBSP + "kWh/100" + NBSP + "km · ×%.2f ที่ %.1f · ×%.2f ที่ %.1f (จากการขับไกล %d ครั้ง)"
-                    : "×%.2f when Maps' base road load is %.1f" + NBSP + "kWh/100" + NBSP + "km · ×%.2f at %.1f · ×%.2f at %.1f (from %d long drives)",
+                    ? "×%.2f เมื่อแรงต้านพื้นฐานของ Maps %.1f" + NBSP + u.per100 + " · ×%.2f ที่ %.1f · ×%.2f ที่ %.1f (จากการขับไกล %d ครั้ง)"
+                    : "×%.2f when Maps' base road load is %.1f" + NBSP + u.per100 + " · ×%.2f at %.1f · ×%.2f at %.1f (from %d long drives)",
                     s.relationAtLow, mean * (1 - spread), s.relationAtMean, mean, s.relationAtHigh, mean * (1 + spread), s.relationRoutes)
                     : String.format(Locale.ROOT, thai ? "ใช้ค่าเดียวจนกว่าจะได้การขับไกล %d ครั้ง (ตอนนี้ %d)"
                     : "One factor until %d long drives are learned (%d so far)", BydCalibration.RELATION_MIN_ROUTES, s.relationRoutes);
@@ -4354,6 +4400,7 @@ public final class BydBatteryPatch {
                         .put("curves", dc.curves.size()), dcNone) : JSONObject.NULL)
                 .put("phone", PhoneBattery.report(context))
                 .put("forecasts", on ? forecastReport(now) : JSONObject.NULL)
+                .put("route_update", on ? RouteUpdate.report() : JSONObject.NULL)
                 .put("guided_drives", on ? guidedReport() : JSONObject.NULL)
                 .put("drives", on ? drivesReport() : JSONObject.NULL)
                 .put("calibration", on ? calibrationReport() : JSONObject.NULL)
@@ -4361,6 +4408,7 @@ public final class BydBatteryPatch {
                 .put("trip_log", on ? tripLogReport() : JSONObject.NULL)
                 .put("display_curve", on ? BydDisplayCurve.status() : JSONObject.NULL)
                 .put("arrival_band", on ? BydDisplayCurve.bandStatus() : JSONObject.NULL)
+                .put("units", MapsUnits.report().put("car", on && carUnits != null ? carUnits.report() : JSONObject.NULL))
                 .put("km_per_percent", on && sampled ? finiteOrNull(kmPerPercent(sampleSoc, sampleEnergyWh, BydVehicleModel.status()))
                         : JSONObject.NULL)
                 .put("model_mismatch", mismatch(context) ? mismatchText(context) : JSONObject.NULL)

@@ -373,6 +373,28 @@ internal fun rewriteBridge(name: String, locals: Int, body: String, bridge: Stri
 private fun parameterRegister(method: MutableMethod, index: Int): Int =
     method.implementation!!.registerCount - parameterRegisters(method) + index
 
+/** Calls [hook], a static `(Object)V`, with every chat message new from the network; returns the hooked method. */
+internal fun hookIncomingMessage(hook: String): MutableMethod {
+    check(IncomingMessageProcessFingerprint.matchAll(1..1).size == 1)
+    val incoming = IncomingMessageProcessFingerprint.method
+    val instructions = incoming.implementation!!.instructions.toList()
+    val messageParameter = parameterRegister(incoming, 2)
+    val messageCopy = instructions.take(4).single {
+        it.opcode == Opcode.MOVE_OBJECT_FROM16 && (it as TwoRegisterInstruction).registerB == messageParameter
+    }
+    val messageRegister = (messageCopy as TwoRegisterInstruction).registerA
+    // Right after `if-eqz (source instanceof NewMessage)`.
+    val newMessageBranch = IncomingMessageProcessFingerprint.instructionMatches[1].index
+    check(messageRegister < 16)
+    (instructions.indexOf(messageCopy) + 1..newMessageBranch).forEach { index ->
+        val instruction = instructions[index]
+        check(!(instruction.opcode.setsRegister() && instruction is OneRegisterInstruction &&
+            instruction.registerA == messageRegister)) { "xvk.b overwrites the message register at $index" }
+    }
+    incoming.addInstructions(newMessageBranch + 1, "invoke-static {v$messageRegister}, $hook")
+    return incoming
+}
+
 /** Declares the extension's upload JobService, so the queue runs while Zalo's process is dead. */
 private val vaultJobServicePatch = patch {
     execute {
@@ -1462,25 +1484,9 @@ val mediaVaultPatch = patch(
             check-cast v$inlineSourceRegister, $openSource
         """.trimIndent())
 
-        // T7: right after `if-eqz (source instanceof NewMessage)`: only messages new from the network.
-        check(IncomingMessageProcessFingerprint.matchAll(1..1).size == 1)
-        val incoming = IncomingMessageProcessFingerprint.method
+        // T7: only messages new from the network.
+        val incoming = hookIncomingMessage("$ZVAULT->onIncomingMessage(Ljava/lang/Object;)V")
         check(incoming.parameterTypes[1].toString() == message)
-        val incomingInstructions = incoming.implementation!!.instructions.toList()
-        val messageParameter = parameterRegister(incoming, 2)
-        val messageCopy = incomingInstructions.take(4).single {
-            it.opcode == Opcode.MOVE_OBJECT_FROM16 && (it as TwoRegisterInstruction).registerB == messageParameter
-        }
-        val messageRegister = (messageCopy as TwoRegisterInstruction).registerA
-        val newMessageBranch = IncomingMessageProcessFingerprint.instructionMatches[1].index
-        check(messageRegister < 16)
-        (incomingInstructions.indexOf(messageCopy) + 1..newMessageBranch).forEach { index ->
-            val instruction = incomingInstructions[index]
-            check(!(instruction.opcode.setsRegister() && instruction is OneRegisterInstruction &&
-                instruction.registerA == messageRegister)) { "xvk.b overwrites the message register at $index" }
-        }
-        incoming.addInstructions(newMessageBranch + 1,
-            "invoke-static {v$messageRegister}, $ZVAULT->onIncomingMessage(Ljava/lang/Object;)V")
 
         // T8: download tracker entry.
         val trackerMethod = mutableClassDefBy(tracker.definingClass).methods.single { it.smali() == tracker.smali() }

@@ -184,6 +184,11 @@
 - Over bright, dark and colourful content (search results, Home thumbnails, You tab): body reads as an even grey glass, content still faintly visible; icons readable. Selected pill visibly lighter than the body with a bright rim; press still clears and magnifies it. Thin dark outline visible on bright backgrounds, specular rim just inside. Light theme: light grey body, readable dark icons.
 - No `Backdrop lens fallback` warning in logcat (AGSL compile). Scroll smoothness with the 5dp blur floor (raw path) — report any frame drops.
 
+## V12.26 upstream 2.8.0-dev.3 (official "Liquid glass" patch)
+- apply.py: `"?"` as the 4th element skips the entry if the file does not exist (files that only newer upstream versions have). Old upstream (v2.7.0, v2.8.0-dev.1) must still apply twice cleanly.
+- Device (Prerelease): menus open, scroll and close with our glass, also while the menu scales in; text behind stays aligned. Shorts like animation: circle and icon height stay in place (findGlassIcon). Settings: About shows our version; the Liquid Glass row opens our dialog.
+- Both "Liquid Glass navigation" and the official "Liquid glass" selected: one bar, no second lens, no detached search button; tab press and long press work. Only the official one selected: the official bar and menus work.
+
 ## V12.22 reference-matched bar (darkened clear glass)
 - Compare side by side with the reference photos: over white (logos) the bar is mid grey with blurred but readable shapes; over a face/photo it is the same image darker, colours kept; selected pill a brighter clear lens; dark ~2dp outline; no grey haze. Light theme still readable.
 
@@ -194,6 +199,7 @@
 - V12.25.1: while hidden no empty band is left at the bottom, in every tab; the page, snackbars and miniplayer use the room of the bar; backdrop inside the bar aligned while it grows back.
 - V12.25.3: minimize a video over a page with sharp shapes, wait, close the miniplayer: the content in the bar stays bent at the edge and blurred, without scrolling. No endless redraws at rest.
 - V12.25.3: small scrolls back and forth do not toggle the bar; a clear scroll of 32dp does.
+- V12.25.4 Shorts: like and unlike repeatedly, on Shorts with the plain heart and with their own like animation: circle, icon height and ripple stay in place from the first frame; swipe and clear screen right after a like leave no circle behind.
 - V12.25.2 Shorts: pause, wait 2 s, resume: the glass follows the video again at once; seek while paused, swipe from a paused Short, return from comments or another app: no old picture in the circles.
 - V12.25.2 bar: tab press shows one pill, theme change, font size, rotation, Shorts and back, hidden or added tabs: capsule and buttons laid out right with no visible jump.
 - Performance: 120 Hz scroll with the animation running; no frames requested while hidden. Compare `dumpsys gfxinfo` with "Shrink away on scroll" on and off.

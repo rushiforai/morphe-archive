@@ -1,5 +1,7 @@
 package io.github.forsigh.waze
 
+import io.github.forsigh.waze.WazeConstants.COMPATIBILITY_WAZE
+
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
@@ -20,7 +22,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import io.github.forsigh.waze.WazeConstants.COMPATIBILITY_WAZE_529
 import org.w3c.dom.Element
 
 /**
@@ -308,7 +309,7 @@ val customAudioAppPatch = bytecodePatch(
     description = "Add almost any music app to Waze's audio player from inside Waze.",
     default = false,
 ) {
-    compatibleWith(COMPATIBILITY_WAZE_529)
+    compatibleWith(COMPATIBILITY_WAZE)
     category("Audio & Partners")
     dependsOn(audioAppVisibilityPatch)
     dependsOn(configOverridesPatch)

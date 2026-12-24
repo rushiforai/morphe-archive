@@ -23,6 +23,6 @@ val COMPATIBILITY_RTP_TV = Compatibility(
     appIconColor = 0x1E9B4E,
     formFactor = FormFactor.TV,
     targets = listOf(
-        AppTarget(version = "1.0.70"),
+        AppTarget(version = "1.0.70", description = "Android TV"),
     ),
 )

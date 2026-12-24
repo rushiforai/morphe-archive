@@ -16,7 +16,9 @@ object Constants {
         appIconColor = 0x000000,
         targets = listOf(
             AppTarget(
-                version = "2.58"
+                // Version and versionCode as reported by the Play bundle (update-radar 2.61-96).
+                version = "2.61",
+                versionCode = 96,
             )
         )
     )

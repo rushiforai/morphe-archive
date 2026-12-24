@@ -1,3 +1,87 @@
+## [1.31.1](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.31.0...v1.31.1) (2026-12-23)
+
+### Kick
+
+#### 🐛 Bug Fixes
+
+* open links to channels whose name repeats a character ([9a4c90a](https://github.com/jordanwoodson/lurk-morphe-patches/commit/9a4c90a07d2da678914eabf92ea82cb8c49337ba))
+
+## [1.31.1-dev.1](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.31.0...v1.31.1-dev.1) (2026-12-23)
+
+### Kick
+
+#### 🐛 Bug Fixes
+
+* open links to channels whose name repeats a character ([9a4c90a](https://github.com/jordanwoodson/lurk-morphe-patches/commit/9a4c90a07d2da678914eabf92ea82cb8c49337ba))
+
+## [1.31.0](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.30.0...v1.31.0) (2026-12-23)
+
+### Twitch
+
+#### ✨ New Features
+
+* add **No automatic picture-in-picture**, as in Kick ([58ee921](https://github.com/jordanwoodson/lurk-morphe-patches/commit/58ee921eceb62a4dd3184906677ee0b739866eb1))
+
+## [1.31.0-dev.1](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.30.0...v1.31.0-dev.1) (2026-12-23)
+
+### Twitch
+
+#### ✨ New Features
+
+* add **No automatic picture-in-picture**, as in Kick ([58ee921](https://github.com/jordanwoodson/lurk-morphe-patches/commit/58ee921eceb62a4dd3184906677ee0b739866eb1))
+
+## [1.30.0](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.29.2...v1.30.0) (2026-12-23)
+
+### Shared
+
+#### ✨ New Features
+
+* change the font and the emojis of the whole app ([06b0b1e](https://github.com/jordanwoodson/lurk-morphe-patches/commit/06b0b1ec3aae5e4eac6e0b7c7bdce8ecd372288d))
+
+## [1.30.0-dev.1](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.29.2...v1.30.0-dev.1) (2026-12-23)
+
+### Shared
+
+#### ✨ New Features
+
+* change the font and the emojis of the whole app ([06b0b1e](https://github.com/jordanwoodson/lurk-morphe-patches/commit/06b0b1ec3aae5e4eac6e0b7c7bdce8ecd372288d))
+
+## [1.29.2](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.29.1...v1.29.2) (2026-12-23)
+
+### Twitch
+
+#### 🐛 Bug Fixes
+
+* mute ads that reach the ad-free feed during a break ([5f99237](https://github.com/jordanwoodson/lurk-morphe-patches/commit/5f99237d46edb309f5bef257ad89ad381542600a))
+
+## [1.29.2-dev.1](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.29.1...v1.29.2-dev.1) (2026-12-23)
+
+### Twitch
+
+#### 🐛 Bug Fixes
+
+* mute ads that reach the ad-free feed during a break ([5f99237](https://github.com/jordanwoodson/lurk-morphe-patches/commit/5f99237d46edb309f5bef257ad89ad381542600a))
+
+## [1.29.1](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.29.0...v1.29.1) (2026-12-23)
+
+### Twitch
+
+#### 🐛 Bug Fixes
+
+* follow the **Chat timestamps** clock in the newer player ([c0b9918](https://github.com/jordanwoodson/lurk-morphe-patches/commit/c0b991804691f2201b5dac8a9bc68d4995e92211))
+* keep streams from failing to load in the newer player ([4aaf9e9](https://github.com/jordanwoodson/lurk-morphe-patches/commit/4aaf9e9a173d1b2ea2ed250ef38a4b639ce0c331))
+* turn off **Use native player** when Twitch keeps crashing in it ([eb98c96](https://github.com/jordanwoodson/lurk-morphe-patches/commit/eb98c96e585166ddde676eaf60153c185fc5ef5f))
+
+## [1.29.1-dev.1](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.29.0...v1.29.1-dev.1) (2026-12-23)
+
+### Twitch
+
+#### 🐛 Bug Fixes
+
+* follow the **Chat timestamps** clock in the newer player ([c0b9918](https://github.com/jordanwoodson/lurk-morphe-patches/commit/c0b991804691f2201b5dac8a9bc68d4995e92211))
+* keep streams from failing to load in the newer player ([4aaf9e9](https://github.com/jordanwoodson/lurk-morphe-patches/commit/4aaf9e9a173d1b2ea2ed250ef38a4b639ce0c331))
+* turn off **Use native player** when Twitch keeps crashing in it ([eb98c96](https://github.com/jordanwoodson/lurk-morphe-patches/commit/eb98c96e585166ddde676eaf60153c185fc5ef5f))
+
 ## [1.29.0](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.28.0...v1.29.0) (2026-12-23)
 
 ### Twitch

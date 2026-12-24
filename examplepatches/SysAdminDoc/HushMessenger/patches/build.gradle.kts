@@ -62,24 +62,41 @@ val requireNativeFixtures = tasks.register("requireNativeFixtures") {
     description = "Require private stock inputs for the complete compatibility gate."
     doLast {
         require(nativeFixtureRoot.isNotBlank() && file(nativeFixtureRoot).isDirectory) {
-            "Set HUSH_NATIVE_FIXTURES to the exact stock APK directory before running :patches:check. Use :patches:test for unit-only work."
+            "Set HUSH_NATIVE_FIXTURES to the exact stock APK directory before running :patches:check or :patches:nativeTest. Use :patches:test for unit-only work."
         }
     }
 }
 
 tasks.test {
-    useJUnitPlatform()
-    // The native replay holds one stock APK's dex files at a time, which outgrows the 512 MB default on 582.
-    maxHeapSize = "2g"
-    jvmArgs("-XX:ActiveProcessorCount=2")
-    mustRunAfter(requireNativeFixtures)
-    inputs.property("nativeFixtureRoot", nativeFixtureRoot)
-    if (nativeFixtureRoot.isNotBlank()) inputs.files(fileTree(nativeFixtureRoot) { include("*.apk") })
-        .withPropertyName("nativeApks").withPathSensitivity(PathSensitivity.RELATIVE)
+    useJUnitPlatform {
+        excludeTags("native")
+    }
+    maxHeapSize = "1536m"
+    maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceIn(2, 4)
     inputs.dir(rootProject.file("scripts/profiles")).withPropertyName("stockProfiles")
     inputs.files(rootProject.files("README.md", "patches-bundle.json", "scripts/CompatReport.java"))
         .withPropertyName("compatibilitySources")
     inputs.dir(rootProject.file("scripts/compat")).withPropertyName("compatReportSources")
+}
+
+val nativeTest = tasks.register<Test>("nativeTest") {
+    group = "verification"
+    description = "Run stock APK native replay tests using HUSH_NATIVE_FIXTURES."
+    testClassesDirs = sourceSets["test"].output.classesDirs
+    classpath = sourceSets["test"].runtimeClasspath
+    useJUnitPlatform {
+        includeTags("native")
+    }
+    // Native replay caches parsed stock DEXes across tests and runs full Patcher replays in WholePatchTest.
+    maxHeapSize = "3g"
+    maxParallelForks = 1
+    jvmArgs("-XX:ActiveProcessorCount=2")
+    dependsOn(requireNativeFixtures)
+    mustRunAfter(tasks.test)
+    inputs.property("nativeFixtureRoot", nativeFixtureRoot)
+    if (nativeFixtureRoot.isNotBlank()) inputs.files(fileTree(nativeFixtureRoot) { include("*.apk") })
+        .withPropertyName("nativeApks").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.dir(rootProject.file("scripts/profiles")).withPropertyName("stockProfiles")
 }
 
 tasks.named<Jar>("jar") {
@@ -178,6 +195,7 @@ fun pinEntryTimes(bundle: File) {
 }
 
 tasks.named("buildAndroid") {
+    mustRunAfter(tasks.test, nativeTest)
     val bundle = tasks.named<Jar>("jar").flatMap { it.archiveFile }
     val privateKey = providers.environmentVariable("MORPHE_SIGNING_KEY")
     val publicKey = rootProject.file("morphe-signing.pub")
@@ -220,7 +238,7 @@ for ((taskName, mode) in mapOf("generatePatchCatalog" to "generate", "checkPatch
     }
 }
 
-tasks.check { dependsOn("checkPatchCatalog", requireNativeFixtures) }
+tasks.check { dependsOn("checkPatchCatalog", requireNativeFixtures, nativeTest) }
 
 for (taskName in listOf("checkFrozenPatchCatalog", "checkRebuiltApk")) tasks.register<JavaExec>(taskName) {
     group = "verification"

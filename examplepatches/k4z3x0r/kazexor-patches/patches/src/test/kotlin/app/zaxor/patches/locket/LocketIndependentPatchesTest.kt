@@ -59,7 +59,7 @@ class LocketIndependentPatchesTest {
         val ktIds = Regex("""const val [A-Z0-9_]+ = "(lk_kx_[a-z0-9_]+)"""").findAll(ktSrc).map { it.groupValues[1] }.toSet()
         val javaIds = Regex(""""(lk_kx_[a-z0-9_]+)"""").findAll(javaSrc).map { it.groupValues[1] }.toSet()
 
-        assertEquals(50, ktIds.size, "Expected 50 Kotlin LocketFeatureId constants")
+        assertEquals(48, ktIds.size, "Expected 48 Kotlin LocketFeatureId constants")
         assertEquals(ktIds, javaIds, "Kotlin LocketFeatureId and Java LocketPatchFeature IDs must match 1:1")
     }
 
@@ -98,14 +98,14 @@ class LocketIndependentPatchesTest {
     }
 
     @Test
-    fun `Exactly 50 public Locket patches are declared`() {
+    fun `Exactly 47 public Locket patches are declared`() {
         val root = locateRepoRoot()
         val dir = File(root, "patches/src/main/kotlin/app/zaxor/patches/locket")
         val regex = Regex("""val\s+\w+\s*=\s*(?:bytecodePatch|resourcePatch|patch)\s*\(\s*name\s*=\s*"([^"]+)"""")
         val names = dir.walkTopDown().filter { it.isFile && it.extension == "kt" }
             .flatMap { f -> regex.findAll(f.readText()).map { it.groupValues[1] } }
             .toList()
-        assertEquals(50, names.size, "Expected 50 public Locket patches, found ${names.size}")
-        assertTrue(names.toSet().size == 50, "All 50 Locket patch names must be unique")
+        assertEquals(47, names.size, "Expected 47 public Locket patches, found ${names.size}")
+        assertTrue(names.toSet().size == 47, "All 47 Locket patch names must be unique")
     }
 }

@@ -24,6 +24,7 @@ doubles (no Android SDK, APK or device) and cover:
 - Pause Lurk: every switch off from the next start except the ones marked to keep, every choice and
   text reading as 0 or "" for patched code (App icon excepted) while the screen still sees the stored
   values, nothing stored changes, unpausing needs a restart, Reset to defaults unpauses;
+- a switch on trial: two crashes in a row soon after it was used turn off that switch alone, said once;
 - the crash guard: three crashes in a row within a minute of starting pause Lurk, a later crash
   doesn't count, a minute of running ends the streak, every crash is passed on; the next start says
   once, on its first screen, that Lurk paused itself, and a pause the user chose says nothing;
@@ -272,6 +273,9 @@ ANDROID = {
           public static void paused(android.app.Activity a){new ResumedActivityTracker().onActivityPaused(a);}
           public static boolean pauseRequested(){return Settings.pauseRequested();}
           public static boolean autoPaused(){return Settings.autoPaused();}
+          public static String turnedOff(){Registry.Entry e=Settings.turnedOff();return e==null?null:e.key;}
+          public static void announceAgain()throws Exception{
+            Field f=Settings.class.getDeclaredField("pauseAnnounced");f.setAccessible(true);f.set(null,false);}
           public static void setPaused(boolean paused){Settings.setPaused(paused);}
           public static boolean restartNeeded(){return Settings.restartNeeded();}
           public static boolean stored(String key){return Settings.storedBoolean(Settings.registry().get(key));}
@@ -388,6 +392,7 @@ public class SettingsProbe {
       case "logger":logger();break;
       case "pause":Access.context(new Context());pause(read(a[1]));break;
       case "crash":crash();break;
+      case "trial":trial();break;
       case "restart":Access.context(new Context());restart(read(a[1]));break;
       case "backup":Access.context(new Context());backup(read(a[1]));break;
       case "report":Access.context(new Context());report(read(a[1]));break;
@@ -743,6 +748,62 @@ public class SettingsProbe {
     android.os.Handler.advance(60_000);
     check(s.getInt("crash_streak",-1)==0,"a minute of running didn't end the streak");
     check(android.os.Process.killed==0,"the guard killed the process itself despite a previous handler");
+  }
+
+  /** Two crashes in a row soon after a switch on trial turn that switch off, and only that one. */
+  static void trial()throws Exception{
+    install(registry(new String[]{entry("block_ads","switch","true",null),entry("native_player","switch","true",null)}));
+    List<Throwable> passedOn=new ArrayList<>();
+    Thread.setDefaultUncaughtExceptionHandler((t,e)->passedOn.add(e));
+    android.os.Process.start=100_000;android.os.SystemClock.now=105_000;
+    Settings.init(new Context());
+    Thread.UncaughtExceptionHandler guard=Thread.getDefaultUncaughtExceptionHandler();
+    Preferences s=state();
+    // The guard passes a failed check on too: without this it would fail without a word.
+    Thread.currentThread().setUncaughtExceptionHandler((t,e)->e.printStackTrace());
+    RuntimeException boom=new RuntimeException("boom");
+    List<String> shown=android.widget.Toast.shown;
+    // A crash more than a minute after the last trial has nothing to do with it.
+    Settings.onTrial("native_player");
+    android.os.SystemClock.now+=60_000;
+    guard.uncaughtException(Thread.currentThread(),boom);
+    check(s.getInt("trial_streak_native_player",0)==0&&Settings.isEnabled("native_player"),"a crash after the trial counted: "+s.values);
+    // The first counts, also long after the start, when it says nothing about pausing.
+    android.os.SystemClock.now=900_000;
+    Settings.onTrial("native_player");
+    android.os.SystemClock.now+=59_000;
+    guard.uncaughtException(Thread.currentThread(),boom);
+    check(s.getInt("trial_streak_native_player",0)==1&&s.getInt("crash_streak",0)==0,"first crash on trial: "+s.values);
+    check(Settings.isEnabled("native_player")&&Access.turnedOff()==null,"one crash turned the switch off");
+    // A minute without one ends the count.
+    Settings.onTrial("native_player");
+    android.os.SystemClock.now+=60_000;
+    android.os.Handler.advance(60_000);
+    check(s.getInt("trial_streak_native_player",0)==0,"a minute of running didn't end the count: "+s.values);
+    // Two in a row early after the start: the switch goes off before Lurk pauses itself.
+    android.os.Process.start=android.os.SystemClock.now-5_000;
+    Settings.onTrial("native_player");
+    guard.uncaughtException(Thread.currentThread(),boom);
+    check(s.getInt("crash_streak",0)==1,"an early crash on trial also counts towards the pause: "+s.values);
+    guard.uncaughtException(Thread.currentThread(),boom);
+    check(!Settings.isEnabled("native_player")&&"native_player".equals(Access.turnedOff()),"two crashes left the switch on: "+s.values);
+    check(Settings.isEnabled("block_ads")&&!Access.pauseRequested()&&s.getInt("crash_streak",-1)==0,"more than the switch changed: "+s.values);
+    check(android.util.Log.lines.stream().anyMatch(l->l.startsWith("W/lurk: Lurk turned native_player off")),"not logged");
+    check(passedOn.size()==4,"crashes weren't all passed on");
+    // Off, it is no longer to blame.
+    guard.uncaughtException(Thread.currentThread(),boom);
+    check(s.getInt("trial_streak_native_player",0)==0&&s.getInt("crash_streak",0)==1,"a switch that is off still counts: "+s.values);
+    // The next start says so once.
+    android.app.Activity first=new android.app.Activity();
+    Access.resumed(first);
+    check(shown.size()==1&&shown.get(0).equals("Lurk turned off “native_player” after Test crashed twice."),"notice: "+shown);
+    Access.announceAgain();Access.paused(first);Access.resumed(first);
+    check(shown.size()==1,"said again at the next start: "+shown);
+    // Changed by hand, it is the user's choice again.
+    Access.putBoolean("native_player",true);
+    check(Settings.isEnabled("native_player")&&Access.turnedOff()==null,"turned on by hand");
+    Access.putBoolean("native_player",false);
+    check(Access.turnedOff()==null,"turned off by hand reads as Lurk's doing");
   }
 
   /** The restart bar: a restart-flagged setting or Pause Lurk differs from what the process started with. */
@@ -1587,7 +1648,7 @@ def main(argv):
                     written = packed
                 (assets / 'lurk' / f'strings-{tag}.json').write_text(written, encoding='utf-8')
             scenarios += [f'strings|{fixture}|{assets}', f'stringspaused|{fixture}|{assets}']
-        scenarios += ['empty', 'chatfilter', 'streamfilter', 'refusedtext', 'news', 'logger', 'crash', 'shortcut', 'open', 'sleeptimer', 'reset', 'locked',
+        scenarios += ['empty', 'chatfilter', 'streamfilter', 'refusedtext', 'news', 'logger', 'crash', 'trial', 'shortcut', 'open', 'sleeptimer', 'reset', 'locked',
                       'autopause|auto', 'autopause|manual', 'autopause|settings']
         run('SettingsProbe', ['settings/Settings.java', 'settings/Registry.java', 'settings/ResumedActivityTracker.java',
                               'settings/Backup.java', 'settings/Report.java', 'settings/AppIcon.java', 'Logger.java',

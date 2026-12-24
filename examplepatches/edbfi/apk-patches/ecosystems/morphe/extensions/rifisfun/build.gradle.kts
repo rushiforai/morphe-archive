@@ -4,28 +4,18 @@ extensions.configure<com.android.build.api.dsl.ApplicationExtension> {
     defaultConfig.minSdk = 21
     // Lets unit tests reach code that logs with android.util.Log.
     testOptions.unitTests.isReturnDefaultValues = true
-    // Shared behaviour, compiled in from behaviour/ with its tests; lint checks it against this app's minSdk.
-    for (leaf in listOf("reddit/api", "reddit/media", "reddit/links", "imgur/api", "redgifs/api")) {
-        val behaviour = rootDir.resolve("../../behaviour/app/$leaf")
-        sourceSets.getByName("main").java.srcDir(behaviour.resolve("src/main/java"))
-        sourceSets.getByName("test").java.srcDir(behaviour.resolve("src/test/java"))
-    }
-    // Shared Android runtime, compiled in from runtime/ with its tests. Smali calls only this extension's classes,
-    // so R8 keeps the runtime classes they use.
-    val runtimeLeaves = listOf(
-        "net/http",
-        "reddit/api",
-        "reddit/media",
-        "redgifs/api",
-        "rifisfun/api",
-        "rifisfun/imgur",
-        "rifisfun/links",
-        "rifisfun/media",
-    )
-    for (leaf in runtimeLeaves) {
-        val runtime = rootDir.resolve("../../runtime/$leaf")
-        sourceSets.getByName("main").java.srcDir(runtime.resolve("src/main/java"))
-        sourceSets.getByName("test").java.srcDir(runtime.resolve("src/test/java"))
+    // What the patches' hooks call and the code behind it, shared with Reseam, with its tests. Lint checks it against
+    // this app's minSdk. Smali calls only this extension's own classes, so R8 keeps what they use.
+    for (root in listOf(
+        "facades/rifisfun",
+        "behaviour/app/common",
+        "behaviour/app/rifisfun",
+        "runtime/common",
+        "runtime/rifisfun",
+    )) {
+        val source = rootDir.resolve("../../$root/src")
+        sourceSets.getByName("main").java.srcDir(source.resolve("main/java"))
+        sourceSets.getByName("test").java.srcDir(source.resolve("test/java"))
     }
 }
 

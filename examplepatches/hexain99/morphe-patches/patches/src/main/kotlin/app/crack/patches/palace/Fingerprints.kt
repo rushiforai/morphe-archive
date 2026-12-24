@@ -12,7 +12,7 @@ internal object ApplicationOnCreateFingerprint : Fingerprint(
 
 /**
  * `loadScriptFromFile` of the `JSBundleLoaderDelegate` that `ReactInstance.loadJSBundle` creates
- * (`ReactInstance$loadJSBundle$1` in 2.2.12). Matched by what it does rather than by name, as Revenge
+ * (`ReactInstance$loadJSBundle$1`). Matched by what it does rather than by name, as Revenge
  * does, so a renamed anonymous class still matches. The legacy bridge's `CatalystInstanceImpl` also
  * implements the interface but never calls `ReactInstance`.
  */

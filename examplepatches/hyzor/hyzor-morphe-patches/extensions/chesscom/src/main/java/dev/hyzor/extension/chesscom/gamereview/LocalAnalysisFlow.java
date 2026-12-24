@@ -439,7 +439,7 @@ final class LocalAnalysisFlow {
                 }
             }
             if (mtConstructor == null) throw new IllegalStateException("The review tally constructor was not found");
-            int tallyWidth = mtConstructor.getParameterCount();
+            int tallyWidth = mtConstructor.getParameterTypes().length;
             Object whiteTally = mtConstructor.newInstance(tallyArgs(wT, tallyWidth));
             Object blackTally = mtConstructor.newInstance(tallyArgs(bT, tallyWidth));
 

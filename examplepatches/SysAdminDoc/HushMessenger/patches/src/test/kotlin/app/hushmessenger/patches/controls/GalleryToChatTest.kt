@@ -1,12 +1,11 @@
 package app.hushmessenger.patches.controls
 
+import app.hushmessenger.patches.stockApksByProfile
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.DexFileFactory
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -19,14 +18,13 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableExceptionHandler
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableTryBlock
-import java.nio.file.Files
-import java.nio.file.Path
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
+import app.hushmessenger.patches.StockFixtureCache
 
 private const val CHAT = "LX/5Vw;"
 private const val COROUTINE = "LX/NFg;"
@@ -225,6 +223,20 @@ private val FOLDED_FACTORY_BODY = """
     return-void
 """.trimIndent()
 
+/** 591's base gate, which goes on to answer for another surface's factory: the two return at 7 and 14, the zero is at 15. */
+private val FOLDED_GATE_BODY_591 = FOLDED_GATE_BODY.replace(":other\nconst/4", """
+    :other
+    instance-of v0, p0, LX/91j;
+    if-eqz v0, :none
+    move-object v0, p0
+    check-cast v0, LX/91j;
+    invoke-static {v0}, LX/19y;->A1Z(Ljava/lang/Object;)Z
+    move-result v0
+    return v0
+    :none
+    const/4
+""".trimIndent())
+
 private fun baseFactoryClass(gate: String = FOLDED_GATE_BODY) =
     fixtureClass(COMPOSER_FACTORY, listOf(fixtureMethod(FOLDED_TRAY_GATE, gate, registers = 4)), flags = AccessFlags.PUBLIC.value or AccessFlags.ABSTRACT.value)
 
@@ -261,11 +273,11 @@ class GalleryToChatTest {
     @Test fun thePhotoHandlerAndItsCoroutineAreFoundWithTheChatsDispatcherAndTrayGate() {
         val found = found(chatClasses())
         assertEquals(listOf(GALLERY_ITEMS, GALLERY_CHAT_EDITOR, GALLERY_TRAY_GATE), found.map { it.hookId() })
-        assertEquals(GalleryChatRoute(GALLERY_ITEMS, ITEMS_INTENT_FIELD, GALLERY_CHAT_EDITOR, DISPATCHER, CHAT, GALLERY_TRAY_GATE), galleryChatRoute)
+        assertEquals(GalleryChatRoute(GALLERY_ITEMS, ITEMS_INTENT_FIELD, GALLERY_CHAT_EDITOR, DISPATCHER, CHAT, GALLERY_TRAY_GATE, FACTORY), galleryChatRoute)
         validateControls(mapOf(GALLERY_TO_CHAT to found), setOf(GALLERY_TO_CHAT))
         val site = found[1].galleryChatSite(setOf(CHAT))!!
         assertEquals(listOf(9, 1, 0, 2, 4, CHAT, UNIT), listOf(site.at, site.intent, site.media, site.chat, site.params, site.chatType, site.unit))
-        assertEquals(3, found.last().traySite())
+        assertEquals(3, found.last().traySite(FACTORY))
         // 586's armv7 coroutine builds the MediaResource in place, one instruction longer.
         val armv7 = found(chatClasses(coroutineClass(EDITOR_BODY_ARMV7)))
         assertEquals(listOf(GALLERY_ITEMS, GALLERY_CHAT_EDITOR, GALLERY_TRAY_GATE), armv7.map { it.hookId() })
@@ -280,11 +292,17 @@ class GalleryToChatTest {
         assertEquals(GALLERY_TRAY_GATE, galleryChatRoute!!.tray)
     }
 
+    @Test fun aRegisterSavedBetweenTheGatesAnswerAndItsTestIsPassedOver() {
+        // 591's chat factory copies another register before it tests the answer.
+        val saved = FACTORY_BODY.replace("move-result v0", "move-result v0\nmove-object v1, p0")
+        assertEquals(listOf(GALLERY_ITEMS, GALLERY_CHAT_EDITOR, GALLERY_TRAY_GATE), found(chatClasses(factoryClass(saved))).map { it.hookId() })
+    }
+
     @Test fun a588BaseGateAnsweringForTheChatFactoryIsHookedOnThatBranchOnly() {
         val found = found(foldedClasses())
         assertEquals(listOf(GALLERY_ITEMS, GALLERY_CHAT_EDITOR, FOLDED_TRAY_GATE), found.map { it.hookId() })
         assertEquals(FOLDED_TRAY_GATE, galleryChatRoute!!.tray)
-        assertEquals(7, found.last().traySite())
+        assertEquals(7, found.last().traySite(FACTORY))
         val gate = MutableMethod(baseFactoryClass().methods.single())
         val before = gate.code()
         injectControl(GALLERY_TO_CHAT, mapOf(GALLERY_TO_CHAT to listOf(gate)))
@@ -310,6 +328,40 @@ class GalleryToChatTest {
             assertTrue(found(classes).isEmpty(), case)
             assertEquals(null, galleryChatRoute, case)
         }
+    }
+
+    @Test fun a591BaseGateThatAnswersForTwoFactoriesIsHookedOnTheChatsBranchOnly() {
+        // The chat's factory comes first on 591. Where it comes second, its own branch is still the one taken.
+        val second = FOLDED_GATE_BODY_591.replace(FACTORY, "LX/swap;").replace("LX/91j;", FACTORY).replace("LX/swap;", "LX/91j;")
+        for ((body, at) in listOf(FOLDED_GATE_BODY_591 to 7, second to 14)) {
+            val found = found(foldedClasses(gate = body))
+            assertEquals(listOf(GALLERY_ITEMS, GALLERY_CHAT_EDITOR, FOLDED_TRAY_GATE), found.map { it.hookId() })
+            assertEquals(FACTORY, galleryChatRoute!!.trayFactory)
+            val gate = MutableMethod(baseFactoryClass(body).methods.single())
+            val before = gate.code()
+            injectControl(GALLERY_TO_CHAT, mapOf(GALLERY_TO_CHAT to listOf(gate)))
+            val after = gate.code()
+            assertEquals(before.take(at), after.take(at))
+            assertEquals(GALLERY_TRAY_CALL, after[at].reference())
+            assertEquals(before.drop(at), after.drop(at + 2))
+            assertEquals(1, after.count { it is ReferenceInstruction && it.reference.toString() == GALLERY_TRAY_CALL })
+        }
+        val chain = mapOf(
+            "two factories the gate doesn't answer for" to FOLDED_GATE_BODY_591.replace(FACTORY, "LX/AEb;"),
+            "the chat's factory twice" to FOLDED_GATE_BODY_591.replace("LX/91j;", FACTORY),
+            "the second answer reached from the first" to FOLDED_GATE_BODY_591.replace("LX/2on;->A00(J)Z\nmove-result v0\n",
+                "LX/2on;->A00(J)Z\nmove-result v0\nif-eqz v0, :other\n"),
+            "the second test on another register" to FOLDED_GATE_BODY_591.replace("instance-of v0, p0, LX/91j;", "instance-of v0, v2, LX/91j;"),
+            "a true answer past both" to FOLDED_GATE_BODY_591.replace("const/4 v0, 0x0", "const/4 v0, 0x1"),
+        )
+        for ((case, body) in chain) {
+            assertTrue(body != FOLDED_GATE_BODY_591, case)
+            assertTrue(found(foldedClasses(gate = body)).isEmpty(), case)
+            assertEquals(null, galleryChatRoute, case)
+        }
+        // Another factory gated on the same base call, with its own branch there, leaves two to pick from.
+        val other = factoryClass(FOLDED_FACTORY_BODY, gate = null, type = "LX/91j;")
+        assertTrue(found(foldedClasses(gate = FOLDED_GATE_BODY_591) + other).isEmpty())
     }
 
     @Test fun a588CopyInATryReachesTheTrayThroughItsGotoOnly() {
@@ -520,6 +572,8 @@ class GalleryToChatTest {
             "the plugin takes another event" to chatClasses(trayPluginClass("LX/5Rm;")),
             "not a composer factory" to chatClasses(factoryClass(superclass = "Ljava/lang/Object;")),
             "the tray isn't gated" to chatClasses(factoryClass(FACTORY_BODY.replace("if-eqz v0, :none", "if-eqz v0, :check"))),
+            "the answer is overwritten" to chatClasses(factoryClass(FACTORY_BODY.replace("move-result v0", "move-result v0\nconst/4 v0, 0x1"))),
+            "another path answers" to chatClasses(factoryClass("const/4 v0, 0x0\nif-eqz p0, :answer\n" + FACTORY_BODY.replace("move-result v0", "move-result v0\n:answer"))),
             "gated by another call" to chatClasses(factoryClass(FACTORY_BODY.replace("$COMPOSER_FACTORY->A1J()Z", "$FACTORY->A1J()Z"))),
             "gate with an argument" to chatClasses(factoryClass(FACTORY_BODY.replace("invoke-virtual {p0}, $COMPOSER_FACTORY->A1J()Z",
                 "invoke-virtual {p0, v1}, $COMPOSER_FACTORY->A1J(I)Z"))),
@@ -554,16 +608,12 @@ class GalleryToChatTest {
         assertEquals(before, crowded.code())
     }
 
-    @Test fun everySupportedBuildPutsGalleryPicksInTheChat() {
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        assertEquals(controlProfiles.size, apks.size)
+    @Tag("native") @Test fun everySupportedBuildPutsGalleryPicksInTheChat() {
+        val apks = stockApksByProfile()
         for (apk in apks) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
             activeProfile = controlProfileFor(code)
-            val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val classes = dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes }
+            val classes = StockFixtureCache.classes(apk)
             val found = findGalleryToChat(classes)
             assertEquals(activeProfile.hooks.getValue(GALLERY_TO_CHAT), found.map { it.hookId() }.toSet(), code)
             validateControls(mapOf(GALLERY_TO_CHAT to found), setOf(GALLERY_TO_CHAT))

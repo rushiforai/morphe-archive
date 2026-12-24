@@ -7,8 +7,9 @@
     입력: apks\laftel.net.laftel-<ver>.apks (SAI / Swift Backup split set)
     산출물 (이미 있으면 건너뜀, -Force 면 다시 만듦):
       work\<ver>\splits\                      .apks 를 System32\tar.exe 로 푼 원본 split (Expand-Archive 는 .zip 확장자만 받음)
-      work\<ver>\hermes\index.android.bundle  splits\base.apk 에서 꺼낸 Hermes 번들 (HBC v98)
+      work\<ver>\hermes\index.android.bundle  splits\base.apk 에서 꺼낸 Hermes 번들 (3.126.0: HBC v99, 3.124.0: v98)
       work\<ver>\hermes\bundle.hasm           hermesc -b -dump-bytecode 출력 (문자열 테이블 + 함수 디스어셈블)
+      work\<ver>\hermes\bundle.raw.hasm       같은 덤프를 -pretty=false 로 (명령어 오프셋 포함, hbcfn.py 가 사용)
       work\<ver>\hermes\bundle.decompiled.js  (-Decompile) hermes-dec hbc-decompiler 의사 JS (읽기 전용)
       work\<ver>\jadx\                        jadx 출력 (sources\, resources\). --deobf 없음: 이름이 smali 디스크립터와 일치
       work\<ver>\merged.apk                   (-Merge) APKEditor 병합본 (분석 전용, 서명 없음)
@@ -18,7 +19,7 @@
     중간 산출물은 *.part 에 쓴 뒤 이름을 바꾸므로, 중단돼도 반쯤 만든 결과를 "완료"로 착각하지 않는다.
 
 .PARAMETER Version
-    versionName. 기본 3.124.0 (패치 대상). 3.123.0 은 비교용.
+    versionName. 기본 3.126.0 (패치 대상). 3.124.0 도 패치 대상, 3.123.0 은 비교용.
 
 .PARAMETER SkipJadx
     jadx 디컴파일을 건너뛴다 (Java 불필요).
@@ -39,11 +40,11 @@
     tools.lock.json 대신 쓸 jadx 실행 파일 (bin\jadx.bat).
 
 .PARAMETER HermescPath
-    tools.lock.json 대신 쓸 hermesc.exe (HBC 98 을 지원해야 함).
+    tools.lock.json 대신 쓸 hermesc.exe (번들과 HBC 버전이 같아야 함). 기본은 번들 버전에 맞는 고정본을 자동 선택.
 
 .EXAMPLE
     .\scripts\prepare-apk.ps1
-    3.124.0 의 split / hasm / jadx / info.json 생성.
+    3.126.0 의 split / hasm / jadx / info.json 생성.
 
 .EXAMPLE
     .\scripts\prepare-apk.ps1 -Version 3.123.0 -SkipJadx
@@ -56,7 +57,7 @@
 [CmdletBinding()]
 param(
     [ValidatePattern('^\d+(\.\d+)+$')]
-    [string]$Version = '3.124.0',
+    [string]$Version = '3.126.0',
     [switch]$SkipJadx,
     [switch]$SkipHermes,
     [switch]$Decompile,
@@ -78,6 +79,7 @@ $baseApk = Join-Path $splitsDir 'base.apk'
 $hermesDir = Join-Path $work 'hermes'
 $bundle = Join-Path $hermesDir 'index.android.bundle'
 $hasm = Join-Path $hermesDir 'bundle.hasm'
+$rawHasm = Join-Path $hermesDir 'bundle.raw.hasm'
 $decompiled = Join-Path $hermesDir 'bundle.decompiled.js'
 $jadxOut = Join-Path $work 'jadx'
 $merged = Join-Path $work 'merged.apk'
@@ -102,28 +104,16 @@ function Remove-IfExists {
 $runSplits = Test-NeedsRun $baseApk
 $runBundle = (-not $SkipHermes) -and (Test-NeedsRun $bundle)
 $runHasm = (-not $SkipHermes) -and (Test-NeedsRun $hasm)
+$runRawHasm = (-not $SkipHermes) -and (Test-NeedsRun $rawHasm)
 $runDecompile = (-not $SkipHermes) -and $Decompile -and (Test-NeedsRun $decompiled)
 $runJadx = (-not $SkipJadx) -and (Test-NeedsRun (Join-Path $jadxOut 'sources'))
 $runMerge = $Merge -and (Test-NeedsRun $merged)
 
 $hermesc = $null; $hermescVersion = $null
-if ($runHasm) {
-    if ($HermescPath) {
-        if (-not (Test-Path -LiteralPath $HermescPath -PathType Leaf)) { Stop-Script "-HermescPath 파일이 없습니다: $HermescPath" }
-        $hermesc = Resolve-UserPath -Path $HermescPath
-        $hermescVersion = 'custom (-HermescPath)'
-    }
-    else {
-        $hermesc = Get-ToolPath 'hermesc'
-        if (-not $hermesc) {
-            Stop-Script 'hermesc 가 설치되어 있지 않습니다 (tools\hermesc\...).' -Hint @(
-                '.\scripts\setup-tools.ps1   (hermes-compiler 250829098.0.16, sha1 검증)',
-                '이미 받은 hermesc.exe 가 있으면 -HermescPath <경로>',
-                'Hermes 단계를 건너뛰려면 -SkipHermes'
-            )
-        }
-        $hermescVersion = (Get-ToolEntry -Name 'hermesc').version
-    }
+if (($runHasm -or $runRawHasm) -and $HermescPath) {
+    if (-not (Test-Path -LiteralPath $HermescPath -PathType Leaf)) { Stop-Script "-HermescPath 파일이 없습니다: $HermescPath" }
+    $hermesc = Resolve-UserPath -Path $HermescPath
+    $hermescVersion = 'custom (-HermescPath)'
 }
 $hermesDecPython = $null
 if ($runDecompile) {
@@ -219,7 +209,6 @@ if (Test-Path -LiteralPath $bundle) {
     $hermesHeader = Read-HermesHeader -Path $bundle
     if ($hermesHeader.IsHermes) {
         Write-Detail "Hermes bytecode version: $($hermesHeader.BytecodeVersion), header fileLength: $($hermesHeader.FileLength)"
-        if ($hermesHeader.BytecodeVersion -ne 98) { Write-Warning "HBC $($hermesHeader.BytecodeVersion): hermesc 250829098.0.16 (HBC 98) 와 맞지 않을 수 있습니다." }
     }
     else { Write-Warning '번들이 Hermes 바이트코드가 아닙니다 (평문 JS?). hasm 단계는 실패할 수 있습니다.' }
 }
@@ -228,22 +217,48 @@ if (Test-Path -LiteralPath $bundle) {
 # 3. hermesc -b -dump-bytecode
 # ---------------------------------------------------------------------------
 Write-Step '3/7 hermesc -b -dump-bytecode'
-if ($SkipHermes) { Write-Detail '-SkipHermes: 건너뜀' }
-elseif ($runHasm) {
+if (($runHasm -or $runRawHasm) -and -not $hermesc) {
+    # hermesc 는 자기 바이트코드 버전만 읽는다. 번들 헤더의 버전에 맞는 고정본을 고른다.
+    $hbc = $hermesHeader.BytecodeVersion
+    $tool = foreach ($name in 'hermesc', 'hermesc-98') { if ((Get-ToolEntry -Name $name).hbc -eq $hbc) { $name; break } }
+    if (-not $tool) {
+        Stop-Script "HBC $hbc 를 읽는 hermesc 가 tools.lock.json 에 없습니다." -Hint @(
+            '앱의 assets/sentry-external-modules.txt 에 적힌 hermes-android 와 같은 버전의 hermes-compiler 를 -HermescPath 로 지정하세요.',
+            'Hermes 단계를 건너뛰려면 -SkipHermes'
+        )
+    }
+    $hermesc = Get-ToolPath $tool
+    if (-not $hermesc) {
+        Stop-Script "$tool 이 설치되어 있지 않습니다 (tools\hermesc\...)." -Hint @(
+            ".\scripts\setup-tools.ps1   (hermes-compiler $((Get-ToolEntry -Name $tool).version), sha1 검증)",
+            '이미 받은 hermesc.exe 가 있으면 -HermescPath <경로>',
+            'Hermes 단계를 건너뛰려면 -SkipHermes'
+        )
+    }
+    $hermescVersion = (Get-ToolEntry -Name $tool).version
+}
+
+function Write-HermesDump {
+    param([string]$OutFile, [string[]]$Options)
     # -b 필수: hermesc 는 확장자가 .hbc 일 때만 입력을 바이트코드로 인식하고, 그 외에는 JS 로 파싱한다.
-    $part = "$hasm.part"
+    $part = "$OutFile.part"
     $sw = [System.Diagnostics.Stopwatch]::StartNew()
-    $r = Invoke-NativeToFile -FilePath $hermesc -ArgumentList @('-b', '-dump-bytecode', $bundle) -OutFile $part -WorkingDirectory (Split-Path -Parent $hermesc)
+    $r = Invoke-NativeToFile -FilePath $hermesc -ArgumentList (@('-b', '-dump-bytecode') + $Options + @($bundle)) -OutFile $part -WorkingDirectory (Split-Path -Parent $hermesc)
     $sw.Stop()
     if ($r.ExitCode -ne 0) {
         Remove-IfExists $part
         Stop-Script "hermesc 실패 (exit $($r.ExitCode))." -Hint @(($r.StdErr -split "`r?`n" | Where-Object { $_ } | Select-Object -First 10))
     }
     if ($r.StdErr.Trim()) { Write-Detail ('hermesc stderr: ' + (($r.StdErr -split "`r?`n" | Where-Object { $_ } | Select-Object -First 5) -join ' | ')) }
-    Move-Item -LiteralPath $part -Destination $hasm -Force
-    Write-Ok ("{0} ({1:N0} bytes, {2:N1}s)" -f $hasm, (Get-Item -LiteralPath $hasm).Length, $sw.Elapsed.TotalSeconds)
+    Move-Item -LiteralPath $part -Destination $OutFile -Force
+    Write-Ok ("{0} ({1:N0} bytes, {2:N1}s)" -f $OutFile, (Get-Item -LiteralPath $OutFile).Length, $sw.Elapsed.TotalSeconds)
 }
-else { Write-Detail '이미 있음 (건너뜀)' }
+if ($SkipHermes) { Write-Detail '-SkipHermes: 건너뜀' }
+else {
+    if ($runHasm) { Write-HermesDump -OutFile $hasm -Options @() }
+    if ($runRawHasm) { Write-HermesDump -OutFile $rawHasm -Options @('-pretty=false') }
+    if (-not ($runHasm -or $runRawHasm)) { Write-Detail '이미 있음 (건너뜀)' }
+}
 
 $hasmHeader = [ordered]@{}
 if (Test-Path -LiteralPath $hasm) {

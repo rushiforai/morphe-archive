@@ -108,7 +108,7 @@ val skipDeleteConfirmationPatch = bytecodePatch(
         ImagineDeleteConfirmFingerprint.method.skipConfirmDialogWithSideEffect(
             expectedRegisterCount = 14, // .locals 9; p1 = v10, p2 = v11, p3 = v12.
             composerReg = 12,
-            executeFlagReg = 4,
+            executeFlagReg = 2,
             labelName = "finish_delete_group",
         )
         LibraryBulkDeleteConfirmFingerprint.method.skipConfirmDialogWithSideEffect(

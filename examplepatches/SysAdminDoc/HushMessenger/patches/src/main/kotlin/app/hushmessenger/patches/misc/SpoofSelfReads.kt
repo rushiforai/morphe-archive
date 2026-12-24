@@ -24,12 +24,12 @@ internal const val VERSION_FIELD = "$PACKAGE_INFO->versionCode:I"
 internal const val VERSION_GETTER = "$PACKAGE_INFO->getLongVersionCode()J"
 
 /**
- * Every PackageInfo version read in 590's four arm64 builds, 68 of them, as in 589's (63 methods there). Most read another app (Google Play services,
+ * Every PackageInfo version read in a build: 68 in 591's arm64 builds, as in 590's and 589's, and 78 in its armeabi-v7a ones. Most read another app (Google Play services,
  * the Play Store, Facebook, WebView, ART) and keep what Android reports. The rest are Messenger's own: AppComponentManager's
  * check, the job scheduler's "Version Codes do not match" check, ACRA's crash data, Profilo's trace end, Mapbox, the
  * Hatch bug report and Play Billing among them. A different count means the build changed, and nothing is rewritten.
  */
-internal const val SELF_VERSION_READS = 68
+internal val SELF_VERSION_READS = setOf(68, 78)
 
 private fun Instruction.reference() = (this as? ReferenceInstruction)?.reference?.toString()
 
@@ -67,10 +67,10 @@ internal fun Method.validateVersionReads() {
 }
 
 /** The ids of the methods to rewrite, once the count matches [expected] and every read has a shape this patch rewrites. */
-internal fun planSelfVersionReads(methods: Iterable<Method>, expected: Int = SELF_VERSION_READS): Set<String> {
+internal fun planSelfVersionReads(methods: Iterable<Method>, expected: Set<Int> = SELF_VERSION_READS): Set<String> {
     val found = findSelfVersionReads(methods)
     val total = found.values.sum()
-    if (total != expected) refuse("found $total version code reads, expected $expected")
+    if (total !in expected) refuse("found $total version code reads, expected ${expected.joinToString(" or ")}")
     found.keys.forEach { it.validateVersionReads() }
     return found.keys.mapTo(sortedSetOf()) { it.hookId() }
 }

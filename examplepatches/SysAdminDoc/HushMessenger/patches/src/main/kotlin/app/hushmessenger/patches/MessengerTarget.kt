@@ -6,8 +6,9 @@ import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.SupportedAbi
 
 /**
- * The stock Messenger builds the patches were checked against. On the day 590 came out APKMirror listed four arm64
- * builds of it (two at 120-160dpi, two at 360-480dpi) and no armv7 one yet, and every one is here, sharing one profile.
+ * The stock Messenger builds the patches were checked against: all 23 APKs of 591 that APKMirror listed on 2026-12-23,
+ * 17 arm64 and 6 armv7. It listed five on the first day and added the rest within the week, so a retarget reads the
+ * list again before its release. The 23 hold 11 sets of code: within a set only the version code in classes.dex differs.
  *
  * A version name alone is insufficient: Meta publishes several DEX variants with that name. Each
  * build is recorded in scripts/profiles by CompatReport; the APKs themselves are local research
@@ -19,23 +20,28 @@ internal object MessengerTarget {
 
     /** Each supported version name and the version codes of its checked builds. */
     val VERSIONS: Map<String, List<Int>> = mapOf(
-        "590.0.0.61.199" to listOf(348023504, 348023523, 348023594, 348023597),
+        "591.1.0.72.94" to listOf(
+            348119478, 348119480, 348119483, 348119484, 348119485, 348119494, 348119500, 348119501,
+            348119511, 348119513, 348119515, 348119517, 348119518, 348119547, 348119550, 348119552,
+            348119553, 348119568, 348119570, 348119571, 348119572, 348119575, 348119580,
+        ),
     )
     val VERSION_CODES = VERSIONS.values.flatten()
 
     /** The ABI each checked build is for, as its record's APK ships native code for. */
-    val ABIS: Map<Int, SupportedAbi> = mapOf(
-        348023504 to SupportedAbi.ARM64_V8A,
-        348023523 to SupportedAbi.ARM64_V8A,
-        348023594 to SupportedAbi.ARM64_V8A,
-        348023597 to SupportedAbi.ARM64_V8A,
-    )
+    val ABIS: Map<Int, SupportedAbi> = listOf(
+        348119480, 348119483, 348119484, 348119485, 348119500, 348119501, 348119513, 348119515,
+        348119517, 348119518, 348119550, 348119552, 348119553, 348119570, 348119571, 348119572,
+        348119575,
+    ).associateWith { SupportedAbi.ARM64_V8A } + listOf(
+        348119478, 348119494, 348119511, 348119547, 348119568, 348119580,
+    ).associateWith { SupportedAbi.ARMEABI_V7A }
 
     /**
      * The build codes Manager is told for one version name: one per ABI, which it hands its APK download helper and
      * checks a picked APK against (#138: without them it linked an unsupported build of the same version). Null when
      * a build's ABI isn't recorded or an ABI has more than one build, since the map holds one code per ABI and a
-     * missing ABI means any build. 590's several arm64 builds land here (#145), so Manager takes any 590 APK and the
+     * missing ABI means any build. 591's several builds per ABI land here (#145), so Manager takes any 591 APK and the
      * patch-time check refuses one that isn't recorded.
      */
     fun exactCodes(codes: List<Int>, abis: Map<Int, SupportedAbi> = ABIS): Map<SupportedAbi, Int>? {
@@ -49,7 +55,7 @@ internal object MessengerTarget {
     private const val META_SIGNER =
         "911d604446084ca7f4760b775bfc160fa8702441240a7258645d7a72c4312d27"
 
-    /** "590.0.0.61.199 APK (version code 348023504)", joined with " or " across version names. */
+    /** "591.1.0.72.94 APK (version code 348119478)", joined with " or " across version names. */
     fun supportedApks(versions: Map<String, List<Int>> = VERSIONS): String =
         versions.entries.joinToString(" or ") { (name, codes) -> "$name APK (version code ${codes.joinToString(" or ")})" }
 

@@ -401,7 +401,7 @@ public class CanvasCasesTest {
                     check(g, c, near(got, num(want), 1e-5), got);
                 } else {
                     // a look kept on the phone: the tall clip fades by Metrolist's title-anchored bounds
-                    // (AnimatedCover fadeStart / seam), not BitChord's banner x 0.42 over the clip's bottom
+                    // (AnimatedCover fadeStart / seam), not upstream's banner x 0.42 over the clip's bottom
                     skip(g, "clipFade: the phone keeps Metrolist's title-anchored fade (a look)");
                 }
                 return;

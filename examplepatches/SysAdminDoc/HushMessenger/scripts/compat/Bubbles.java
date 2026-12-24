@@ -56,8 +56,8 @@ import static compat.Drawer.*;
 final class Bubbles {
 
     static final String BUBBLE_SESSION = "Lcom/facebook/auth/usersession/FbUserSession;";
-    /** The specifier of the bubble rollout read as 590 numbers it (589 read 36311955622989941). Each release renumbers it, as in NativeBubbles.kt. */
-    static final long BUBBLE_ROLLOUT = 36311955622989878L;
+    /** The specifier of the bubble rollout read as 591 numbers it (590 read 36311955622989878). Each release renumbers it, as in NativeBubbles.kt. */
+    static final long BUBBLE_ROLLOUT = 36311951328022613L;
     static final String BUBBLE_ACTIVITY = "com.facebook.messaging.msys.thread.bubbles.activity.StaxThreadViewBubblesActivity";
     static final String SHORTCUT_BUILDER = "Landroid/content/pm/ShortcutInfo$Builder;";
     static final String MESSAGING_STYLE = "Landroidx/core/app/NotificationCompat$MessagingStyle;";
@@ -73,30 +73,31 @@ final class Bubbles {
 
     static boolean validBubbleEligibility(Method m) {
         var c = instructions(m);
-        var shape = new ArrayList<>(List.of(Opcode.SGET, Opcode.CONST_16, Opcode.IF_LT));
+        var shape = new ArrayList<>(List.of(Opcode.SGET, Opcode.CONST_16, Opcode.IF_GE, Opcode.CONST_STRING, Opcode.RETURN_OBJECT));
         shape.addAll(BUBBLE_HOLDER_FETCH);
-        shape.addAll(List.of(Opcode.CHECK_CAST, Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT, Opcode.IF_NEZ, Opcode.CONST_4,
-            Opcode.RETURN, Opcode.CONST_4, Opcode.RETURN));
-        return !AccessFlags.STATIC.isSet(m.getAccessFlags()) && m.getParameterTypes().isEmpty() && "Z".equals(m.getReturnType()) &&
+        shape.addAll(List.of(Opcode.CHECK_CAST, Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.CONST_STRING,
+            Opcode.RETURN_OBJECT, Opcode.CONST_4, Opcode.RETURN_OBJECT));
+        return AccessFlags.STATIC.isSet(m.getAccessFlags()) && bubbleParameters(m).equals(List.of(m.getDefiningClass())) &&
+            "Ljava/lang/String;".equals(m.getReturnType()) &&
             m.getImplementation() != null && m.getImplementation().getRegisterCount() == 3 && m.getImplementation().getTryBlocks().isEmpty() &&
-            c.stream().map(Instruction::getOpcode).toList().equals(shape) &&
+            c.stream().map(i -> i.getOpcode() == Opcode.CONST_STRING_JUMBO ? Opcode.CONST_STRING : i.getOpcode()).toList().equals(shape) &&
             "Landroid/os/Build$VERSION;->SDK_INT:I".equals(ref(c.get(0))) && register(c.get(0)) == 1 &&
             ((NarrowLiteralInstruction)c.get(1)).getNarrowLiteral() == 30 && register(c.get(1)) == 0 &&
             ((TwoRegisterInstruction)c.get(2)).getRegisterA() == 1 && ((TwoRegisterInstruction)c.get(2)).getRegisterB() == 0 &&
-            register(c.get(5)) == 0 && calls(c.get(6),0) &&
-            jumpsTo(c,2,13) && "Landroid/app/ActivityManager;".equals(ref(c.get(7))) &&
-            "Landroid/app/ActivityManager;->isLowRamDevice()Z".equals(ref(c.get(8))) && calls(c.get(8),0) &&
-            register(c.get(9)) == 0 && register(c.get(10)) == 0 && jumpsTo(c,10,13) &&
-            ((NarrowLiteralInstruction)c.get(11)).getNarrowLiteral() == 1 && register(c.get(11)) == 0 &&
-            register(c.get(12)) == 0 && ((NarrowLiteralInstruction)c.get(13)).getNarrowLiteral() == 0 &&
-            register(c.get(13)) == 0 && register(c.get(14)) == 0;
+            jumpsTo(c,2,5) && "unsupported_android_version".equals(ref(c.get(3))) && register(c.get(3)) == 0 && register(c.get(4)) == 0 &&
+            ((TwoRegisterInstruction)c.get(5)).getRegisterB() == 2 && register(c.get(7)) == 0 && calls(c.get(8),0) &&
+            "Landroid/app/ActivityManager;".equals(ref(c.get(9))) && register(c.get(9)) == 0 &&
+            "Landroid/app/ActivityManager;->isLowRamDevice()Z".equals(ref(c.get(10))) && calls(c.get(10),0) &&
+            register(c.get(11)) == 0 && register(c.get(12)) == 0 && jumpsTo(c,12,15) &&
+            "low_ram_device".equals(ref(c.get(13))) && register(c.get(13)) == 0 && register(c.get(14)) == 0 &&
+            ((NarrowLiteralInstruction)c.get(15)).getNarrowLiteral() == 0 && register(c.get(15)) == 0 && register(c.get(16)) == 0;
     }
 
-    /** Mirrors validateNativeBubbleMode in NativeBubbles.kt: 590's called form, the false return at 25. */
+    /** Mirrors validateNativeBubbleMode in NativeBubbles.kt: 591's called form, the false return at 25. */
     static boolean validNativeBubbleMode(Method m, String eligibility, Profile profile) {
         var c = instructions(m);
         int last = 25;
-        var shape = new ArrayList<>(List.of(Opcode.CONST_4, Opcode.INVOKE_STATIC, Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT, Opcode.IF_EQZ));
+        var shape = new ArrayList<>(List.of(Opcode.CONST_4, Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT, Opcode.IF_NEZ));
         shape.addAll(BUBBLE_HOLDER_FETCH);
         shape.addAll(List.of(Opcode.CHECK_CAST, Opcode.CONST_16, Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT, Opcode.IF_EQZ));
         shape.addAll(BUBBLE_HOLDER_FETCH);

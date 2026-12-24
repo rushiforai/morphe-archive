@@ -1,0 +1,8 @@
+# Export only JNI_OnLoad. And64InlineHook's A64HookFunction* stay internal, so
+# the dynamic symbol table carries no hook-related names.
+{
+  global:
+    JNI_OnLoad;
+  local:
+    *;
+};

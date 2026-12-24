@@ -85,4 +85,13 @@ internal fun BytecodePatchContext.filterWalmartTempoModules(filterMethod: String
         )
     }
     if (filtered != 2) throw PatchException("Walmart Tempo page layouts not found ($filtered of 2)")
+
+    // A My Items page that loses a module can end just short of scrolling, with
+    // its end under the bottom bar, which slides away only on a scroll.
+    MyItemsViewCreatedFingerprint.method.addInstructions(
+        0,
+        "invoke-static/range { p1 .. p1 }, $WALMART_PAGE_END->watch(Landroid/view/View;)V",
+    )
 }
+
+private const val WALMART_PAGE_END = "Lsemicoloncolonel/mobilestream/extension/walmart/WalmartPageEnd;"

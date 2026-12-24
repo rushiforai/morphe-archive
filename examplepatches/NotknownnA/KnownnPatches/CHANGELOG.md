@@ -1,3 +1,33 @@
+## [1.13.0](https://github.com/NotknownnA/KnownnPatches/compare/v1.12.0...v1.13.0) (2026-12-23)
+
+### ✨ New Features
+
+* **afv:** add patches for Android File Viewer 5.2 ([8dca38d](https://github.com/NotknownnA/KnownnPatches/commit/8dca38d5f33c90fbfcd28db494fa8dbb8c163bea))
+* release Android File Viewer 5.2 support ([db2ba37](https://github.com/NotknownnA/KnownnPatches/commit/db2ba37da5cb9163fe31171095bb542887817972))
+
+### 🐛 Bug Fixes
+
+* **afv:** drop duplicate semicolon in Pro patch smali ([cc2622c](https://github.com/NotknownnA/KnownnPatches/commit/cc2622cfc2d8fb6c40162859629fa8f2d1488d24))
+* **afv:** import AFV_VERSION_HINT in PairipNativePatch ([a6956a5](https://github.com/NotknownnA/KnownnPatches/commit/a6956a585ff3cd7041e47527557f3d4145911f44))
+* **afv:** move AFV_VERSION_HINT into Constants object ([8473e05](https://github.com/NotknownnA/KnownnPatches/commit/8473e058ce38864b13833f129900e062af29f2e4))
+
+## [1.13.0-dev.2](https://github.com/NotknownnA/KnownnPatches/compare/v1.13.0-dev.1...v1.13.0-dev.2) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* **afv:** drop duplicate semicolon in Pro patch smali ([cc2622c](https://github.com/NotknownnA/KnownnPatches/commit/cc2622cfc2d8fb6c40162859629fa8f2d1488d24))
+
+## [1.13.0-dev.1](https://github.com/NotknownnA/KnownnPatches/compare/v1.12.0...v1.13.0-dev.1) (2026-12-23)
+
+### ✨ New Features
+
+* **afv:** add patches for Android File Viewer 5.2 ([8dca38d](https://github.com/NotknownnA/KnownnPatches/commit/8dca38d5f33c90fbfcd28db494fa8dbb8c163bea))
+
+### 🐛 Bug Fixes
+
+* **afv:** import AFV_VERSION_HINT in PairipNativePatch ([a6956a5](https://github.com/NotknownnA/KnownnPatches/commit/a6956a585ff3cd7041e47527557f3d4145911f44))
+* **afv:** move AFV_VERSION_HINT into Constants object ([8473e05](https://github.com/NotknownnA/KnownnPatches/commit/8473e058ce38864b13833f129900e062af29f2e4))
+
 ## [1.12.0](https://github.com/NotknownnA/KnownnPatches/compare/v1.11.0...v1.12.0) (2026-12-22)
 
 ### ✨ New Features

@@ -1,0 +1,8 @@
+{
+  "created_at": "2026-12-23T16:18:15",
+  "description": "## [1.1.1](https://github.com/AP-Dro1d/ChapChap/compare/v1.1.0...v1.1.1) (2026-12-23)\n\n### 🐛 Bug Fixes\n\n* **patches:** add cloned-apps note to disclaimer dialog message ([6a8ed0b](https://github.com/AP-Dro1d/ChapChap/commit/6a8ed0b949e5f68bc6c26d75330f3328c80b4d25))\n* **patches:** enable Show disclaimer by default and note cloned apps ([4691b7a](https://github.com/AP-Dro1d/ChapChap/commit/4691b7a9b7d6c6e1ad07b296a8d46c3b1ca171d5))",
+  "download_url": "https://github.com/AP-Dro1d/ChapChap/releases/download/v1.1.1/patches-1.1.1.mpp",
+  "signature_download_url": "",
+  "version": "1.1.1",
+  "public_key": "BijiKrJ9LgDXwuQ+5WtnG8BFgmU2h2uYVhV3si5mrJg="
+}

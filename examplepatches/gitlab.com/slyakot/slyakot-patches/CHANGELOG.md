@@ -1,3 +1,15 @@
+## [1.7.0](https://gitlab.com/slyakot/slyakot-patches/compare/v1.6.0...v1.7.0) (2026-12-24)
+
+### ✨ New Features
+
+* **codewords:** Codewords 4.12 Unlock all puzzles, Remove ads, True black OLED theme ([5573935](https://gitlab.com/slyakot/slyakot-patches/commit/55739359bbe417df8d839eb117503bdb9f3ab59d))
+
+## [1.7.0-dev.1](https://gitlab.com/slyakot/slyakot-patches/compare/v1.6.0...v1.7.0-dev.1) (2026-12-23)
+
+### ✨ New Features
+
+* **codewords:** Codewords 4.12 Unlock all puzzles, Remove ads, True black OLED theme ([5573935](https://gitlab.com/slyakot/slyakot-patches/commit/55739359bbe417df8d839eb117503bdb9f3ab59d))
+
 ## [1.6.0](https://gitlab.com/slyakot/slyakot-patches/compare/v1.5.0...v1.6.0) (2026-12-22)
 
 ### ✨ New Features

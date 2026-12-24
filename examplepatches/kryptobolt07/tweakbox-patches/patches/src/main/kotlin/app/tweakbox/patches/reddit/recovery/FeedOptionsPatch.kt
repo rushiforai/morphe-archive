@@ -3,9 +3,10 @@ package app.tweakbox.patches.reddit.recovery
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
-import app.morphe.patcher.patch.packageMetadata
 import app.tweakbox.patches.reddit.settings.kotlinUnitField
 import app.tweakbox.patches.reddit.signedout.replaceSignedOutBridge
+import app.tweakbox.patches.shared.isLegacyRedditBuild
+import app.tweakbox.patches.shared.body
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
@@ -53,7 +54,7 @@ internal fun installFeedOptionsFilters() {
 
     // Resolve menu / group / item types and sort callback from the native tap handler.
     // 2026.50 extracts the sort branch into a helper with the continuation first.
-    val tapMatch = if (packageMetadata.versionName == "2026.49.0") {
+    val tapMatch = if (isLegacyRedditBuild) {
         FeedOptionsTapHandlerLegacyFingerprint.match()
     } else FeedOptionsTapHandlerFingerprint.match()
     val tapMethod = tapMatch.method
@@ -147,10 +148,10 @@ internal fun installFeedOptionsFilters() {
         parameters = listOf("I", "I", "Ljava/lang/Integer;", "Ljava/util/List;"),
     ).match()
     val menuCtor = menuCtorMatch.originalMethod
-    val menuIdField = menuCtor.implementation!!.instructions
+    val menuIdField = menuCtor.body.instructions
         .first { it.opcode == Opcode.IPUT && (it as TwoRegisterInstruction).registerA == 1 }
         .let { (it as ReferenceInstruction).reference as FieldReference }
-    val menuTitleResField = menuCtor.implementation!!.instructions
+    val menuTitleResField = menuCtor.body.instructions
         .first { it.opcode == Opcode.IPUT && (it as TwoRegisterInstruction).registerA == 2 }
         .let { (it as ReferenceInstruction).reference as FieldReference }
 
@@ -176,7 +177,7 @@ internal fun installFeedOptionsFilters() {
         ),
     ).match()
     val itemCtor = itemCtorMatch.originalMethod
-    val itemFields = itemCtor.implementation!!.instructions
+    val itemFields = itemCtor.body.instructions
         .filter { it.opcode == Opcode.IPUT || it.opcode == Opcode.IPUT_BOOLEAN || it.opcode == Opcode.IPUT_OBJECT }
         .associateBy(
             { (it as TwoRegisterInstruction).registerA },

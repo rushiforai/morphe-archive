@@ -23,6 +23,7 @@ import java.net.URL;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import app.morphe.extension.swiftkey.I18n;
+import app.morphe.extension.swiftkey.ModUiStyle;
 
 public final class GigaAmSettingsActivity extends Activity {
     private static final String ONNX_BASE_URL =
@@ -62,6 +63,22 @@ public final class GigaAmSettingsActivity extends Activity {
         int gap = (int) (12 * density);
 
         ScrollView scroll = new ScrollView(this);
+        scroll.setClipToPadding(false);
+        scroll.setOnApplyWindowInsetsListener((view, insets) -> {
+            int left = insets.getSystemWindowInsetLeft();
+            int top = insets.getSystemWindowInsetTop();
+            int right = insets.getSystemWindowInsetRight();
+            int bottom = insets.getSystemWindowInsetBottom();
+            if (android.os.Build.VERSION.SDK_INT >= 28 && insets.getDisplayCutout() != null) {
+                android.view.DisplayCutout cutout = insets.getDisplayCutout();
+                left = Math.max(left, cutout.getSafeInsetLeft());
+                top = Math.max(top, cutout.getSafeInsetTop());
+                right = Math.max(right, cutout.getSafeInsetRight());
+                bottom = Math.max(bottom, cutout.getSafeInsetBottom());
+            }
+            view.setPadding(left, top, right, bottom);
+            return insets;
+        });
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(pad, pad, pad, pad);
@@ -91,19 +108,24 @@ public final class GigaAmSettingsActivity extends Activity {
 
         group.addView(rbGiga);
         group.addView(rbGguf);
-        group.addView(rbUk);
+        if (GigaAmVoiceConfig.hasUkrainian()) group.addView(rbUk);
         group.addView(rbSys);
         String cur = GigaAmVoiceConfig.getEngine(this);
         group.check(GigaAmVoiceConfig.ENGINE_GGUF.equals(cur) ? 2
                 : (GigaAmVoiceConfig.ENGINE_UKRAINIAN.equals(cur) ? 4
                 : (GigaAmVoiceConfig.ENGINE_SYSTEM.equals(cur) ? 3 : 1)));
-        group.setOnCheckedChangeListener((g, id) ->
+        TextView punctuation = new TextView(this);
+        punctuation.setText(punctuationStatus(group.getCheckedRadioButtonId()));
+        group.setOnCheckedChangeListener((g, id) -> {
+                punctuation.setText(punctuationStatus(id));
                 GigaAmVoiceConfig.setEngine(
                         this,
                         id == 2 ? GigaAmVoiceConfig.ENGINE_GGUF
                                 : (id == 4 ? GigaAmVoiceConfig.ENGINE_UKRAINIAN
-                                : (id == 3 ? GigaAmVoiceConfig.ENGINE_SYSTEM : GigaAmVoiceConfig.ENGINE_GIGAAM))));
+                                : (id == 3 ? GigaAmVoiceConfig.ENGINE_SYSTEM : GigaAmVoiceConfig.ENGINE_GIGAAM)));
+        });
         root.addView(group);
+        root.addView(punctuation);
 
         TextView modeHeader = new TextView(this);
         modeHeader.setText(I18n.tr("Режим диктовки", "Dictation mode", "Modo de dictado"));
@@ -173,26 +195,41 @@ public final class GigaAmSettingsActivity extends Activity {
         cbAutoUk.setChecked(GigaAmVoiceConfig.isAutoUkByLayout(this));
         cbAutoUk.setOnCheckedChangeListener((btn, checked) ->
                 GigaAmVoiceConfig.setAutoUkByLayout(this, checked));
-        root.addView(cbAutoUk);
+        if (GigaAmVoiceConfig.hasUkrainian()) root.addView(cbAutoUk);
 
         statusView = new TextView(this);
         statusView.setPadding(0, pad, 0, gap);
         root.addView(statusView);
 
+        LinearLayout.LayoutParams dlLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, ModUiStyle.dp(this, 44));
+        dlLp.topMargin = ModUiStyle.dp(this, 8);
+
         btnDownloadOnnx = new Button(this);
         btnDownloadOnnx.setText(I18n.tr("Скачать GigaAM v4 (ONNX, ~247 МБ)", "Download GigaAM v4 (ONNX, ~247 MB)", "Descargar GigaAM v4 (ONNX, ~247 MB)"));
+        ModUiStyle.stylePrimaryButton(btnDownloadOnnx, this, 12);
         btnDownloadOnnx.setOnClickListener(v -> startOnnxDownload());
-        root.addView(btnDownloadOnnx);
+        root.addView(btnDownloadOnnx, dlLp);
+
+        LinearLayout.LayoutParams dlLp2 = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, ModUiStyle.dp(this, 44));
+        dlLp2.topMargin = ModUiStyle.dp(this, 8);
 
         btnDownloadGguf = new Button(this);
         btnDownloadGguf.setText(I18n.tr("Скачать GigaAM-Dev (GGUF, ~250 МБ)", "Download GigaAM-Dev (GGUF, ~250 MB)", "Descargar GigaAM-Dev (GGUF, ~250 MB)"));
+        ModUiStyle.styleSecondaryButton(btnDownloadGguf, this, 12);
         btnDownloadGguf.setOnClickListener(v -> startGgufDownload());
-        root.addView(btnDownloadGguf);
+        root.addView(btnDownloadGguf, dlLp2);
+
+        LinearLayout.LayoutParams dlLp3 = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, ModUiStyle.dp(this, 44));
+        dlLp3.topMargin = ModUiStyle.dp(this, 8);
 
         btnDownloadUk = new Button(this);
         btnDownloadUk.setText(I18n.tr("Скачать GigaAM Ukrainian (ONNX, ~225 МБ)", "Download GigaAM Ukrainian (ONNX, ~225 MB)", "Descargar GigaAM Ukrainian (ONNX, ~225 MB)"));
+        ModUiStyle.styleSecondaryButton(btnDownloadUk, this, 12);
         btnDownloadUk.setOnClickListener(v -> startUkrainianDownload());
-        root.addView(btnDownloadUk);
+        if (GigaAmVoiceConfig.hasUkrainian()) root.addView(btnDownloadUk, dlLp3);
 
         progressBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         progressBar.setMax(100);
@@ -204,11 +241,16 @@ public final class GigaAmSettingsActivity extends Activity {
         progressText.setVisibility(View.GONE);
         root.addView(progressText);
 
+        LinearLayout.LayoutParams cancelLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, ModUiStyle.dp(this, 44));
+        cancelLp.topMargin = ModUiStyle.dp(this, 8);
+
         btnCancel = new Button(this);
         btnCancel.setText(I18n.tr("Отменить загрузку", "Cancel download", "Cancelar descarga"));
+        ModUiStyle.styleDangerButton(btnCancel, this, 12);
         btnCancel.setVisibility(View.GONE);
         btnCancel.setOnClickListener(v -> cancelled.set(true));
-        root.addView(btnCancel);
+        root.addView(btnCancel, cancelLp);
 
         refreshStatus();
         setContentView(scroll);
@@ -220,6 +262,15 @@ public final class GigaAmSettingsActivity extends Activity {
         super.onDestroy();
     }
 
+    static String punctuationStatus(int id) {
+        switch (id) {
+            case 4: return I18n.tr("Пунктуация: недоступна в украинской модели CTC", "Punctuation: unavailable in Ukrainian CTC", "Puntuación: no disponible en CTC ucraniano");
+            case 2: return I18n.tr("Пунктуация: зависит от модели GGUF", "Punctuation: depends on the GGUF model", "Puntuación: depende del modelo GGUF");
+            case 3: return I18n.tr("Пунктуация: зависит от системного движка", "Punctuation: depends on the system engine", "Puntuación: depende del motor del sistema");
+            default: return I18n.tr("Пунктуация: автоматическая в GigaAM v4 (RU/EN)", "Punctuation: automatic in GigaAM v4 (RU/EN)", "Puntuación: automática en GigaAM v4 (RU/EN)");
+        }
+    }
+
     private void refreshStatus() {
         File onnxDir = GigaAmVoiceConfig.findModelDirectory(this);
         File ggufFile = GigaAmVoiceConfig.findGgufModelFile(this);
@@ -227,7 +278,7 @@ public final class GigaAmSettingsActivity extends Activity {
         statusView.setText(
                 "ONNX GigaAM v4: " + (onnxDir != null ? I18n.tr("установлена (", "installed (", "instalado (") + onnxDir.getAbsolutePath() + ")" : I18n.tr("не скачана", "not downloaded", "no descargado"))
                         + "\n\nGGUF GigaAM-Dev: " + (ggufFile != null ? I18n.tr("установлена (", "installed (", "instalado (") + ggufFile.getName() + ")" : I18n.tr("не скачана", "not downloaded", "no descargado"))
-                        + "\n\nONNX GigaAM Ukrainian: " + (ukDir != null ? I18n.tr("установлена (", "installed (", "instalado (") + ukDir.getAbsolutePath() + ")" : I18n.tr("не скачана", "not downloaded", "no descargado"))
+                        + (GigaAmVoiceConfig.hasUkrainian() ? "\n\nONNX GigaAM Ukrainian: " + (ukDir != null ? I18n.tr("установлена (", "installed (", "instalado (") + ukDir.getAbsolutePath() + ")" : I18n.tr("не скачана", "not downloaded", "no descargado")) : "")
         );
         boolean busy = downloading.get();
         btnDownloadOnnx.setEnabled(!busy);

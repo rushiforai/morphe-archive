@@ -1,7 +1,13 @@
 package io.github.jordanwoodson.patches.twitch.theatre
 
 import app.morphe.patcher.Fingerprint
-import io.github.jordanwoodson.patches.twitch.shared.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.patch.PatchException
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import io.github.jordanwoodson.patches.twitch.shared.addInstructionsWithLabels
 import app.morphe.patcher.patch.bytecodePatch
 import io.github.jordanwoodson.patches.shared.settings.Section
 import io.github.jordanwoodson.patches.shared.settings.SwitchSetting
@@ -31,13 +37,29 @@ val useNativePlayerPatch = bytecodePatch(
     compatibleWith(COMPATIBILITY_TWITCH)
     dependsOn(twitchSettingsPatch)
     execute {
-        // The method has no spare registers. Its first parameter says whether the channel is live; while
-        // the switch is on it reads as false, which Twitch answers with RefuseNotLiveChannel.
+        // Where Twitch has decided on the React Native theatre (its last answer, Route), the switch turns that into
+        // a refusal. Asking there and not before tells when it was the switch that opened the native one.
         TheatreRouteDecisionFingerprint.twitchMatch("React Native theatre route decision").method.apply {
-            addInstructions(0, """
-                ${invokeStatic("Lio/github/jordanwoodson/extension/shared/twitch/TwitchPlayback;->routeLiveToReactNative(Z)Z",
-                    parameterRegister(0))}
-                move-result p0
+            val decision = returnType
+            val route = implementation!!.instructions.withIndex().singleOrNull { (_, instruction) ->
+                ((instruction as? ReferenceInstruction)?.reference as? FieldReference)?.let {
+                    it.definingClass == decision && it.name == "Route"
+                } == true
+            }?.index ?: throw PatchException("Twitch: the route decision has no single Route answer")
+            val answer = getInstruction<OneRegisterInstruction>(route).registerA
+            val returned = getInstruction(route + 1)
+            if (returned.opcode != Opcode.RETURN_OBJECT || (returned as OneRegisterInstruction).registerA != answer) {
+                throw PatchException("Twitch: the route decision does not return Route at once")
+            }
+            // Nothing is read after the answer, so the register of the second parameter (the channel) is free.
+            val chosen = parameterRegister(1).also { if (it == answer) throw PatchException("Twitch: no free register at Route") }
+            addInstructionsWithLabels(route + 1, """
+                ${invokeStatic("Lio/github/jordanwoodson/extension/shared/twitch/TwitchPlayback;->routeToReactNative()Z")}
+                move-result v$chosen
+                if-nez v$chosen, :route
+                sget-object v$answer, $decision->RefuseNotLiveChannel:$decision
+                :route
+                nop
             """)
         }
         // The native theatre's emote picker keeps follower emotes locked for some followers; the other player's doesn't.

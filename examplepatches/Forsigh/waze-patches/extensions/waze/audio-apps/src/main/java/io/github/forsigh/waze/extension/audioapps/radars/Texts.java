@@ -8,6 +8,8 @@ import java.lang.reflect.Modifier;
 import java.text.DecimalFormatSymbols;
 import java.util.Locale;
 
+import io.github.forsigh.waze.extension.audioapps.settings.ForsighSettings;
+
 /**
  * Every visible string and number, in Waze's language and units. The language is the one Waze's own
  * screens use (the app's resource configuration, which follows the system or per-app language); the
@@ -44,10 +46,17 @@ final class Texts {
     }
 
     private static String readLang() {
+        String chosen = panelLang();
+        if (!chosen.isEmpty()) {
+            return chosen;
+        }
         Locale locale = locale();
         String language = locale.getLanguage();
         if ("in".equals(language)) {
             return "id"; // Android still reports Indonesian under its legacy code
+        }
+        if ("no".equals(language)) {
+            return "nb"; // Waze's Norwegian locale carries the older code
         }
         if ("zh".equals(language)) {
             String country = locale.getCountry();
@@ -58,7 +67,22 @@ final class Texts {
         return language;
     }
 
+    /** The language picked in Forsigh Patches ("zh_TW" style), empty when it follows Waze. */
+    private static String panelLang() {
+        try {
+            Context context = Contexts.app();
+            return context == null ? ""
+                    : ForsighSettings.text(context, ForsighSettings.KEY_PANEL_LANG, "");
+        } catch (Throwable ignored) {
+            return "";
+        }
+    }
+
     private static Locale locale() {
+        String chosen = panelLang();
+        if (!chosen.isEmpty()) {
+            return Locale.forLanguageTag(chosen.replace('_', '-'));
+        }
         try {
             Context context = Contexts.app();
             if (context != null) {

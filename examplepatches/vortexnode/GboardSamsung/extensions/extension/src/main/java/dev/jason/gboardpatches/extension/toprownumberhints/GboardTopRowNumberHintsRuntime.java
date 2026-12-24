@@ -92,7 +92,7 @@ public final class GboardTopRowNumberHintsRuntime {
             if (child instanceof TextView tv) {
                 CharSequence rawText = tv.getText();
                 String trimmed = rawText == null ? "" : rawText.toString().trim();
-                if (trimmed.equals(digit)) {
+                if (trimmed.equals(digit) || isSingleDigit(trimmed)) {
                     restorePrimaryLabel(tv);
                     if (tv.getVisibility() == View.VISIBLE) {
                         HIDDEN_NATIVE_HINTS.add(tv);
@@ -313,6 +313,14 @@ public final class GboardTopRowNumberHintsRuntime {
         return Character.charCount(cp) == pressText.length() && Character.isLetter(cp);
     }
 
+    private static boolean isSingleDigit(String value) {
+        if (value == null || value.isEmpty()) {
+            return false;
+        }
+        int cp = value.codePointAt(0);
+        return Character.charCount(cp) == value.length() && Character.isDigit(cp);
+    }
+
     private static String extractLongPressDigit(
             GboardLongPressQuickActionsReflectionHandles handles,
             Object metadata) throws Throwable {
@@ -328,7 +336,7 @@ public final class GboardTopRowNumberHintsRuntime {
             Object payload = handles.extractEntryPayload(entry);
             if (payload instanceof CharSequence cs && cs.length() == 1) {
                 char c = cs.charAt(0);
-                if (c >= '0' && c <= '9') {
+                if (Character.isDigit(c)) {
                     return String.valueOf(c);
                 }
             }

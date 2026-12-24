@@ -119,6 +119,12 @@ final class AudioFirstLogic {
         return !"DONT_PLAY_VIDEO_OVERRIDE".equals(currentMode);
     }
 
+    /** Music may set its initial audio mode before restoring the queue. Never override a user's Video choice. */
+    static boolean restoredSong(@Nullable String mode, String loadedId, @Nullable String pairedVideoId) {
+        return ATV_PREFERRED.equals(mode) && !loadedId.isEmpty()
+                && pairedVideoId != null && !loadedId.equals(pairedVideoId);
+    }
+
     static boolean isLive(@Nullable String armedId, long armedAt, long now, long ttl) {
         return armedId != null && now >= armedAt && now - armedAt <= ttl;
     }

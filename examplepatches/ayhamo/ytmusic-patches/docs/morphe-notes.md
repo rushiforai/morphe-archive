@@ -1,4 +1,4 @@
-# Morphe reference notes (for our private YT Music bundle)
+# Morphe reference notes (for our YT Music bundle)
 
 Target: `com.google.android.apps.youtube.music`, applied next to the official bundle
 (`MorpheApp/morphe-patches`) in one run: Morphe Manager for users (released since v0.1.0, Expert
@@ -400,40 +400,23 @@ All from `patcher/4_apis.md` unless noted.
 
 ---
 
-## 8. Release / signing workflow (template)
+## 8. Release / signing workflow
 
 **This repo differs from the template** (Morphe 2.7.0, §9 items 21 and 22): Gradle plugin `software.morphe.patches`
 2.3.1 (`bundle/settings.gradle.kts`), `morphe-patcher` 2.9.0 (`bundle/gradle/libs.versions.toml`), Morphe
 Desktop 2.8.0 in the toolbox image (`docker/Dockerfile`). No semantic-release, no `dev` branch: everything goes on `main`, and releases
 are cut by hand with the root `.github/workflows/release.yml` (`workflow_dispatch` with a version and
 notes), which runs the tests and the spec check, builds with `./gradlew buildAndroid`, publishes the
-`.mpp` and commits `patches-bundle.json`. `patches-list.json` is not generated. The notes below are
-the template's flow, kept for reference.
+`.mpp` and commits `patches-bundle.json`. `patches-list.json` is not generated. The template's
+own release files (semantic-release, the `dev` pull request) were removed on 2026-12-23.
 
 - Build locally: `./gradlew buildAndroid` -> `patches/build/libs/patches-*.mpp`; apply with Morphe
   Desktop like any bundle. Requires GitHub Packages auth even for public packages: PAT with
   `read:packages` in `~/.gradle/gradle.properties` (`gpr.user`, `gpr.key`) or `GITHUB_ACTOR` +
   `GITHUB_TOKEN` (`gh auth login --scopes read:packages; export GITHUB_TOKEN=$(gh auth token)`).
   (`patcher/2_1_setup.md`, `template/settings.gradle.kts`, `template/README.md`)
-- Gradle plugin `app.morphe.patches` (template pins 2.1.0); `patches { about { name, description,
-  source, author, contact, website, license } }` in `patches/build.gradle.kts`. (`template/settings.gradle.kts`, `template/patches/build.gradle.kts`)
-- `release.yml`: on every push (and manual dispatch) runs semantic-release (Java 21, Node LTS) with
-  `GITHUB_TOKEN` and `MORPHE_SIGNING_KEY`; attests `patches-*.mpp` build provenance when a release is
-  published; otherwise just verifies `./gradlew :patches:buildAndroid`.
-- `.releaserc`: branches `main` (stable) and `dev` (prerelease). Conventional commits:
-  `feat` -> minor, `fix`/`perf`/`bump` -> patch, breaking -> major, `build(Needs bump)` -> patch;
-  `chore` no release. Plugins: commit-analyzer, release notes, `@MorpheApp/changelog` writing
-  `patches-bundle.json` (download URL `https://github.com/${owner}/${repo}/releases/download/v${version}/patches-${version}.mpp`,
-  `publicKeyPath: morphe-signing.pub`), gradle-semantic-release-plugin, `generatePatchesList` +
-  README patch list generation, git commit of CHANGELOG.md, gradle.properties, patches-bundle.json,
-  patches-list.json, README.md (`[skip ci]`), GitHub release uploading the `.mpp` (and `.asc`),
-  back-merge `main` -> `dev`.
-- `open_pull_request.yml`: on push to `dev`, opens a `dev` -> `main` PR (needs "Allow GitHub Actions to
-  create and approve pull requests").
-- Workflow rules (`template/README.md`): work on `dev`; merge (not squash) dev into main for stable;
-  never hand-create releases or hand-edit `patches-list.json`, `patches-bundle.json`, `CHANGELOG.md`;
-  never force-push release commits; create a new release instead of fixing a broken one; when creating
-  the repo from the template enable "Include all branches".
+- The bundle's name, author and links: `patches { about { ... } }` in `patches/build.gradle.kts`.
+- Never edit the root `patches-bundle.json` by hand or force-push a release commit: Manager reads that file from `main`.
 - Optional release signing: `./gradlew generateSigningKey` -> `morphe-signing.pub` (commit) and
   `morphe-signing.key` (never commit; put content in `MORPHE_SIGNING_KEY` secret, back it up, delete
   file). Manager then refuses a changed/swapped release; a new key requires users to confirm it in Manager.
@@ -469,9 +452,7 @@ the template's flow, kept for reference.
 12. **Resources aren't decoded until asked**: `decode(glob)` before walking `res/` dirs.
 13. **Always scope with `compatibleWith`**: without it the patch is "universal" and offered for every app.
 14. **`apkFileType` must match APKMirror's file type** or Manager won't link users to the download.
-15. **Template bug to fix when copying**: `ExamplePatch.java` is in package
-    `app.template.extension.extension` but `ExamplePatch.kt` references `Lapp/template/extension/ExamplePatch;`.
-    The descriptor must match the real Java package. Use our own unique extension package.
+15. **An extension's descriptor must match its real Java package**: a wrong one only fails in the running app.
 16. **GitHub Packages auth** (`read:packages`) is needed even to build.
 17. **Don't hand-edit generated release files** or force-push release commits.
 18. **Keep Morphe's "Disable DRC audio" on**: addon levels are measured against the non-DRC stream, so with DRC the addon plays quieter than YouTube. Our extension switches it on once at first start (`Features.drcOffOnce`); a user who turns it off keeps it off.

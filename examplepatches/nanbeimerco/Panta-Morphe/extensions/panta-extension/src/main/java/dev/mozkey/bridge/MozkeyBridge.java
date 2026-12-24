@@ -472,6 +472,53 @@ public final class MozkeyBridge {
 
     private static native byte[] nativeKanjiSplit(byte[] text);
 
+    /** The segments of the sentence just fixed, "value TAB reading" lines ("": not known). */
+    static String takeCommitSegments() {
+        if (!bound) return "";
+        try {
+            return utf8(nativeTakeCommitSegments());
+        } catch (UnsatisfiedLinkError e) {
+            return "";
+        }
+    }
+
+    private static native byte[] nativeTakeCommitSegments();
+
+    /** 0: [reading] converts to [value] as it comes, 1: the dictionary has it, more: neither, -1: not known. Worker thread. */
+    static int wordRank(String reading, String value) {
+        if (!bound) return -1;
+        try {
+            return nativeWordRank(reading.getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                value.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        } catch (UnsatisfiedLinkError e) {
+            return -1;
+        }
+    }
+
+    private static native int nativeWordRank(byte[] reading, byte[] value);
+
+    /** The next cursor move Gboard reports drops its composition, nothing written. */
+    static void requestDrop(boolean on) {
+        if (!bound) return;
+        try {
+            nativeRequestDrop(on);
+        } catch (UnsatisfiedLinkError ignored) {
+        }
+    }
+
+    private static native void nativeRequestDrop(boolean on);
+
+    /** The registered words changed (WordStore): the engine reads them again. */
+    static void reloadWords() {
+        if (!bound) return;
+        try {
+            nativeReloadWords();
+        } catch (UnsatisfiedLinkError ignored) {
+        }
+    }
+
+    private static native void nativeReloadWords();
+
     /** True while Shift-English (temporary ASCII) is active inside the sentence. */
     static boolean temporaryAscii() {
         return bound && nativeTemporaryAscii();

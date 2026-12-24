@@ -25,8 +25,7 @@ val copyTextPatch = patch(
         "패치 설정에서 끄거나, 화면별 항목을 고르거나, 대상을 '모든 텍스트'로 넓힐 수 있습니다. " +
         "플레이어 화면 위에서는 동작하지 않습니다. " +
         "패치 설정 항목이 덮어쓰이지 않도록 라프텔 앱 내부 업데이트(CodePush)를 끕니다. Play 스토어 업데이트와는 관계없습니다.",
-    // Off by default: changes what a long press does on the app's screens.
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_LAFTEL)
     dependsOn(sharedExtensionPatch, playerOverlayPatch, patchSettingsPatch)

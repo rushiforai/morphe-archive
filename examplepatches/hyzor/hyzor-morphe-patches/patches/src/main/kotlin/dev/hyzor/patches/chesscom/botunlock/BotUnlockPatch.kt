@@ -7,7 +7,7 @@
 
 package dev.hyzor.patches.chesscom.botunlock
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -31,7 +31,7 @@ val botUnlockPatch = patch(
 
         // BotPersonality (proto).getCan_play() -> Boolean (boxed)
         ProtoBotPersonalityGetCanPlayFingerprint.method.apply {
-            addInstructionsWithLabels(
+            addInstructions(
                 0,
                 """
                     invoke-static { }, $BOT_UNLOCK->enabled()Z
@@ -46,7 +46,7 @@ val botUnlockPatch = patch(
 
         // BotPersonality (proto).getEnabled() -> boolean
         ProtoBotPersonalityGetEnabledFingerprint.method.apply {
-            addInstructionsWithLabels(
+            addInstructions(
                 0,
                 """
                     invoke-static { }, $BOT_UNLOCK->enabled()Z
@@ -61,7 +61,7 @@ val botUnlockPatch = patch(
 
         // BotPersonality (proto).getPremium() -> Boolean (boxed)
         ProtoBotPersonalityGetPremiumFingerprint.method.apply {
-            addInstructionsWithLabels(
+            addInstructions(
                 0,
                 """
                     invoke-static { }, $BOT_UNLOCK->enabled()Z
@@ -76,7 +76,7 @@ val botUnlockPatch = patch(
 
         // h9 (LockedBots).a(Bot) -> boolean (isLocked)
         LockedBotsCheckFingerprint.method.apply {
-            addInstructionsWithLabels(
+            addInstructions(
                 0,
                 """
                     invoke-static { }, $BOT_UNLOCK->enabled()Z

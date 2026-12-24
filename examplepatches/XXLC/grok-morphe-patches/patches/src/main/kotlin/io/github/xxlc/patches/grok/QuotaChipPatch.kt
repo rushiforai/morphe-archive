@@ -61,7 +61,7 @@ private const val CAPTURE = "Lio/github/xxlc/extension/grok/QuotaChip;->capture(
 @Suppress("unused")
 val quotaChipPatch = bytecodePatch(
     name = "Move usage quota chip",
-    description = "Show the Imagine usage chip (percent left) in the library header and hide it in the media viewer's prompt bar. The library chip uses the usage state of the last Imagine screen that was shown and does not update until one is shown again. Not tested on a device.",
+    description = "Show the Imagine usage chip (percent left) in the library header and hide it in the media viewer's prompt bar. The library chip uses the usage state of the last Imagine screen that was shown and does not update until one is shown again.",
     default = true,
 ) {
     compatibleWith(grokCompatibility)
@@ -76,7 +76,7 @@ val quotaChipPatch = bytecodePatch(
         listOf(MediaQuotaStateFingerprint, FeedQuotaStateFingerprint).forEach { fingerprint ->
             fingerprint.method.apply {
                 val constructorIndex = indexOfReference(Opcode.INVOKE_DIRECT_RANGE, GrokNames.QUOTA_STATE_CONSTRUCTOR)
-                requireRegisters(constructorIndex, 0, 1, 2, 3, 4, 5)
+                requireRegisters(constructorIndex, 0, 1, 2, 3, 4, 5, 6)
                 addInstruction(
                     constructorIndex + 1,
                     "invoke-static {v0}, Lio/github/xxlc/extension/grok/QuotaChip;->captureState(Ljava/lang/Object;)V",
@@ -130,7 +130,7 @@ val quotaChipPatch = bytecodePatch(
             val before = implementation!!.instructions[activeIndex - 1]
             check(
                 before.opcode == Opcode.INVOKE_VIRTUAL &&
-                    (before as ReferenceInstruction).reference.toString() == "Ljo/o0;->i0(I)V",
+                    (before as ReferenceInstruction).reference.toString() == "${GrokNames.COMPOSER}->i0(I)V",
             ) {
                 "Library header group start does not match original smali: $this"
             }
@@ -142,7 +142,7 @@ val quotaChipPatch = bytecodePatch(
                     move-result-object v20
                     if-eqz v20, :no_quota_chip
                     const v4, 0x2d5f2530
-                    invoke-virtual {v3, v4}, Ljo/o0;->i0(I)V
+                    invoke-virtual {v3, v4}, ${GrokNames.COMPOSER}->i0(I)V
                     check-cast v20, ${GrokNames.QUOTA_STATE}
                     sget-object v21, ${GrokNames.QUOTA_SURFACE}->b:${GrokNames.QUOTA_SURFACE}
                     invoke-static {}, Lio/github/xxlc/extension/grok/QuotaChip;->events()Ljava/lang/Object;
@@ -153,7 +153,7 @@ val quotaChipPatch = bytecodePatch(
                     const/16 v25, 0x0
                     invoke-static/range {v20 .. v25}, ${GrokNames.QUOTA_CHIP}
                     const/4 v4, 0x0
-                    invoke-virtual {v3, v4}, Ljo/o0;->s(Z)V
+                    invoke-virtual {v3, v4}, ${GrokNames.COMPOSER}->s(Z)V
                     :no_quota_chip
                 """,
             )

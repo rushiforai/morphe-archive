@@ -6,7 +6,8 @@ package app.bliola.extension.discord.privacy
 import java.net.URLDecoder
 
 private val SHARE_PARAMETERS: Map<String, Set<String>> = listOf(
-    listOf("youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be") to setOf("si", "feature"),
+    listOf("youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com", "youtu.be") to setOf("si", "feature"),
+    listOf("open.spotify.com") to setOf("si"),
     listOf("reddit.com", "www.reddit.com", "old.reddit.com") to setOf("share_id"),
     listOf("instagram.com", "www.instagram.com") to setOf("igsh", "igshid"),
     listOf("twitter.com", "www.twitter.com", "x.com", "www.x.com") to setOf("s", "t"),

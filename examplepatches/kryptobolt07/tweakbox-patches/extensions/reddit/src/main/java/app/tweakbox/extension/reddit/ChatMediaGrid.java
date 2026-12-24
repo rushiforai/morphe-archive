@@ -25,10 +25,14 @@ import java.util.function.LongFunction;
  * proportions. The name and message go together above or below the picture, or one on each side, as chosen in settings.
  */
 final class ChatMediaGrid extends ViewGroup {
+    /** Reddit's own spacing and type under a picture in search. */
+    private static final int CAPTION_GAP_DP = 4, TEXT_SP = 12, LINE_SP = 16;
+
     private final Object session;
     private final ChatSearchRows.Callback callback;
     private final LongFunction<String> date;
     private final Function<ChatSearchIndex.Message, ChatMediaRows.Identity> identity;
+    private final Function<ChatSearchIndex.Message, String> text;
     private final int gutter, rowGap, minWide, labels, place, quality;
     private final int[] heights = new int[ChatMediaRows.BATCH], tops = new int[ChatMediaRows.BATCH];
     private final boolean[] first = new boolean[ChatMediaRows.BATCH];
@@ -36,12 +40,14 @@ final class ChatMediaGrid extends ViewGroup {
     private boolean wide;
 
     ChatMediaGrid(Context context, Object session, ChatSearchRows.Callback callback,
-                  LongFunction<String> date, Function<ChatSearchIndex.Message, ChatMediaRows.Identity> identity) {
+                  LongFunction<String> date, Function<ChatSearchIndex.Message, ChatMediaRows.Identity> identity,
+                  Function<ChatSearchIndex.Message, String> text) {
         super(context);
         this.session = session;
         this.callback = callback;
         this.date = date;
         this.identity = identity;
+        this.text = text;
         gutter = dp(context, ChatMediaRows.GUTTER_DP);
         rowGap = dp(context, ChatMediaRows.ROW_GAP_DP);
         minWide = dp(context, ChatMediaRows.MIN_WIDE_DP);
@@ -104,6 +110,7 @@ final class ChatMediaGrid extends ViewGroup {
         final ChatSkeletons.MediaImageView image;
         final GradientDrawable surface, border = new GradientDrawable();
         final TextView badge;
+        final Drawable sentArrow;
         LinearLayout byline;
         ChatAvatarView avatar;
         TextView name, sender, message;
@@ -119,41 +126,33 @@ final class ChatMediaGrid extends ViewGroup {
             setOnClickListener(v -> { if (match != null) callback.onMediaClick(match); });
             if (Diagnostics.RECORDING) Diagnostics.watch(this, "results.media");
 
-            boolean together = ChatMediaRows.nameAbove(place) == ChatMediaRows.messageAbove(place)
-                    && ChatMediaRows.sender(labels) && ChatMediaRows.message(labels);
+            boolean light = Color.red(color(c, "rdt_body_color")) >= 128;
+            int weak = light ? 0xff5c6c74 : 0xff8ba2ad, strong = light ? 0xff333d42 : 0xffb7cad4;
+            sentArrow = ChatMediaRows.sender(labels) ? sentArrow(c) : null;
             if (ChatMediaRows.sender(labels)) {
                 byline = new LinearLayout(c);
                 byline.setGravity(Gravity.CENTER_VERTICAL);
                 avatar = ChatPeople.createAvatarView(c);
-                byline.addView(avatar, dp(c, ChatAvatarView.ROW_WIDTH_DP / 2), dp(c, ChatAvatarView.ROW_HEIGHT_DP / 2));
-                name = text(c, "Body.Small");
-                name.setTextColor(color(c, "rdt_body_text_color"));
-                // Next to the message, the message leads, as a title does in Reddit's own search.
-                if (!together) name.setTypeface(name.getTypeface(), Typeface.BOLD);
+                avatar.setSmall();
+                byline.addView(avatar, dp(c, ChatAvatarView.SMALL_DP), dp(c, ChatAvatarView.SMALL_DP));
+                name = label(c, "roboto_regular", weak);
                 name.setSingleLine();
-                name.setEllipsize(TextUtils.TruncateAt.END);
-                sender = text(c, "Meta");
-                sender.setTextColor(color(c, "rdt_meta_text_color"));
+                name.setCompoundDrawablePadding(dp(c, 3));
+                sender = label(c, "roboto_regular", weak);
                 sender.setSingleLine();
-                sender.setEllipsize(TextUtils.TruncateAt.END);
-                sender.setCompoundDrawablePadding(dp(c, 4));
                 LinearLayout names = new LinearLayout(c);
                 names.setOrientation(VERTICAL);
-                names.setPaddingRelative(dp(c, 6), 0, 0, 0);
+                names.setPaddingRelative(dp(c, CAPTION_GAP_DP), 0, 0, 0);
                 names.addView(name, new LayoutParams(-1, -2));
                 names.addView(sender, new LayoutParams(-1, -2));
                 byline.addView(names, new LayoutParams(0, -2, 1));
             }
             if (ChatMediaRows.message(labels)) {
-                message = text(c, "Body");
-                message.setTextColor(color(c, "rdt_body_text_color"));
-                message.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-                if (together) message.setTypeface(message.getTypeface(), Typeface.BOLD);
+                message = label(c, "roboto_semi_bold", strong);
                 message.setMaxLines(2);
-                message.setEllipsize(TextUtils.TruncateAt.END);
             }
-            if (ChatMediaRows.nameAbove(place)) add(byline, 0, 6);
-            if (ChatMediaRows.messageAbove(place)) add(message, 0, 6);
+            if (ChatMediaRows.nameAbove(place)) add(byline, 0, CAPTION_GAP_DP);
+            if (ChatMediaRows.messageAbove(place)) add(message, 0, CAPTION_GAP_DP);
 
             photo = new FrameLayout(c);
             surface = ChatPeople.createMediaSkeleton(c, 12);
@@ -169,21 +168,10 @@ final class ChatMediaGrid extends ViewGroup {
                 if (w != mw || h != mh) requestLayout();
             });
             photo.addView(image, -1, -1);
-            badge = text(c, "Meta");
-            badge.setTextColor(Color.WHITE);
-            badge.setTypeface(badge.getTypeface(), Typeface.BOLD);
-            GradientDrawable pill = new GradientDrawable();
-            pill.setColor(Color.argb(184, 0, 0, 0));
-            pill.setCornerRadius(dp(c, 4));
-            badge.setBackground(pill);
-            badge.setPadding(dp(c, 5), dp(c, 1), dp(c, 5), dp(c, 1));
-            FrameLayout.LayoutParams bp = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.END);
-            int inset = dp(c, 6);
-            bp.setMargins(inset, inset, inset, inset);
-            photo.addView(badge, bp);
+            badge = mediaBadge(c);
             addView(photo, new LayoutParams(-1, 1));
-            if (!ChatMediaRows.nameAbove(place)) add(byline, 6, 0);
-            if (!ChatMediaRows.messageAbove(place)) add(message, 6, 0);
+            if (!ChatMediaRows.nameAbove(place)) add(byline, CAPTION_GAP_DP, 0);
+            if (!ChatMediaRows.messageAbove(place)) add(message, CAPTION_GAP_DP, 0);
         }
 
         private void add(View label, int topDp, int bottomDp) {
@@ -192,20 +180,49 @@ final class ChatMediaGrid extends ViewGroup {
             addView(label, new LayoutParams(-1, -2));
         }
 
-        /** Second line of the name: who sent it in a group, and an arrow with "You" on what this account sent. */
+        /** The type under a picture in Reddit's own search: small name, then a semibold title. */
+        private TextView label(Context c, String font, int color) {
+            TextView label = new TextView(c);
+            label.setTypeface(DetailedCommentView.loadFont(c, font, Typeface.SANS_SERIF));
+            label.setTextSize(TypedValue.COMPLEX_UNIT_SP, TEXT_SP);
+            label.setIncludeFontPadding(false);
+            float line = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, LINE_SP,
+                    c.getResources().getDisplayMetrics());
+            label.setLineSpacing(Math.round(line) - label.getPaint().getFontMetricsInt(null), 1f);
+            label.setTextColor(color);
+            label.setEllipsize(TextUtils.TruncateAt.END);
+            return label;
+        }
+
+        private TextView mediaBadge(Context c) {
+            TextView label = text(c, "Meta");
+            label.setTextColor(Color.WHITE);
+            label.setTypeface(label.getTypeface(), Typeface.BOLD);
+            GradientDrawable pill = new GradientDrawable();
+            pill.setColor(Color.argb(184, 0, 0, 0));
+            pill.setCornerRadius(dp(c, 4));
+            label.setBackground(pill);
+            label.setPadding(dp(c, 5), dp(c, 1), dp(c, 5), dp(c, 1));
+            FrameLayout.LayoutParams at = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.END);
+            int inset = dp(c, 6);
+            at.setMargins(inset, inset, inset, inset);
+            photo.addView(label, at);
+            return label;
+        }
+
+        private Drawable sentArrow(Context c) {
+            Drawable arrow = c.getDrawable(icon(c, "icon_send_fill")).mutate();
+            arrow.setTint(accent(c));
+            int size = dp(c, 12);
+            arrow.setBounds(0, 0, size, size);
+            return arrow;
+        }
+
+        /** Who sent it is a second line under a group's name, or an arrow before the name on what this account sent. */
         private void bindSender(Context c, ChatMediaRows.Identity who) {
-            boolean shown = who.sent || !who.sender.isEmpty();
-            sender.setVisibility(shown ? VISIBLE : GONE);
-            if (!shown) return;
-            sender.setText(who.sent ? c.getString(string(c, "you")) : ChatPreview.name(c, who.sender, who.senderGone));
-            Drawable arrow = null;
-            if (who.sent) {
-                arrow = c.getDrawable(icon(c, "icon_send_fill")).mutate();
-                arrow.setTint(sender.getCurrentTextColor());
-                int size = dp(c, 12);
-                arrow.setBounds(0, 0, size, size);
-            }
-            sender.setCompoundDrawablesRelative(arrow, null, null, null);
+            name.setCompoundDrawablesRelative(who.sent ? sentArrow : null, null, null, null);
+            sender.setVisibility(who.sender.isEmpty() ? GONE : VISIBLE);
+            if (!who.sender.isEmpty()) sender.setText(ChatPreview.name(c, who.sender, who.senderGone));
         }
 
         void resolveMediaSize() {
@@ -226,7 +243,7 @@ final class ChatMediaGrid extends ViewGroup {
             Context c = getContext();
             ChatMediaRows.Identity who = identity.apply(m);
             CharSequence displayName = ChatPreview.name(c, who.name, who.gone);
-            String caption = ChatMediaRows.message(m.body);
+            String caption = text.apply(m);
             if (name != null) {
                 name.setText(displayName);
                 bindSender(c, who);

@@ -1,27 +1,25 @@
 package app.hushmessenger.patches.controls
 
+import app.hushmessenger.patches.stockApksByProfile
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.DexFileFactory
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
-import java.nio.file.Files
-import java.nio.file.Path
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
+import app.hushmessenger.patches.StockFixtureCache
 
 private const val BAR_OWNER = "LX/5Mx;"
 private const val HELD = "LX/D4u;"
@@ -32,7 +30,10 @@ private const val MORE_OWNER = "LX/6PS;"
 private const val MORE_LIST = "$MORE_OWNER->A04:$IMMUTABLE_LIST"
 private const val LIST_BUILDER = "Lcom/google/common/collect/ImmutableList\$Builder;"
 private const val COPY = "$IMMUTABLE_LIST->copyOf(Ljava/util/Collection;)$IMMUTABLE_LIST"
-private const val BUILD = "LX/35T;->A01(${LIST_BUILDER}Ljava/lang/Iterable;)$IMMUTABLE_LIST"
+private const val BUILD = "LX/3Ax;->A00($LIST_BUILDER)$IMMUTABLE_LIST"
+/** armeabi-v7a's build, which takes the last items too. */
+private const val BUILD_WITH_REST = "LX/3BL;->A01(${LIST_BUILDER}Ljava/lang/Iterable;)$IMMUTABLE_LIST"
+private const val ADD_ALL = "$LIST_BUILDER->addAll(Ljava/lang/Iterable;)$LIST_BUILDER"
 private const val LIST_SIZE = "Ljava/util/AbstractCollection;->size()I"
 private const val SHEET_BUILDER = "LX/Gs7;"
 
@@ -85,7 +86,8 @@ private val MORE_BODY = """
     move-result-object v1
     new-instance v0, Ljava/util/ArrayList;
     invoke-direct {v0}, Ljava/util/ArrayList;-><init>()V
-    invoke-static {v1, v0}, $BUILD
+    invoke-virtual {v1, v0}, $ADD_ALL
+    invoke-static {v1}, $BUILD
     move-result-object v9
     :build
     new-instance v1, $SHEET_BUILDER
@@ -107,7 +109,8 @@ private val SHARED_SHEET_BODY = """
     move-result-object v1
     new-instance v0, Ljava/util/ArrayList;
     invoke-direct {v0}, Ljava/util/ArrayList;-><init>()V
-    invoke-static {v1, v0}, $BUILD
+    invoke-virtual {v1, v0}, $ADD_ALL
+    invoke-static {v1}, $BUILD
     move-result-object v9
     :build
     new-instance v1, $SHEET_BUILDER
@@ -212,8 +215,10 @@ class MessageActionsTest {
             "lists read off two fields" to changed(MORE_BODY, "iget-object v0, v7, $MORE_LIST", "iget-object v0, v7, $MORE_OWNER->A05:$IMMUTABLE_LIST"),
             "no test right after the read" to changed(MORE_BODY, "iget-object v9, v7, $MORE_LIST\n", "iget-object v9, v7, $MORE_LIST\nnop\n"),
             "a sort that isn't skipped by a test" to changed(MORE_BODY, "if-eqz v17, :build", "if-gez v17, :build"),
-            "the sorted list in another register" to changed(MORE_BODY, "invoke-static {v1, v0}, $BUILD\nmove-result-object v9", "invoke-static {v1, v0}, $BUILD\nmove-result-object v3"),
-            "a sorted list made some other way" to changed(MORE_BODY, "invoke-static {v1, v0}, $BUILD", "invoke-static {v1, v0}, $IMMUTABLE_LIST->of(Ljava/lang/Object;Ljava/lang/Object;)$IMMUTABLE_LIST"),
+            "the sorted list in another register" to changed(MORE_BODY, "invoke-static {v1}, $BUILD\nmove-result-object v9", "invoke-static {v1}, $BUILD\nmove-result-object v3"),
+            "a build that takes something else along" to changed(MORE_BODY, "invoke-static {v1}, $BUILD", "invoke-static {v1, v0}, ${BUILD_WITH_REST.replace("Ljava/lang/Iterable;", "Ljava/lang/Object;")}"),
+            "a build that takes the rest first" to changed(MORE_BODY, "invoke-static {v1}, $BUILD", "invoke-static {v0, v1}, LX/3BL;->A01(Ljava/lang/Iterable;$LIST_BUILDER)$IMMUTABLE_LIST"),
+            "a sorted list made some other way" to changed(MORE_BODY, "invoke-static {v1}, $BUILD", "invoke-static {v1, v0}, $IMMUTABLE_LIST->of(Ljava/lang/Object;Ljava/lang/Object;)$IMMUTABLE_LIST"),
             "the sheet written over before the builder" to changed(MORE_BODY, "invoke-direct {v0}, Ljava/util/ArrayList;-><init>()V\n", "invoke-direct {v0}, Ljava/util/ArrayList;-><init>()V\nconst/4 v7, 0x0\n"),
             "a second way into the builder" to changed(MORE_BODY, "if-eqz v17, :build\n", "if-eqz v17, :build\nif-nez v9, :build\n"),
             "the builder made in the list's register" to changed(MORE_BODY, "new-instance v1, $SHEET_BUILDER\ninvoke-direct {v1}", "new-instance v9, $SHEET_BUILDER\ninvoke-direct {v9}"),
@@ -310,6 +315,23 @@ class MessageActionsTest {
         assertEquals(before.map { it.opcode }, code.filterIndexed { i, _ -> i !in at until at + 5 }.map { it.opcode })
     }
 
+    @Test fun anArmv7SheetWhoseBuildTakesTheLastItemsIsHookedTheSameWay() {
+        val body = changed(MORE_BODY, "invoke-virtual {v1, v0}, $ADD_ALL\ninvoke-static {v1}, $BUILD\n", "invoke-static {v1, v0}, $BUILD_WITH_REST\n")
+        val classes = listOf(barClass(), moreClass(moreMethod(body)))
+        assertEquals(setOf(ACTIONS_MORE), found(classes, MESSAGE_ACTIONS_MORE))
+        validateControls(mirroredControls(classes), setOf(MESSAGE_ACTIONS_MORE))
+        val method = moreMethod(body)
+        val before = method.code()
+        val at = before.indexOfFirst { it.opcode == Opcode.NEW_INSTANCE && it.reference() == SHEET_BUILDER }
+        injectControl(MESSAGE_ACTIONS_MORE, mapOf(MESSAGE_ACTIONS_MORE to listOf(method)))
+        val code = method.code()
+        assertEquals(before.take(at), code.take(at))
+        assertEquals(before.drop(at), code.drop(at + 5))
+        assertEquals(MORE_LIST, code[at].reference())
+        assertEquals(listOf(9, 1), code[at + 1].arguments(), "Messenger's sorted list and the handed one")
+        assertEquals(at + 5, code.branchTarget(code.indexOfFirst { it.opcode == Opcode.IF_EQZ }))
+    }
+
     @Test fun theSharedSheetTakesBothHooksInEitherOrder() {
         for (first in listOf(MESSAGE_ACTIONS_MORE, SAVE_VOICE_MENU)) {
             val method = fixtureMethod(ACTIONS_MORE, SHARED_SHEET_BODY, 25)
@@ -343,16 +365,12 @@ class MessageActionsTest {
         assertFailsWith<PatchException> { injectControl(MESSAGE_ACTIONS, mapOf(MESSAGE_ACTIONS to listOf(moreMethod()))) }
     }
 
-    @Test fun everySupportedBuildReadsBothHooks() {
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        assertEquals(controlProfiles.size, apks.size)
+    @Tag("native") @Test fun everySupportedBuildReadsBothHooks() {
+        val apks = stockApksByProfile()
         for (apk in apks) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
             activeProfile = controlProfileFor(code)
-            val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val classes = dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes }
+            val classes = StockFixtureCache.classes(apk)
             val bar = findMessageActions(classes)
             val more = findMessageActionsMore(classes)
             assertEquals(activeProfile.hooks.getValue(MESSAGE_ACTIONS), bar.map { it.hookId() }.toSet(), code)

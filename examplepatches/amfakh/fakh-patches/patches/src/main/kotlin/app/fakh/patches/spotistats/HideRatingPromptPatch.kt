@@ -20,8 +20,8 @@ private const val LOAD_FALSE = 0x9100C2C0.toInt()
  * when the list type changes, each before opening its "Are you enjoying the app?" dialog.
  */
 private val APP_REVIEW_ENABLED = listOf(
-    exact("9140f362"), // add x2, PP, #0x3c, lsl #12
-    exact("f946d042"), // ldr x2, [x2, #0xda0]: "app_review_enabled"
+    exact("9140f762"), // add x2, PP, #0x3d, lsl #12
+    exact("f9467442"), // ldr x2, [x2, #0xce8]: "app_review_enabled"
     free("97e364bc", 0xFC000000), // RevenewRemoteConfigService.getBool
     free("37200dc0", 0xFFF8001F), // tbnz w0, #4: skip the dialog when false
 )

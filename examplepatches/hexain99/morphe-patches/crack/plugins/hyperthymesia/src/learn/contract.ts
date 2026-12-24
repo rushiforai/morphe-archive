@@ -12,7 +12,9 @@ import type { Change, Confirmation, RoleDraft } from '../store/facts.ts';
 import { CLOSED_PHASES } from '../store/view.ts';
 import type { Known } from '../store/view.ts';
 import type { Line } from './history.ts';
-import { AGENT_INSTRUCTIONS, EXTRACTION_INSTRUCTIONS } from './prompt.ts';
+import { UNEDITED } from '../prompts.ts';
+import type { PromptEdit } from '../prompts.ts';
+import { STANDARD } from './prompt.ts';
 import renderRequest from './request.hbs';
 import { isRecord } from '../../../lib/util.ts';
 
@@ -212,6 +214,7 @@ export function describeRow(row: Known): string {
  * The request for the batch, with the turn before it for reference. `ranked` are the revisions of
  * the known rows the batch and that turn are most about, best first, for a room that knows more
  * than a request tells. With `tools` the model hands in its answer through the tools of agent.ts.
+ * `edit` is the player's of the instructions.
  */
 export function buildRequest(
   known: ReadonlyArray<Known>,
@@ -219,9 +222,13 @@ export function buildRequest(
   batch: ReadonlyArray<Line>,
   ranked: ReadonlyArray<number> = [],
   tools = false,
+  edit: PromptEdit = UNEDITED,
 ): string {
   return renderRequest({
-    instructions: tools ? AGENT_INSTRUCTIONS : EXTRACTION_INSTRUCTIONS,
+    standard: STANDARD,
+    ...edit,
+    tools,
+    limits: { title: TITLE_LIMIT, body: BODY_LIMIT, value: VALUE_LIMIT },
     known: knownRows(known, ranked).map(describeRow),
     context,
     batch,
@@ -428,7 +435,7 @@ export function readObservations(
       if (!title || !body || size(title) > TITLE_LIMIT || size(body) > BODY_LIMIT) {
         return drop('no title or sentence of the length asked for');
       }
-      if (/\[\/?기억\]/.test(title + body)) {
+      if (/\[\/?(?:OOC )?기억\]/.test(title + body)) {
         return drop('the sentence holds a reminder mark');
       }
 

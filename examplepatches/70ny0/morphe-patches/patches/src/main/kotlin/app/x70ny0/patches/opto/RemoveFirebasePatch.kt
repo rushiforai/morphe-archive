@@ -11,7 +11,6 @@ private const val ANALYTICS = "Lcom/google/firebase/analytics/FirebaseAnalytics;
 private const val CRASHLYTICS = "Lcom/google/firebase/crashlytics/FirebaseCrashlytics;"
 private const val MEASUREMENT = "Lcom/google/android/gms/internal/measurement/zzed;"
 private const val TASK = "Lcom/google/android/gms/tasks/Task;"
-private const val STRING = "Ljava/lang/String;"
 
 // Every Firebase ComponentRegistrar in this build. getComponents returns an empty list, so no
 // Firebase component is ever registered even if discovery runs.

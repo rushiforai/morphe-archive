@@ -130,11 +130,11 @@ export interface AiStore extends Omit<Ai, keyof AiHelpers | keyof AiPicker> {
     onCode: (code: DeviceCode) => void,
     signal: AbortSignalLike,
   ): Promise<void>;
-  /** Starts an Antigravity sign-in: the Google page to open, and what finishing it checks against. */
+  /** Starts an Antigravity sign-in: the page to open, and the verifier finishing it proves the sign-in with. */
   antigravityAuthorize(): Promise<Authorization>;
   /**
-   * Finishes an Antigravity sign-in with the address the browser was sent to, as pasted, and stores
-   * the tokens and the account's project. Rejects with a message for the user, or "aborted".
+   * Finishes an Antigravity sign-in with the code its page showed, as pasted, and stores the tokens
+   * and the account's project. Rejects with a message for the user, or "aborted".
    */
   antigravityLogin(
     id: string,

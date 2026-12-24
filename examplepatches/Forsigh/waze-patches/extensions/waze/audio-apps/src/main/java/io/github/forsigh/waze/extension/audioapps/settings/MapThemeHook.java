@@ -166,7 +166,9 @@ public final class MapThemeHook {
                 return;
             }
             File skins = new File(new File(new File(dataDir, "waze"), "skins"), "default");
-            File pristineDir = new File(context.getFilesDir(), "forsigh_skins");
+            File baseDir = context.getNoBackupFilesDir();
+            if (baseDir == null) baseDir = context.getFilesDir();
+            File pristineDir = new File(baseDir, "forsigh_skins");
             if (!pristineDir.exists() && !pristineDir.mkdirs()) {
                 return;
             }

@@ -15,6 +15,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.*
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 
@@ -46,6 +47,21 @@ internal const val MARK_READ_VIEW_TAG = "hush_mark_read_button"
 internal const val QR_BUTTON = "Lcom/facebook/messaging/payments/plugins/core/qrscannerbutton/ThreadViewTitleBarQRScannerButtonImplementation;"
 internal const val QR_BUTTON_NAME = "messaging.payments.core.qrscannerbutton.ThreadViewTitleBarQRScannerButtonImplementation"
 internal const val QR_BUTTON_TAG = "thread_view_title_bar_qr_scanner_button"
+internal const val CALL_REQUEST_BUTTON = "Lcom/facebook/messaging/rtc/plugins/threadviewbutton/callrequest/implementation/BICCallRequestButton;"
+internal const val CALL_REQUEST_BUTTON_NAME = "messaging.rtc.threadviewbutton.callrequest.implementation.BICCallRequestButton"
+internal const val CALL_REQUEST_BUTTON_TAG = "call_request_button"
+
+/** A plugin button in the older bar whose block the Mark as read button copies: its class, plugin name and test tag. */
+internal data class MarkTemplate(val type: String, val name: String, val tag: String)
+
+/**
+ * The QR scanner button until 590. 591 drops that plugin, and the call request button's block, built the same way from
+ * the same classes, takes its place. The first one the bar has is used.
+ */
+internal val MARK_TEMPLATES = listOf(
+    MarkTemplate(QR_BUTTON, QR_BUTTON_NAME, QR_BUTTON_TAG),
+    MarkTemplate(CALL_REQUEST_BUTTON, CALL_REQUEST_BUTTON_NAME, CALL_REQUEST_BUTTON_TAG),
+)
 internal const val THREAD_SCHEME = "Lcom/facebook/messaging/threadview/scheme/interfaces/ThreadViewColorScheme;"
 internal const val MIG_SCHEME = "Lcom/facebook/mig/scheme/interfaces/MigColorScheme;"
 /** Messenger's own Mark as read icon, named in its icon enum's initializer. */
@@ -64,18 +80,25 @@ private const val LIST_BUILDER = "Lcom/google/common/collect/ImmutableList\$Buil
 
 /**
  * Where Messenger's newer chat top bar, its factory, hands back the button list its builder just built: [site] is the
- * first return the details button reaches, of [list], built by the [build] call. [session], [thread] and [mig] are
- * the parameters, which the hook hands over on entry, and [scratch] three low locals it moves them through there.
+ * first return the details button reaches, of [list], built by the [build] call (591: the instruction right after the
+ * build). [session], [thread] and [mig] are the parameters, which the hook hands over on entry, and [scratch] three
+ * low locals it moves them through there.
  */
 internal data class MarkReadFactory(
     val site: Int, val list: Int, val session: Int, val thread: Int, val mig: Int, val scratch: List<Int>, val build: String,
     /** 590's further returns of the same list, cut or whole, each with the register it returns. */
     val more: List<Pair<Int, Int>> = emptyList(),
+    /**
+     * 591's factory has no such parameters: it reads them off the screen object its receiver holds. Then [session],
+     * [thread] and [mig] are all the receiver, and this is the holder field, then its session, chat and colors fields.
+     */
+    val held: List<String> = emptyList(),
 )
 
 /**
- * How this build's chat top bar makes its QR scanner button, which the Mark as read button copies with Messenger's own
- * Mark as read icon and a listener that holds the extension's tag. Each value is read from the build at discovery.
+ * How this build's chat top bar makes its template button (the QR scanner button, or 591's call request button),
+ * which the Mark as read button copies with Messenger's own Mark as read icon and a listener that holds the
+ * extension's tag. Each value is read from the build at discovery.
  * [site] is the builder's last instruction before it walks the finished list, where [list] and [socket] still hold
  * the list and the plugin socket. [factory] is the newer top bar, which calls the same details button builder.
  */
@@ -108,6 +131,8 @@ internal data class MarkReadRecipe(
     val details: String,
     /** The type the provider's Object result is cast to (590), or null where the provider returns it already. */
     val iconCast: String? = null,
+    /** The bar's own static helper that cuts the button list (591), or null where the bar cuts it itself. */
+    val capHelper: String? = null,
 ) {
     /** The top bar methods whose seam is in. Two controls share it, and whichever comes first writes it. */
     val seamWritten = mutableSetOf<String>()
@@ -174,7 +199,8 @@ internal fun Method.markReadSite(list: Int, socket: Int, socketType: String): In
 /**
  * Messenger's top bar keeps the first [MARK_READ_MOST_BUTTONS] buttons: the one reaching definition of its one subList
  * end is that constant, handed to the cut directly or through one move. 589's armv7 bars keep it in a high register and
- * move it down before the cut; arm64's and 588's hand it over directly.
+ * move it down before the cut; arm64's and 588's hand it over directly. 591 moved the cut into a static helper of the
+ * bar's own class ([markReadCapCall]), which then holds it the same way.
  */
 internal fun Method.markReadCapMatches(): Boolean {
     val code = markCode()
@@ -182,6 +208,24 @@ internal fun Method.markReadCapMatches(): Boolean {
     val end = code[cut].markArgs().getOrNull(2) ?: return false
     val flow = try { ReadFlow(this) } catch (_: PatchException) { return false }
     return flow.narrowConstantAt(cut, end, depth = 1) == MARK_READ_MOST_BUTTONS
+}
+
+/** The bar's one call to a static helper of its own class that takes the button list and returns it, or null. */
+internal fun Method.markReadCapCall(): String? {
+    val calls = markCode().mapNotNull { insn ->
+        (insn.markRef() as? MethodReference)?.takeIf {
+            insn.opcode == Opcode.INVOKE_STATIC && it.definingClass == definingClass && it.params() == listOf(IMMUTABLE_LIST) && it.returnType == IMMUTABLE_LIST
+        }
+    }
+    return calls.singleOrNull()?.toString()
+}
+
+/** 591's cut: the bar has none of its own and hands the list to one helper that cuts it the way [markReadCapMatches] reads. */
+private fun Method.markReadCapHelper(byType: Map<String, ClassDef>): String? {
+    if (markCode().any { it.markRef()?.toString() == SUB_LIST }) return null
+    val id = markReadCapCall() ?: return null
+    val helper = byType[definingClass]?.methods?.singleOrNull { it.hookId() == id } ?: return null
+    return id.takeIf { AccessFlags.STATIC.isSet(helper.accessFlags) && helper.implementation != null && helper.markReadCapMatches() }
 }
 
 /**
@@ -209,7 +253,9 @@ private fun Instruction.isListBuildHelper(byType: Map<String, ClassDef>): Boolea
  * accepts, with nothing between that build and the return that writes the list, branches or is landed on. Returns the
  * details button never reaches, such as early lists, are left alone. The account, chat and colors are parameters
  * of their own types, each declared once. The hook hands them over on entry, since 590 reuses their registers before
- * it builds the list. Null when the shape moved.
+ * it builds the list. 591's factory is a lambda's invoke() with no parameters, which reads them off the screen object
+ * it holds ([markHeldChat]), and its returns also serve lists the details button never reaches, so its hook goes on
+ * the built list right after the build. Null when the shape moved.
  */
 internal fun Method.markReadFactorySite(details: String, isBuild: (Instruction) -> Boolean): MarkReadFactory? {
     if (returnType !in FACTORY_RETURNS || implementation == null) return null
@@ -246,9 +292,28 @@ internal fun Method.markReadFactorySite(details: String, isBuild: (Instruction) 
         val list = built.registerA
         val after = reach(build + 1) ?: return null
         if (build in after || after.filter { code[it].opcode == Opcode.RETURN_OBJECT }.sorted() != returns) return null
-        if (edges.any { (from, to) -> to in after && from !in after }) return null
         if (after.any { it != build + 1 && code[it].markWrites(list) }) return null
-        sites = returns.map { r ->
+        val entries = try {
+            code.indices.filter { it !in after }.any { i -> flow.successors(i).any { it in after } }
+        } catch (_: PatchException) { return null }
+        if (entries || edges.any { (from, to) -> to in after && from !in after }) {
+            // 591 inlines the factory into its caller, which hands back its other lists through the same returns. The
+            // hook then takes the built list itself, ahead of its null check and cut, and every return is that list or
+            // a call's cut of it. No handler lands past the build, and nothing lands on the hook.
+            if (edges.any { (from, to) -> (from == -1 && to in after) || to in build + 1..build + 2 }) return null
+            if (code.getOrNull(build + 2) == null) return null
+            val into = after.associateWith { mutableSetOf<Int>() }
+            for (i in after) for (next in flow.successors(i)) into[next]?.add(i)
+            for (r in returns) {
+                val out = (code[r] as OneRegisterInstruction).registerA
+                if (out == list) continue
+                val cut = code.markLastWrites(r, out, into).singleOrNull() ?: return null
+                val ref = code[cut - 1].markRef() as? MethodReference ?: return null
+                if (code[cut].opcode != Opcode.MOVE_RESULT_OBJECT || cut - 1 !in after || code[cut - 1].opcode != Opcode.INVOKE_VIRTUAL ||
+                    code[cut - 1].markArgs().firstOrNull() != list || ref.returnType != IMMUTABLE_LIST) return null
+            }
+            sites = listOf(build + 2 to list)
+        } else sites = returns.map { r ->
             val out = (code[r] as OneRegisterInstruction).registerA
             if (out != list) {
                 // A cut: a virtual call on the list returning an ImmutableList, its answer moved out, then only a null check.
@@ -265,16 +330,44 @@ internal fun Method.markReadFactorySite(details: String, isBuild: (Instruction) 
     val self = if (AccessFlags.STATIC.isSet(accessFlags)) 0 else 1
     fun words(of: List<String>) = of.sumOf { if (it == "J" || it == "D") 2 else 1 }
     fun param(type: String) = types.indices.singleOrNull { types[it] == type }?.let { i -> parameterRegister(self + words(types.take(i))) }
-    val session = param(FB_USER_SESSION) ?: return null
-    val thread = param(THREAD_KEY_TYPE) ?: return null
-    val mig = param(MIG_SCHEME) ?: return null
+    val chat = listOf(FB_USER_SESSION, THREAD_KEY_TYPE, MIG_SCHEME)
+    val params = chat.map { param(it) }
+    val held = if (params.all { it == null } && chat.none { it in types }) markHeldChat(code) ?: return null else emptyList()
+    val (session, thread, mig) = if (held.isEmpty()) params.map { it ?: return null } else List(3) { parameterRegister(0) }
     // Locals only: an instance factory's receiver sits right above them.
     val locals = implementation!!.registerCount - words(types) - self
     val outs = sites.map { it.second }
     val scratch = (0 until minOf(16, locals)).filter { it !in outs }.take(3)
     if (outs.any { it > 15 } || scratch.size < 3) return null
     val (site, list) = sites.first()
-    return MarkReadFactory(site, list, session, thread, mig, scratch, code[build].markRef().toString(), sites.drop(1))
+    return MarkReadFactory(site, list, session, thread, mig, scratch, code[build].markRef().toString(), sites.drop(1), held)
+}
+
+/** Each write of [register] that reaches [at] with no other write between, along the flow [into] maps backwards. */
+private fun List<Instruction>.markLastWrites(at: Int, register: Int, into: Map<Int, Set<Int>>): Set<Int> {
+    val found = mutableSetOf<Int>()
+    val seen = mutableSetOf<Int>()
+    val pending = ArrayDeque(into[at].orEmpty())
+    while (pending.isNotEmpty()) {
+        val i = pending.removeFirst()
+        if (!seen.add(i)) continue
+        if (this[i].markWrites(register)) found.add(i) else pending.addAll(into[i].orEmpty())
+    }
+    return found
+}
+
+/**
+ * 591's factory, inlined into a lambda's invoke(), reads the account, chat and colors off the screen object the lambda
+ * keeps (`LX/90c;->this$0:LX/8wg;`): the one field of the factory's own class whose type the code reads exactly one
+ * field of each from. The holder field, then those three, or null.
+ */
+private fun Method.markHeldChat(code: List<Instruction>): List<String>? {
+    if (AccessFlags.STATIC.isSet(accessFlags)) return null
+    val reads = code.filter { it.opcode == Opcode.IGET_OBJECT }.mapNotNull { it.markRef() as? FieldReference }.distinctBy { it.id() }
+    val chat = listOf(FB_USER_SESSION, THREAD_KEY_TYPE, MIG_SCHEME)
+    fun on(holder: FieldReference) = chat.map { type -> reads.filter { it.definingClass == holder.type && it.type == type } }
+    val holder = reads.filter { it.definingClass == definingClass && on(it).all { fields -> fields.size == 1 } }.singleOrNull() ?: return null
+    return listOf(holder.id()) + on(holder).map { it.single().id() }
 }
 
 /**
@@ -293,30 +386,30 @@ internal fun ReadFlow.narrowConstantAt(target: Int, register: Int, depth: Int = 
     return null
 }
 
-/** Reads the recipe from the one builder that names the QR scanner plugin and reads it from the socket, or null. */
+/** Reads the recipe from the one builder that names a [MARK_TEMPLATES] plugin and reads it from the socket, or null. */
 internal fun resolveMarkReadRecipe(classes: Iterable<ClassDef>, tables: Map<String, Map<Int, String>> = activeStringTables): MarkReadRecipe? {
     val byType = classes.classesByType()
-    val bar = markReadBar(classes) ?: return null
+    val (bar, template) = markReadBar(classes) ?: return null
     val c = bar.markCode()
-    val name = c.indices.singleOrNull { (c[it].markRef() as? StringReference)?.string == QR_BUTTON_NAME } ?: return null
-    val plugin = (name until c.size).firstOrNull { c[it].opcode == Opcode.IGET_OBJECT && (c[it].markRef() as? FieldReference)?.type == QR_BUTTON } ?: return null
+    val name = c.indices.singleOrNull { (c[it].markRef() as? StringReference)?.string == template.name } ?: return null
+    val plugin = (name until c.size).firstOrNull { c[it].opcode == Opcode.IGET_OBJECT && (c[it].markRef() as? FieldReference)?.type == template.type } ?: return null
     val pluginRead = c[plugin] as TwoRegisterInstruction
     val socketType = (c[plugin].markRef() as FieldReference).definingClass
     val add = (plugin until c.size).firstOrNull { c[it].markRef()?.toString() == COLLECTION_ADD } ?: return null
     val list = c[add].markArgs().first()
     val block = (plugin..add).map { it to c[it] }
-    val qr = byType[QR_BUTTON] ?: return null
+    val qr = byType[template.type] ?: return null
 
     // The button's builder is the one class the block constructs from a label String; the rest of the block fills it in.
     val builder = block.map { it.second }.mapNotNull { insn ->
         (insn.markRef() as? MethodReference)?.takeIf { insn.opcode == Opcode.INVOKE_DIRECT && it.name == "<init>" && it.params() == listOf("Ljava/lang/String;") }?.definingClass
     }.distinct().singleOrNull() ?: return null
     val flow = try { ReadFlow(bar) } catch (_: PatchException) { return null }
-    val scan = MarkBlockScan(c, block, builder, flow, pluginRead)
+    val scan = MarkBlockScan(c, block, builder, flow, pluginRead, template)
     val iconField = scan.iconRead ?: return null
     // The plugin keeps more than one lazy of the icon's type, so the field is the one the block reads, by name.
     if (qr.fields.none { it.name == iconField.name && it.type == iconField.type && !AccessFlags.STATIC.isSet(it.accessFlags) }) return null
-    val iconSource = markIconSource(qr, iconField) ?: return null
+    val iconSource = markIconSource(classes, qr, iconField) ?: return null
     val provider = scan.iconProvider ?: return null
     val providerType = scan.iconCast ?: provider.substringAfter(')')
     val setterMethod = markIconSetter(classes, providerType, builder) ?: return null
@@ -327,7 +420,7 @@ internal fun resolveMarkReadRecipe(classes: Iterable<ClassDef>, tables: Map<Stri
     val store = setterCode.getOrNull(2)?.markRef() as? FieldReference
     if (resolve == null || resolve.definingClass != providerType || resolve.params() != listOf(iconType) || resolve.returnType != "I" ||
         store == null || store.definingClass != builder || store.type != "I") return null
-    // The QR block does the same two steps inline, so the helper is the button's own way of setting an icon.
+    // The template block does the same two steps inline, so the helper is the button's own way of setting an icon.
     if (block.none { it.second.markRef()?.toString() == resolve.toString() } ||
         block.none { it.second.opcode == Opcode.IPUT && it.second.markRef()?.toString() == store.toString() }) return null
     val icon = markIconName(byType, iconType) ?: return null
@@ -352,7 +445,7 @@ internal fun resolveMarkReadRecipe(classes: Iterable<ClassDef>, tables: Map<Stri
     if (listOf(socketClass, builderClass, specClass, listenerClass).any { !it.isPublic() }) return null
     if (markPublicStatics(byType, listOf(iconSource, provider, setter)) != true) return null
     val site = bar.markReadSite(list, pluginRead.registerB, socketType) ?: return null
-    if (!bar.markReadCapMatches()) return null
+    val capHelper = if (bar.markReadCapMatches()) null else bar.markReadCapHelper(byType) ?: return null
     val tag = scan.tagField ?: return null
     // The extension leaves a full bar's call buttons in place by these tags. 587's family B looks one up in a string table.
     if (MARK_READ_CALL_TAGS.any { c.indexOfAnchor(it, tables) < 0 }) return null
@@ -363,21 +456,39 @@ internal fun resolveMarkReadRecipe(classes: Iterable<ClassDef>, tables: Map<Stri
     if (byType[IMMUTABLE_LIST]?.methods?.none { it.hookId() == LIST_COPY && AccessFlags.STATIC.isSet(it.accessFlags) && AccessFlags.PUBLIC.isSet(it.accessFlags) } != false) return null
     return MarkReadRecipe(bar, click, socketType, session, thread, scheme, scan.mig ?: return null, builder, scan.builderScheme ?: return null,
         tag, scan.listenerField ?: return null, iconSource, provider, setter, icon, listenerType,
-        scan.listenerCase ?: return null, target, specType, site, list, pluginRead.registerB, titleBar, titleBarSite, detailsRef, scan.iconCast)
+        scan.listenerCase ?: return null, target, specType, site, list, pluginRead.registerB, titleBar, titleBarSite, detailsRef, scan.iconCast,
+        capHelper)
 }
 
 // resolveMarkReadRecipe's scans and lookups live in the functions below. Inlined into it they made it over 8000 bytes
 // of bytecode, which the JVM never compiles (ART skips methods that size too), so it ran interpreted (#148, #150).
 
-/** The one method that names the QR scanner plugin's button and reads the plugin. */
-private fun markReadBar(classes: Iterable<ClassDef>): Method? = markReadBars.methods(classes).singleOrNull()
+/**
+ * The one method that names a template plugin's button and reads the plugin, with that template: the first template
+ * any method names, which then has to be one method.
+ */
+private fun markReadBar(classes: Iterable<ClassDef>): Pair<Method, MarkTemplate>? {
+    val bars = markReadBars.methods(classes)
+    for (template in MARK_TEMPLATES) {
+        val named = bars.filter { it.namesMarkTemplate(template) }
+        if (named.isNotEmpty()) return named.singleOrNull()?.let { it to template }
+    }
+    return null
+}
+
+private fun Method.namesMarkTemplate(template: MarkTemplate): Boolean {
+    val code = markCode()
+    return code.any { (it.markRef() as? StringReference)?.string == template.name } &&
+        code.any { it.opcode == Opcode.IGET_OBJECT && (it.markRef() as? FieldReference)?.type == template.type }
+}
 
 internal val markReadBars = MethodCheck {
-    val qrName = StringMatch(QR_BUTTON_NAME)
+    val names = MARK_TEMPLATES.map { StringMatch(it.name) to it.type }
     val test: MethodTest = { _, m ->
         val code = m.markCode()
-        code.any { qrName.matches(it.markRef()) } &&
-            code.any { it.opcode == Opcode.IGET_OBJECT && (it.markRef() as? FieldReference)?.type == QR_BUTTON }
+        names.any { (name, type) ->
+            code.any { name.matches(it.markRef()) } && code.any { it.opcode == Opcode.IGET_OBJECT && (it.markRef() as? FieldReference)?.type == type }
+        }
     }
     test
 }
@@ -388,9 +499,9 @@ internal val markIconSetters = methodCheck { cls, m ->
         m.implementation != null && m.parameterTypes.size == 3
 }
 
-/** What the QR button's block reads and stores on its builder, in one pass over the block. */
+/** What the template button's block reads and stores on its builder, in one pass over the block. */
 private class MarkBlockScan(c: List<Instruction>, block: List<Pair<Int, Instruction>>, builder: String, flow: ReadFlow,
-    pluginRead: TwoRegisterInstruction) {
+    pluginRead: TwoRegisterInstruction, template: MarkTemplate) {
     var mig: String? = null
     var builderScheme: String? = null
     var tagField: String? = null
@@ -411,7 +522,7 @@ private class MarkBlockScan(c: List<Instruction>, block: List<Pair<Int, Instruct
                 ref is StringReference && insn is OneRegisterInstruction -> strings[insn.registerA] = ref.string
                 insn.opcode == Opcode.IGET_OBJECT && ref is FieldReference -> {
                     if (ref.definingClass == THREAD_SCHEME && ref.type == MIG_SCHEME) mig = ref.id()
-                    if (ref.definingClass == QR_BUTTON && ref.type != THREAD_SCHEME && ref.type != CONTEXT) iconRead = ref
+                    if (ref.definingClass == template.type && ref.type != THREAD_SCHEME && ref.type != CONTEXT) iconRead = ref
                 }
                 insn.opcode == Opcode.INVOKE_STATIC && ref is MethodReference && ref.params().size == 1 && iconRead != null &&
                     ref.returnType.startsWith("L") && iconProvider == null -> {
@@ -431,7 +542,7 @@ private class MarkBlockScan(c: List<Instruction>, block: List<Pair<Int, Instruct
                     val value = (insn as TwoRegisterInstruction).registerA
                     when {
                         ref.type == MIG_SCHEME -> builderScheme = ref.id()
-                        ref.type == "Ljava/lang/String;" && strings[value] == QR_BUTTON_TAG -> tagField = ref.id()
+                        ref.type == "Ljava/lang/String;" && strings[value] == template.tag -> tagField = ref.id()
                         value == listenerRegister -> listenerField = ref.id()
                     }
                 }
@@ -449,14 +560,22 @@ private class MarkBlockScan(c: List<Instruction>, block: List<Pair<Int, Instruct
     }
 }
 
-/** The QR plugin's constructor fills its icon field from a no-argument static call, which the button calls itself. */
-private fun markIconSource(qr: ClassDef, iconField: FieldReference): String? =
-    qr.methods.filter { it.name == "<init>" }.flatMap { ctor ->
+/**
+ * The template plugin's constructor fills its icon field from a no-argument static call, which the button calls itself.
+ * 591's plugins have no constructor of their own: a static factory on the socket makes each one and fills its fields,
+ * so then the methods that make one are read instead.
+ */
+private fun markIconSource(classes: Iterable<ClassDef>, qr: ClassDef, iconField: FieldReference): String? =
+    (qr.methods.filter { it.name == "<init>" }.ifEmpty {
+        codeReferrers(classes, types = listOf(qr.type)).map { it.second }.filter { m ->
+            m.markCode().any { it.opcode == Opcode.NEW_INSTANCE && (it.markRef() as? TypeReference)?.type == qr.type }
+        }
+    }).flatMap { ctor ->
         val ic = ctor.markCode()
         (2 until ic.size).mapNotNull { k ->
             val store = ic[k].markRef() as? FieldReference
             val source = ic[k - 2].markRef() as? MethodReference
-            if (ic[k].opcode == Opcode.IPUT_OBJECT && store?.name == iconField.name && ic[k - 1].opcode == Opcode.MOVE_RESULT_OBJECT &&
+            if (ic[k].opcode == Opcode.IPUT_OBJECT && store?.name == iconField.name && store.definingClass == qr.type && ic[k - 1].opcode == Opcode.MOVE_RESULT_OBJECT &&
                 // 590's source returns a subtype of the field's lazy; the store into the field vouches for it.
                 ic[k - 2].opcode == Opcode.INVOKE_STATIC && source != null && source.parameterTypes.isEmpty() && source.returnType.startsWith("L")) source.toString() else null
         }
@@ -560,7 +679,8 @@ internal fun MutableMethod.validateMarkReadBar(): MarkReadRecipe {
         return recipe
     }
     markReadRequire(markReadSite(recipe.list, recipe.socket, recipe.socketType) == recipe.site, "list walk")
-    markReadRequire(markReadCapMatches(), "button limit")
+    markReadRequire(recipe.capHelper?.let { markReadCapCall() == it && markCode().none { i -> i.markRef()?.toString() == SUB_LIST } }
+        ?: markReadCapMatches(), "button limit")
     return recipe
 }
 
@@ -582,10 +702,18 @@ internal fun MutableMethod.injectMarkReadBar() {
     """.trimIndent())
     // The account, chat and colors go over on entry, where the parameters still hold them, as 590 reuses their registers
     // before it builds the list. No local is live there yet, and a jump back to the top still lands on the stock code.
-    addInstructions(0, """
+    // 591 reads them off the screen object its receiver holds, which its own first steps read too.
+    addInstructions(0, if (f.held.isEmpty()) """
         move-object/from16 v$a, v${f.session}
         move-object/from16 v$b, v${f.thread}
         move-object/from16 v$c, v${f.mig}
+        invoke-static {v$a, v$b, v$c}, $MARK_READ_ENTER
+    """.trimIndent() else """
+        move-object/from16 v$a, v${f.session}
+        iget-object v$a, v$a, ${f.held[0]}
+        iget-object v$b, v$a, ${f.held[2]}
+        iget-object v$c, v$a, ${f.held[3]}
+        iget-object v$a, v$a, ${f.held[1]}
         invoke-static {v$a, v$b, v$c}, $MARK_READ_ENTER
     """.trimIndent())
 }
@@ -648,7 +776,7 @@ internal fun markReadSocketBuilder(stub: MutableMethod, recipe: MarkReadRecipe):
 }
 
 /**
- * The button(session, thread, mig) stub's replacement: the QR scanner block with the chat's tag as the listener's
+ * The button(session, thread, mig) stub's replacement: the template button's block with the chat's tag as the listener's
  * Object, Messenger's Mark as read icon, the extension's label and test tag. Null whenever the chat isn't known yet or
  * the colors aren't Messenger's color scheme.
  */

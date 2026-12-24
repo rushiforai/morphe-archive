@@ -57,13 +57,13 @@ class NativeBubblesTest {
         }
     }
 
-    /** 589 read each holder through two fields with no null check, and 590 null-checks the value it just fetched. */
+    /** 589 read each holder through two fields with no null check. Since 590 the gate null-checks the value it just fetched. */
     @Test fun aTwoFieldHolderFetchOrANullCheckOfAnotherValueIsRefused() {
-        rejected(eligibility = bubbleEligibilityMethod().apply { replaceInstruction(4, "iget-object v0, v0, LX/13Z;->A00:LX/13Y;") })
-        rejected(eligibility = bubbleEligibilityMethod().apply { replaceInstruction(6, "invoke-static {v1}, LX/ZGV;->A0o(Ljava/lang/Object;)V") })
-        rejected(mode = nativeBubbleModeMethod().apply { replaceInstruction(15, "iget-object v0, v0, LX/13Z;->A00:LX/13Y;") })
-        rejected(mode = nativeBubbleModeMethod().apply { replaceInstruction(8, "invoke-static {v0}, LX/ZGV;->A0o(Ljava/lang/Object;)V") })
-        rejected(mode = nativeBubbleModeMethod().apply { replaceInstruction(17, "invoke-static {v1}, LX/ZGV;->A0o(Ljava/lang/Object;)V") })
+        rejected(eligibility = bubbleEligibilityMethod().apply { replaceInstruction(6, "iget-object v0, v0, LX/13Y;->A00:LX/13X;") })
+        rejected(eligibility = bubbleEligibilityMethod().apply { replaceInstruction(8, "invoke-static {v1}, LX/Vka;->A0r(Ljava/lang/Object;)V") })
+        rejected(mode = nativeBubbleModeMethod().apply { replaceInstruction(15, "iget-object v0, v0, LX/13Y;->A00:LX/13X;") })
+        rejected(mode = nativeBubbleModeMethod().apply { replaceInstruction(8, "invoke-static {v0}, LX/Vka;->A0r(Ljava/lang/Object;)V") })
+        rejected(mode = nativeBubbleModeMethod().apply { replaceInstruction(17, "invoke-static {v1}, LX/Vka;->A0r(Ljava/lang/Object;)V") })
     }
 
     private fun rejected(eligibility: MutableMethod = bubbleEligibilityMethod(), mode: MutableMethod = nativeBubbleModeMethod(),
@@ -85,7 +85,14 @@ class NativeBubblesTest {
             25 to "return v0",
         )) rejected(mode = nativeBubbleModeMethod().apply { replaceInstruction(at, instruction) })
         rejected(eligibility = bubbleEligibilityMethod().apply { replaceInstruction(1, "const/16 v0, 0x1d") })
-        rejected(eligibility = bubbleEligibilityMethod().apply { replaceInstruction(14, "return v1") })
+        for ((at, instruction) in listOf(
+            3 to "const-string v0, \"another_reason\"",
+            13 to "const-string v0, \"another_reason\"",
+            15 to "const/4 v0, 0x1",
+            16 to "return-object v1",
+        )) rejected(eligibility = bubbleEligibilityMethod().apply { replaceInstruction(at, instruction) })
+        rejected(eligibility = bubbleEligibilityMethod(flags = 0))
+        rejected(mode = nativeBubbleModeMethod().apply { replaceInstruction(4, "nop") })
     }
 
     @Test fun aLateCompiledCapabilityFailureCannotLeaveEitherHostTargetEdited() {
@@ -113,6 +120,25 @@ class NativeBubblesTest {
         val ambiguous = found(mode, duplicate)
         assertEquals(2, ambiguous.getValue("bubble_mode").size)
         assertFailsWith<PatchException> { validateControls(ambiguous, setOf("bubble_mode")) }
+    }
+
+    /** Through 590 the device check answered yes or no from an instance method. Only 591's reason counts now. */
+    @Test fun theOldYesOrNoDeviceCheckIsNotFound() {
+        val body = """
+            sget v1, Landroid/os/Build${'$'}VERSION;->SDK_INT:I
+            invoke-virtual {v0}, Landroid/app/ActivityManager;->isLowRamDevice()Z
+            move-result v0
+            return v0
+        """.trimIndent()
+        fun found(method: MutableMethod) =
+            mirroredControls(listOf(fixtureClass(method.definingClass, listOf(method)))).getValue("bubbles").map { it.hookId() }
+        val reason = bubbleEligibilityMethod()
+        assertEquals(listOf(reason.hookId()), found(reason))
+        assertTrue(found(fixtureMethod("LX/2ZW;->A00()Z", body, 3)).isEmpty())
+        assertTrue(found(bubbleEligibilityMethod(flags = 0)).isEmpty())
+        val other = fixtureMethod("LX/2ZW;->A00(Landroid/content/Context;)Ljava/lang/String;",
+            body.replace("move-result v0\nreturn v0", "move-result v0\nconst/4 v0, 0x0\nreturn-object v0"), 3, AccessFlags.STATIC.value)
+        assertTrue(found(other).isEmpty())
     }
 
     @Test fun olderReleasesRolloutSpecifiersAreRefused() {

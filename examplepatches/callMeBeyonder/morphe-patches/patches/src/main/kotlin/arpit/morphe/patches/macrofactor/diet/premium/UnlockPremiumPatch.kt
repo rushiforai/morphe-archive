@@ -16,7 +16,7 @@ private const val EXTENSION_CLASS = "Larpit/morphe/extension/macrofactor/diet/Un
 internal val dietExtensionPatch = sharedExtensionPatch("macrofactor")
 
 /**
- * MacroFactor (`com.sbs.diet`) premium unlock, for 5.8.11 and 5.8.13.
+ * MacroFactor (`com.sbs.diet`) premium unlock, for 5.8.16.
  *
  * Every `CustomerInfo` is built by RevenueCat's 5-arg `CustomerInfoFactory.buildCustomerInfo`
  * overload, so rewriting the subscriber JSON there covers the online, offline and cached parse

@@ -16,7 +16,6 @@ import semicoloncolonel.mobilestream.patches.straitstimes.shared.filterWebViewLo
 val hideSubscribeBannerPatch = bytecodePatch(
     name = "Hide subscribe banner",
     description = "Blanks the subscribe banner at the top of articles. An empty bar stays where it was.",
-    default = false,
 ) {
     category("Interface")
     compatibleWith(Constants.COMPATIBILITY)

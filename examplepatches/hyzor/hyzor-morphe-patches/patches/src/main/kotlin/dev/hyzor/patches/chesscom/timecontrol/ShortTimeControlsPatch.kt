@@ -1,13 +1,11 @@
 package dev.hyzor.patches.chesscom.timecontrol
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -42,41 +40,12 @@ val shortTimeControlsPatch = patch(
         markFeaturePatched("shortTimeControlsPatched")
 
         // The setter: slider stop -> minutes, instead of max(stop, 1). It lives in a shared
-        // synthetic lambda (one switch case).
-        val setterClass = classDefByOrNull { classDef ->
-            classDef.methods.any { method ->
-                val instructions = method.implementation?.instructions ?: return@any false
-                instructions.any {
-                    it.opcode == Opcode.INVOKE_STATIC && (it as? ReferenceInstruction)?.reference.let { reference ->
-                        reference is MethodReference && reference.definingClass == "Ljava/lang/Math;" && reference.name == "max"
-                    }
-                } && instructions.any {
-                    (it as? ReferenceInstruction)?.reference.let { reference ->
-                        reference is MethodReference && reference.definingClass == "Lcom/chess/entities/GameTime;" &&
-                            reference.name == "copy\$default"
-                    }
-                }
-            }
-        }
-        (setterClass?.let { classDef ->
-            mutableClassDefBy(classDef).methods.single { method ->
-                val instructions = method.implementation?.instructions ?: return@single false
-                instructions.any {
-                    it.opcode == Opcode.INVOKE_STATIC && (it as? ReferenceInstruction)?.reference.let { reference ->
-                        reference is MethodReference && reference.definingClass == "Ljava/lang/Math;" && reference.name == "max"
-                    }
-                } && instructions.any {
-                    (it as? ReferenceInstruction)?.reference.let { reference ->
-                        reference is MethodReference && reference.definingClass == "Lcom/chess/entities/GameTime;" &&
-                            reference.name == "copy\$default"
-                    }
-                }
-            }
-        } ?: throw PatchException("The minutes setter was not found")).apply {
+        // synthetic lambda (one switch case); the fingerprint finds it through the indexed call.
+        MinutesSetterFingerprint.method.apply {
             val maxIndex = indexOfFirstOrThrow(description = "Math.max") {
                 it.opcode == Opcode.INVOKE_STATIC &&
                     ((it as ReferenceInstruction).reference as MethodReference).let { ref ->
-                        ref.definingClass == "Ljava/lang/Math;" && ref.name == "max"
+                        ref.definingClass == Constants.JAVA_MATH && ref.name == "max"
                     }
             }
             val positionRegister = getInstruction<FiveRegisterInstruction>(maxIndex).registerC
@@ -94,9 +63,10 @@ val shortTimeControlsPatch = patch(
         }
 
         // The custom time row: the shared stepper (i) and the minutes row (b) in gamesetup.
-        // The composable file was renamed g -> i in 4.10.27, i -> f in 4.10.33 and f -> j in
-        // 4.10.36 (same methods, same shapes; each release gave the old name to a class of its own).
-        val gamesetup = mutableClassDefBy("Lcom/chess/features/gamesetup/compose/j;")
+        // The composable file was renamed g -> i in 4.10.27, i -> f in 4.10.33, f -> j in
+        // 4.10.36 and j -> h in 4.10.38 (same methods, same shapes; each release gave the old
+        // name to a class of its own).
+        val gamesetup = mutableClassDefBy("Lcom/chess/features/gamesetup/compose/h;")
         // 1) The slider range: 0..max -> sliderMin()..max for the minutes stepper (max 120).
         val stepper = gamesetup.methods.single {
             it.name == "i" && it.returnType == "V" && it.parameterTypes.size == 7
@@ -165,7 +135,7 @@ val shortTimeControlsPatch = patch(
             val valueIndex = code.take(callIndex).indexOfLast { instruction ->
                 instruction.opcode == Opcode.INVOKE_VIRTUAL &&
                     (instruction as? ReferenceInstruction)?.reference.let { reference ->
-                        reference is MethodReference && reference.definingClass == "Lcom/chess/entities/GameTime;" &&
+                        reference is MethodReference && reference.definingClass == Constants.GAME_TIME &&
                             reference.name == "getMinPerGame"
                     }
             }
@@ -186,7 +156,7 @@ val shortTimeControlsPatch = patch(
 
         // "0:30+1" where the app would print "0+1".
         CompactLabelFingerprint.method.apply {
-            addInstructionsWithLabels(
+            addInstructions(
                 0,
                 """
                     invoke-static { p0, p1 }, $TIME_CONTROLS->compactLabel(Ljava/lang/Object;Landroid/content/Context;)Ljava/lang/String;

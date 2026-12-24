@@ -95,6 +95,7 @@ public final class PlayerOverlay {
                     install(v);
                     BookmarkFloat.install(v);
                     BottomButtons.install(v);
+                    SkipButton.install(v);
                 }
 
                 @Override
@@ -102,12 +103,14 @@ public final class PlayerOverlay {
                     Host host = Host.find(v.getRootView());
                     if (host != null) host.update();
                     BookmarkFloat.update(v.getRootView());
+                    SkipButton.uninstall(v);
                 }
             });
             if (player.isAttachedToWindow()) {
                 install(player);
                 BookmarkFloat.install(player);
                 BottomButtons.install(player);
+                SkipButton.install(player);
             }
         } catch (Throwable ex) {
             Utils.logException("Player overlay: track failure", ex);
@@ -255,6 +258,8 @@ public final class PlayerOverlay {
         /** The player that the buttons act on, while they are shown. */
         private WeakReference<View> activePlayer = new WeakReference<>(null);
         private WeakReference<View> anchor = new WeakReference<>(null);
+        /** The anchor's window position when the bottom rows were placed. */
+        private final int[] rowsAnchorAt = new int[2];
         private boolean loggedShown;
         /** The settings the rows were built with ({@link #layoutKey}). */
         private int builtLayout;
@@ -268,10 +273,16 @@ public final class PlayerOverlay {
         /** Player and anchor window positions and player width the cache was computed for. */
         private int lineGeometry;
         private int[] lineCache;
+        /** The full screen button {@link #lineCache} ends at, or null, and its window x then. */
+        private WeakReference<View> lineIcon = new WeakReference<>(null);
+        private int lineIconX;
         /** {@link #topBounds} cache. */
         private long topAt;
         private int topGeometry;
         private int[] topCache;
+        /** The icon {@link #topCache} was measured from, and its window position then. */
+        private WeakReference<View> topIcon = new WeakReference<>(null);
+        private final int[] topIconAt = new int[2];
         private boolean topMissing;
         /** A {@link #retryTop} is posted; retries left before giving up until the top bar is found. */
         private boolean topRetryPosted;
@@ -279,6 +290,11 @@ public final class PlayerOverlay {
         private static final int TOP_RETRIES = 20;
         private final Runnable retryTop = () -> {
             topRetryPosted = false;
+            update();
+        };
+        /** Posted by {@link #placeWhenSettled}. */
+        private final Runnable settled = () -> {
+            topAt = 0; // Measure the room again.
             update();
         };
         /** Hidden because the app's drawer is open; checked every frame until it closes. */
@@ -457,7 +473,10 @@ public final class PlayerOverlay {
                         update();
                     } else {
                         layer.setAlpha(effectiveAlpha(a));
+                        followAnchor(a);
                     }
+                    // After update() too: it may have placed the row from the cached icon position.
+                    if (layer.getVisibility() == View.VISIBLE) followTopIcon();
                 } else if (hiddenForDrawer && !AppMenu.isKnownDrawerOpen(root)) {
                     // The drawer slides away without a layout pass.
                     update();
@@ -466,6 +485,73 @@ public final class PlayerOverlay {
                 Utils.logException("Player overlay: pre-draw failure", ex);
             }
             return true;
+        }
+
+        /**
+         * Keeps the bottom rows on the anchor's line while it moves without a layout pass. On a tablet
+         * with 3.126.0 the controller's bottom row settles 27px lower after the rows are placed, and
+         * they stayed above it until the next layout (v3126-tab 06-u1 to 06-a3).
+         */
+        private void followAnchor(View found) {
+            int[] at = new int[2];
+            found.getLocationInWindow(at);
+            int dx = at[0] - rowsAnchorAt[0];
+            int dy = at[1] - rowsAnchorAt[1];
+            // The right row ends at the full screen button, which moves further than the anchor
+            // when the app scales the player (v3126-tab3 s2d-2: the speed text ran into it).
+            int dxRight = dx;
+            View icon = lineIcon.get();
+            if (lineCache != null && icon != null && icon.isAttachedToWindow()) {
+                int[] iconAt = new int[2];
+                icon.getLocationInWindow(iconAt);
+                dxRight = iconAt[0] - lineIconX;
+                lineIconX = iconAt[0];
+                lineCache[1] += dxRight;
+            }
+            if (dx == 0 && dy == 0 && dxRight == 0) return;
+            rowsAnchorAt[0] = at[0];
+            rowsAnchorAt[1] = at[1];
+            shift(bottomLeft, dx, dy);
+            shift(bottomRight, dxRight, dy);
+            if (dx != 0 || dxRight != 0) placeWhenSettled();
+        }
+
+        private static void shift(View row, int dx, int dy) {
+            row.setTranslationX(row.getTranslationX() + dx);
+            row.setTranslationY(row.getTranslationY() + dy);
+        }
+
+        /**
+         * Places the rows again once the app's buttons stop moving sideways: the room changed too.
+         * Not on every frame: the app scales the player while it is swiped into or out of full
+         * screen, and measuring the room scans the whole window (review of v3126-tab, #1).
+         */
+        private void placeWhenSettled() {
+            layer.removeCallbacks(settled);
+            layer.postDelayed(settled, 100);
+        }
+
+        /**
+         * Keeps the top row on the line of the app's icons while those move without a layout pass:
+         * the top bar slides in with the controller, and in 3.126.0 its status bar inset goes away
+         * after the first frames of full screen. The row stayed where the icons were when they were
+         * measured: 9px too high in both versions, up to 47px too low in 3.126.0 (v3126-1 05, 08-c).
+         */
+        private void followTopIcon() {
+            View icon = topIcon.get();
+            if (topCache == null || icon == null || !icon.isAttachedToWindow()
+                    || topRight.getVisibility() != View.VISIBLE) return;
+            int[] at = new int[2];
+            icon.getLocationInWindow(at);
+            int dx = at[0] - topIconAt[0];
+            int dy = at[1] - topIconAt[1];
+            if (dx == 0 && dy == 0) return;
+            topIconAt[0] = at[0];
+            topIconAt[1] = at[1];
+            topCache[1] += dx;
+            topCache[2] += dy;
+            shift(topRight, dx, dy);
+            if (dx != 0) placeWhenSettled();
         }
 
         /** Decides visibility and position. Runs on every layout of the window. */
@@ -711,6 +797,8 @@ public final class PlayerOverlay {
             player.getLocationInWindow(playerAt);
             int[] anchorAt = new int[2];
             found.getLocationInWindow(anchorAt);
+            rowsAnchorAt[0] = anchorAt[0];
+            rowsAnchorAt[1] = anchorAt[1];
             float centerY = anchorAt[1] - layerAt[1] + found.getHeight() / 2f;
             boolean shown = false;
 
@@ -1547,12 +1635,18 @@ public final class PlayerOverlay {
             int bottom = anchorAt[1] + found.getHeight();
             int playerRight = playerAt[0] + player.getWidth();
             List<int[]> line = new ArrayList<>();
-            collectLine(root, top, bottom, line);
+            List<View> views = new ArrayList<>();
+            collectLine(root, top, bottom, line, views);
             int end = playerRight - dp(56);
             int[] fullScreen = null;
-            for (int[] item : line) {
+            View fullScreenView = null;
+            for (int i = 0; i < line.size(); i++) {
+                int[] item = line.get(i);
                 boolean icon = item[2] == 0 && item[1] - item[0] >= dp(32) && item[1] >= playerRight - dp(24);
-                if (icon && (fullScreen == null || item[1] - item[0] > fullScreen[1] - fullScreen[0])) fullScreen = item;
+                if (icon && (fullScreen == null || item[1] - item[0] > fullScreen[1] - fullScreen[0])) {
+                    fullScreen = item;
+                    fullScreenView = views.get(i);
+                }
             }
             if (fullScreen != null) end = fullScreen[0];
             int lastRight = anchorAt[0] + found.getWidth();
@@ -1569,6 +1663,8 @@ public final class PlayerOverlay {
             lineAt = now;
             lineGeometry = geometry;
             lineCache = result;
+            lineIcon = new WeakReference<>(fullScreenView);
+            lineIconX = end;
             return result;
         }
 
@@ -1579,24 +1675,33 @@ public final class PlayerOverlay {
          * that icon's. The start is the right edge of anything else on that line left of it (the
          * title, the close button). The drawer's own X is not counted. Null without such an icon
          * (not kept: the controller may be mid fade-in); otherwise kept for a second.
-         * The icons are exactly 24dp; RN snaps each edge to the pixel grid, so at a density where
+         * The icons are exactly 24dp in 3.124.0; in 3.126.0 the clickable boxes are 48x26dp (close: 56dp,
+         * cast: 24dp). RN snaps each edge to the pixel grid, so at a density where
          * 24dp is not whole pixels one can come out a pixel narrower: hence 20dp, not 24.
          * Evidence: device dumps sub-1 02-row (lock 2156..2204, ⋮ 2260..2308, title ..510).
          */
         private int[] topBounds(View player, int[] playerAt) {
             long now = android.os.SystemClock.uptimeMillis();
             int geometry = java.util.Arrays.hashCode(new int[]{playerAt[0], playerAt[1], player.getWidth(), player.getHeight()});
-            if (topGeometry == geometry && now - topAt < 1000 && topCache != null) return topCache;
+            View measured = topIcon.get();
+            if (topGeometry == geometry && now - topAt < 1000 && topCache != null
+                    && measured != null && measured.isAttachedToWindow()) return topCache;
             int bandTop = playerAt[1];
             int bandBottom = playerAt[1] + player.getHeight() / 5;
             int middle = playerAt[0] + player.getWidth() / 2;
             List<int[]> items = new ArrayList<>();
-            collectTop(root, AppMenu.drawerPanel(root), bandTop, bandBottom, items);
+            List<View> views = new ArrayList<>();
+            collectTop(root, AppMenu.drawerPanel(root), bandTop, bandBottom, items, views);
             int[] icon = null;
-            for (int[] item : items) {
+            View iconView = null;
+            for (int i = 0; i < items.size(); i++) {
+                int[] item = items.get(i);
                 int width = item[1] - item[0];
                 boolean isIcon = item[4] == 0 && width >= dp(20) && width <= dp(64) && (item[0] + item[1]) / 2 > middle;
-                if (isIcon && (icon == null || item[0] < icon[0])) icon = item;
+                if (isIcon && (icon == null || item[0] < icon[0])) {
+                    icon = item;
+                    iconView = views.get(i);
+                }
             }
             if (icon == null) {
                 if (!topMissing) Utils.logDebug("Player overlay: no top bar icons");
@@ -1618,14 +1723,18 @@ public final class PlayerOverlay {
             topAt = now;
             topGeometry = geometry;
             topCache = result;
+            topIcon = new WeakReference<>(iconView);
+            topIconAt[0] = icon[0];
+            topIconAt[1] = icon[2];
             return result;
         }
 
         /**
          * Window {left, right, top, bottom, hasText} of clickable views and text views on screen
-         * (not ours, not in {@code skip}) centered within [bandTop, bandBottom].
+         * (not ours, not in {@code skip}) centered within [bandTop, bandBottom], and the views.
          */
-        private void collectTop(View view, View skip, int bandTop, int bandBottom, List<int[]> out) {
+        private void collectTop(View view, View skip, int bandTop, int bandBottom, List<int[]> out,
+                List<View> views) {
             if (view == layer || view == skip || view.getVisibility() != View.VISIBLE) return;
             boolean text = view instanceof TextView && hasAnyText(view, 0);
             if ((view.isClickable() || text) && view.getWidth() > 0) {
@@ -1636,12 +1745,13 @@ public final class PlayerOverlay {
                 if (center >= bandTop && center <= bandBottom && view.isShown() && view.getGlobalVisibleRect(visible)) {
                     out.add(new int[]{at[0], at[0] + view.getWidth(), at[1], at[1] + view.getHeight(),
                             text || hasAnyText(view, 3) ? 1 : 0});
+                    views.add(view);
                 }
             }
             if (view instanceof ViewGroup) {
                 ViewGroup group = (ViewGroup) view;
                 for (int i = 0; i < group.getChildCount(); i++) {
-                    collectTop(group.getChildAt(i), skip, bandTop, bandBottom, out);
+                    collectTop(group.getChildAt(i), skip, bandTop, bandBottom, out, views);
                 }
             }
         }
@@ -1689,7 +1799,7 @@ public final class PlayerOverlay {
             return null;
         }
 
-        private void collectLine(View view, int top, int bottom, List<int[]> out) {
+        private void collectLine(View view, int top, int bottom, List<int[]> out, List<View> views) {
             if (view == layer || view.getVisibility() != View.VISIBLE) return;
             // A view scaled to nothing (a button hidden by BottomButtons) is neither drawn nor
             // touched (RN skips a child whose transform cannot be inverted): its place is free.
@@ -1702,12 +1812,13 @@ public final class PlayerOverlay {
                 android.graphics.Rect visible = new android.graphics.Rect();
                 if (center >= top && center <= bottom && view.isShown() && view.getGlobalVisibleRect(visible)) {
                     out.add(new int[]{at[0], at[0] + view.getWidth(), hasAnyText(view, 3) ? 1 : 0});
+                    views.add(view);
                 }
             }
             if (view instanceof ViewGroup) {
                 ViewGroup group = (ViewGroup) view;
                 for (int i = 0; i < group.getChildCount(); i++) {
-                    collectLine(group.getChildAt(i), top, bottom, out);
+                    collectLine(group.getChildAt(i), top, bottom, out, views);
                 }
             }
         }

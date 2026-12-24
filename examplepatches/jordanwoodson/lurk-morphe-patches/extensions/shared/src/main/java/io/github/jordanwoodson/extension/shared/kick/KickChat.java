@@ -1,12 +1,10 @@
 package io.github.jordanwoodson.extension.shared.kick;
 
 import android.content.Context;
-import android.content.res.TypedArray;
 import android.net.Uri;
 import android.os.Handler;
 import android.util.Base64;
 import android.util.Log;
-import android.view.ContextThemeWrapper;
 import android.webkit.WebView;
 
 import org.json.JSONArray;
@@ -26,6 +24,7 @@ import java.util.WeakHashMap;
 import java.lang.ref.WeakReference;
 import java.util.UUID;
 
+import io.github.jordanwoodson.extension.shared.AppFont;
 import io.github.jordanwoodson.extension.shared.ChatFilter;
 import io.github.jordanwoodson.extension.shared.FontFile;
 import io.github.jordanwoodson.extension.shared.Guarded;
@@ -177,29 +176,30 @@ public final class KickChat {
             }
             String source = asset(view.getContext(), SCRIPT);
             if (source == null) return;
-            boolean fontFile = options.has("fontFile");
+            boolean fontFile = options.has("fontFile"), emojiFile = options.has("emojiFile");
             view.evaluateJavascript(source + "(" + options + ");", result -> {
                 Logger.d("chat page: " + result);
                 // Not for a page that has it: the script then says it is applied already.
-                if (fontFile && result != null && result.contains("font file")) sendFont(view);
+                if (fontFile && result != null && result.contains("font file")) sendFont(view, FONT, 0);
+                if (emojiFile && result != null && result.contains("emoji file")) sendFont(view, AppFont.EMOJI, 1);
             });
         } catch (RuntimeException | JSONException e) {
             Logger.d("chat page: " + e);
         }
     }
 
-    /** Hands the page the picked font: it can't read the app's files itself. */
-    private static void sendFont(WebView view) {
+    /** Hands the page the font picked for {@code key}, its file {@code which}: it can't read the app's files itself. */
+    private static void sendFont(WebView view, String key, int which) {
         Context context = view.getContext().getApplicationContext();
         Handler main = Guarded.handler("chat font");
         new Thread(Guarded.task("chat font", () -> {
-            byte[] font = FontFile.read(context, FONT);
+            byte[] font = FontFile.read(context, key);
             if (font == null) return;
             int parts = (font.length + FONT_PART - 1) / FONT_PART;
             for (int i = 0; i < parts; i++) {
                 int from = i * FONT_PART;
                 String call = "window.lurkChat && window.lurkChat.fontPart && window.lurkChat.fontPart(" + i + "," + parts
-                        + ",'" + Base64.encodeToString(font, from, Math.min(FONT_PART, font.length - from), Base64.NO_WRAP) + "');";
+                        + ",'" + Base64.encodeToString(font, from, Math.min(FONT_PART, font.length - from), Base64.NO_WRAP) + "'," + which + ");";
                 main.post(() -> view.evaluateJavascript(call, null));
             }
         }), "lurk-chat-font").start();
@@ -356,6 +356,15 @@ public final class KickChat {
                 font = "'Lurk font',Inter,sans-serif";
             }
         }
+        // App font: a file larger than the page can take is used in the rest of the app only.
+        Context context = Settings.isRegistered(AppFont.EMOJI) && Settings.getInt(AppFont.EMOJI) == 1 ? Settings.appContext() : null;
+        if (context != null && FontFile.fitsPage(context, AppFont.EMOJI)) {
+            options.put("emojiFile", true);
+            // A font of symbols picked for the chat itself goes first.
+            if (font == null) font = "'Lurk emojis',Inter,sans-serif";
+            else if (FontFile.SYMBOLS.equals(options.opt("fontFile"))) font = font.replace("'Lurk font',", "'Lurk font','Lurk emojis',");
+            else font = "'Lurk emojis'," + font;
+        }
         if (font != null) options.put("font", font);
         if (on(SEARCH)) {
             options.put("search", true);
@@ -398,7 +407,9 @@ public final class KickChat {
     private static String font(int choice) {
         switch (choice) {
             case 1:
-                String family = phoneFont();
+                Context context = Settings.appContext();
+                // The web view's system-ui is Roboto on every phone, so the maker's own font goes by its name.
+                String family = context == null ? null : AppFont.phoneFamily(context);
                 return (family == null ? "" : "'" + family + "',") + "system-ui,sans-serif";
             case 2:
                 return "sans-serif-condensed,sans-serif";
@@ -408,23 +419,6 @@ public final class KickChat {
                 return "monospace";
             default:
                 return null;
-        }
-    }
-
-    /**
-     * The font family the phone maker's own apps use for text, such as google-sans-text on a Pixel: the web view's
-     * system-ui is Roboto on every phone. Null when the phone names none, which leaves system-ui.
-     */
-    private static String phoneFont() {
-        Context context = Settings.appContext();
-        if (context == null) return null;
-        TypedArray values = new ContextThemeWrapper(context, android.R.style.Theme_DeviceDefault)
-                .obtainStyledAttributes(android.R.style.TextAppearance_DeviceDefault, new int[]{android.R.attr.fontFamily});
-        try {
-            String family = values.getString(0);
-            return family != null && family.matches("[A-Za-z0-9 _-]{1,64}") ? family : null;
-        } finally {
-            values.recycle();
         }
     }
 

@@ -1,7 +1,62 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "0.0.4",
+  "version": "0.0.5",
   "patches": [
+    {
+      "name": "Amazon sign-in",
+      "description": "Lets you sign in to a copy of the app installed under another package name. Use it together with a signature spoofing patch. Has no effect if the package name is unchanged.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.amazon.mShop.android.shopping",
+          "name": "Amazon Shopping",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#FF9900",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "32.13.2.100",
+              "versionCodes": {
+                "ARM64_V8A": 1241320216,
+                "ARMEABI_V7A": 1241320216,
+                "X86_64": 1241320216,
+                "X86": 1241320216
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "in.amazon.mShop.android.shopping",
+          "name": "Amazon India",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#FF9900",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "32.15.0.300",
+              "versionCodes": {
+                "ARM64_V8A": 1243210306,
+                "ARMEABI_V7A": 1243210306,
+                "X86_64": 1243210306,
+                "X86": 1243210306
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
     {
       "name": "Better translate UX",
       "description": "Changes translation languages with ISO/BCP language codes followed by whitespace. Adds an optional compact language-pair editor in Gboard settings.",
@@ -11,7 +66,7 @@
         {
           "packageName": "com.google.android.inputmethod.latin",
           "name": "Gboard",
-          "description": "Structurally checked native API. Tested on ARM64 18.0.3 and 18.5.4.",
+          "description": "Structurally checked native API. Tested on ARM64 18.0.3, 18.5.4 and 18.8.3.",
           "apkFileType": null,
           "appIconColor": null,
           "signatures": null,
@@ -67,7 +122,7 @@
         {
           "packageName": "com.google.android.inputmethod.latin",
           "name": "Gboard",
-          "description": "Structurally checked native API. Tested on ARM64 18.0.3 and 18.5.4.",
+          "description": "Structurally checked native API. Tested on ARM64 18.0.3, 18.5.4 and 18.8.3.",
           "apkFileType": null,
           "appIconColor": null,
           "signatures": null,
@@ -166,9 +221,7 @@
           "targets": [
             {
               "version": "1.16.31",
-              "versionCodes": {
-                "ARM64_V8A": 2147483647
-              },
+              "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
@@ -288,7 +341,7 @@
     },
     {
       "name": "Physical Activity spoof [RECEIVER]",
-      "description": "Receives activity overrides from same-signer transmitters through standard Google Activity Recognition subscriptions. Supports sampling, transitions and legacy sampling; no app-specific hooks.",
+      "description": "Receives activity overrides from same-signer transmitters through standard Google Activity Recognition subscriptions. Supports sampling, transitions and legacy sampling, including optimized apps; no app-specific hooks.",
       "default": false,
       "category": null,
       "compatiblePackages": null,

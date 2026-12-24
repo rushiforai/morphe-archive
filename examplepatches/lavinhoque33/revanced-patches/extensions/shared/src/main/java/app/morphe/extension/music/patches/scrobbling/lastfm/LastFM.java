@@ -6,9 +6,12 @@
  *
  * modified by lavinhoque33, 2026-10-17: ported to the RVX fork's shared extension (fork Logger/Utils
  * packages; the patches version comes from PatchStatus). API key and secret are Morphe's, unchanged.
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.extension.music.patches.scrobbling.lastfm;
+
+import static app.morphe.extension.shared.utils.StringRef.str;
 
 import androidx.annotation.Nullable;
 
@@ -329,54 +332,43 @@ public class LastFM {
         });
     }
 
-    public static void love(String sessionKey, String artist, String track) {
-        if (sessionKey == null || sessionKey.isBlank()) return;
-        ScrobbleManager.getInstance().runOnBackgroundThread(() -> {
-            try {
-                Map<String, String> params = new HashMap<>();
-                params.put("method", "track.love");
-                params.put("api_key", API_KEY);
-                params.put("sk", sessionKey);
-                params.put("artist", artist);
-                params.put("track", track);
+    // Only accessed on ScrobbleManager's single session executor. A refusal affects the API key, not the user.
+    private static boolean loveUnavailable;
 
-                executePostRequest(params);
-                Logger.printInfo(() -> "Last.fm: Loved track: " + artist + " - " + track);
-            } catch (LastFMApiException ex) {
-                Logger.printException(() -> "Last.fm API error during love", ex);
-                if (ex.getErrorCode() == 9) {
-                    Logger.printInfo(() -> "Last.fm: Session key is invalid. Logging out.");
-                    Settings.LASTFM_SESSION_KEY.resetToDefault();
-                    Settings.LASTFM_USERNAME.resetToDefault();
-                }
-            } catch (Exception e) {
-                Logger.printException(() -> "Last.fm: Failed to love track", e);
-            }
-        });
+    public static void love(String sessionKey, String artist, String track) {
+        setLoved(sessionKey, artist, track, "track.love");
     }
 
     public static void unlove(String sessionKey, String artist, String track) {
+        setLoved(sessionKey, artist, track, "track.unlove");
+    }
+
+    private static void setLoved(String sessionKey, String artist, String track, String method) {
         if (sessionKey == null || sessionKey.isBlank()) return;
         ScrobbleManager.getInstance().runOnBackgroundThread(() -> {
+            if (loveUnavailable) return;
             try {
                 Map<String, String> params = new HashMap<>();
-                params.put("method", "track.unlove");
+                params.put("method", method);
                 params.put("api_key", API_KEY);
                 params.put("sk", sessionKey);
                 params.put("artist", artist);
                 params.put("track", track);
-
                 executePostRequest(params);
-                Logger.printInfo(() -> "Last.fm: Unloved track: " + artist + " - " + track);
+                Logger.printDebug(() -> "Last.fm: " + method + " succeeded");
             } catch (LastFMApiException ex) {
-                Logger.printException(() -> "Last.fm API error during unlove", ex);
+                if (ex.getErrorCode() == 33) {
+                    loveUnavailable = true;
+                    Utils.showToastLong(str("morphe_music_lastfm_love_unavailable_toast"));
+                    return;
+                }
+                Logger.printException(() -> "Last.fm API error during " + method, ex);
                 if (ex.getErrorCode() == 9) {
-                    Logger.printInfo(() -> "Last.fm: Session key is invalid. Logging out.");
                     Settings.LASTFM_SESSION_KEY.resetToDefault();
                     Settings.LASTFM_USERNAME.resetToDefault();
                 }
-            } catch (Exception e) {
-                Logger.printException(() -> "Last.fm: Failed to unlove track", e);
+            } catch (Exception ex) {
+                Logger.printException(() -> "Last.fm: Failed to update liked track", ex);
             }
         });
     }

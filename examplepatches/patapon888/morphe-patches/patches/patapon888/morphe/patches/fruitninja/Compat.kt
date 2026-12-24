@@ -7,6 +7,6 @@ import app.morphe.patcher.patch.Compatibility
 internal val FRUIT_NINJA_CLASSIC = Compatibility(
     name = "Fruit Ninja Classic",
     packageName = "com.halfbrick.fruitninja",
-    targets = listOf(AppTarget("3.39.3", versionCode = 89972000)),
+    targets = listOf(AppTarget("3.39.6", versionCode = 91050600)),
     appIconColor = 0x3E8E2F
 )

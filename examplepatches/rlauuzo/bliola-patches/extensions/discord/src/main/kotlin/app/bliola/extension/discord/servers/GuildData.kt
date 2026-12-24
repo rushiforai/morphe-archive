@@ -23,6 +23,9 @@ internal object GuildData {
     /** The server, with its approximate member and online counts. */
     fun guild(server: String): CompletableFuture<Guild> = guilds[server]
 
+    /** Makes the next [guild] of [server] fetch it again, after Discord changed it. */
+    fun forgetGuild(server: String) = guilds.forget(server)
+
     /** The user's own membership of the server, which fails for a server the user only previews. */
     fun ownMember(server: String): CompletableFuture<GuildMember> = ownMembers[server]
 
@@ -45,6 +48,10 @@ internal class PerServer<T>(private val fetch: (String) -> CompletableFuture<T>)
         }
         future.whenComplete { _, error -> if (error != null) fetched.remove(server, future) }
         return future
+    }
+
+    fun forget(server: String) {
+        fetched.remove(server)
     }
 
     fun clear() = fetched.clear()

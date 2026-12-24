@@ -21,7 +21,7 @@ import app.zaxor.extension.zalo.shared.ZaloEnv;
  * <p>Intercepts Zalo's central Remote Config facade/store/LevelDB readers and legacy XML/DB flag
  * readers to power:
  * <ul>
- *   <li><b>Package 1 — Hidden Zalo Client Features Lab (45 verified flags across 7 live toggles):</b>
+ *   <li><b>Package 1 — Hidden Zalo Client Features Lab:</b>
  *       Undo Delete (10s), Floating Date View, Realtime Inbox Preview, Reaction Detail/Undo,
  *       In-Chat Audio Player, MiniApp PDF Preview, Native View Origin &amp; EXIF Clear,
  *       Auto-Open File After Download, HTTP/3 (QUIC), Modern CameraX Engine &amp; Document Scanner,
@@ -64,6 +64,11 @@ public final class ZaloRemoteConfig {
     public static final int FLAG_ZCLOUD_SUPPRESSED = 1 << 2;
     public static final int FLAG_TOOLTIPS_SUPPRESSED = 1 << 3;
     public static final int FLAG_TRACKERS_SUPPRESSED = 1 << 4;
+    public static final int FLAG_HIDDEN_VOICE_FIRST = 1 << 16;
+    public static final int FLAG_HIDDEN_SHORTCUTS = 1 << 12;
+    public static final int FLAG_HIDDEN_VOICE_MEDIA = 1 << 13;
+    public static final int FLAG_HIDDEN_PROFILE_TOOLS = 1 << 14;
+    public static final int FLAG_HIDDEN_BUILD_INFO = 1 << 15;
     public static final int FLAG_HIDDEN_CHAT_UX = 1 << 5;
     public static final int FLAG_HIDDEN_MEDIA_READER = 1 << 6;
     public static final int FLAG_HIDDEN_NETWORK_CAMERA = 1 << 7;
@@ -153,6 +158,11 @@ public final class ZaloRemoteConfig {
             mask |= FLAG_TRACKERS_SUPPRESSED;
         }
         if ((caps & CAP_HIDDEN_LAB) != 0) {
+            if (ZaxorPrefs.bool(ctx, ZaxorPrefs.HIDDEN_VOICE_FIRST, false)) mask |= FLAG_HIDDEN_VOICE_FIRST;
+            if (ZaxorPrefs.bool(ctx, ZaxorPrefs.HIDDEN_SHORTCUTS, false)) mask |= FLAG_HIDDEN_SHORTCUTS;
+            if (ZaxorPrefs.bool(ctx, ZaxorPrefs.HIDDEN_VOICE_MEDIA, false)) mask |= FLAG_HIDDEN_VOICE_MEDIA;
+            if (ZaxorPrefs.bool(ctx, ZaxorPrefs.HIDDEN_PROFILE_TOOLS, false)) mask |= FLAG_HIDDEN_PROFILE_TOOLS;
+            if (ZaxorPrefs.bool(ctx, ZaxorPrefs.HIDDEN_BUILD_INFO, false)) mask |= FLAG_HIDDEN_BUILD_INFO;
             if (ZaxorPrefs.bool(ctx, ZaxorPrefs.HIDDEN_CHAT_UX, false)) mask |= FLAG_HIDDEN_CHAT_UX;
             if (ZaxorPrefs.bool(ctx, ZaxorPrefs.HIDDEN_MEDIA_READER, false)) mask |= FLAG_HIDDEN_MEDIA_READER;
             if (ZaxorPrefs.bool(ctx, ZaxorPrefs.HIDDEN_NETWORK_CAMERA, false)) mask |= FLAG_HIDDEN_NETWORK_CAMERA;
@@ -180,6 +190,7 @@ public final class ZaloRemoteConfig {
     // -------------------------------------------------------------------------
 
     public static int filterInt(String key, int original) {
+        original = app.zaxor.extension.zalo.settings.Studio.config(key, original);
         if (key == null || key.isEmpty()) return original;
         try {
             String k = normalizeKey(key);
@@ -275,20 +286,68 @@ public final class ZaloRemoteConfig {
         }
     }
 
+    // Only the display branch is changed. Zalo retains its counter reset and permission checks.
+    public static int buildInfoCount(int count, int threshold) {
+        try {
+            return evaluateBuildInfoCount(count, threshold, loadLiveFlags());
+        } catch (Throwable failure) {
+            return count;
+        }
+    }
+
+    static int evaluateBuildInfoCount(int count, int threshold, int flags) {
+        return (flags & FLAG_HIDDEN_BUILD_INFO) != 0 && threshold == 10 ? threshold : count;
+    }
+
+    private static int shortcutIntFlag(String key) {
+        switch (key) {
+            case "chat@message@partial_quote@enable":
+            case "hidden_chat@suggest_mute":
+                return FLAG_HIDDEN_SHORTCUTS;
+            case "chat_voice_record@default_voice_board_mode":
+                return FLAG_HIDDEN_VOICE_FIRST; // VOICE_ONLY = 1, DICTATION = 2.
+            case "chat_voice_record@new_ui_v2_3":
+                return FLAG_HIDDEN_VOICE_MEDIA | FLAG_HIDDEN_CHAT_UX;
+            case "voicebubble@toggle_inear_enable":
+            case "mediastore@enableSearchV2":
+                return FLAG_HIDDEN_VOICE_MEDIA;
+            case "contacttab@enable_context_menu":
+            case "contacttab@show_num_new_fr_req":
+            case "friend_new_finding_ui@manage_request":
+            case "social@emoji_status@enable_reaction":
+            case "features@globalsearch@integrations@enable_emoji_status":
+            case "social@timeline_tab_zvideo@enable_user_setting":
+                return FLAG_HIDDEN_PROFILE_TOOLS;
+            case "chat_translate@footer_v2":
+            case "features@voip@enable_unstable_connecting":
+                return FLAG_HIDDEN_SPEECH_TRANSLATE_CALL;
+            default:
+                return 0;
+        }
+    }
+
+    // Match only resolved decimal account suffixes. Never store or log the identifier.
+    private static boolean scopedKey(String key, String prefix) {
+        if (!key.startsWith(prefix) || key.length() == prefix.length()) return false;
+        for (int i = prefix.length(); i < key.length(); i++) {
+            char c = key.charAt(i);
+            if (c < '0' || c > '9') return false;
+        }
+        return true;
+    }
+
+    private static int shortcutBoolFlag(String key) {
+        if ("ENABLE_EDIT_AFTER_PIN".equals(key) || scopedKey(key, "ENABLE_SEARCH_GIF_IN_PANEL_")
+                || scopedKey(key, "ENABLE_TOOL_STORAGE_RIGHT_MENU_")) return FLAG_HIDDEN_SHORTCUTS;
+        if (scopedKey(key, "ENABLE_STORY_MUSIC_")
+                || scopedKey(key, "ENABLE_PRIVACY_QUICK_SETTING_PROFILE_")) return FLAG_HIDDEN_PROFILE_TOOLS;
+        return 0;
+    }
+
     public static boolean filterLegacyBool(String key, boolean original) {
         if (key == null || key.isEmpty()) return original;
         try {
-            if (!"ENABLE_SUPPORT_HEIC_FORMAT".equals(key)
-                    && !"ENABLE_FEED_TRANSLATE".equals(key)
-                    && !"CONFIG_ENABLE_CLONE_GROUP".equals(key)
-                    && !"ENABLE_CAMERA_DOCUMENT_SCANNER".equals(key)
-                    && !"ENABLE_GALLERY_SWIPE_TO_MULTI_SELECT".equals(key)
-                    && !"CONFIG_ENABLE_GROUP_NAME_COLOR".equals(key)
-                    && !"CONFIG_ENABLE_MINI_PROFILE".equals(key)
-                    && !"ENABLE_COMMENT_PHOTO_STICKER".equals(key)
-                    && !"ENABLE_AUTO_PLAY_STICKER_IN_STICKER_POPUP".equals(key)
-                    && !"ENABLE_BIG_OLD_FILE_TOOL".equals(key)
-                    && !isChatResourceAnalyzerKey(key)
+            if (!isHiddenLegacyBoolKey(key)
                     && !"ENABLE_SUGGEST_PROMOTION".equals(key)
                     && !"ENABLE_SUBMIT_TRACKING_LOG_STICKER_PANEL".equals(key)
                     && !"ENABLE_SUBMIT_TRACKING_LOG_SUGGEST_STICKER".equals(key)) {
@@ -313,7 +372,8 @@ public final class ZaloRemoteConfig {
     }
 
     private static boolean isHiddenLegacyBoolKey(String key) {
-        return "ENABLE_SUPPORT_HEIC_FORMAT".equals(key)
+        return shortcutBoolFlag(key) != 0
+            || "ENABLE_SUPPORT_HEIC_FORMAT".equals(key)
             || "ENABLE_FEED_TRANSLATE".equals(key)
             || "CONFIG_ENABLE_CLONE_GROUP".equals(key)
             || "ENABLE_CAMERA_DOCUMENT_SCANNER".equals(key)
@@ -327,7 +387,8 @@ public final class ZaloRemoteConfig {
     }
 
     public static int filterLegacyInt(String key, int original) {
-        if (!"CONFIG_AUTO_DOWNLOAD_HD".equals(key)
+        if (!"KEEP_SUGGEST_STICKER_AFTER_SEND_MSG".equals(key)
+                && !"CONFIG_AUTO_DOWNLOAD_HD".equals(key)
                 && !"CONFIG_ENABLE_AUTO_OPEN_FILE_AFTER_DOWNLOAD".equals(key)
                 && !"ENABLE_SEARCH_MENTION_WITHOUT_PREFIX".equals(key)
                 && !"CONFIG_ENABLE_GROUP_NAME_COLOR".equals(key)
@@ -363,9 +424,14 @@ public final class ZaloRemoteConfig {
             | FLAG_HIDDEN_SOCIAL_BEAUTY
             | FLAG_HIDDEN_TOOLS_CLEANUP
             | FLAG_HIDDEN_SPEECH_TRANSLATE_CALL
+            | FLAG_HIDDEN_VOICE_FIRST
+            | FLAG_HIDDEN_SHORTCUTS
+            | FLAG_HIDDEN_VOICE_MEDIA
+            | FLAG_HIDDEN_PROFILE_TOOLS
+            | FLAG_HIDDEN_BUILD_INFO
             | FLAG_HIDDEN_NEXTGEN_CODECS;
 
-    private static boolean isManagedIntKey(String k) {
+    static boolean isManagedIntKey(String k) {
         if (k.endsWith("promote@subscription@rolled_media_view")) return true;
         switch (k) {
             // Package 2 — Ads, promos, banners, zStyle, zCloud, telemetry & wakeups
@@ -395,6 +461,7 @@ public final class ZaloRemoteConfig {
     }
 
     private static boolean isHiddenIntKey(String k) {
+        if (shortcutIntFlag(k) != 0) return true;
         switch (k) {
             // Toggle 1: Chat UX, Reactions, Voice UI v2.3, Expandable Sticker, Pin Stranger, QR E2EE & Comm4Work
             case "undo_delete_message@enable":
@@ -404,7 +471,6 @@ public final class ZaloRemoteConfig {
             case "reaction_ui@enable_undo_reaction_message_type":
             case "reaction_ui@show_reaction_on_detail":
             case "reaction_ui@show_remove_in_detail":
-            case "chat_voice_record@new_ui_v2_3":
             case "features@chat_sticker@expand_panel@enable":
             case "features@chat_sticker@expand_suggestion_new_ui@enable":
             case "features@chat_sticker@sheet_store_enable":
@@ -474,7 +540,7 @@ public final class ZaloRemoteConfig {
             case "sensitive_data_hub@enable":
             case "zalo_transfer@address_book@enable":
             case "safety@zinstant@security_hub@enable":
-            // Toggle 6: Native TTS/STT, AI Vision, Translate, Live Call ASR, VoIP PiP, Call BG & Ringtone v2
+            // Toggle 6: Native TTS/STT, AI Vision, Translate, VoIP PiP, Call BG & Ringtone v2
             case "text_to_speech@enable":
             case "text_to_speech@enable_e2ee":
             case "voice_to_text@enable":
@@ -487,11 +553,6 @@ public final class ZaloRemoteConfig {
             case "voip@enable_notif_call_style":
             case "voip@fullscreen_notification@enable":
             case "features@voip@stranger_call_setting_v2":
-            case "voip@asr@enable":
-            case "voip@asr@force_on_transcript":
-            case "voip@asr@request_consent":
-            case "voip@asr@ccss@speaker_review":
-            case "voip@asr@beta_label":
             case "voip@setting_call_background@enable":
             case "features@voip@enable_item_base_on_system_ringtone_v2":
             case "features@voip@android_version_apply_pip":
@@ -513,6 +574,7 @@ public final class ZaloRemoteConfig {
         if (k.endsWith("promote@subscription@rolled_media_view")) {
             return (flags & FLAG_ADS_SUPPRESSED) != 0 ? 0 : original;
         }
+        if ((flags & shortcutIntFlag(k)) != 0) return 1;
         switch (k) {
             // --- Package 2: Remaining Ads, Upsells, Nag Banners ---
             case "reaction_ui@enable_promotion":
@@ -549,7 +611,6 @@ public final class ZaloRemoteConfig {
             case "reaction_ui@enable_undo_reaction_message_type":
             case "reaction_ui@show_reaction_on_detail":
             case "reaction_ui@show_remove_in_detail":
-            case "chat_voice_record@new_ui_v2_3":
             case "features@chat_sticker@expand_panel@enable":
             case "features@chat_sticker@expand_suggestion_new_ui@enable":
             case "features@chat_sticker@sheet_store_enable":
@@ -638,7 +699,7 @@ public final class ZaloRemoteConfig {
             case "safety@zinstant@security_hub@enable":
                 return (flags & FLAG_HIDDEN_TOOLS_CLEANUP) != 0 ? 1 : original;
 
-            // --- Package 1 / Toggle 6: Native TTS/STT, AI Vision, Translate, Live Call ASR, VoIP PiP, Call BG & Ringtone v2 ---
+            // --- Package 1 / Toggle 6: Native TTS/STT, AI Vision, Translate, VoIP PiP, Call BG & Ringtone v2 ---
             case "text_to_speech@enable":
             case "text_to_speech@enable_e2ee":
             case "voice_to_text@enable":
@@ -650,17 +711,12 @@ public final class ZaloRemoteConfig {
             case "voip@enable_notif_call_style":
             case "voip@fullscreen_notification@enable":
             case "features@voip@stranger_call_setting_v2":
-            case "voip@asr@enable":
-            case "voip@asr@force_on_transcript":
-            case "voip@asr@ccss@speaker_review":
             case "voip@setting_call_background@enable":
             case "features@voip@enable_item_base_on_system_ringtone_v2":
             case "features@voip@android_version_apply_pip":
             case "features@voip@feature_ringtone":
                 return (flags & FLAG_HIDDEN_SPEECH_TRANSLATE_CALL) != 0 ? 1 : original;
             case "chat_translate@show_beta":
-            case "voip@asr@beta_label":
-            case "voip@asr@request_consent":
                 return (flags & FLAG_HIDDEN_SPEECH_TRANSLATE_CALL) != 0 ? 0 : original;
 
             // --- Package 1 / Toggle 7: Next-Gen JPEG XL (JXL) ---
@@ -721,6 +777,7 @@ public final class ZaloRemoteConfig {
 
     public static boolean evaluateLegacyBool(String key, boolean original, int flags) {
         if (key == null || key.isEmpty() || flags == 0) return original;
+        if ((flags & shortcutBoolFlag(key)) != 0) return true;
         switch (key) {
             case "ENABLE_SUPPORT_HEIC_FORMAT":
                 return (flags & FLAG_HIDDEN_NEXTGEN_CODECS) != 0 ? true : original;
@@ -753,6 +810,8 @@ public final class ZaloRemoteConfig {
     }
 
     public static int evaluateLegacyInt(String key, int original, int flags) {
+        if ("KEEP_SUGGEST_STICKER_AFTER_SEND_MSG".equals(key)
+                && (flags & FLAG_HIDDEN_SHORTCUTS) != 0) return 1;
         if (("CONFIG_AUTO_DOWNLOAD_HD".equals(key)
                 || "CONFIG_ENABLE_AUTO_OPEN_FILE_AFTER_DOWNLOAD".equals(key))
                 && (flags & FLAG_HIDDEN_MEDIA_READER) != 0) {

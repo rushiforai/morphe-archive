@@ -7,6 +7,7 @@ import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.string
 import app.tweakbox.patches.reddit.signedout.replaceSignedOutBridge
+import app.tweakbox.patches.shared.body
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -88,7 +89,7 @@ internal fun installHistoryAutoRefresh() {
     val sortStateField = sortStateFieldDef
 
     val dataMatch = HistoryDataSourceHeaderFingerprint.match()
-    val dataInsns = dataMatch.method.implementation!!.instructions
+    val dataInsns = dataMatch.method.body.instructions
     val sortHeaderIndex = dataInsns.indexOfFirst {
         it.opcode == Opcode.CONST_STRING &&
             ((it as ReferenceInstruction).reference as com.android.tools.smali.dexlib2.iface.reference.StringReference)
@@ -158,7 +159,7 @@ internal fun installHistoryAutoRefresh() {
 
     val effectMatch = FeedVisibilityEffectFingerprint.match()
     val effectMethod = effectMatch.method
-    val effectInsns = effectMethod.implementation!!.instructions
+    val effectInsns = effectMethod.body.instructions
     val visibilityCallIndex = effectMatch.instructionMatches[0].index
     val ifVisibleIndex = ((visibilityCallIndex + 1) until effectInsns.size).first {
         effectInsns[it].opcode == Opcode.IF_EQZ

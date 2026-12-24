@@ -1,3 +1,15 @@
+## [1.8.0](https://github.com/logm1lo/logm1lo-patches/compare/v1.7.0...v1.8.0) (2026-12-23)
+
+### New Features
+
+* **calistree:** add 6.2.4 Pro unlock support ([647da38](https://github.com/logm1lo/logm1lo-patches/commit/647da38b31eb2b1eaf033334b817d777250492de))
+
+## [1.8.0-dev.1](https://github.com/logm1lo/logm1lo-patches/compare/v1.7.0...v1.8.0-dev.1) (2026-12-23)
+
+### New Features
+
+* **calistree:** add 6.2.4 Pro unlock support ([647da38](https://github.com/logm1lo/logm1lo-patches/commit/647da38b31eb2b1eaf033334b817d777250492de))
+
 ## [1.7.0](https://github.com/logm1lo/logm1lo-patches/compare/v1.6.1...v1.7.0) (2026-12-17)
 
 ### New Features

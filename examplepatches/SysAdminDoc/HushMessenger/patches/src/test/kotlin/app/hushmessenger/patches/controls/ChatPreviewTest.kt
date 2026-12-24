@@ -1,5 +1,6 @@
 package app.hushmessenger.patches.controls
 
+import app.hushmessenger.patches.stockApksByProfile
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -12,14 +13,13 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
-import java.nio.file.Files
-import java.nio.file.Path
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
+import app.hushmessenger.patches.StockFixtureCache
 
 private const val HANDLER = "LX/Cph;"
 internal const val SYNTHETIC_CHAT_PREVIEW = "$HANDLER->A02()V"
@@ -30,7 +30,7 @@ private const val GATE = "LX/Cpg;->A00()Z"
 private const val PREVIEW_READ = "invoke-static {v4, v2, v3}, LX/18A;->A1Z(Ljava/lang/Object;J)Z"
 private const val ENCRYPTED_READ = "invoke-static {v0, v4, v2, v3}, LX/18A;->A1X(LX/30w;Ljava/lang/Object;J)Z"
 private const val WARM = "LX/Cpf;->A00()Z"
-private const val COLD_FLAG = 0x210105310008467cL
+private const val COLD_FLAG = 0x2101052d000846ffL
 private const val COLD_READ = "invoke-static {v4, v2, v3}, LX/18A;->A1Y(Ljava/lang/Object;J)Z"
 private const val READY = "LX/Cpd;->A00()Z"
 private const val ADOPT_READ = "invoke-static {v0, v4, v2, v3}, LX/18A;->A1W(LX/30w;Ljava/lang/Object;J)Z"
@@ -212,13 +212,13 @@ class ChatPreviewTest {
 
     @Test fun eachMappingHooksItsOwnHandler() {
         assertEquals(setOf(SYNTHETIC_CHAT_PREVIEW), SYNTHETIC_PROFILE.hooks.getValue(CHAT_PREVIEW))
-        assertEquals(setOf("LX/3D6;->A01(LX/1DR;LX/3D6;)Ljava/lang/Object;", "LX/3D3;->A00(ILjava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;",
-            "LX/3DC;->A07(ILjava/lang/Object;)Ljava/lang/Object;"), BASE_PROFILE.hooks.getValue(CHAT_PREVIEW))
+        assertEquals(setOf("LX/3Cj;->A07(LX/2yt;LX/3Cj;)Ljava/lang/Object;", "LX/3Ck;->A01(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;",
+            "LX/3Cu;->A09(Ljava/lang/Object;)Ljava/lang/Object;"), BASE_PROFILE.hooks.getValue(CHAT_PREVIEW))
     }
 
     // The switch says a long press opens the preview. Readers that ask other questions, or ask these some other way,
     // could turn on something that isn't the preview, so they get no hook at all.
-    @Test fun anyOtherShapeLeavesTheControlUnapplied() {
+    @Tag("native") @Test fun anyOtherShapeLeavesTheControlUnapplied() {
         val second = fixtureClass("LX/Zzq;", listOf(fixtureMethod("LX/Zzq;->A00()V", "new-instance v0, $CHAT_PREVIEW_FRAGMENT\nreturn-void", 1)))
         val cases = mapOf(
             "no preview built" to chatPreviewFixture().filter { it.type != BUILDER_CLASS },
@@ -345,17 +345,14 @@ class ChatPreviewTest {
 
     // #231: a cold Messenger also asked two flags that gave the first long press after a restart the plain menu, and
     // turning the switch on means a restart.
-    @Test fun everySupportedBuildPassesBothColdStartReadsThroughTheSwitch() {
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        val coldFlags = setOf(0x2101053100044679L, 0x210105310008467cL)
+    @Tag("native") @Test fun everySupportedBuildPassesBothColdStartReadsThroughTheSwitch() {
+        val apks = stockApksByProfile()
+        val coldFlags = setOf(0x2101052d000446fcL, 0x2101052d000846ffL)
         for (apk in apks) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
             activeProfile = controlProfileFor(code)
-            val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
             val seen = mutableSetOf<Long>()
-            for (hook in findChatPreview(dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes })) {
+            for (hook in findChatPreview(StockFixtureCache.classes(apk))) {
                 val method = MutableMethod(hook)
                 method.injectChatPreview()
                 val after = method.code()
@@ -373,16 +370,12 @@ class ChatPreviewTest {
         }
     }
 
-    @Test fun everySupportedBuildPassesEveryPreviewReadThroughTheSwitch() {
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        assertEquals(controlProfiles.size, apks.size)
+    @Tag("native") @Test fun everySupportedBuildPassesEveryPreviewReadThroughTheSwitch() {
+        val apks = stockApksByProfile()
         for (apk in apks) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
             activeProfile = controlProfileFor(code)
-            val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val hooks = findChatPreview(dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes })
+            val hooks = findChatPreview(StockFixtureCache.classes(apk))
             assertEquals(activeProfile.hooks.getValue(CHAT_PREVIEW), hooks.map { it.hookId() }.toSet(), code)
             validateControls(mapOf(CHAT_PREVIEW to hooks), setOf(CHAT_PREVIEW))
             // The long-press handler asks the encrypted-chat flag around its preview read, the cold-start flag between

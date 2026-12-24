@@ -46,7 +46,7 @@ x86 and x86_64 builds in the same folder are meant for emulators: they have no G
 
 ## Optional patches
 
-In Morphe every patch is enabled separately. The most common:
+For source builds of 0.7.28, select **GigaAM Ukrainian** separately for Ukrainian dictation and **Keys Cafe effects** for animations. The published 0.7.27 bundle has a different catalog.
 
 - **Custom layouts** — 29 extra layouts (including `Kirhe`, `Jazzuri`, `Kureichyk`, `Llerik`, `4-row`) plus runtime `.json`/`.zip` layout import in *SwiftKey Settings → Mod settings*;
 - **Extra symbols on layouts** — «», —, –, /, …, apostrophe and other symbols on long-press on Russian and English layouts;
@@ -54,7 +54,7 @@ In Morphe every patch is enabled separately. The most common:
 - **Two-finger input** — Nintype-style two-finger swipe (English layout only);
 - **Install alongside the original** — a clone next to the stock app (Microsoft sign-in does not work on the clone, see above).
 
-Enabled by default: "Offline GigaAM v4 voice input", "Microsoft sign-in without browser check", "Extra keyboard themes", "Toolbar settings", "Disable cloud sign-in prompt", "Disable telemetry", "Legacy Arabic 123 layout", "Fix dash and hyphen spacing" and "Keep clipboard history forever".
+Default selection in the 0.7.28 source catalog: Disable telemetry and tracking, Extra keyboard themes, Keep clipboard history forever, Layout Studio (visual layout editor), Legacy Arabic 123 layout, Offline GigaAM v4 voice input, Text editing panel, Theme Studio (live style.json editor), Toolbar settings.
 
 ## Step 3. Download a model
 

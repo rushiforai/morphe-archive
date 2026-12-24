@@ -107,6 +107,28 @@ public final class GboardLongPressQuickActionsRuntime {
         }
     }
 
+    // The voice extension is optional in the Samsung bundle.
+    private static volatile java.lang.reflect.Method ydicHandler;
+    private static volatile boolean voiceAbsent;
+
+    private static boolean correctYdic(InputMethodService service, String text, int code) {
+        if (voiceAbsent) return false;
+        boolean backspace = GboardTextShortcutsRuntime.isBackspaceEvent(code, text);
+        String trigger = GboardTextShortcutsRuntime.resolveTriggerText(text, code);
+        try {
+            if (ydicHandler == null) {
+                ydicHandler = Class.forName("dev.electroundead.gboardvoice.yandexdict.GboardYandexDictRuntime")
+                        .getMethod("maybeHandleInputEvent", InputMethodService.class, boolean.class, String.class, boolean.class);
+            }
+            return Boolean.TRUE.equals(ydicHandler.invoke(null, service, backspace, trigger, text != null && !text.isEmpty()));
+        } catch (ClassNotFoundException | NoSuchMethodException ex) {
+            voiceAbsent = true;
+        } catch (ReflectiveOperationException ex) {
+            android.util.Log.w("YDIC", "Correction unavailable", ex);
+        }
+        return false;
+    }
+
     public static boolean maybeHandleInputEvent(
             InputMethodService service,
             Object event) {
@@ -135,6 +157,8 @@ public final class GboardLongPressQuickActionsRuntime {
                     service, actionTypeName, pressText, selectedCode)) {
                 return true;
             }
+            if ((actionTypeName == null || "PRESS".equals(actionTypeName))
+                    && correctYdic(service, pressText, selectedCode)) return true;
             boolean enabled = GboardLongPressQuickActionsRuntimeSettings.isEnabled();
             boolean allLayouts = GboardLongPressQuickActionsRuntimeSettings.isAllLayoutsEnabled();
             boolean quickActionEvent = GboardLongPressQuickActionsPolicy

@@ -38,6 +38,7 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
 import app.morphe.extension.tiktok.blockauthor.FeedVisibility;
 import app.morphe.extension.tiktok.blockauthor.Reflect;
 import app.morphe.extension.tiktok.download.PlayerLayers;
+import app.morphe.extension.tiktok.feed.SeeThroughStatusBar;
 import app.morphe.extension.tiktok.feedfilter.LiveFilter;
 import app.morphe.extension.tiktok.live.LivePipRecord;
 import app.morphe.extension.tiktok.live.LiveWindowMenuActivity;
@@ -182,6 +183,11 @@ public final class PictureInPicture {
      * the window they show in (#554), each with the translation it had, then the one given.
      */
     private static final Map<View, float[]> PLACED = new WeakHashMap<>();
+    /**
+     * The parents of a video in TikTok's LIVE window that {@link #liftClips} keeps from cutting it
+     * off (#413), each with whether it clipped its children, and those to its padding.
+     */
+    private static final Map<ViewGroup, boolean[]> UNCLIPPED = new WeakHashMap<>();
     /** The window root class, which hands its background back inset for the system bars. */
     private static final String DECOR_VIEW = "com.android.internal.policy.DecorView";
     /** TikTok's LIVE window's root while it's backed in black (#554), with the background it had. */
@@ -666,6 +672,10 @@ public final class PictureInPicture {
             before = null;
         }
         Rect box = shownIn(video, root);
+        if (underAStatusBar(video, root, box)) {
+            liftClips(video, root);
+            box = shownIn(video, root);
+        }
         int width = box == null ? 0 : box.width();
         int height = box == null ? 0 : box.height();
         float scaleX = before == null ? video.getScaleX() : before[0];
@@ -717,16 +727,52 @@ public final class PictureInPicture {
     }
 
     /**
+     * Whether {@code video} would cover all of {@code root} but for the rows its page leaves over
+     * {@code box} for a status bar, which the small window doesn't have. TikTok only takes them
+     * away from the room the window opened with: the next one kept 75 bare rows at its top, with
+     * as many of the video's own cut off (S22, #413).
+     */
+    private static boolean underAStatusBar(View video, View root, Rect box) {
+        return box != null && box.top > SURFACE_SLACK
+                && box.top <= SeeThroughStatusBar.statusBarHeight(root) + SURFACE_SLACK
+                && box.left <= SURFACE_SLACK && box.right >= root.getWidth() - SURFACE_SLACK
+                && box.bottom >= root.getHeight() - SURFACE_SLACK
+                && video.getWidth() >= root.getWidth() - SURFACE_SLACK
+                && video.getHeight() >= root.getHeight() - SURFACE_SLACK;
+    }
+
+    /** Lets {@code video} draw past every parent of its own that starts lower than {@code root}. */
+    private static void liftClips(View video, View root) {
+        boolean lifted = false;
+        for (ViewParent at = video.getParent(); at instanceof ViewGroup && at != root; at = at.getParent()) {
+            float[] offset = offsetIn((View) at, root);
+            if (offset == null || offset[1] <= 0 || !(at.getParent() instanceof ViewGroup)) break;
+            // A view is cut to its own box by its parent.
+            ViewGroup parent = (ViewGroup) at.getParent();
+            if (!UNCLIPPED.containsKey(parent)) {
+                UNCLIPPED.put(parent, new boolean[] {parent.getClipChildren(), parent.getClipToPadding()});
+                lifted = true;
+            }
+            parent.setClipChildren(false);
+            parent.setClipToPadding(false);
+        }
+        if (!lifted) return;
+        Logger.printDebug(() -> "Picture-in-picture lets the LIVE's video cover the rows its page leaves for a status bar");
+        HookStatus.bound(HOOK_FAMILY, "LIVE over the status bar's rows in the window");
+    }
+
+    /**
      * The part of {@code root} that {@code view}'s parents let it draw in, in root's coordinates:
-     * root's own box less what each parent that clips its children cuts off. Null outside root or
-     * when nothing's left.
+     * root's own box less each parent's own that its parent cuts it to. Null outside root or when
+     * nothing's left.
      */
     private static Rect shownIn(View view, View root) {
         Rect box = new Rect(0, 0, root.getWidth(), root.getHeight());
         for (ViewParent parent = view.getParent(); parent != root; parent = parent.getParent()) {
             if (!(parent instanceof ViewGroup)) return null;
             ViewGroup group = (ViewGroup) parent;
-            if (!group.getClipChildren()) continue;
+            ViewParent over = group.getParent();
+            if (over instanceof ViewGroup && !((ViewGroup) over).getClipChildren()) continue;
             float[] at = offsetIn(group, root);
             if (at == null) return null;
             int left = Math.round(at[0]);
@@ -891,6 +937,13 @@ public final class PictureInPicture {
             if (video != null) unplace(video);
         }
         PLACED.clear();
+        for (Map.Entry<ViewGroup, boolean[]> entry : new ArrayList<>(UNCLIPPED.entrySet())) {
+            ViewGroup group = entry.getKey();
+            if (group == null) continue;
+            group.setClipChildren(entry.getValue()[0]);
+            group.setClipToPadding(entry.getValue()[1]);
+        }
+        UNCLIPPED.clear();
         if (FITTED.isEmpty()) return;
         for (Map.Entry<View, float[]> entry : new ArrayList<>(FITTED.entrySet())) {
             View video = entry.getKey();
@@ -1236,6 +1289,10 @@ public final class PictureInPicture {
      * the room had no picture yet got stuck over LIVEs that were playing (#413). Never throws.
      */
     public static void liveRoomSettled(Activity activity) {
+        keepRoomAlone(activity, true);
+    }
+
+    private static void keepRoomAlone(Activity activity, boolean moved) {
         if (Build.VERSION.SDK_INT < 26) return;
         try {
             if (activity == null || liveWindow.get() != activity || !enabled()) return;
@@ -1243,7 +1300,8 @@ public final class PictureInPicture {
             View decor = activity.getWindow().getDecorView();
             keepAsideWhileUp(decor);
             holdLiveSurfaces(decor);
-            if (!OUTGOING.isEmpty()) watchForPicture(activity);
+            // Two quick arrows leave no last video to hide, and still a dialog over the room (#413).
+            if (!OUTGOING.isEmpty() || (moved && LivePipRecord.leftDialogUp(activity))) watchForPicture(activity);
             else unbackLiveWindow();
         } catch (RuntimeException failure) {
             Logger.printException(() -> "Picture-in-picture couldn't keep the LIVE alone", failure);
@@ -1257,7 +1315,7 @@ public final class PictureInPicture {
     public static void liveRoomStayed(Activity activity) {
         if (activity == null || liveWindow.get() != activity) return;
         OUTGOING.clear();
-        liveRoomSettled(activity);
+        keepRoomAlone(activity, false);
     }
 
     /** The LIVE's activity is going away, window and all. Never throws. */
@@ -1359,7 +1417,12 @@ public final class PictureInPicture {
             return;
         }
         long waited = SystemClock.uptimeMillis() - pictureWatchFrom;
-        if (incoming && waited >= NO_PICTURE_MS && HIDDEN_OUTGOING.isEmpty()) hideLastRoom(activity);
+        if (waited >= NO_PICTURE_MS) {
+            if (incoming && HIDDEN_OUTGOING.isEmpty()) hideLastRoom(activity);
+            // #413: the last room's frame is in TikTok's own dialog over the window as well. No
+            // other room is given that one's view, so it goes with no video of the next room's too.
+            LivePipRecord.nextRoomShown(activity, false);
+        }
         if (waited >= (incoming ? NO_PICTURE_GIVE_UP_MS : NO_VIDEO_GIVE_UP_MS)) stopWaitingForPicture(incoming, waited);
         // Kept longer, the black behind the window shows as edges on one made smaller (#413).
         else if (waited >= NO_PICTURE_GIVE_UP_MS) unbackLiveWindow();
@@ -1399,6 +1462,8 @@ public final class PictureInPicture {
         pictureWatch++;
         long after = SystemClock.uptimeMillis() - pictureWatchFrom;
         unbackLiveWindow();
+        // #413: the last room's dialog lay over that picture for as long as the window was small.
+        LivePipRecord.nextRoomShown(activity, true);
         keepAsideWhileUp(activity.getWindow().getDecorView());
         // #413: a next room laid out at its full screen size after the fits gave up, with no
         // layout of the window to look again, showed only its top left corner.

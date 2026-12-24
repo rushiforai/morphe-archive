@@ -40,16 +40,71 @@ final class ClipCascadeClient {
     private long sendSequence;
     private volatile boolean localPermissionRequired;
     volatile String status = "Not connected";
+    private void setStatus(String value) {
+        status = value;
+        main.post(SettingsRoutes::statusChanged);
+    }
+    private final Runnable retry = this::start;
+    /** Main thread only: a retry is queued, and how many attempts failed in a row. */
+    private boolean waiting;
+    private int failures;
+    /** The server refused the account. Trying again would only trip its login limiter. */
+    private boolean rejected;
+    private android.net.Network network;
 
-    ClipCascadeClient(Context context) { this.context = context.getApplicationContext(); }
+    /** The server answered, but not with a usable session. */
+    private static final class Rejected extends Exception { Rejected(String message) { super(message); } }
+
+    ClipCascadeClient(Context context) {
+        this.context = context.getApplicationContext();
+        try {
+            this.context.getSystemService(android.net.ConnectivityManager.class).registerDefaultNetworkCallback(new android.net.ConnectivityManager.NetworkCallback() {
+                @Override public void onAvailable(android.net.Network value) { main.post(() -> networkChanged(value)); }
+            });
+        } catch (RuntimeException exception) { android.util.Log.w("UrroGboard", "Network changes can't be observed", exception); }
+    }
+
+    /** Sockets opened on the previous network die silently, so replace them right away. */
+    private void networkChanged(android.net.Network value) {
+        boolean changed = network != null && !network.equals(value);
+        network = value;
+        if (waiting) { main.removeCallbacks(retry); waiting = false; failures = 0; start(); }
+        else if (changed && transport != null) transport.evaluateJavascript("window.urroReconnect && urroReconnect()", null);
+    }
+
+    /** The user changed something or asked to connect: skip the queue and forget an earlier refusal. */
+    void retry() {
+        rejected = false;
+        if (waiting) { main.removeCallbacks(retry); waiting = false; }
+        start();
+    }
+
+    private void retryLater(String reason) {
+        close();
+        started = false;
+        long delay = Math.min(300000L, 5000L << Math.min(failures++, 6));
+        setStatus(reason + "; trying again in " + (delay < 60000 ? delay / 1000 + " s" : delay / 60000 + " min"));
+        main.removeCallbacks(retry);
+        waiting = main.postDelayed(retry, delay);
+    }
+
+    private void close() {
+        if (transport == null) return;
+        WebView old = transport;
+        transport = null;
+        old.evaluateJavascript("window.urroStop && urroStop()", null);
+        old.destroy();
+    }
 
     void start() {
-        if (started) return;
+        if (Looper.myLooper() != Looper.getMainLooper()) { main.post(this::start); return; }
+        waiting = false;
+        if (started || rejected) return;
         if (localPermissionRequired && !ClipPermissionActivity.granted(context)) return;
         localPermissionRequired = false;
         started = true;
         final int token = ++generation;
-        status = "Connecting";
+        setStatus("Connecting");
         io.execute(() -> {
             try {
                 JSONObject config = new JSONObject(asset("urro_clipcascade.json"));
@@ -58,16 +113,17 @@ final class ClipCascadeClient {
                 if (limit < 1 || limit > MAX_BYTES) throw new IllegalArgumentException("Invalid clipboard size limit");
                 String username = config.getString("username");
                 String hash = ClipCrypto.loginPassword(config.getString("password"));
-                crypto = new ClipCrypto(username, config.getString("password"), config.getString("salt"), config.getInt("iterations"), config.getBoolean("encryption"));
+                if (crypto == null) crypto = new ClipCrypto(username, config.getString("password"), config.getString("salt"), config.getInt("iterations"), config.getBoolean("encryption"));
                 java.net.InetAddress host = java.net.InetAddress.getByName(new URL(base).getHost());
                 if (!allowLocalNetwork(host.isSiteLocalAddress() || host.isLinkLocalAddress())) return;
+                cookies.getCookieStore().removeAll();
                 String login = request("/login", null);
                 String csrf = csrf(login);
                 request("/login", "username=" + encode(username) + "&password=" + encode(hash) + "&_csrf=" + encode(csrf));
-                if (!"OK".equals(request("/validate-session", null).trim())) throw new IllegalStateException("ClipCascade login was rejected");
+                if (!"OK".equals(request("/validate-session", null).trim())) throw new Rejected("Login rejected");
                 String mode = new JSONObject(request("/server-mode", null)).getString("mode");
                 if (!allowLocalNetwork(mode.equals("P2P"))) return;
-                if (!mode.equals("P2S") && !mode.equals("P2P")) throw new IllegalStateException("Unknown server mode");
+                if (!mode.equals("P2S") && !mode.equals("P2P")) throw new Rejected("Unknown server mode");
                 String stun = mode.equals("P2P") ? new JSONObject(request("/stun-url", null)).getString("url") : "";
                 if (mode.equals("P2S")) {
                     long serverLimit = new JSONObject(request("/max-size", null)).getLong("maxsize");
@@ -82,13 +138,21 @@ final class ClipCascadeClient {
                     for (HttpCookie cookie : cookies.getCookieStore().getCookies()) {
                         manager.setCookie(base, cookie.getName() + "=" + cookie.getValue() + "; Path=/" + (base.startsWith("https:") ? "; Secure" : ""));
                     }
-                    transport = new WebView(context);
+                    try { transport = new WebView(context); }
+                    catch (RuntimeException exception) { retryLater("Android System WebView isn't available"); return; }
                     transport.getSettings().setJavaScriptEnabled(true);
                     transport.getSettings().setAllowFileAccess(false);
                     transport.getSettings().setAllowContentAccess(false);
                     transport.getSettings().setMixedContentMode(android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW);
                     transport.addJavascriptInterface(new Bridge(token), "UrroClip");
                     transport.setWebViewClient(new WebViewClient() {
+                        // Unhandled, a dead renderer takes the whole keyboard down with it.
+                        @Override public boolean onRenderProcessGone(WebView view, android.webkit.RenderProcessGoneDetail detail) {
+                            if (transport == view) transport = null;
+                            view.destroy();
+                            if (started && generation == token) { generation++; retryLater("Connection interrupted"); }
+                            return true;
+                        }
                         @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) { return true; }
                         @Override public void onPageFinished(WebView view, String url) {
                             if (started && generation == token) view.evaluateJavascript(script + "\nurroStart(" + wire + ");", null);
@@ -100,27 +164,35 @@ final class ClipCascadeClient {
             } catch (Exception exception) {
                 main.post(() -> {
                     if (generation != token) return;
+                    // Never log the message: it can contain the server address.
+                    android.util.Log.w("UrroGboard", "ClipCascade connection failed: " + exception.getClass().getSimpleName());
+                    if (exception instanceof java.io.IOException) { retryLater("Can't reach the server"); return; }
                     started = false;
-                    status = "Connection failed (" + exception.getClass().getSimpleName() + ")";
-                    android.util.Log.e("UrroGboard", "ClipCascade connection failed: " + exception.getClass().getSimpleName());
-                    Toast.makeText(context, status + ". Check the server and patch options.", Toast.LENGTH_LONG).show();
+                    rejected = true;
+                    setStatus((exception instanceof Rejected ? exception.getMessage() : "Connection failed (" + exception.getClass().getSimpleName() + ")")
+                            + ". Check the patch options, then turn Connect to ClipCascade off and on.");
+                    Toast.makeText(context, "ClipCascade: " + status, Toast.LENGTH_LONG).show();
                 });
+            } catch (Error error) {
+                // Low memory during key derivation, or no usable WebView.
+                main.post(() -> { if (generation == token) retryLater("Connection failed"); });
             }
         });
     }
 
     private boolean allowLocalNetwork(boolean needed) {
         if (!needed || ClipPermissionActivity.granted(context)) return true;
-        status = "Allow local network access in Clipboard settings";
+        setStatus("Allow local network access in Clipboard settings");
         localPermissionRequired = true;
         started = false;
         return false;
     }
 
     void stop() {
-        started = false; generation++;
-        if (transport != null) { transport.evaluateJavascript("urroStop()", null); transport.destroy(); transport = null; }
-        status = "Disconnected";
+        started = false; generation++; rejected = false; failures = 0; waiting = false;
+        main.removeCallbacks(retry);
+        close();
+        setStatus("Disconnected");
     }
 
     void send(String text, String type) {
@@ -152,7 +224,13 @@ final class ClipCascadeClient {
         private final int token;
         Bridge(int token) { this.token = token; }
         @JavascriptInterface public void status(String value) {
-            main.post(() -> { if (generation == token) status = value.length() > 200 ? value.substring(0, 200) : value; });
+            main.post(() -> { if (generation == token) setStatus(value.length() > 200 ? value.substring(0, 200) : value); });
+        }
+        /** The transport is up, so the next failure starts from the shortest delay again. */
+        @JavascriptInterface public void ready() { main.post(() -> { if (generation == token) failures = 0; }); }
+        /** Repeated refusals usually mean the login session ended; only a fresh login recovers from that. */
+        @JavascriptInterface public void expired() {
+            main.post(() -> { if (started && generation == token) { generation++; retryLater("Disconnected"); } });
         }
         @JavascriptInterface public void sent(String id, boolean sent) {
             main.post(() -> { if (generation == token) Toast.makeText(context, sent ? "Sent to connected devices" : "Couldn't send: no ready connection", Toast.LENGTH_SHORT).show(); });
@@ -170,7 +248,7 @@ final class ClipCascadeClient {
                     }
                     if (generation == token && !text.isEmpty()) ClipboardHooks.received(text, type);
                 } catch (Exception exception) {
-                    main.post(() -> { if (generation == token) status = "Receive failed: check encryption settings"; });
+                    main.post(() -> { if (generation == token) setStatus("Receive failed: check encryption settings"); });
                 }
             });
         }
@@ -180,7 +258,7 @@ final class ClipCascadeClient {
         try (InputStream input = context.getAssets().open(name)) { return new String(read(input, MAX_BYTES * 2), StandardCharsets.UTF_8); }
     }
     private static String encode(String value) throws Exception { return URLEncoder.encode(value, "UTF-8"); }
-    private static String csrf(String html) {
+    private static String csrf(String html) throws java.io.IOException {
         Matcher tags = Pattern.compile("<input\\b[^>]*>", Pattern.CASE_INSENSITIVE).matcher(html);
         while (tags.find()) {
             String tag = tags.group();
@@ -188,7 +266,7 @@ final class ClipCascadeClient {
             Matcher value = Pattern.compile("value\\s*=\\s*['\"]([^'\"]+)['\"]", Pattern.CASE_INSENSITIVE).matcher(tag);
             if (value.find()) return value.group(1);
         }
-        throw new IllegalStateException("No CSRF login token");
+        throw new java.io.IOException("No CSRF login token");
     }
     private String request(String path, String body) throws Exception {
         URI uri = new URI(base + path);
@@ -205,7 +283,8 @@ final class ClipCascadeClient {
             int code = connection.getResponseCode();
             cookies.put(uri, connection.getHeaderFields());
             if (code >= 300 && code < 400 && body != null) return "";
-            if (code != 200) throw new IllegalStateException("HTTP " + code);
+            if (code >= 300 && code < 400 || code == 401 || code == 403) throw new Rejected("Login rejected");
+            if (code != 200) throw new java.io.IOException("HTTP " + code);
             try (InputStream input = connection.getInputStream()) { return new String(read(input, MAX_BYTES), StandardCharsets.UTF_8); }
         } finally { connection.disconnect(); }
     }

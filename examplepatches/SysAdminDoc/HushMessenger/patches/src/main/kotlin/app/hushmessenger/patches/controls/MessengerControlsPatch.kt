@@ -264,7 +264,6 @@ internal fun MutableMethod.validateHook(hook: String) {
         PHONE_ID_SYNC -> validatePhoneIdSync()
         PASSKEY_LOGIN -> validatePasskeyLogin()
         RECOVERY_CODE_ROW -> validateRecoveryCodeRow()
-        SECURE_STORAGE_ROWS -> validateSecureStorageRows()
         SEARCH_SECTIONS -> validateSearchSections()
         SEARCH_ITEMS -> validateSearchItems()
         AI_CHAT_OPEN -> validateAiChatOpen()
@@ -376,7 +375,7 @@ internal fun injectControl(key: String, methods: Map<String, List<MutableMethod>
             TAB_PEOPLE -> method.injectSwitch("$SETTINGS->hidePeopleTab()Z", "0x0")
             TAB_NOTIFICATIONS -> method.injectSwitch("$SETTINGS->hideNotificationsTab()Z", "0x0")
             "typing" -> method.injectSwitch("$SETTINGS->suppressTyping()Z", "0x0")
-            "bubbles" -> method.injectSwitch("$SETTINGS->enableBubbles()Z", "0x1")
+            "bubbles" -> method.injectSwitch("$SETTINGS->enableBubbles()Z", "0x0")
             "bubble_mode" -> method.injectNativeBubbleMode()
             "allow_screenshot" -> when {
                 method.isProtectedViewerWindow() -> method.injectProtectedViewerWindow()
@@ -446,7 +445,6 @@ internal fun injectControl(key: String, methods: Map<String, List<MutableMethod>
             PHONE_ID_SYNC -> method.injectPhoneIdSync()
             PASSKEY_LOGIN -> method.injectPasskeyLogin()
             RECOVERY_CODE_ROW -> method.injectRecoveryCodeRow()
-            SECURE_STORAGE_ROWS -> method.injectSecureStorageRows()
             SEARCH_SECTIONS -> method.injectSearchSections()
             SEARCH_ITEMS -> method.injectSearchItems()
             AI_CHAT_OPEN -> method.injectAiChatOpen()
@@ -1083,10 +1081,6 @@ val skipPasskeyLoginPatch = controlPatch("passkey_login", "Skip passkey sign-in"
 @Suppress("unused")
 val recoveryCodeRowPatch = controlPatch("recovery_code_row", "Show the 40-character code option",
     "Bring back the 40-character recovery code row in Message storage.", "Privacy", RECOVERY_CODE_ROW)
-@Suppress("unused")
-val secureStorageRowsPatch = controlPatch("secure_storage_rows", "Show turn off and delete for secure storage",
-    "Bring back Turn off secure storage, and Delete secure storage once it's off, in Message storage. Messenger asks before either one changes anything.",
-    "Privacy", SECURE_STORAGE_ROWS)
 @Suppress("unused")
 val hideReadReceiptsPatch = controlPatch("hide_read_receipts", "Hide read receipts", "Opening a chat no longer tells people you read their message, and the chat stays unread on this phone. Marking it read yourself, replying in it or reacting to a message marks it read and shows Seen, like Messenger does. Group chats aren't tested. Hide Delivered, under it, also holds back the Delivered tick in ordinary chats. Messenger's own Read receipts setting under Privacy & safety marks chats read without showing Seen.", "Privacy", HIDE_READ_RECEIPTS, REPLY_READ, DELIVERY_RECEIPT, REACTION_READ)
 @Suppress("unused")

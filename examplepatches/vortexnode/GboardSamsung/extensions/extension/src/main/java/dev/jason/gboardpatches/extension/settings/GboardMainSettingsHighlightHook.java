@@ -79,6 +79,7 @@ public final class GboardMainSettingsHighlightHook {
                 return;
             }
             decor.post(() -> applyHighlightToMainSettings(activity, decor));
+            decor.postDelayed(() -> applyHighlightToMainSettings(activity, decor), 250L);
             if (decor.getTag(GboardMainSettingsHighlightHook.class.hashCode()) == null) {
                 decor.setTag(GboardMainSettingsHighlightHook.class.hashCode(), Boolean.TRUE);
                 ViewTreeObserver observer = decor.getViewTreeObserver();
@@ -113,18 +114,38 @@ public final class GboardMainSettingsHighlightHook {
         updateTitleViews(root, highlighted, dotColor);
     }
 
+    private static boolean isPatchesEntryTitle(String baseTitle) {
+        return baseTitle.equals("Patches")
+                || baseTitle.equals("Патчи")
+                || baseTitle.equals("Патчі")
+                || baseTitle.equals("Parches")
+                || baseTitle.equals("Correções")
+                || baseTitle.equals("Correctifs")
+                || baseTitle.equals("Patch")
+                || baseTitle.equals("Łatki")
+                || baseTitle.equals("Yamalar")
+                || baseTitle.equals("التعديلات")
+                || baseTitle.equals("وصله‌ها")
+                || baseTitle.equals("पैच")
+                || baseTitle.equals("补丁")
+                || baseTitle.equals("パッチ")
+                || baseTitle.equals("패치")
+                || baseTitle.equals("Bản vá")
+                || baseTitle.equals("Viraka");
+    }
+
     private static void updateTitleViews(View view, boolean highlighted, int dotColor) {
         if (view == null) {
             return;
         }
-        if (view instanceof TextView textView && view.getId() == android.R.id.title) {
+        if (view instanceof TextView textView) {
             CharSequence current = textView.getText();
             if (current != null) {
                 String plain = current.toString();
-                if (plain.equals("Patches") || plain.equals("Патчи")
-                        || plain.equals("Patches" + DOT_SUFFIX)
-                        || plain.equals("Патчи" + DOT_SUFFIX)) {
-                    String baseTitle = plain.startsWith("Патчи") ? "Патчи" : "Patches";
+                String baseTitle = plain.endsWith(DOT_SUFFIX)
+                        ? plain.substring(0, plain.length() - DOT_SUFFIX.length())
+                        : plain;
+                if (isPatchesEntryTitle(baseTitle)) {
                     if (highlighted) {
                         SpannableStringBuilder sb = new SpannableStringBuilder(baseTitle + DOT_SUFFIX);
                         sb.setSpan(
@@ -132,7 +153,7 @@ public final class GboardMainSettingsHighlightHook {
                                 baseTitle.length(),
                                 sb.length(),
                                 Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                        if (!current.toString().equals(sb.toString())) {
+                        if (!plain.equals(sb.toString())) {
                             textView.setText(sb);
                         }
                     } else if (!plain.equals(baseTitle)) {

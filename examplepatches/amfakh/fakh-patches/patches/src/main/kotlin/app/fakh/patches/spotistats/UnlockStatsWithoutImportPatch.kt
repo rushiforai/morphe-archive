@@ -22,9 +22,9 @@ private const val LOAD_FALSE = 0x9100C2C0.toInt()
 
 /** `hasImported = (json['hasImported'] as bool?) ?? false` in `_$UserPrivateFromJson` and `_$UserPublicFromJson`. */
 private val HAS_IMPORTED_FROM_JSON = listOf(
-    exact("91404f62"), // r2 = "hasImported"
-    exact("f947d442"),
-    exact("9112301e"),
+    free("91404f62", 0xFFC003FF), // r2 = "hasImported"
+    free("f9474042", 0xFFC003FF),
+    free("d104ec1e", 0xBFC003FF), // the selector of [], added or subtracted
     exact("f87e7abe"),
     exact("d63f03c0"), // json[key]
     exact("aa0003e3"),
@@ -38,8 +38,8 @@ private val HAS_IMPORTED_FROM_JSON = listOf(
     exact("f100fc9f"),
     exact("540000c0"),
     exact("91402b68"),
-    exact("f9400108"),
-    exact("91405363"),
+    free("f9405108", 0xFFC003FF),
+    free("91405363", 0xFFC003FF),
     free("f9409863", 0xFFC003FF), // the pool slot of the bool type, per call site
     free("97fa6957", 0xFC000000), // the type check stub
     exact("f85e83a0"),
@@ -56,8 +56,8 @@ private val HAS_IMPORTED_FROM_JSON = listOf(
  * profile to the server (`PUT v1/me`), so [reportServiceImport] replaces the forced value there.
  */
 private val HAS_IMPORTED_TO_JSON = listOf(
-    exact("91404f70"), // r16 = "hasImported"
-    exact("f947d610"),
+    free("91404f70", 0xFFC003FF), // r16 = "hasImported"
+    free("f9474210", 0xFFC003FF),
     exact("b8047050"),
     exact("b8423060"), // r0 = user.hasImported
     exact("8b1c8000"), // decompress r0
@@ -111,8 +111,8 @@ private fun DartAot.reportServiceImport(site: Int) {
  */
 private val WEEK_TO_DATES = listOf(
     exact("9100c2c0"),
-    exact("9140ab70"), // r16 = SFMRange.week
-    exact("f943e210"),
+    free("9140ab70", 0xFFC003FF), // r16 = SFMRange.week
+    free("f941b610", 0xFFC003FF),
     exact("6b10003f"), // cmp w1, w16
     exact("540004c1"), // b.ne to the year branch
     free("97fc67be", 0xFC000000), // DateTime()
@@ -127,8 +127,8 @@ private val WEEK_TO_DATES = listOf(
     exact("f85f83a0"),
     exact("f800b001"),
     exact("aa0003e1"),
-    exact("91403f62"), // r2 = 7 days
-    exact("f945e042"),
+    free("91403f62", 0xFFC003FF), // r2 = 7 days
+    free("f9454c42", 0xFFC003FF),
     free("97ffc0c6", 0xFC000000), // subtract()
     exact("f81f83a0"),
     free("97fc67ae", 0xFC000000), // DateTime()
@@ -194,26 +194,28 @@ private val RANGE_TO_DATES = intArrayOf(
 
 /** `QueryOptions.toJson`: `if (dates is DateTimeRange) { before = ...`. */
 private val DATES_CHECK = listOf(
-    exact("f85f83a0"), // r0 = this
-    exact("b8417001"), // r1 = this.dates
-    exact("8b1c8021"),
-    exact("f81e03a1"),
-    exact("f85ff022"),
-    exact("d34c7c42"),
-    exact("f113e85f"),
-    exact("54000781"), // b.ne to RANGE_NAME
-    exact("6b16003f"),
+    exact("f85f83a4"), // r4 = this
+    exact("b8417085"), // r5 = this.dates
+    exact("8b1c80a5"),
+    exact("f81e83a5"),
+    exact("f85ff0a0"),
+    exact("d34c7c00"),
+    free("f118501f", 0xFFC003FF), // the class id of DateTimeRange
+    exact("54000701"), // b.ne to RANGE_NAME
+    exact("6b1600bf"),
 )
 
 /** `QueryOptions.toJson`: `after = ... } if (range is Range) ...`, which adds the name of the range. */
 private val RANGE_NAME = listOf(
-    exact("91405b62"), // r2 = "after"
-    exact("f9407442"),
-    free("9431022c", 0xFC000000), // _set()
+    free("91405b62", 0xFFC003FF), // r2 = "after"
+    free("f9402842", 0xFFC003FF),
+    free("91132c1e", 0xBFC003FF), // the selector of []=, added or subtracted
+    exact("f87e7abe"),
+    exact("d63f03c0"), // json["after"] = ...
     exact("f85f83a1"), // r1 = this
     exact("b841b022"), // r2 = this.range
     exact("8b1c8042"),
-    exact("f81e03a2"),
+    exact("f81e83a2"),
 )
 
 /** Makes the 4 weeks and 6 months lists ask for dates instead of a named range, see [WEEK_TO_DATES]. */
@@ -229,11 +231,11 @@ private fun DartAot.requestTopListsByDate() {
 
     // A request with dates leaves the name of the range out.
     val dates = single(DATES_CHECK, "date range check") + 7 * 4
-    val name = single(RANGE_NAME, "range name") + 3 * 4
-    if (name - dates != 0xF0) throw PatchException("The range name in libapp.so is not after the date range")
-    write(dates, 0x540007A1) // b.ne, one instruction further
+    val name = single(RANGE_NAME, "range name") + 5 * 4
+    if (name - dates != 0xE0) throw PatchException("The range name in libapp.so is not after the date range")
+    write(dates, 0x54000721) // b.ne, one instruction further
     write(name, 0x1400004E) // b to orderBy
-    write(name + 4, 0xB841B002.toInt()) // r2 = this.range, from r0
+    write(name + 4, 0xB841B082.toInt()) // r2 = this.range, from r4
 }
 
 @Suppress("unused")

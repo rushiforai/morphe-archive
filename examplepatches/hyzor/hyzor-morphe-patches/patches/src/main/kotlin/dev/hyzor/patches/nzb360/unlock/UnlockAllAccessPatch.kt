@@ -3,7 +3,7 @@
  * https://github.com/rushiranpise/morphe-patches
  *
  * Ported from the nzb360 "Unlock All Access" patch in rushiranpise/morphe-patches
- * (GPLv3), re-resolved for 25.5.
+ * (GPLv3), re-resolved for 25.5.1.
  */
 
 package dev.hyzor.patches.nzb360.unlock
@@ -38,7 +38,7 @@ import dev.hyzor.patches.nzb360.shared.Constants.NZB360
  * Access subscription unlocks every service unless the caller explicitly asks to ignore it,
  * otherwise the cached per-service status decides. `isLocked(service)` and
  * `isLocked(service, ignoreAllAccess)` are its inverted delegating wrappers, and the 153
- * `isLocked` call sites in 25.5 (dashboard, module screens, settings) all end up there.
+ * `isLocked` call sites in 25.5.1 (dashboard, module screens, settings) all end up there.
  *
  * The patch therefore rewrites the licensing predicates, not the UI:
  *
@@ -110,7 +110,8 @@ private const val YEARLY_PLAN = "Yearly"
  * The factory reference itself is not pinned. R8 repackages the Compose runtime on every
  * build, and 25.4 moved the helper from
  * `Landroidx/compose/runtime/l;->h(Ljava/lang/Object;)Lc74;` to
- * `Landroidx/compose/runtime/m;->i(Ljava/lang/Object;)Lra4;`. Matching the shape instead of
+ * `Landroidx/compose/runtime/m;->i(Ljava/lang/Object;)Lra4;`, and 25.5.1 changed that
+ * factory's return type again to `Ljd4;`. Matching the shape instead of
  * the reference keeps the edit working across those renames, and still fails loudly if the
  * Compose compiler changes how the remembered value is created.
  */

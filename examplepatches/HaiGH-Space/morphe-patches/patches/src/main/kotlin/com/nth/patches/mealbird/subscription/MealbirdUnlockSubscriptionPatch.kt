@@ -7,7 +7,7 @@ import app.morphe.patcher.util.returnEarly
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.nth.patches.mealbird.shared.MealbirdConstants.COMPATIBILITY_MEALBIRD
-import com.nth.patches.shared.misc.pairip.removePairipProtectionPatch
+import com.nth.patches.shared.misc.pairip.licensecheck.removePairipProtectionPatch
 
 @Suppress("unused")
 val mealbirdUnlockSubscriptionPatch = patch(

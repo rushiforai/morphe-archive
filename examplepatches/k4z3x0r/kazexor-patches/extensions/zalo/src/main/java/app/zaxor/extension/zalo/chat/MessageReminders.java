@@ -575,6 +575,7 @@ public final class MessageReminders {
 
     /** Hooked right after {@code super.I5(View, Bundle)} in {@code ChatView.I5}. */
     public static void onChatViewCreated(Object chatView, View root) {
+        app.zaxor.extension.zalo.settings.Studio.chat(chatView, root);
         if (chatView == null || root == null) return;
         if (pendingDraftText == null) return;
         root.postDelayed(() -> applyPendingDraftToChatView(chatView, root), 280L);

@@ -5,7 +5,7 @@
 import type { AuthorNotes } from './comments.ts';
 import { DRAFT_INSTRUCTION } from './prompts.ts';
 import type { StoryInfo } from './story.ts';
-import { expand, readSetup, syncParams } from './template.ts';
+import { expand, readSetup, syncParams, templatesOf } from './template.ts';
 import type { Param, Setup } from './template.ts';
 import { isRecord } from '../../lib/util.ts';
 
@@ -102,7 +102,10 @@ export function draftOf(parsed: unknown): Setup | null {
   const params: Array<unknown> = parsed.params.map((param: unknown) =>
     isRecord(param) ? { ...param, values: valuesText(param.values) } : param,
   );
-  return readSetup({ template: parsed.template, params });
+  // Some models escape the line breaks between templates twice. No address holds a backslash.
+  const template =
+    typeof parsed.template === 'string' ? parsed.template.replace(/\\n/g, '\n') : parsed.template;
+  return readSetup({ template, params });
 }
 
 /** How a draft compares with the addresses in the notes. */
@@ -121,7 +124,7 @@ export interface DraftCheck {
   examples: Array<string>;
   /** Those it does not make. */
   examplesMissing: Array<string>;
-  /** List codes that neither the notes nor the story's pages contain, which the model made up. */
+  /** List codes in neither the notes, the story's pages, nor an address a probe found: made up. */
   unsourced: Array<string>;
   /**
    * List codes with a space in them though no opening's address has one: names written out in full
@@ -144,8 +147,10 @@ export function checkDraft(
 ): { ok: true; check: DraftCheck } | { ok: false; reason: string } {
   const expansion = expand(setup);
   const unfilled = setup.params.filter((param) => !param.values.trim()).map((param) => param.name);
-  const start = setup.template.split('{')[0];
-  const examples = (sources?.examples ?? []).filter((url) => url.startsWith(start));
+  const starts = templatesOf(setup.template).map((line) => line.split('{')[0]);
+  const examples = (sources?.examples ?? []).filter((url) =>
+    starts.some((start) => url.startsWith(start)),
+  );
   const unsourced = sources ? listCodes(setup).filter((code) => !sources.text.includes(code)) : [];
   const spaced =
     examples.length && !examples.some((url) => /%20|\+/.test(url))

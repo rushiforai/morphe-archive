@@ -33,7 +33,7 @@ val noAdsPatch = patch(
         // The ads initializer's one interface method: the "ads enabled" state everything waits on.
         val initializer = mutableClassDefBy(ADS_INITIALIZER)
         val api = initializer.interfaces.flatMap { type ->
-            classDefByOrNull { it.type == type }?.methods?.toList().orEmpty()
+            classDefByOrNull(type)?.methods?.toList().orEmpty()
         }.filter { it.parameterTypes.isEmpty() }
         val accessor = initializer.methods.singleOrNull { method ->
             method.parameterTypes.isEmpty() && method.returnType.startsWith("L") &&

@@ -19,7 +19,7 @@ import java.util.Locale;
 import app.ayham.extension.music.features.PlayerTap;
 
 /**
- * Automix, the YT Music Extension's (BitChord web's AutoDJ) on the phone: the playing song and the
+ * Automix, the YT Music Extension's (upstream web's AutoDJ) on the phone: the playing song and the
  * one the queue plays next are analysed, the mix between them is planned afresh every tick until
  * it is near (the loop mix when both have instrumental bars to loop, else the blend or filter mix of
  * Automix v2), and our own decks play it. A song too short, a repeat-one,
@@ -777,7 +777,7 @@ public final class Automix {
         // a mix armed but not begun is let go (playback.md: the sleep timer plays the song to its end)
         if (hold != null && e != null && e.running() && amx.state.equals("armed") && id.equals(e.m.outId)) e.abort(hold, false);
         // a saved mix armed before its songs were analysed (Planner, unanalysed): planned again with beat
-        // match once both are, while there is time before its hand-over (crossfade.js, extension 8556df1)
+        // match once both are, while there is time before its hand-over (crossfade.js, extension 4de0bf3)
         if (e != null && e.running() && amx.state.equals("armed") && id.equals(e.m.outId) && id.equals(amx.id)
                 && replanUnanalysed(amx.plan, Analyzer.get(app, id) != null && (next == null || Analyzer.get(app, next) != null), position(player) / 1000.0)) {
             Log.i(TAG, "both songs analysed now: the saved mix is planned again with beat match");
@@ -1430,7 +1430,7 @@ public final class Automix {
     public static Overview overview() {
         Overview o = new Overview();
         if (!enabled()) {
-            o.why = "Automix is off";
+            o.why = "Automix v2 is off";
             return o;
         }
         Engine e = engine;
@@ -1584,7 +1584,7 @@ public final class Automix {
     public static volatile String noStatusWhy;
 
     /**
-     * Automix's stats-for-nerds line, as BitChord's (CrossfadeController describeAutomix): the mix
+     * Automix's stats-for-nerds line, as upstream's (CrossfadeController describeAutomix): the mix
      * running now, else the one planned for this song, else both songs' analysis.
      */
     public static String status() {
@@ -1601,9 +1601,9 @@ public final class Automix {
         Engine e = engine;
         if (mixShown(e)) {
             Mix m = e.m;
-            if (m.loopPlan != null) return "Automix · " + (e.handedOver() ? "letting go" : "looping") + " · " + describeLoop(m.loopPlan);
-            if (m.plan != null) return "Automix · " + describePlan(m.plan, 0, null);
-            return "Automix · mixing now";
+            if (m.loopPlan != null) return "Automix v2 · " + (e.handedOver() ? "letting go" : "looping") + " · " + describeLoop(m.loopPlan);
+            if (m.plan != null) return "Automix v2 · " + describePlan(m.plan, 0, null);
+            return "Automix v2 · mixing now";
         }
         Song s = amx;
         Object player;
@@ -1615,13 +1615,13 @@ public final class Automix {
         double pos = player == null ? -1 : position(player) / 1000.0, dur = player == null ? -1 : duration(player) / 1000.0;
         if (id.equals(s.id) && next != null && pos >= 0 && Math.abs(dur - s.dur) < 0.5 && !"done".equals(s.state)) {
             double in = Math.max(0, s.takeover - pos);
-            if (s.loop != null) return "Automix · loop mix in " + (int) Math.ceil(in) + " s · " + describeLoop(s.loop);
+            if (s.loop != null) return "Automix v2 · loop mix in " + (int) Math.ceil(in) + " s · " + describeLoop(s.loop);
             Planner.Plan p = s.plan;
             if (p != null && !p.fallback && p.durationSec >= 1) {
-                return "Automix · " + describePlan(p, in, s.noLoopWhy);
+                return "Automix v2 · " + describePlan(p, in, s.noLoopWhy);
             }
         }
-        return "Automix · this song: " + label(id) + " · next: " + (next == null || next.equals(id) ? "none" : label(next));
+        return "Automix v2 · this song: " + label(id) + " · next: " + (next == null || next.equals(id) ? "none" : label(next));
     }
 
     /**
@@ -1634,7 +1634,7 @@ public final class Automix {
         return "missing".equals(state) ? "audio not decoded yet" : null;
     }
 
-    /** BitChord's describeLoop: "out 8-bar, clear by lyrics · in 4-bar, clear by mask · 94 → 100 BPM over 3 bars". */
+    /** Upstream's describeLoop: "out 8-bar, clear by lyrics · in 4-bar, clear by mask · 94 → 100 BPM over 3 bars". */
     static String describeLoop(Planner.LoopPlan p) {
         long from = Math.round(p.out.bpm), to = Math.round(p.in.bpm / (p.fold > 0 ? p.fold : 1));
         String tempo = from == to ? from + " BPM" : from + " → " + to + " BPM over " + p.rampBars + " bars";
@@ -1647,7 +1647,7 @@ public final class Automix {
     }
 
     /**
-     * BitChord's line for a planned mix: "crossfading in 12 s · 12 s", "filter mix in 8 s · 4 bars",
+     * Upstream's line for a planned mix: "crossfading in 12 s · 12 s", "filter mix in 8 s · 4 bars",
      * "mixing now · 8 bars · next at 1.034×", with its reason and why there is no loop mix.
      */
     static String describePlan(Planner.Plan p, double inSec, String noLoop) {
@@ -1664,7 +1664,7 @@ public final class Automix {
         return "mixing " + when + " · " + length + " · " + stretch + no;
     }
 
-    /** BitChord's per-song label: analysing… / failed / analysed (94 BPM F# major, dsp grid 0.82). */
+    /** Upstream's per-song label: analysing… / failed / analysed (94 BPM F# major, dsp grid 0.82). */
     private static String label(String id) {
         Analysis a = app == null ? null : Analyzer.get(app, id);
         if (a == null) return Analyzer.busy(id) ? "analysing…" : "waiting";

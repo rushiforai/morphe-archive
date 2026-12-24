@@ -13,8 +13,8 @@ import java.util.regex.Pattern;
  * the AutoDJ v2 additions, planLoopMix and loopSchedule), ported line by line. Times are song
  * seconds. Pure Java: it runs the same on a desktop JVM, where it is checked against automix.js.
  *
- * Version 1 is the extension's "Original AutoDJ" (BitChord web), version 2 its "Advanced
- * AutoDJ" (plus the BitChord phone's ideas); the loop mix is the same in both.
+ * Version 1 is the extension's "Original AutoDJ" (upstream web), version 2 its "Advanced
+ * AutoDJ" (plus the upstream phone's ideas); the loop mix is the same in both.
  */
 public final class Planner {
     private Planner() {
@@ -37,7 +37,7 @@ public final class Planner {
         public boolean noHistory;
     }
 
-    /** An anchor's kind (change, outro, end, downbeat), its second, Orchard's score, and the mix-out it gives. */
+    /** An anchor's kind (change, outro, end, downbeat), its second, its score, and the mix-out it gives. */
     public static final class Anchor {
         public String kind;
         public double sec, score, mixOut;
@@ -169,7 +169,7 @@ public final class Planner {
         }
     }
 
-    // ───────── grid (BitChord engine/grid.ts) ─────────
+    // ───────── grid (upstream engine/grid.ts) ─────────
     static final int BEATS_PER_BAR = 4;
     static final int BEATS_PER_PHRASE = 32;
 
@@ -222,7 +222,7 @@ public final class Planner {
         return downbeatAtOrBefore(g, cur.durationSec - g.barSec - dur);
     }
 
-    // ───────── Auto blend length (BitChord phone, TransitionPlanner.kt) ─────────
+    // ───────── Auto blend length (upstream phone, TransitionPlanner.kt) ─────────
     static final int[] AUTO_BAR_CHOICES = {32, 16, 8, 4};
     static final int AUTO_BEATS = 16;
     static final double AUTO_MAX_SEC = 12, AUTO_CALM_MAX_SEC = 16, AUTO_FILTER_MAX_SEC = 8;
@@ -271,7 +271,7 @@ public final class Planner {
         return s.bars <= 0 ? autoBars(cur, next, g, entrySec, filter, s.version) : s.bars;
     }
 
-    // ───────── transition planner (BitChord engine/transition-scheduler.ts) ─────────
+    // ───────── transition planner (upstream engine/transition-scheduler.ts) ─────────
     static final double MIN_GRID_CONFIDENCE = 0.2;
     static final double KILL_DB = -12, SHORT_BLEND_KILL_DB = -6;
     static final int FULL_SWAP_MIN_BARS = 8;
@@ -1127,7 +1127,7 @@ public final class Planner {
         String bm = pick != null ? pick.beatMatchOrAuto() : "auto";
         String family = pick != null ? pick.family : null;
 
-        // A saved mix and a song not analysed yet (editor.md §6, extension 8556df1): the mix as saved, on its
+        // A saved mix and a song not analysed yet (editor.md §6, extension 4de0bf3): the mix as saved, on its
         // window in seconds and its file's tempo, without beat match; marked, so the tick plans it again once
         // both are analysed. The phone's decks play it from the decoded audio, which comes before the analysis
         if (!both && forced && !pick.loop() && !pick.noTransition() && (pick.out != null || pick.in != null || pick.pinnedBars() > 0)) {
@@ -1221,7 +1221,7 @@ public final class Planner {
         double outRate = sp != null ? sp[0] : gliding ? 1 : sync || ratio >= 1 ? 1 : 1 / ratio;
         int rampBeats = sp == null && outRate > 1.0001 ? (int) Math.ceil((outRate - 1) / TEMPO_STEP_PER_BEAT) : 0;
         double rampSongSec = rampBeats * fromGrid.beatSec;
-        // AutoDJ's key-aware length (its own toggle); Automix v2: Orchard's key score, always on
+        // AutoDJ's key-aware length (its own toggle); Automix v2: its own key score, always on
         String keyClash = v3 ? (harmonic.shortBlend ? cur.keyName + " → " + next.keyName + ", " + js(harmonic.score) : null)
                 : s.version >= 2 && s.keyAware ? keysClash(cur, next) : null;
         boolean pinnedBars = pick != null && pick.pinnedBars() > 0;
@@ -1508,7 +1508,7 @@ public final class Planner {
         return p;
     }
 
-    // ───────── AutoDJ (Automix version 2): BitChord phone ideas ─────────
+    // ───────── AutoDJ (Automix version 2): upstream phone ideas ─────────
     static final double VOCAL_SUNG = 0.25;
     static final double REROUTE_OVERLAP = 0.3;
     static final double REROUTE_GAIN = 0.5;
@@ -1717,7 +1717,7 @@ public final class Planner {
         return gridOf(a) != null && a.gridConfidence >= MIN_GRID_CONFIDENCE;
     }
 
-    // ───────── Automix v2 (version 3): Orchard's rules, automix.js `version === 3` ─────────
+    // ───────── Automix v2 (version 3): versions.md, automix.js `version === 3` ─────────
     // 12% (8% until 2026-12-01: too many pairs unmatched): over 4% the glide plays it, each song at x1.0 at its
     // loud end. The loop mix keeps 8% (planLoopMix): both loops are heard at the ramped tempo
     static final double V2_MAX_STRETCH = 0.12, V2_LOOP_MAX_STRETCH = 0.08, V2_MAX_CONSTANT = 0.04;
@@ -1763,7 +1763,7 @@ public final class Planner {
     }
 
     /**
-     * Orchard's glide, one step per beat of the blend: the shared tempo moves geometrically from the
+     * v2's glide, one step per beat of the blend: the shared tempo moves geometrically from the
      * playing song's to the next one's; beat k plays the playing song at q^x and the next at
      * q^(x - 1), x = (k + 0.5) / beats, so both play one beat of their own in the same output time.
      */
@@ -1793,7 +1793,7 @@ public final class Planner {
         return Math.abs(a.subBassRatio - b.subBassRatio);
     }
 
-    // keys (Orchard pairTempoHarmony)
+    // keys
     public static final class Harmonic {
         public double score, confidence, keyScore = Double.NaN, chromaScore = Double.NaN;
         public boolean severeClash, shortBlend;
@@ -1833,7 +1833,7 @@ public final class Planner {
         return pa > 0 && pb > 0 ? clamp(dot / Math.sqrt(pa * pb), 0, 1) : Double.NaN;
     }
 
-    /** The keys on Orchard's table (0.7) and the whole-song pitch profiles (0.3); severe under 0.2, short under 0.55. */
+    /** The keys on v2's table (0.7) and the whole-song pitch profiles (0.3); severe under 0.2, short under 0.55. */
     static Harmonic harmonicEvidence(Analysis a, Analysis b) {
         double keyScore = keyRelationship(parsedKey(a.keyName), parsedKey(b.keyName));
         double chromaScore = cosine(a.chroma, b.chroma);
@@ -1902,7 +1902,7 @@ public final class Planner {
         return new double[]{r3(correlation), r3(confidence), correlation <= CLASH_CORRELATION && confidence >= CLASH_CONFIDENCE ? 1 : 0};
     }
 
-    // loudness (Orchard loudness.rs, strategy.rs loudness_trim)
+    // loudness
     public static final class Trim {
         public double diffDb, outDb, inDb;
 
@@ -1971,7 +1971,7 @@ public final class Planner {
     }
 
     // ───────── Automix v2: where the blend sits (versions.md "Where the blend sits") ─────────
-    // Orchard pairTransitionEvidence + track.rs, Prism SongShape.outroStartMs (automix.js anchoredMixOut)
+    // the mix-out's anchor: Prism SongShape.outroStartMs (automix.js anchoredMixOut)
     static final double ANCHOR_SEARCH_SEC = 60, ANCHOR_SEARCH_SHARE = 0.4, ANCHOR_SIDE_SEC = 2, ANCHOR_STEP_SEC = 0.5;
     static final double NOVELTY_MIN = 0.14, NOVELTY_MERGE_SEC = 4, AUDIBLE_SHARE = 0.1;
     static final double OUTRO_BELOW = 0.6, OUTRO_MIN_SEC = 6, OUTRO_NOT_BEFORE = 0.6, OUTRO_MAX_EARLY_SEC = 20;
@@ -2031,8 +2031,8 @@ public final class Planner {
 
     /**
      * Candidates over the playing song's last min(60 s, 40%), each a mix-out on its end grid
-     * [g] for a blend of [span] song seconds starting no earlier than [lo], scored as Orchard
-     * does; null when none fits (the natural point then).
+     * [g] for a blend of [span] song seconds starting no earlier than [lo], scored by v2's
+     * rules; null when none fits (the natural point then).
      */
     static Anchor anchoredMixOut(Analysis cur, Grid g, double span, double lo, double[][] sung) {
         // the song's walks once per song, grid, span and spans (they don't move with lo); only lo moves each tick
@@ -2087,7 +2087,7 @@ public final class Planner {
         };
         double grid = clamp(Double.isNaN(cur.gridConfidence) ? 0 : cur.gridConfidence, 0, 1);
         List<Cand> cands = new ArrayList<>();
-        // a section change: Orchard's novelty (energy 0.55, low end 0.25, voice 0.2), the 2 s after against the 2 s before
+        // a section change: the novelty (energy 0.55, low end 0.25, voice 0.2), the 2 s after against the 2 s before
         List<double[]> frames = new ArrayList<>();
         for (double t = from + ANCHOR_SIDE_SEC; t <= audible - ANCHOR_SIDE_SEC; t += ANCHOR_STEP_SEC) {
             double a0 = t - ANCHOR_SIDE_SEC, b1 = t + ANCHOR_SIDE_SEC;
@@ -2135,7 +2135,7 @@ public final class Planner {
                 keepUntil = Math.min(audible, start);
             }
         }
-        // the end of the music (today's point), and each downbeat in the search as Orchard's downbeat evidence
+        // the end of the music (today's point), and each downbeat in the search as downbeat evidence
         double natural = naturalMixOut(g, musicEnd(cur), span) + span;
         cands.add(new Cand("end", natural, natural, 0.5, steady.applyAsDouble(natural - ANCHOR_SIDE_SEC)));
         for (double t = g.downbeatSec + Math.ceil((from - g.downbeatSec) / g.barSec) * g.barSec; t <= audible; t += g.barSec) {
@@ -2173,7 +2173,7 @@ public final class Planner {
         String sang = !"filter".equals(f.style) ? "" : "filter".equals(avoid) ? ", a filter mix the last two times"
                 : f.clash > V2_CLASH_MAX ? ", both would sing " + Math.round(f.clash * 100) + "% of a filter mix" : "";
         // playlist speeds (spotify-mixes.md rule 10): no echo out, a blend at x1 that would not keep B
-        // at speedIn through the mix (BitChord audit 1a #1)
+        // at speedIn through the mix (upstream audit 1a #1)
         boolean noEcho = "echo".equals(avoid) || speeds;
         Plan e = noEcho ? null : echoOut(cur, next, fromGrid, toGrid, lo, why + sang + ": an echo out (no beat match)", sung);
         if (e != null) return e;
@@ -2225,7 +2225,7 @@ public final class Planner {
     }
 
     // ---------------------------------------------------------------------------------------------
-    // the adlib outro (versions.md "Adlib outro", Orchard transitionFlow.js singsOut)
+    // the adlib outro (versions.md "Adlib outro")
 
     static final double SINGS_OUT_TAIL_SEC = 4, LINE_PAUSE_SEC = 2;
 
@@ -2429,7 +2429,7 @@ public final class Planner {
 
     /**
      * The loop mix's sung spans, as the baseline reads lines (the extension's loopSpansFromLines,
-     * d26dc16): each line padded 0.15 s before and 0.35 s after; a line with word times ends at its
+     * 320b20f): each line padded 0.15 s before and 0.35 s after; a line with word times ends at its
      * last word, one without at its own end, else at the next line, 10 s at most.
      */
     public static double[][] loopSpansFromLines(List<LineShape> all) {
@@ -2508,7 +2508,7 @@ public final class Planner {
     }
 
     // ───────── per-song walks the plan repeats every tick (Automix plans every 250 ms) ─────────
-    // The extension's crackle (c42bb5f): a cache keyed on the analysis object missed every tick, as
+    // The extension's crackle (564df62): a cache keyed on the analysis object missed every tick, as
     // the planner copies it (asOutgoing, musicEnd). These are keyed on the parts the walk reads
     // (curves, the vocal mask, sung spans and the grid), which the copies share.
 
@@ -2635,7 +2635,7 @@ public final class Planner {
         return null;
     }
 
-    // the hand-over and the beatless bridge (Orchard's boundary hand-off, beatlessBridge)
+    // the hand-over and the beatless bridge
 
     /** "Beatmatch or do nothing": a beatless bridge when both edges have one, else the playing song runs out with a short fade. */
     static Plan handoff(Analysis cur, Analysis next, double earliest, String reason, Sung sung) {
@@ -2681,7 +2681,7 @@ public final class Planner {
         return s / (i1 - i0 + 1);
     }
 
-    /** Orchard beatPresence: 0 in a beatless passage, 1 once kick and bass are in; NaN unmeasured. */
+    /** Beat presence: 0 in a beatless passage, 1 once kick and bass are in; NaN unmeasured. */
     static double beatPresence(Analysis a, double t) {
         double m = bassMean(a, t - 0.5, t + 0.5);
         return Double.isNaN(m) ? Double.NaN : clamp((m - 0.1) / 0.4, 0, 1);
@@ -2722,7 +2722,7 @@ public final class Planner {
         return null;
     }
 
-    /** Orchard's voice risk over [from, to): the vocal mask mapped to 0..1 (lyric lines: sung or not); NaN unknown. */
+    /** The voice risk over [from, to): the vocal mask mapped to 0..1 (lyric lines: sung or not); NaN unknown. */
     static double voiceRisk(Analysis a, double from, double to, double[][] spans) {
         double sum = 0;
         int n = 0;
@@ -2740,7 +2740,7 @@ public final class Planner {
         String moved;
     }
 
-    /** Orchard chooseBassSwap by the playing song's voice: the bar nearest the middle, moved off a sung line. */
+    /** The bass swap by the playing song's voice: the bar nearest the middle, moved off a sung line. */
     static Swap vocalSafeSwap(Analysis cur, double mixOut, double outSpan, int bars, double[][] spans) {
         Swap s = new Swap();
         double mid = clamp(Math.round(bars / 2.0), 1, bars - 1) / bars;
@@ -2786,7 +2786,7 @@ public final class Planner {
 
     /**
      * Loop mix or blend. Before Automix v2 a loop mix that found bars always plays. Under v2 a blend
-     * that fell back never beats it; otherwise both are scored as Orchard does on what differs
+     * that fell back never beats it; otherwise both are scored on what differs
      * (both singing, the keys, the length) and the blend has to win by LOOP_MARGIN.
      */
     public static Choice loopOrBlend(int version, Plan blend, LoopPlan loop) {
@@ -2828,7 +2828,7 @@ public final class Planner {
     }
 
 
-    // ───────── the loop mix (BitChord engine/loopMix.ts) ─────────
+    // ───────── the loop mix (upstream engine/loopMix.ts) ─────────
     static final int LOOP_BARS = 4;
     static final int[] LOOP_LENGTHS = {4, 2, 1};
     static final int ENTER_BARS = 4;
@@ -2906,7 +2906,7 @@ public final class Planner {
 
         double outEnd = Math.min(out.durationSec - 0.5, outBuffer.duration() - 0.1);
         double outFirst = Math.max(earliestOutSec, out.durationSec - OUT_SEARCH_SEC);
-        // the baseline (versions.md "The loop mix's baseline", the extension's d26dc16): each song's own
+        // the baseline (versions.md "The loop mix's baseline", the extension's 320b20f): each song's own
         // grid and the loop's padded lyric spans (loopSpansFromLines) as given
         Clean outPick = firstClean(bars -> {
             List<double[]> l = loopsBetween(out.tailBeats, out.firstDownbeatSec, outBar, outFirst, outEnd, bars, out.musicVideo);

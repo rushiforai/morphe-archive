@@ -113,7 +113,7 @@
 ```markdown
 # Task: on-device test of <feature> in a patched Laftel app
 
-A patched build of Laftel (`laftel.net.laftel` 3.124.0) is installed on an Android emulator and the user is logged in.
+A patched build of Laftel (`laftel.net.laftel` 3.126.0) is installed on an Android emulator and the user is logged in.
 Drive the UI with adb, observe, and write a test report. Do not change any code.
 
 ## Environment

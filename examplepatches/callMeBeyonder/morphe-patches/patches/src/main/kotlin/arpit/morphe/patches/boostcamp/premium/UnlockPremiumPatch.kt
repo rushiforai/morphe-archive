@@ -1,14 +1,147 @@
 package arpit.morphe.patches.boostcamp.premium
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import arpit.morphe.patches.boostcamp.shared.Constants.COMPATIBILITY_BOOSTCAMP
+import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 
 /** Entitlement identifier configured in the app's RevenueCat dashboard. */
 private const val PREMIUM_ENTITLEMENT = "premium_entitlement"
 
 /** Product identifier of a real Pro purchase, used only as metadata for the JS SDK. */
 private const val PREMIUM_PRODUCT = "boostcamp.pro.annual.dec.2023"
+
+/** Name of the helper inserted into the obfuscated CustomerInfo converter (273+). */
+private const val INJECT_HELPER = "morpheInjectEntitlements"
+
+/**
+ * Builds `private static synthetic morpheInjectEntitlements(Map) : void` on the
+ * obfuscated `CustomerInfo -> Map` converter used by Boostcamp 273.
+ *
+ * The converter builds a `LinkedHashMap` (via Kotlin `mapOf`) with a top-level
+ * `entitlements` entry, so replacing that entry with the synthetic map is enough for every
+ * `customerInfo.entitlements.active[...]` check in the JavaScript bundle.
+ *
+ * Registers (`.registers 8`, one parameter in `p0`/`v7`):
+ * - `v0` = entitlement info map
+ * - `v1` = key scratch
+ * - `v2` = value scratch
+ * - `v3` = null scratch
+ * - `v4` = entitlement-id map
+ * - `v5` = entitlements map (active/all/verification)
+ * - `v6` = second key scratch
+ */
+private fun buildInjectEntitlementsHelper(classType: String): MutableMethod {
+    val method = MutableMethod(
+        ImmutableMethod(
+            classType,
+            INJECT_HELPER,
+            listOf(ImmutableMethodParameter("Ljava/util/Map;", null, "customerInfo")),
+            "V",
+            AccessFlags.PRIVATE.value or
+                AccessFlags.STATIC.value or
+                AccessFlags.SYNTHETIC.value,
+            null,
+            null,
+            MutableMethodImplementation(8),
+        )
+    )
+
+    method.addInstructions(
+        0,
+        """
+            new-instance v0, Ljava/util/HashMap;
+            invoke-direct {v0}, Ljava/util/HashMap;-><init>()V
+
+            const-string v1, "identifier"
+            const-string v2, "$PREMIUM_ENTITLEMENT"
+            invoke-interface {v0, v1, v2}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+
+            const-string v1, "isActive"
+            sget-object v2, Ljava/lang/Boolean;->TRUE:Ljava/lang/Boolean;
+            invoke-interface {v0, v1, v2}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+
+            const-string v1, "willRenew"
+            invoke-interface {v0, v1, v2}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+
+            const-string v1, "periodType"
+            const-string v2, "NORMAL"
+            invoke-interface {v0, v1, v2}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+
+            const-string v1, "latestPurchaseDate"
+            const-string v2, "2026-07-09T00:00:00.000Z"
+            invoke-interface {v0, v1, v2}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+
+            const-string v1, "originalPurchaseDate"
+            invoke-interface {v0, v1, v2}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+
+            const-string v1, "store"
+            const-string v2, "PLAY_STORE"
+            invoke-interface {v0, v1, v2}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+
+            const-string v1, "productIdentifier"
+            const-string v2, "$PREMIUM_PRODUCT"
+            invoke-interface {v0, v1, v2}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+
+            const-string v1, "ownershipType"
+            const-string v2, "PURCHASED"
+            invoke-interface {v0, v1, v2}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+
+            const-string v1, "verification"
+            const-string v2, "VERIFIED"
+            invoke-interface {v0, v1, v2}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+
+            const-string v1, "expirationDate"
+            const-string v6, "productPlanIdentifier"
+            const/4 v3, 0x0
+            invoke-interface {v0, v1, v3}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+            invoke-interface {v0, v6, v3}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+
+            const-string v1, "isSandbox"
+            sget-object v2, Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;
+            invoke-interface {v0, v1, v2}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+
+            const-string v1, "unsubscribeDetectedAt"
+            const-string v6, "billingIssueDetectedAt"
+            invoke-interface {v0, v1, v3}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+            invoke-interface {v0, v6, v3}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+
+            new-instance v4, Ljava/util/HashMap;
+            invoke-direct {v4}, Ljava/util/HashMap;-><init>()V
+
+            const-string v1, "$PREMIUM_ENTITLEMENT"
+            invoke-interface {v4, v1, v0}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+
+            new-instance v5, Ljava/util/HashMap;
+            invoke-direct {v5}, Ljava/util/HashMap;-><init>()V
+
+            const-string v1, "active"
+            invoke-interface {v5, v1, v4}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+
+            const-string v1, "all"
+            invoke-interface {v5, v1, v4}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+
+            const-string v1, "verification"
+            const-string v2, "VERIFIED"
+            invoke-interface {v5, v1, v2}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+
+            const-string v1, "entitlements"
+            invoke-interface {p0, v1, v5}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+
+            return-void
+        """,
+    )
+
+    return method
+}
 
 /**
  * Unlocks Boostcamp Pro.
@@ -41,7 +174,37 @@ val unlockPremiumPatch = bytecodePatch(
     compatibleWith(COMPATIBILITY_BOOSTCAMP)
 
     execute {
-        val mapper = EntitlementsMapperFingerprint.method
+        // 267: RevenueCat's mapper class is intact, so early-return the synthetic map
+        // from `EntitlementInfosMapperKt.map`. 273+: R8 obfuscated and inlined that mapper,
+        // so replace the `entitlements` entry of the CustomerInfo map the bridge builds.
+        val mapper = EntitlementsMapperFingerprint.methodOrNull
+        if (mapper == null) {
+            val customerInfoMapper = CustomerInfoMapperFingerprint.method
+            val converterClass = CustomerInfoMapperFingerprint.classDef
+            val converterInstructions = customerInfoMapper.instructions
+            val returnIndices = converterInstructions
+                .withIndex()
+                .filter { it.value.opcode == Opcode.RETURN_OBJECT }
+            check(returnIndices.size == 1) {
+                "CustomerInfo converter has ${returnIndices.size} return-object instructions; " +
+                    "expected exactly one (version-pinned 273 patch)."
+            }
+            val returnIndex = returnIndices.single().index
+            check(returnIndex == converterInstructions.lastIndex) {
+                "CustomerInfo converter's return-object is at instruction $returnIndex, " +
+                    "not at the end of the method (version-pinned 273 patch)."
+            }
+            val returnRegister =
+                customerInfoMapper.getInstruction<OneRegisterInstruction>(returnIndex).registerA
+
+            converterClass.methods.add(buildInjectEntitlementsHelper(converterClass.type))
+            customerInfoMapper.addInstructions(
+                returnIndex,
+                "invoke-static {v$returnRegister}, ${converterClass.type}->" +
+                    "$INJECT_HELPER(Ljava/util/Map;)V",
+            )
+            return@execute
+        }
 
         // The injected body reuses the parameter register (`p0`) as scratch space and
         // needs three locals (`v0`–`v2`), so four registers total. A one-parameter

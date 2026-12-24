@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-22T20:59:11",
-  "description": "## [1.9.3](https://github.com/richomeless/x-swipe-patch/compare/v1.9.2...v1.9.3) (2026-12-22)\n\n### 🐛 Bug Fixes\n\n* **Twitter:** Drawer swipe guard stricter gate and logging ([4cb2500](https://github.com/richomeless/x-swipe-patch/commit/4cb250094b26b993b304bd4bb1e9603c9a789dad))",
-  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.9.3/patches-1.9.3.mpp",
+  "created_at": "2026-12-24T00:32:47",
+  "description": "## [1.10.3](https://github.com/richomeless/x-swipe-patch/compare/v1.10.2...v1.10.3) (2026-12-24)\n\n### 🐛 Bug Fixes\n\n* **Twitter:** Frosted glass navigation bar, cleanups, Hide status bar patch disabled ([59daf2b](https://github.com/richomeless/x-swipe-patch/commit/59daf2bb28019193c78bcff48567951ea484eb47))",
+  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.10.3/patches-1.10.3.mpp",
   "signature_download_url": "",
-  "version": "1.9.3"
+  "version": "1.10.3"
 }

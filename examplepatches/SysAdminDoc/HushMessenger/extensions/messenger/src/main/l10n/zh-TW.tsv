@@ -1200,8 +1200,6 @@ passkey_login.title	跳過密碼金鑰登入
 passkey_login.description	登入時不再提供這支手機上的密碼金鑰，Facebook 會改成請你用另一台已登入的裝置核准這次登入，就像帳號沒有密碼金鑰時那樣。修補過的 Messenger 無法通過 Facebook 的密碼金鑰檢查，這就是有些登入一直卡在瀏覽器檢查的原因。開啟時，Messenger 也無法用密碼金鑰做加密備份，所以除非登入卡住，請保持關閉。長按主畫面上的 Messenger 圖示，不必登入也能開啟這些設定。
 recovery_code_row.title	顯示 40 字元代碼選項
 recovery_code_row.description	當你的帳號沒有顯示時，在加密聊天設定中顯示 Messenger 的產生 40 字元代碼選項。頁面其他內容不變。
-secure_storage_rows.title	顯示關閉及刪除安全儲存空間
-secure_storage_rows.description	當你的帳號隱藏時，在「訊息儲存」中加回 Messenger 關閉安全儲存空間的選項，關閉後也會顯示刪除選項。Messenger 會在變更任何內容前先詢問你。
 material_you.title	Material You 主題
 material_you.description	在 Android 12 以上版本中，依桌布配色為 Messenger 深色模式上色；在 Android 11 中則使用固定藍色。請先在 Messenger 中啟用深色模式。除非開啟「淺色模式強調色」，否則淺色模式保持原本的顏色。
 avatar_shape.title	方形大頭貼照

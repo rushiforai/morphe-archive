@@ -48,7 +48,7 @@ internal object MusicActivityOnCreateFingerprint : Fingerprint(
 )
 
 /**
- * The player and everything around it: the BitChord screen (fullscreen and animated covers, canvas,
+ * The player and everything around it: the Apple Music style screen (fullscreen and animated covers, canvas,
  * artist pages, lyric line, best part, stats), automix with its transition editor and mix
  * files, lossless addons (with Dolby Atmos), the equalizer, and the "Fork settings" screen in Morphe's settings.
  * Everything that touches Morphe's own classes runs in finalize, which comes after every
@@ -56,8 +56,8 @@ internal object MusicActivityOnCreateFingerprint : Fingerprint(
  * Each hook is optional: if its target is missing it logs and skips, the build never fails.
  */
 val playerFeaturesPatch = patch(
-    name = "BitChord player and automix",
-    description = "BitChord's now-playing screen (fullscreen and animated covers, canvas, lyric line, best part, stats), automix with a transition editor and mix files, lossless addons with Dolby Atmos, and an equalizer. Settings: Morphe settings > Fork settings.",
+    name = "Apple Music style player and Automix v2",
+    description = "An Apple Music style now-playing screen (fullscreen and animated covers, canvas, lyric line, best part, stats), Automix v2 with a transition editor and mix files, lossless addons with Dolby Atmos, and an equalizer. Settings: Morphe settings > Fork settings.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_YOUTUBE_MUSIC)
@@ -283,14 +283,14 @@ val playerFeaturesPatch = patch(
                 root.insertChild(0, "PreferenceScreen") {
                 setAttribute("android:key", "ayham_screen")
                 setAttribute("android:title", "Fork settings")
-                setAttribute("android:summary", "Player screen, artwork and canvas, lyrics, playback, downloads, automix and addons")
+                setAttribute("android:summary", "Player screen, artwork and canvas, lyrics, playback, downloads, Automix v2 and addons")
                 // One switch per feature, stored by Morphe's settings screen in its own prefs file, in
                 // groups (the keys are the same as before the groups, so nothing set is lost).
                 listOf(
                     Triple("ayham_features", "Player screen", listOf(
-                        Triple("ayham_ui", "BitChord player screen", "The now-playing screen laid out like BitChord: info lines, title, lyric line, seek bar, big controls and output. YT's own buttons and menus stay underneath, so Morphe's settings still apply to them."),
-                        Triple("ayham_fullArt", "Fullscreen cover art", "On the BitChord screen in portrait, the cover fills the top of the screen and fades into the colours below while a song plays (or its animated cover shows); paused, it goes back to a card. Also in the player's … menu."),
-                        Triple("ayham_stats", "Stats lines", "The audio format (codec, bitrate, channels, itag) and automix's status for this and the next song."),
+                        Triple("ayham_ui", "Apple Music style player", "The now-playing screen in the style of Apple Music: info lines, title, lyric line, seek bar, big controls and output. YT's own buttons and menus stay underneath, so Morphe's settings still apply to them."),
+                        Triple("ayham_fullArt", "Fullscreen cover art", "On the Apple Music style player in portrait, the cover fills the top of the screen and fades into the colours below while a song plays (or its animated cover shows); paused, it goes back to a card. Also in the player's … menu."),
+                        Triple("ayham_stats", "Stats lines", "The audio format (codec, bitrate, channels, itag) and Automix v2's status for this and the next song."),
                         Triple("ayham_bestPartButton", "Best part button", "A button under the seek bar jumps to the song's best part (the part people replay most, or the one you set by holding it) early in the song. Off: only the mark on the bar and the menu's Play from the best part stay."),
                     )),
                     Triple("ayham_cat_art", "Artwork and canvas", listOf(
@@ -298,7 +298,7 @@ val playerFeaturesPatch = patch(
                         Triple("ayham_canvasSpotify", "Canvas", "A full-screen video behind the player where the song has one (its Spotify canvas, or a loop of its music video). Off: neither is looked up. Also in the player's … menu."),
                     )),
                     Triple("ayham_cat_playback", "Playback", listOf(
-                        Triple("ayham_eq", "Equalizer", "A preset on YT's audio output and on automix's mixes. A change applies at once."),
+                        Triple("ayham_eq", "Equalizer", "A preset on YT's audio output and on Automix v2's mixes. A change applies at once."),
                     )),
                     Triple("ayham_cat_downloads", "Downloads", listOf(
                         Triple("ayham_native", "Download popup", "Every download asks: the lossless file from your addons or YouTube's, and whether its lyrics, animated art and canvas are saved for offline. Off: YouTube's download only. Smart downloads are always YouTube's alone."),
@@ -389,11 +389,11 @@ val playerFeaturesPatch = patch(
                 // Automix, as in the YT Music Extension's popup.
                 appendChild("PreferenceCategory") {
                     setAttribute("android:key", "ayham_automix")
-                    setAttribute("android:title", "Automix")
+                    setAttribute("android:title", "Automix v2")
                     appendChild("SwitchPreference") {
                         setAttribute("android:key", "ayham_automix_enabled")
-                        setAttribute("android:title", "Automix")
-                        setAttribute("android:summary", "BitChord's automix: the playing and the next song are analysed on your device (tempo, downbeats, intro, outro, where it is sung). When a song ends on its own it loops an instrumental bar into the next song, or blends on a phrase with the tempos matched (songs up to 12% apart). A pair further apart, or with clashing keys or bass, gets a beatless bridge, a filter mix, an echo out or a plain hand-over.")
+                        setAttribute("android:title", "Automix v2")
+                        setAttribute("android:summary", "The playing and the next song are analysed on your device (tempo, downbeats, intro, outro, where it is sung). When a song ends on its own it loops an instrumental bar into the next song, or blends on a phrase with the tempos matched (songs up to 12% apart). A pair further apart, or with clashing keys or bass, gets a beatless bridge, a filter mix, an echo out or a plain hand-over.")
                         setAttribute("android:defaultValue", "true")
                     }
                     appendChild("SwitchPreference") {

@@ -65,6 +65,14 @@ device:
 device-guest:
     @bash scripts/dev/device.sh guest {{ device_image }}
 
+# Sign rif or sync in to Reddit on the guest with the test account's saved web session
+device-login app:
+    @python3 scripts/dev/device_login.py login {{ quote(app) }}
+
+# Save the web session of a login just made by hand in rif on the guest
+device-login-save:
+    @python3 scripts/dev/device_login.py save
+
 # Check that the guest, or ANDROID_SERIAL, plays video
 device-video-check:
     @bash scripts/dev/video-check.sh

@@ -191,6 +191,13 @@ final class XChatBridge {
     /** Sends a text or link message directly through the host E2EE MessageSendHandler. */
     static void sendText(final String conversationId, final String text,
                          final BoolCallback callback) {
+        sendReplyText(conversationId, text, null, callback);
+    }
+
+    /** Sends a structured reply (or plain text when replyTarget is null) via MessageSendHandler. */
+    static void sendReplyText(final String conversationId, final String text,
+                              final MessagesModel.Message replyTarget,
+                              final BoolCallback callback) {
         if (conversationId == null || conversationId.isEmpty()
                 || text == null || text.trim().isEmpty()) {
             notifyBool(callback, false, "empty");
@@ -217,8 +224,11 @@ final class XChatBridge {
                         return;
                     }
                     Object sentFrom = resolveEnum("sentFromEnum", "ConversationScreenComposer");
+                    Object replyItem = (replyTarget != null && replyTarget.sequenceNumber > 0L)
+                            ? buildReplyMessageProxy(graph.getClass().getClassLoader(), replyTarget)
+                            : null;
                     Object params = buildSendTextParams(convIdObj, sentFrom, text.trim(),
-                            Collections.emptyList());
+                            Collections.emptyList(), replyItem);
                     if (params == null) {
                         notifyBool(callback, false, "params_build_failed");
                         return;
@@ -226,6 +236,7 @@ final class XChatBridge {
                     Object res = invokeSendHandler(handler, params);
                     boolean ok = res != null && !isFailureResult(res);
                     Log.i(TAG, "XChat sendText conv=" + conversationId
+                            + " reply=" + (replyItem != null)
                             + " activeUid=" + activeUid
                             + " graphUid=" + extractGraphUserId(graph)
                             + " ok=" + ok + " res=" + res);
@@ -236,6 +247,419 @@ final class XChatBridge {
                 }
             }
         });
+    }
+
+    /** Forwards a message (including encrypted media attachment when present) to targetConvId. */
+    static void forwardMessage(final Context context, final String targetConversationId,
+                               final MessagesModel.Message message,
+                               final BoolCallback callback) {
+        if (targetConversationId == null || targetConversationId.isEmpty() || message == null) {
+            notifyBool(callback, false, "invalid_forward");
+            return;
+        }
+        final String text = message.text != null ? message.text.trim() : "";
+        if (message.attachments != null && !message.attachments.isEmpty()) {
+            final MessagesModel.Attachment att = message.attachments.get(0);
+            if (att != null && att.localPath != null && !att.localPath.isEmpty()) {
+                File f = new File(att.localPath);
+                if (f.exists() && f.length() > 0L) {
+                    String mime = guessMimeForAttachment(att);
+                    sendMedia(context, targetConversationId, Uri.fromFile(f), mime, text, callback);
+                    return;
+                }
+            }
+            if (att != null && att.url != null && !att.url.isEmpty() && context != null) {
+                resolveEncryptedMedia(context, targetConversationId, message, att,
+                        new MediaCallback() {
+                            @Override
+                            public void onResolved(String path) {
+                                if (path != null && !path.isEmpty()) {
+                                    File f = new File(path);
+                                    if (f.exists() && f.length() > 0L) {
+                                        sendMedia(context, targetConversationId, Uri.fromFile(f),
+                                                guessMimeForAttachment(att), text, callback);
+                                        return;
+                                    }
+                                }
+                                if (!text.isEmpty()) {
+                                    sendText(targetConversationId, text, callback);
+                                } else {
+                                    notifyBool(callback, false, "media_resolve_failed");
+                                }
+                            }
+                        });
+                return;
+            }
+        }
+        if (text.isEmpty()) {
+            notifyBool(callback, false, "empty");
+            return;
+        }
+        sendText(targetConversationId, text, callback);
+    }
+
+    private static String guessMimeForAttachment(MessagesModel.Attachment att) {
+        if (att == null) return "image/jpeg";
+        if (att.isVideo()) return "video/mp4";
+        if (att.isGif()) return "image/gif";
+        if (att.isAudio()) return "audio/mp4";
+        if (att.localPath != null) {
+            String low = att.localPath.toLowerCase(java.util.Locale.ROOT);
+            if (low.endsWith(".png")) return "image/png";
+            if (low.endsWith(".webp")) return "image/webp";
+            if (low.endsWith(".gif")) return "image/gif";
+            if (low.endsWith(".mp4")) return "video/mp4";
+        }
+        return "image/jpeg";
+    }
+
+    /** Calls host XChat l7 (MessageRequests): op "a"=Delete, "b"=Accept, "c"=Block. */
+    static void handleMessageRequest(final String conversationId, final String opName,
+                                     final BoolCallback callback) {
+        if (conversationId == null || conversationId.isEmpty()) {
+            notifyBool(callback, false, "empty");
+            return;
+        }
+        final Object graph = resolveActiveGraph();
+        if (graph == null) {
+            notifyBool(callback, false, "graph_unavailable");
+            return;
+        }
+        POOL.execute(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    Object ifaceTarget = resolveMessageRequestsImpl(graph);
+                    if (ifaceTarget == null) {
+                        notifyBool(callback, false, "message_requests_unavailable");
+                        return;
+                    }
+                    Object convIdObj = parseConversationId(conversationId);
+                    if (convIdObj == null) {
+                        notifyBool(callback, false, "invalid_conv_id");
+                        return;
+                    }
+                    Class<?> l7Cls = loadClass("messageRequestsInterface");
+                    Class<?> targetCls = l7Cls != null ? l7Cls : ifaceTarget.getClass();
+                    Method target = null;
+                    for (Method m : targetCls.getDeclaredMethods()) {
+                        Class<?>[] p = m.getParameterTypes();
+                        if (opName.equals(m.getName()) && p.length == 2
+                                && p[0].isInstance(convIdObj) && isContinuationParam(p[1])) {
+                            target = m;
+                            break;
+                        }
+                    }
+                    if (target == null) {
+                        notifyBool(callback, false, "message_requests_method_missing");
+                        return;
+                    }
+                    target.setAccessible(true);
+                    Object res = invokeSuspend(ifaceTarget, target, new Object[]{convIdObj, null});
+                    boolean ok = res != null && !isFailureResult(res);
+                    Log.i(TAG, "XChat messageRequest op=" + opName + " conv=" + conversationId
+                            + " ok=" + ok + " res=" + res);
+                    notifyBool(callback, ok, ok ? "" : String.valueOf(res));
+                } catch (Throwable t) {
+                    Log.w(TAG, "XChat messageRequest op=" + opName + " failed", t);
+                    notifyBool(callback, false, t.getMessage());
+                }
+            }
+        });
+    }
+
+    private static Object resolveMessageRequestsImpl(Object graph) {
+        Object repo = findSingletonDeep(graph, "messageRequestsRepo");
+        if (repo != null) return repo;
+        Class<?> l7Cls = loadClass("messageRequestsInterface");
+        if (l7Cls == null) return null;
+        try {
+            return searchGraphRecursive(graph, l7Cls, 0,
+                    new java.util.IdentityHashMap<Object, Boolean>());
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    /** Pins or edits a pinned message via host XChat y1.c(w9, n8, int, boolean, Continuation). */
+    static void pinMessage(final String conversationId, final long sequenceNumber,
+                           final boolean isEdit, final BoolCallback callback) {
+        if (conversationId == null || conversationId.isEmpty() || sequenceNumber <= 0L) {
+            notifyBool(callback, false, "invalid_pin_args");
+            return;
+        }
+        final Object graph = resolveActiveGraph();
+        if (graph == null) {
+            notifyBool(callback, false, "graph_unavailable");
+            return;
+        }
+        POOL.execute(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    Object handler = findSingletonDeep(graph, "pinMessageHandler");
+                    if (handler == null) {
+                        notifyBool(callback, false, "pin_handler_missing");
+                        return;
+                    }
+                    Object convIdObj = parseConversationId(conversationId);
+                    Object seqObj = constructSingleLongWrapper(loadClass("seqIdClass"), sequenceNumber);
+                    if (convIdObj == null || seqObj == null) {
+                        notifyBool(callback, false, "invalid_pin_params");
+                        return;
+                    }
+                    Method target = null;
+                    for (Method m : handler.getClass().getDeclaredMethods()) {
+                        Class<?>[] p = m.getParameterTypes();
+                        if (p.length == 5 && p[0].isInstance(convIdObj)
+                                && p[1].isInstance(seqObj) && p[2] == int.class
+                                && p[3] == boolean.class && isContinuationParam(p[4])) {
+                            target = m;
+                            break;
+                        }
+                    }
+                    if (target == null) {
+                        notifyBool(callback, false, "pin_method_missing");
+                        return;
+                    }
+                    target.setAccessible(true);
+                    Object res = invokeSuspend(handler, target,
+                            new Object[]{convIdObj, seqObj, 0, isEdit ? Boolean.TRUE : Boolean.FALSE, null});
+                    boolean ok = !isFailureResult(res);
+                    Log.i(TAG, "XChat pinMessage conv=" + conversationId + " seq=" + sequenceNumber
+                            + " ok=" + ok + " res=" + res);
+                    notifyBool(callback, ok, ok ? "" : String.valueOf(res));
+                } catch (Throwable t) {
+                    Log.w(TAG, "XChat pinMessage failed", t);
+                    notifyBool(callback, false, t.getMessage());
+                }
+            }
+        });
+    }
+
+    /** Unpins a message via host XChat n3.h(w9, n8, int, Continuation). */
+    static void unpinMessage(final String conversationId, final long sequenceNumber,
+                             final BoolCallback callback) {
+        if (conversationId == null || conversationId.isEmpty() || sequenceNumber <= 0L) {
+            notifyBool(callback, false, "invalid_unpin_args");
+            return;
+        }
+        final Object graph = resolveActiveGraph();
+        if (graph == null) {
+            notifyBool(callback, false, "graph_unavailable");
+            return;
+        }
+        POOL.execute(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    Object handler = findSingletonDeep(graph, "unpinMessageHandler");
+                    if (handler == null) {
+                        notifyBool(callback, false, "unpin_handler_missing");
+                        return;
+                    }
+                    Object convIdObj = parseConversationId(conversationId);
+                    Object seqObj = constructSingleLongWrapper(loadClass("seqIdClass"), sequenceNumber);
+                    if (convIdObj == null || seqObj == null) {
+                        notifyBool(callback, false, "invalid_unpin_params");
+                        return;
+                    }
+                    Method target = null;
+                    for (Method m : handler.getClass().getDeclaredMethods()) {
+                        Class<?>[] p = m.getParameterTypes();
+                        if (p.length == 4 && p[0].isInstance(convIdObj)
+                                && p[1].isInstance(seqObj) && p[2] == int.class
+                                && isContinuationParam(p[3])) {
+                            target = m;
+                            break;
+                        }
+                    }
+                    if (target == null) {
+                        notifyBool(callback, false, "unpin_method_missing");
+                        return;
+                    }
+                    target.setAccessible(true);
+                    Object res = invokeSuspend(handler, target,
+                            new Object[]{convIdObj, seqObj, 0, null});
+                    boolean ok = !isFailureResult(res);
+                    Log.i(TAG, "XChat unpinMessage conv=" + conversationId + " seq=" + sequenceNumber
+                            + " ok=" + ok + " res=" + res);
+                    notifyBool(callback, ok, ok ? "" : String.valueOf(res));
+                } catch (Throwable t) {
+                    Log.w(TAG, "XChat unpinMessage failed", t);
+                    notifyBool(callback, false, t.getMessage());
+                }
+            }
+        });
+    }
+
+    /** Adds an emoji reaction via host XChat d2.a(w9, String, a3, n8, Continuation). */
+    static void addReaction(final String conversationId, final long sequenceNumber,
+                            final String emoji, final BoolCallback callback) {
+        if (conversationId == null || conversationId.isEmpty()
+                || sequenceNumber <= 0L || emoji == null || emoji.trim().isEmpty()) {
+            notifyBool(callback, false, "invalid_reaction_args");
+            return;
+        }
+        final Object graph = resolveActiveGraph();
+        if (graph == null) {
+            notifyBool(callback, false, "graph_unavailable");
+            return;
+        }
+        POOL.execute(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    Object handler = findSingletonDeep(graph, "reactionHandler");
+                    if (handler == null) {
+                        notifyBool(callback, false, "reaction_handler_missing");
+                        return;
+                    }
+                    Object convIdObj = parseConversationId(conversationId);
+                    Object seqObj = constructSingleLongWrapper(loadClass("seqIdClass"), sequenceNumber);
+                    if (convIdObj == null || seqObj == null) {
+                        notifyBool(callback, false, "invalid_reaction_params");
+                        return;
+                    }
+                    Method target = null;
+                    for (Method m : handler.getClass().getDeclaredMethods()) {
+                        Class<?>[] p = m.getParameterTypes();
+                        if (p.length == 5 && p[0].isInstance(convIdObj)
+                                && p[1] == String.class && p[3].isInstance(seqObj)
+                                && isContinuationParam(p[4])) {
+                            target = m;
+                            break;
+                        }
+                    }
+                    if (target == null) {
+                        notifyBool(callback, false, "reaction_method_missing");
+                        return;
+                    }
+                    target.setAccessible(true);
+                    Object res = invokeSuspend(handler, target,
+                            new Object[]{convIdObj, emoji.trim(), null, seqObj, null});
+                    boolean ok = !isFailureResult(res);
+                    Log.i(TAG, "XChat addReaction conv=" + conversationId + " seq=" + sequenceNumber
+                            + " ok=" + ok);
+                    notifyBool(callback, ok, ok ? "" : String.valueOf(res));
+                } catch (Throwable t) {
+                    Log.w(TAG, "XChat addReaction failed", t);
+                    notifyBool(callback, false, t.getMessage());
+                }
+            }
+        });
+    }
+
+    /** Removes an emoji reaction by invoking the inlined XChat c2 SuspendLambda. */
+    static void removeReaction(final String conversationId, final long sequenceNumber,
+                               final String emoji, final BoolCallback callback) {
+        if (conversationId == null || conversationId.isEmpty()
+                || sequenceNumber <= 0L || emoji == null || emoji.trim().isEmpty()) {
+            notifyBool(callback, false, "invalid_reaction_args");
+            return;
+        }
+        final Object graph = resolveActiveGraph();
+        if (graph == null) {
+            notifyBool(callback, false, "graph_unavailable");
+            return;
+        }
+        POOL.execute(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    Object handler = findSingletonDeep(graph, "reactionHandler");
+                    Class<?> lambdaCls = loadClass("reactionRemoveLambda");
+                    if (handler == null || lambdaCls == null) {
+                        notifyBool(callback, false, "reaction_remove_unavailable");
+                        return;
+                    }
+                    Object convIdObj = parseConversationId(conversationId);
+                    Object seqObj = constructSingleLongWrapper(loadClass("seqIdClass"), sequenceNumber);
+                    if (convIdObj == null || seqObj == null) {
+                        notifyBool(callback, false, "invalid_reaction_params");
+                        return;
+                    }
+                    Constructor<?> ctor = null;
+                    for (Constructor<?> c : lambdaCls.getDeclaredConstructors()) {
+                        Class<?>[] p = c.getParameterTypes();
+                        if (p.length == 6 && p[1].isInstance(handler)
+                                && p[2].isInstance(convIdObj) && p[3].isInstance(seqObj)
+                                && p[4] == String.class && isContinuationParam(p[5])) {
+                            ctor = c;
+                            break;
+                        }
+                    }
+                    if (ctor == null) {
+                        notifyBool(callback, false, "reaction_remove_ctor_missing");
+                        return;
+                    }
+                    ClassLoader cl = graph.getClass().getClassLoader();
+                    final java.util.concurrent.CountDownLatch latch =
+                            new java.util.concurrent.CountDownLatch(1);
+                    final Object[] box = new Object[1];
+                    Object cont = newProxyContinuation(cl, latch, box);
+                    ctor.setAccessible(true);
+                    Object lambda = ctor.newInstance(null, handler, convIdObj, seqObj,
+                            emoji.trim(), cont);
+                    Method invokeSuspend = lambdaCls.getDeclaredMethod("invokeSuspend", Object.class);
+                    invokeSuspend.setAccessible(true);
+                    Class<?> unitCls = Class.forName("kotlin.Unit", false, cl);
+                    Object unit = unitCls.getField("INSTANCE").get(null);
+                    Object ret = invokeSuspend.invoke(lambda, unit);
+                    if (isSuspended(ret)) {
+                        if (!latch.await(TIMEOUT_SEC, java.util.concurrent.TimeUnit.SECONDS)) {
+                            throw new java.util.concurrent.TimeoutException(
+                                    "XChat removeReaction timed out");
+                        }
+                        ret = box[0];
+                    }
+                    boolean ok = !isFailureResult(ret);
+                    Log.i(TAG, "XChat removeReaction conv=" + conversationId
+                            + " seq=" + sequenceNumber + " ok=" + ok);
+                    notifyBool(callback, ok, ok ? "" : String.valueOf(ret));
+                } catch (Throwable t) {
+                    Log.w(TAG, "XChat removeReaction failed", t);
+                    notifyBool(callback, false, t.getMessage());
+                }
+            }
+        });
+    }
+
+    /** Minimal Proxy implementing com.x.dm.api.model.x5 for structured reply u7.e. */
+    private static Object buildReplyMessageProxy(ClassLoader cl,
+                                                 final MessagesModel.Message msg) {
+        final Class<?> x5Cls = loadClass("messageItemInterface");
+        final Class<?> seqCls = loadClass("seqIdClass");
+        if (x5Cls == null || !x5Cls.isInterface() || seqCls == null) return null;
+        final Object seqObj = constructSingleLongWrapper(seqCls, msg.sequenceNumber);
+        if (seqObj == null) return null;
+        try {
+            return Proxy.newProxyInstance(cl, new Class<?>[]{x5Cls},
+                    new InvocationHandler() {
+                        @Override
+                        public Object invoke(Object proxy, Method method, Object[] args)
+                                throws Throwable {
+                            String n = method.getName();
+                            if ("getId".equals(n)) return msg.id != null ? msg.id : "";
+                            if ("i".equals(n)) return seqObj;
+                            if ("r".equals(n)) return msg.text != null ? msg.text : "";
+                            if ("c".equals(n) || "l".equals(n)) return Collections.emptyList();
+                            if ("e".equals(n) || "n".equals(n) || "u".equals(n)
+                                    || "f".equals(n) || "j".equals(n)) return null;
+                            if ("toString".equals(n)) return "HarpyReplyItem(" + msg.id + ")";
+                            if ("hashCode".equals(n)) return msg.id != null ? msg.id.hashCode() : 0;
+                            if ("equals".equals(n)) return proxy == (args != null && args.length > 0 ? args[0] : null);
+                            Class<?> rt = method.getReturnType();
+                            if (rt == boolean.class) return Boolean.FALSE;
+                            if (rt == int.class) return 0;
+                            if (rt == long.class) return 0L;
+                            return null;
+                        }
+                    });
+        } catch (Throwable t) {
+            Log.w(TAG, "buildReplyMessageProxy failed", t);
+            return null;
+        }
     }
 
     /**
@@ -285,7 +709,7 @@ final class XChatBridge {
                         List<Object> attachments = Collections.singletonList(pendingAttachment);
                         String trimmed = caption != null ? caption.trim() : "";
                         Object params = !trimmed.isEmpty()
-                                ? buildSendTextParams(convIdObj, sentFrom, trimmed, attachments)
+                                ? buildSendTextParams(convIdObj, sentFrom, trimmed, attachments, null)
                                 : buildSendAttachmentParams(convIdObj, sentFrom, attachments);
                         if (params == null) {
                             notifyBool(callback, false, "params_build_failed");
@@ -1110,7 +1534,8 @@ final class XChatBridge {
     }
 
     private static Object buildSendTextParams(Object convIdObj, Object sentFrom,
-                                              String text, List<Object> attachments) {
+                                              String text, List<Object> attachments,
+                                              Object replyItem) {
         Class<?> cls = loadClass("sendTextParams");
         if (cls == null) return null;
         for (Constructor<?> c : cls.getDeclaredConstructors()) {
@@ -1119,10 +1544,9 @@ final class XChatBridge {
                     && p[3] == List.class && p[6] == boolean.class && p[8] == int.class) {
                 try {
                     c.setAccessible(true);
-                    // mask: bit 4 (16) replyTo=null, bit 5 (32) replyToAtt=null,
-                    // bit 7 (128) clearsDraft=true, bit 8 (256) starterPos=null
+                    int mask = (replyItem == null ? 16 : 0) | 32 | 128 | 256;
                     return c.newInstance(convIdObj, sentFrom, text, attachments,
-                            null, null, Boolean.TRUE, null, Integer.valueOf(0));
+                            replyItem, null, Boolean.TRUE, null, Integer.valueOf(mask));
                 } catch (Throwable t) {
                     Log.w(TAG, "buildSendTextParams ctor failed", t);
                 }

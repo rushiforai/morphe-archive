@@ -42,3 +42,19 @@ internal object BottomNavAppShortcutFingerprint : Fingerprint(
         methodCall(definingClass = "Lcom/reddit/domain/model/search/SearchCorrelation;", name = "<init>"),
     ),
 )
+
+/** The chat list names the bottom bar tab it belongs to, which Reddit answers with Notifications. */
+internal object ChatListTabFingerprint : Fingerprint(
+    definingClass = "Lcom/reddit/matrix/screen/matrix/MatrixScreen;",
+    parameters = emptyList(),
+    returnType = BOTTOM_NAV_TAB,
+    filters = listOf(fieldAccess(definingClass = BOTTOM_NAV_TAB, name = "UnifiedInbox")),
+)
+
+/** Discover chats, opened from the chat list, answers the same. */
+internal object ChatDiscoverTabFingerprint : Fingerprint(
+    definingClass = "Lcom/reddit/matrix/feature/discovery/allchatscreen/DiscoverAllChatsScreen;",
+    parameters = emptyList(),
+    returnType = BOTTOM_NAV_TAB,
+    filters = listOf(fieldAccess(definingClass = BOTTOM_NAV_TAB, name = "UnifiedInbox")),
+)

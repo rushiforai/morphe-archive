@@ -43,6 +43,7 @@ internal object PatchId {
     const val CHAT_REACTION_PICKER = "chat-reaction-picker"
     const val CLONE_PACKAGE = "clone-package"
     const val CUSTOM_ACCENT_COLOR = "custom-accent-color"
+    const val CUSTOM_AUTO_REPLIES = "custom-auto-replies"
     const val CUSTOM_APP_ICON_AND_NAME = "custom-app-icon-and-name"
     const val CUSTOM_FONT = "custom-font"
     const val CUSTOM_SOUNDS = "custom-sounds"

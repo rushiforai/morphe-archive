@@ -51,9 +51,10 @@ private const val SUPPORT_US_HOOKS =
         "(?=,\\{combinedOnboardedAt:$ID\\}=$ID\\(\\),\\{(?:popupLastShownTimestamp|getGeoEventBannerLastShownTimestamp))"
 
 // The side menu's useAuthState() destructuring. The default value refers to
-// hasActiveMembership, bound earlier in the same pattern.
+// hasActiveMembership, bound earlier in the same pattern. The December 2026
+// version also reads showMembershipProFeatures, before user.
 private const val DRAWER_NAV_AUTH =
-    "(\\{isAuthenticated:$ID,hasActiveMembership:($ID),user:$ID," +
+    "(\\{isAuthenticated:$ID,hasActiveMembership:($ID),(?:showMembershipProFeatures:$ID,)?user:$ID," +
         "permissions:\\{canManageOrganization:$ID,isInternalUser:$ID\\},)showSupportUs:($ID)\\}"
 
 private val webPromptsPatch = resourcePatch {

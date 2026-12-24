@@ -71,6 +71,12 @@ public final class ForsighSettings {
     /** {@code hide_recents}: true keeps past destinations out of the recent lists. */
     public static final String KEY_HIDE_RECENTS = "hide_recents";
 
+    /**
+     * Google Maps traffic overlay. The key is the config override's own switch, so turning it off
+     * also lets Waze's stock traffic layer back in; the overlay listens to this same preference.
+     */
+    public static final String KEY_GOOGLE_TRAFFIC = "cfg_CONFIG_VALUE_MAP_SHOW_TRAFFIC_JAMS";
+
     private ForsighSettings() {
     }
 
@@ -119,6 +125,17 @@ public final class ForsighSettings {
             SharedPreferences current = store();
             if (current != null) {
                 current.edit().putString("val_" + key, value).apply();
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** Writes one text (null removes it) without a {@link Context}, for the bytecode side. */
+    static void storeText(String key, String value) {
+        try {
+            SharedPreferences current = store();
+            if (current != null) {
+                current.edit().putString(key, value).apply();
             }
         } catch (Throwable ignored) {
         }

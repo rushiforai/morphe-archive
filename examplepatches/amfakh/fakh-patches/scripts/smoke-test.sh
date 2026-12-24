@@ -36,6 +36,7 @@ packages=(
   radio:com.appmind.radios.id
   rbtv:com.rblive.app
   smartlife:com.tuya.smartlife
+  spotistats:dev.netlob.spotistats
   todaii:mobi.eup.jpnews
   tuya:com.tuya.smart
   warunglife:com.neopawstudio.warunglife

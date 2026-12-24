@@ -83,8 +83,16 @@ can kill an excessive patch run outright.
 - Read immutable `ClassDef`s (`classDefForEach`, `classDef.methods`) to find targets and call
   `mutableClassDefBy` only for the classes a patch rewrites. Never call `mutableClassDefBy`
   inside `classDefForEach`: that converts every class in the app and recompiles each into a new
-  DEX file. On Chess.com (91,400 classes) it needed 4.7 GB and failed at a 1.5 GB heap; scanning
-  read-only and making only the hooked classes mutable completes under a 256 MB heap.
+  DEX file. On Chess.com (91,400 classes) it needed 4.7 GB and failed at a 1.5 GB heap.
+- Do not walk every method's `implementation.instructions` to find a target: each access
+  decodes every instruction and reference into an object. On Chess.com 4.10.38 those scans
+  allocated ~1.3 GB of sampled memory (30 % of the run). Use the patcher's indexes instead:
+  `classDefByStrings` for string literals; a `Fingerprint` with bundled `fieldAccess`,
+  `methodCall` or `newInstance` filters for reference shapes; and declare
+  `definingClass`/`superclass`/`name`/`parameters`/`returnType` on a custom fingerprint so the
+  matcher narrows candidates before calling `custom` (a custom-only fingerprint scans every
+  class and method). Use `classDefBy(type)`/`classDefByOrNull(type)` for exact types rather
+  than a predicate over `it.type`.
 - Prefer a fingerprint's `.method` to app-wide `matchAll()` scans when one unique match is
   expected, and keep the bytecode hook thin — logic belongs in the extension.
 - Decode only the resources the patch edits (`document(...)`, `resourceFile(...)`), close

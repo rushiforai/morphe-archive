@@ -219,6 +219,21 @@ val calistreeDartHexPatch = rawResourcePatch(
                 0x1e14778 to ("210080d2" to "c0c20091"), // CustomFlowsNotifier.isBlocked → false
                 0x1e1477c to ("7d1f1e94" to "10000014"), // isBlocked: branch to LeaveFrame
             ),
+            "6.2.4" to mapOf(
+                0x19c033c to ("e00302aa" to "c0820091"), // ProAccessNotifier.updateState: value → true
+                0x19c0344 to ("a2031ff8" to "a0031ff8"), // updateState: store true (x0) into state slot
+                0x19c428c to ("207040b8" to "c0820091"), // LocalPreferences.hasProAccess → true
+                0x19c4290 to ("00801c8b" to "13000014"), // hasProAccess: branch to LeaveFrame
+                0x1d63d9c to ("403f40f9" to "c0c20091"), // PlanLimit.hasReachedPlanLimit → false
+                0x1d63da0 to ("00a053f9" to "1b000014"), // hasReachedPlanLimit: branch to LeaveFrame
+                // Exercise crown + "add to routine" gate: both flow through CustomExerciseFlowIsBlocked,
+                // which reads these two notifiers. Force the notifiers false so the constructor computes
+                // field_b=false (not blocked).
+                0x204d7dc to ("210080d2" to "c0c20091"), // CustomExercisesNotifier.isBlocked → false
+                0x204d7e0 to ("a26a2194" to "10000014"), // isBlocked: branch to LeaveFrame
+                0x204d934 to ("210080d2" to "c0c20091"), // CustomFlowsNotifier.isBlocked → false
+                0x204d938 to ("4c6a2194" to "10000014"), // isBlocked: branch to LeaveFrame
+            ),
         )
 
         val soPath = "lib/arm64-v8a/libapp.so"

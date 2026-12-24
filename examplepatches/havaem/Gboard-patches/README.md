@@ -22,12 +22,20 @@
 
 ## What's added in this fork
 
-<details>
+<details open>
   <summary><code>Custom Stickers</code></summary>
 
   Make sticker packs from your own PNG, WebP, JPEG, or GIF images and use them in Gboard's Stickers tab next to the official ones. Add images in bulk or share them from Google Photos and other apps; GIF and WebP up to 512 px and 1 MB stay animated.
 
+  <p>
+    <img width="400" alt="A sticker pack with tagged stickers" src="assets/readme/sticker_pack.png">
+  </p>
+
   A built-in editor removes plain backgrounds, rounds corners, and adds outlines, on one sticker or several at once, while keeping the original so edits can be undone later. Packs can have default edits, a chosen cover, drag-and-drop ordering, and can be hidden from the keyboard without being deleted. Images in the clipboard can be dropped straight into a pack.
+
+  <p>
+    <img width="400" alt="Sticker editor with background, corner and outline sliders" src="assets/readme/sticker_editor.png">
+  </p>
 
   Packs export as a ZIP, or all at once into one backup ZIP, and import from those ZIPs, WhatsApp <code>.wastickers</code> files, or a plain ZIP of images.
 
@@ -97,6 +105,12 @@
   <p>
     <img width="400" alt="Apps without suggestions" src="assets/readme/per_app_suggestions_off.png">
   </p>
+</details>
+
+<details>
+  <summary><code>Per-App Correction Off</code></summary>
+
+  Turns off autocorrect only in the apps you choose. Suggestions stay on the strip.
 </details>
 
 <details>
@@ -347,6 +361,13 @@ Turns off suggestions and autocorrect in the apps you pick, and leaves every oth
 </details>
 
 <details>
+  <summary><code>Per-App Correction Off</code></summary>
+
+Turns off autocorrect in the apps you pick and keeps suggestions.
+
+</details>
+
+<details>
   <summary><code>Suggestion Strip Slots</code></summary>
 
 Lets the suggestion strip above the keys show 5 words instead of 3 (3 by default).
@@ -471,6 +492,12 @@ Enables the <code>Key shape</code> option inside theme details without forcing r
 
 Restores the Emoji Kitchen expand browse button and share confirmation preview popup on patched builds by supplying the public Emoji Kitchen MDD data descriptor and enabling the companion browse transition, mix animation, and search language flags.
 
+</details>
+
+<details>
+  <summary><code>Show All Emoji</code></summary>
+
+  Keep emoji that the system font can't draw in the emoji panel, usually as empty boxes. Off by default; turn it on in <code>Patches</code> settings, which also shows how many emoji your device is missing, what they look like, and which emoji sit next to them in the panel.
 </details>
 
 <details>

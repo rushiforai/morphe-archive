@@ -4,20 +4,26 @@
 // 기본 상태") picks between always collapsed, only open the latest, and always open. Code blocks
 // elsewhere, such as in the user's own messages, are left as they are.
 //
-// In Crack 2.2.12:
-//   - CodeBlockUI (module 3909), a React.memo component, draws every markdown code block: a VStack
+// In Crack:
+//   - CodeBlockUI (module 3908), a React.memo component, draws every markdown code block: a VStack
 //     holding a header HStack with the language label, then the highlighted code. Character chats
 //     reach it through MessageCodeBlock, which reads it from its module on each render. Story chats
-//     reach it through Markdown's primitives, crackPrimitives (module 3900), an object that copies it
-//     into its `CodeBlock` when its module loads.
-//   - EpisodeChatMessageProvider (module 8055) wraps each message group of a story chat, with
-//     `isMostRecentMessage` true for the newest. Its `messageGroup` holds the group's messages, which
-//     share a role.
-//   - V2AssistantMessageContent (module 7147) draws a reply group of a character chat. `isFirstGroup`
+//     reach it through Markdown's primitives, crackPrimitives (module 3899), an object that copies it
+//     into its `CodeBlock` when its module loads. A story chat's messages draw Markdown through
+//     PlotMarkdown (module 8173), and a Plot event's direction message through PlotDirectionMessage
+//     (module 8147).
+//   - EpisodeChatMessageProvider (module 8148) wraps the parts of a story chat's message group:
+//     EpisodeChatMessage, EpisodeChatMessageFooter and EpisodeChatDirectionVideo (module 8146) each
+//     render one, so a group can have several. Its `messageGroup` holds the group's messages, which
+//     share a role, and `isMostRecentMessage` is true for the newest reply. A direction message that
+//     follows a reply is drawn inside a provider that is given the reply's group and the reply's
+//     `isMostRecentMessage`; when it is the newest group, that reply still counts as the newest.
+//   - V2AssistantMessageContent (module 7149) draws a reply group of a character chat. `isFirstGroup`
 //     is true for the newest group in either sort order.
-//   - ChatDefaultSettingScreen (module 7799) is 채팅방 설정, a plain function. 전체 설정 is its last
-//     group of ChatRoomSettingItemMenu rows (module 7797); a row with type "arrow" shows an optional
-//     rightElement beside its chevron and calls onPress when pressed.
+//   - ChatDefaultSettingScreen (module 7851) is 채팅방 설정, a plain function. 전체 설정 is its last
+//     group of ChatRoomSettingItemMenu rows (module 7849); a row with type "arrow" shows an optional
+//     rightElement beside its chevron and calls onPress when pressed, as its own 미디어 자동 재생
+//     row does.
 import type * as Svg from 'react-native-svg';
 import { crack, findDesignSystem } from '../../lib/crack.ts';
 import { pluginDocuments } from '../../lib/documents.ts';

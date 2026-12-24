@@ -1,5 +1,30 @@
 # Changelog
 
+## 1.4.3
+
+### Added
+
+- **Live card: Car info (`3/3`):** Added the **Fuel use** card directly below **Vehicle status** — all three cards (**Battery & Fuel**, **Vehicle status**, **Fuel use**) fit on `3/3` without scrolling. **Last 50 km** appears first, followed by **Average**, with larger `bodyMedium` labels and `titleLarge` bold numbers (plus measured real fuel use on the title row when available).
+- **Live card: Car info (all sizes):** Added a compact **`EV` / `HEV` drive mode pill** centered between `P R N D` and `Range`, reading the existing `drive_mode` field from BYD Destroyer Services with zero extra polling or overhead.
+
+### Changed
+
+- **Live card: Car info (`3/3`):** Renamed `"Tyre pressure and temperature"` to **`Vehicle status`**.
+- **BYD Settings → Live cards → Car info:** Removed the obsolete "Shown on the card" / ordering toggles. Settings now show only the live car preview, **Car colour**, and **Sunroof** in a balanced two-column layout.
+- **README screenshots:** Updated the Car info `1/3`, `3/3`, and settings screenshots to show the new **Vehicle status**, **Fuel use**, **`EV` / `HEV` pill**, and simplified settings dialog.
+
+## 1.4.2
+
+### Changed
+
+- **Live card: Car info (`2/3`):** Replaced the 2×2 tyre tiles on BYD Destroyer 05 with the **horizontal car drawing** and all live animations (doors, hood, trunk, headlights, tail lights, turn signals, rear fog lamp), fixed light indicator slots at top center, and corner tyre readouts matching `3/3` typography (`bodyMedium` labels and `titleMedium` bold values).
+- **Live card: Car info (`2/3` & `3/3`):** Restored the cool slate-blue/dark gradient background (`destroyer05Ground` / `destroyer05GroundHorizontal`, matching BYD Settings) so the headlight glow is clearly visible on light cards.
+- **README screenshots:** Updated the Car info `2/3` and `3/3` screenshots to show the horizontal car view, restored gradient, real launcher icon, and Google Sans font.
+
+### Fixed
+
+- **Live cards: Google Sans font missing in release builds.** Added `keep.xml` so R8 keeps `google_sans_400`, `google_sans_500`, and `google_sans_700` inside `livecards.bin`; all live cards now render with Google Sans as intended.
+
 ## 1.4.1
 
 ### Changed

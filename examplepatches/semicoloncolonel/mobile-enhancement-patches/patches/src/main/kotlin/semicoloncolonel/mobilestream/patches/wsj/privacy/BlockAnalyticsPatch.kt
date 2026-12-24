@@ -6,7 +6,7 @@ import semicoloncolonel.mobilestream.patches.shared.privacy.blockTrackers
 import semicoloncolonel.mobilestream.patches.wsj.shared.Constants
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Block analytics & tracking (OPT-IN, default OFF).
+// Block analytics & tracking.
 //
 // Third-party SDKs in the 15.12.0 phone build: Adobe Analytics, AppsFlyer,
 // Braze, comScore, LiveRamp ATS, Parse.ly, Permutive, Snowplow and Firebase
@@ -19,9 +19,8 @@ import semicoloncolonel.mobilestream.patches.wsj.shared.Constants
 
 @Suppress("unused")
 val blockAnalyticsPatch = bytecodePatch(
-    name = "Block analytics & tracking",
+    name = "Block Wall Street Journal analytics & tracking",
     description = "Stops the app's analytics, ad measurement, and marketing services.",
-    default = false,
 ) {
     category("Privacy")
     compatibleWith(Constants.COMPATIBILITY)

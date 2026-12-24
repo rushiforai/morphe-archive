@@ -17,7 +17,6 @@ val darkModePatch = resourcePatch(
     name = "Dark mode",
     description = "Lets Android darken the app while the phone is in dark mode. " +
         "Android picks the colors, so some screens may look different from a designed dark theme.",
-    default = false,
 ) {
     category("Interface")
     compatibleWith(Constants.COMPATIBILITY)

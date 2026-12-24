@@ -19,10 +19,10 @@ val removeRatingPromptsPatch = resourcePatch(
     execute {
         patchGameLibrary(
             listOf(
-                LibraryEdit(0x1CE9804, "ffc301d1", RET), // RateAppManager.ShowRateAppPopup
-                LibraryEdit(0x1CE9E40, "fe0f1ef8", RET), // RateAppManager.ShowReviewPopup
-                LibraryEdit(0x1CEA554, "ff4301d1", RET), // RatingManager.ShowRatingPromptIfNeeded
-                LibraryEdit(0x1CEA8D4, "ffc300d1", RET), // RatingManager.ShowRatingPromptOnLevelUp
+                LibraryEdit(0x1CE9864, "ffc301d1", RET), // RateAppManager.ShowRateAppPopup
+                LibraryEdit(0x1CE9EA0, "fe0f1ef8", RET), // RateAppManager.ShowReviewPopup
+                LibraryEdit(0x1CEA5B4, "ff4301d1", RET), // RatingManager.ShowRatingPromptIfNeeded
+                LibraryEdit(0x1CEA934, "ffc300d1", RET), // RatingManager.ShowRatingPromptOnLevelUp
             )
         )
     }

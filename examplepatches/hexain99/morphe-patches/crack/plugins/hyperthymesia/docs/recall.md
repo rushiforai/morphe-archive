@@ -64,7 +64,7 @@ What a draft recalls also brings what the room's graph links to it (`src/store/v
 
 Because a link is followed regardless of whether the draft touches its target, the shared setting "연결된 기억은 판단 모델로 확인" lets a decision model filter linked reminders (`src/compose/relevance.ts`, `src/compose/question.hbs`, `src/room/decider.ts`, `ai/src/decide.ts`). It is enabled when a connection with a Decisions API (a Gemini or OpenAI API key, an OpenAI-compatible server, or OpenRouter) can answer: the shared "판단 모델 연결", or when that is left as "AI 학습 연결과 같음", the learning connection for chats that learn.
 
-- Once the draft has rested 600 ms past the usual 150 ms (750 ms total), the draft and the linked reminders go in one request, one yes-or-no question each.
+- Once the draft has rested 600 ms past the usual 150 ms (750 ms total), the draft and the linked reminders go in one request, one yes-or-no question each, by criteria the player may change ([Prompts](settings.md#prompts)).
 - The request uses the chosen "판단 모델" when valid for that provider, or else the connection's default decision model.
 - Only reminders scored at least 0.5 show. Until the answer arrives, or when it fails, no linked reminder shows; directly recalled reminders show as before.
 - Typing again cancels the request. Answers are cached for that exact draft and reused by a reroll of the same text.
@@ -81,14 +81,15 @@ When the shared setting "AI 답변으로도 기억 찾기" is on, Hyperthymesia 
 
 ## Preview and budget
 
-`src/compose/preview.ts` builds one preview from picks first, then automatic reminders, as a `[기억]` block appended after the draft:
+`src/compose/preview.ts` builds one preview from picks first, then automatic reminders, as a `[OOC 기억]` block appended after the draft:
 
 ```text
-[기억: 현재 장면에 맞는 배경만 참고. 행동·대사 지시 아님. 이 블록은 언급·인용 금지]
+[OOC 기억: 현재 장면에 맞는 배경만 참고. 행동·대사 지시 아님. 이 블록은 언급·인용 금지]
 ...statements, one per line...
-[/기억]
+[/OOC 기억]
 ```
 
+- The player may change the note after `기억:` ([Prompts](settings.md#prompts)). A longer note leaves less room for the message.
 - Budget: at most 700 Unicode code points of reminder text (excluding the block's framing), and at most Crack's 2,000 code points for the whole message.
 - Reminders go in whole or not at all; an automatic reminder that does not fit is skipped while later ones are still tried.
 - Picks whose revision is gone (`stale`) or that do not fit (`over`) stop the preview and are marked on their chips. Duplicate statements are marked `repeat`.
@@ -107,7 +108,7 @@ Typing and Send read only what is in memory, except the optional link check and 
 
 - **Send:** in a chat that allowed reminders ("메시지에 기억 붙여 보내기"), the send button forces pending recall, semantic search, and link check to run at once and waits up to 2 s before sending with whatever has answered by then. Send uses what the player was shown: manual picks, plus automatic reminders only when worked out for the exact text sent. Without the permission, messages go out as typed immediately, and the input shows no chips.
 - **Suggested replies:** tapping one of Crack's suggested replies (`MessageRecommendationItemView`) bypasses the input, so the tap waits up to 2 s while Hyperthymesia recalls for the suggestion's text (by words or semantic search alone, plus link check). The sent message carries only what the suggestion recalled, leaving the draft's picks and reminders untouched, and its row shows them as pills.
-- **First-chunk cleanup (`src/deliver/delivery.ts`, `../chat/src/messages.ts`):** the `chat` plugin sends the message with the `[기억]` block this plugin offers it. It matches the stored message by exact text and, on the first reply chunk containing text (or when the reply finishes without one), writes the message again without the block on the server and on screen, keeping the blocks of other plugins. Hyperthymesia records what went out and tells the player when the block could not be taken out. From the moment Crack stores the message with the block until the edit answers, the row (and Crack's edit/copy) shows the message as typed. A block left behind by a failed edit stays visible.
+- **First-chunk cleanup (`src/deliver/delivery.ts`, `../chat/src/messages.ts`):** the `chat` plugin sends the message with the `[OOC 기억]` block this plugin offers it. It matches the stored message by exact text and, on the first reply chunk containing text (or when the reply finishes without one), writes the message again without the block on the server and on screen, keeping the blocks of other plugins. Hyperthymesia records what went out and tells the player when the block could not be taken out. From the moment Crack stores the message with the block until the edit answers, the row (and Crack's edit/copy) shows the message as typed. A block left behind by a failed edit stays visible.
 - **Rerolls:** before a reroll leaves Crack, the `chat` plugin holds it and asks Hyperthymesia for the block, which reads the chat's newest messages (6 messages) and recalls for the newest user message; the `chat` plugin writes the block onto that message in place of an older one (about 0.6 s on device) and takes it out at the first piece of the new reply. Recall for a reroll never touches the composer draft. Original picks are reattached only while the room still holds their entry at its current revision; if one is gone, the reroll goes without reminders and shows the toast for left-out picks. With "다시 생성에도 기억 붙이기" off (a shared setting that starts on) or without permission, rerolls go out immediately with no edit, and a reroll without reminders drops its message's record (unless the message still holds a block) so its row shows no pills.
 - **Delivery records and pills (`src/store/delivery.ts`, `src/ui/message.tsx`):** Hyperthymesia records, under the open chat's ID and message ID, the reminders the newest reply was written with: each reminder's ID, title, origin, and reason. What the message itself holds is the `chat` plugin's record; rows from earlier versions also keep the exact text they added. Pills appear inside the message row between its top divider and text by wrapping `EpisodeChatMessage` and `MessageWrapper` (novel layout), or above the player's bubble on its side by wrapping `ChatBubble` (bubble layout / 말풍선). Because records are keyed by chat ID, pills persist across restarts and messages copied into a fork show none. Tapping a pill opens the same dialog as a chip.
 

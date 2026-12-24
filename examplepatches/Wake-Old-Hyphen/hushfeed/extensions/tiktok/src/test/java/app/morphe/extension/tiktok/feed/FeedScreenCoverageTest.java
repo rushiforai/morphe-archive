@@ -248,6 +248,10 @@ public class FeedScreenCoverageTest {
         put("show_author_handle", YES, YES, NONE);
         put("show_engagement_rate", YES, YES, NONE);
         put("hide_feed_caption", YES, YES, NONE);
+        // One method finishes a caption's text for every cell, in either window (#777).
+        put("hide_caption_search_words", YES, YES, NONE);
+        put("hide_caption_hashtags", YES, YES, NONE);
+        put("hide_caption_translate_link", YES, YES, NONE);
         put("hide_feed_music", YES, YES, NONE);
         // The music line's slot is in every cell the overlay walk reaches, in both windows (#682).
         put("wide_feed_music", YES, YES, NONE);
@@ -269,6 +273,7 @@ public class FeedScreenCoverageTest {
         put("hide_location_labels", YES, YES, NONE);
         put("hide_creation_tags", YES, YES, NONE);
         put("hide_title_tags", YES, YES, NONE);
+        put("hide_ai_label", YES, YES, NONE);
         put("hide_feed_surveys", YES, YES, NONE);
         put("hide_footnotes", YES, YES, NONE);
         put("hide_may_know_tag", YES, YES, NONE);
@@ -392,6 +397,8 @@ public class FeedScreenCoverageTest {
         put("glass_bar_motion", YES, NONE, NONE);
         // And of putting that bar away with its arrow (#766).
         put("collapse_bottom_bar", YES, NONE, NONE);
+        // The line belongs to that bar as well (#777).
+        put("hide_bottom_bar_line", YES, NONE, NONE);
         // The pill's height and blur strength, and the lens's slide and ticks.
         put("glass_bar_height", YES, NONE, NONE);
         put("glass_blur_strength", YES, NONE, NONE);

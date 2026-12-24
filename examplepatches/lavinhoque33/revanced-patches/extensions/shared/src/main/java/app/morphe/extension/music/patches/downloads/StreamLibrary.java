@@ -16,6 +16,7 @@ import java.util.Locale;
 import java.util.Map;
 
 import app.morphe.extension.music.patches.downloads.OfflineLibraryLogic.SourceRow;
+import app.morphe.extension.shared.utils.StringRef;
 import app.morphe.extension.shared.utils.Utils;
 
 /** One disk snapshot per Library query. Shared media counts once per source, not per song occurrence. */
@@ -26,7 +27,6 @@ final class StreamLibrary {
     private final Map<String, Long> sizes = new HashMap<>();
     private final Map<String, Long> dates = new HashMap<>();
     private final Map<String, Long> recent = new HashMap<>();
-    private final Map<String, Integer> totals = new HashMap<>();
     private final Map<String, List<String>> lists;
     private long art;
     private long metadata;
@@ -57,9 +57,6 @@ final class StreamLibrary {
         for (var source : OfflineCopyStore.sources()) {
             String id = source.id();
             dates.put(id, source.updatedAt());
-            int count = 0;
-            for (String track : source.videoIds()) if (PlaylistPage.isAvailable(track)) count++;
-            totals.put(id, count);
             long size = 0;
             long played = 0;
             for (String key : new HashSet<>(lists.getOrDefault(id, List.of()))) {
@@ -104,13 +101,18 @@ final class StreamLibrary {
         if (OfflineReplay.MIXES.equals(id)) return str("morphe_music_mixes_row_summary");
         var job = StreamTransfers.list(id);
         if (job != null) return PREFIX + job.detail();
-        int total = totals.getOrDefault(id, row.songCount());
-        if (row.availableCount() < total || DownloadedMarkers.hasPendingDownload(id)) {
-            String action = str(PlaylistPause.isPaused(id) ? "morphe_music_downloads_paused"
+
+        List<String> tracks = lists.getOrDefault(id, List.of());
+        int available = PlaylistPage.availableCount(tracks);
+        boolean pending = row.availableCount() < available || DownloadedMarkers.hasPendingDownload(id);
+        String summary = PlaylistText.libraryCount(row.availableCount(), available, tracks.size(), pending,
+                count, StringRef::str);
+        if (pending) {
+            String action = str(PlaylistPause.isPaused(id) ? "morphe_music_playlist_paused"
                     : "morphe_music_downloads_resume");
-            return PREFIX + str("morphe_music_playlist_ready", row.availableCount(), total) + " · " + action;
+            return PREFIX + action + " · " + summary;
         }
-        return count + " · " + mb(sizes.getOrDefault(id, 0L));
+        return summary + " · " + mb(sizes.getOrDefault(id, 0L));
     }
 
     String details(OfflineSourceStore.Source source) {
@@ -122,8 +124,12 @@ final class StreamLibrary {
         int missing = 0;
         int metadataMissing = 0;
         int ready = 0;
+        int unavailable = 0;
         for (String copy : lists.getOrDefault(id, List.of())) {
-            if (!PlaylistPage.isAvailable(copy)) continue;
+            if (!PlaylistPage.isAvailable(copy)) {
+                unavailable++;
+                continue;
+            }
             if (RawAudioStore.find(copy) == null) missing++;
             else if (!OfflineCopyStore.has(copy)) metadataMissing++;
             else ready++;
@@ -132,7 +138,6 @@ final class StreamLibrary {
         long time = prefs.getLong("sync:" + id, source.updatedAt());
         String date = java.text.DateFormat.getDateTimeInstance().format(new java.util.Date(time));
         return str("morphe_music_transfer_details", mb(sizes.getOrDefault(id, 0L)), mb(free), ready, missing,
-                metadataMissing, source.videoIds().size() - totals.getOrDefault(id, 0),
-                prefs.getInt("videos:" + id, 0), date);
+                metadataMissing, unavailable, prefs.getInt("videos:" + id, 0), date);
     }
 }

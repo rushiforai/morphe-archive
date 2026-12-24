@@ -697,6 +697,8 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
                     mWallpaperView.setImageBitmap(ramBmp);
                     mWallpaperView.setVisibility(View.VISIBLE);
                     SBrowserXHooks.syncStartPageStatusBarIconsFromBitmap(ramBmp, dim, false);
+                    mWallpaperView.post(SBrowserXHooks::requestNativePageBlurUpdate);
+                    mWallpaperView.postDelayed(SBrowserXHooks::requestNativePageBlurUpdate, 120L);
                 } else {
                     final Context appCtx = ctx.getApplicationContext();
                     sBgExecutor.execute(() -> {
@@ -706,6 +708,8 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
                                 mWallpaperView.setImageBitmap(decoded);
                                 mWallpaperView.setVisibility(View.VISIBLE);
                                 SBrowserXHooks.syncStartPageStatusBarIconsFromBitmap(decoded, dim, false);
+                                mWallpaperView.post(SBrowserXHooks::requestNativePageBlurUpdate);
+                                mWallpaperView.postDelayed(SBrowserXHooks::requestNativePageBlurUpdate, 120L);
                             } else {
                                 mWallpaperView.setVisibility(View.GONE);
                                 mDimView.setAlpha(0f);

@@ -1,7 +1,7 @@
 package app.ayham.extension.music.automix;
 
 /**
- * Automix v2's kick lock (the extension's automix.js kickLock, from Orchard lock.rs). Beat
+ * Automix v2's kick lock (the extension's automix.js kickLock). Beat
  * trackers put a beat tens of ms off its kick, differently per song, and two kicks 30 ms apart
  * flam. Over the blend and 8 beats either side, each song's kick onsets (35-140 Hz level, 10 ms
  * smoothing, its rise over 10 ms, every 1 ms) are folded into 256 bins of the playing song's beat;

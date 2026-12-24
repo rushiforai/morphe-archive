@@ -198,6 +198,7 @@ public class SettingsStatus {
     public static boolean pausedVideoButtonsEnabled = false;
     public static boolean effectDeviceSpoofEnabled = false;
     public static boolean gameLiveDeviceEnabled = false;
+    public static boolean broadcastQualityEnabled = false;
     public static boolean launcherShortcutsEnabled = false;
     public static boolean firstLaunchSetupEnabled = false;
     public static boolean duetStitchEnabled = false;
@@ -850,6 +851,10 @@ public class SettingsStatus {
         gameLiveDeviceEnabled = true;
     }
 
+    public static void enableBroadcastQuality() {
+        broadcastQualityEnabled = true;
+    }
+
     public static void enableLauncherShortcuts() {
         launcherShortcutsEnabled = true;
     }
@@ -1112,6 +1117,13 @@ public class SettingsStatus {
         feedTextSizeEnabled = true;
     }
 
+    /** Hide caption extras found where TikTok finishes a caption on this build and hooked it. */
+    public static boolean hideCaptionExtrasEnabled = false;
+
+    public static void enableHideCaptionExtras() {
+        hideCaptionExtrasEnabled = true;
+    }
+
     /** Hide video overlays found the Footnotes banner's gate on this build and hooked it. */
     public static boolean footnotesEnabled = false;
 
@@ -1166,6 +1178,13 @@ public class SettingsStatus {
 
     public static void enableQuickShareBar() {
         quickShareBarEnabled = true;
+    }
+
+    /** Hide video overlays found the triggers behind the AI-generated media line and hooked them (#777). */
+    public static boolean aiLabelEnabled = false;
+
+    public static void enableAiLabel() {
+        aiLabelEnabled = true;
     }
 
     /** Hide video overlays found the music disc's two animation settings on this build and hooked them (#68). */

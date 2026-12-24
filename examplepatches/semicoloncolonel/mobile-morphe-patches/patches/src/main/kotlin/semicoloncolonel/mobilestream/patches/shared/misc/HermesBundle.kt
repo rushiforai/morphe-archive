@@ -30,7 +30,8 @@ internal class HermesBundle(private val bytes: ByteArray) {
 
     private class Function(val offset: Int, val size: Int, val frameSize: Int, val name: String)
 
-    private val version: Int
+    /** The bundle's bytecode version, for patches whose opcodes differ between app versions. */
+    val version: Int
     private var stringCountField = 0
     private var stringTableAt = 0
     private var overflowTableAt = 0
@@ -138,6 +139,12 @@ internal class HermesBundle(private val bytes: ByteArray) {
         return matches.single()
     }
 
+    /** Whether the bundle's string table has [text]. */
+    fun hasString(text: String): Boolean = (0 until stringCountField).any { stringAt(it) == text }
+
+    /** Whether the bundle has a function named [name], for one that only some app versions have. */
+    fun hasFunction(name: String): Boolean = functions.any { it.name == name }
+
     /**
      * Like [returnAtStart], for a name several functions share: only the
      * function that also loads the string [using] is changed.
@@ -228,14 +235,18 @@ internal class HermesBundle(private val bytes: ByteArray) {
 
     /**
      * In the one function named [name] that loads every string in [using] (a
-     * type dispatcher: a chain of LoadConstString r5, <type>; JStrictEqualLong
-     * <branch>, r5, r33), redirects the branch for element type [type] to the
+     * type dispatcher: a chain of LoadConstString rT, <type>; JStrictEqualLong
+     * <branch>, rT, rV), redirects the branch for element type [type] to the
      * function's null return, so that element renders nothing. The branch's
      * 32-bit jump offset is the only change. Bytecode version 96 only.
      *
-     * The target is the first "Ret r32" (5C 20) after the dispatch chain; r32
-     * holds null there. Finding the type by its string id and the target by
-     * structure keeps this working across app versions, where the ids and the
+     * The registers move between app versions (Reuters 8.1.0 uses r5 and r33,
+     * 8.2.0 uses r13 and r27), so they are read from the type's own branch, and
+     * the chain is every branch with the same two registers. The null register
+     * rN is the one the function loads with "LoadConstNull rN" (77 rN) last
+     * before the chain, and the target is the first "Ret rN" (5C rN) after the
+     * chain. Finding the type by its string id and the target by structure
+     * keeps this working across app versions, where the ids, registers, and
      * handler offsets move but the chain and its null return keep their shape.
      */
     fun dropTypeBranch(name: String, using: List<String>, type: String) {
@@ -244,19 +255,25 @@ internal class HermesBundle(private val bytes: ByteArray) {
         val start = function.offset
         val last = function.offset + function.size
         val id = stringId(type)
-        // LoadConstString r5, <type>: 73 05 <id lo> <id hi>, then
-        // JStrictEqualLong <off32>, r5, r33: BD <4 bytes> 05 21.
+        // LoadConstString rT, <type>: 73 rT <id lo> <id hi>, then
+        // JStrictEqualLong <off32>, rT, rV: BD <4 bytes> rT rV.
         fun isBranch(at: Int) =
-            u8(at) == 0x73 && u8(at + 1) == 0x05 && u8(at + 4) == 0xBD &&
-                u8(at + 9) == 0x05 && u8(at + 10) == 0x21
-        val branches = (start..last - 11).filter(::isBranch)
-        val hits = branches.filter { u8(it + 2) == (id and 0xFF) && u8(it + 3) == ((id ushr 8) and 0xFF) }
+            u8(at) == 0x73 && u8(at + 4) == 0xBD && u8(at + 9) == u8(at + 1)
+        val hits = (start..last - 11).filter {
+            isBranch(it) && u8(it + 2) == (id and 0xFF) && u8(it + 3) == ((id ushr 8) and 0xFF)
+        }
         if (hits.size != 1) {
             throw PatchException("Hermes type branch \"$type\" in \"$name\": expected 1, found ${hits.size}")
         }
         val at = hits.single()
-        val chainEnd = (branches.max()) + 11
-        val nullReturn = (chainEnd..last - 2).firstOrNull { u8(it) == 0x5C && u8(it + 1) == 0x20 }
+        val typeReg = u8(at + 1)
+        val valueReg = u8(at + 10)
+        val branches = (start..last - 11).filter { isBranch(it) && u8(it + 1) == typeReg && u8(it + 10) == valueReg }
+        val chainStart = branches.min()
+        val chainEnd = branches.max() + 11
+        val nullReg = (chainStart - 2 downTo start).firstOrNull { u8(it) == 0x77 }?.let { u8(it + 1) }
+            ?: throw PatchException("Hermes type branch \"$type\" in \"$name\": no null register found")
+        val nullReturn = (chainEnd..last - 2).firstOrNull { u8(it) == 0x5C && u8(it + 1) == nullReg }
             ?: throw PatchException("Hermes type branch \"$type\" in \"$name\": no null return found")
         // The JStrictEqualLong offset is relative to the instruction (at + 4).
         val offset = nullReturn - (at + 4)

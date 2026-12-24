@@ -22,7 +22,7 @@ def main():
                 public String value; public Intent putExtra(String k,String v){value=v;return this;} }''',
             'io/github/jordanwoodson/extension/shared/settings/Settings.java': '''
                 package io.github.jordanwoodson.extension.shared.settings;
-                public class Settings { public static boolean autoplay=true,links=true,next=true; public static int quality=1,metered=0;
+                public class Settings { public static void onTrial(String key){} public static boolean autoplay=true,links=true,next=true; public static int quality=1,metered=0;
                 public static boolean isEnabled(String k) { if(k.equals("disable_autoplay"))return autoplay;
                 if(k.equals("autoplay_next_video_off"))return next;
                 if(k.equals("clean_share_links"))return links;throw new AssertionError(k); }

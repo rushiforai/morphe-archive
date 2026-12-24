@@ -19,6 +19,7 @@
 // one sends its entries, and each draft that rested longer, to the provider of the player's AI
 // connection, without anything waiting on the answer. A room that learns also ranks what it knows
 // against the turns it reads (`ranked`), which sends those turns to a cloud pack's provider.
+import type { AbortSignalLike } from '@azure/abort-controller';
 import type { BatchItem } from 'drizzle-orm/batch';
 import { and, eq, inArray, like, sql } from 'drizzle-orm/sql';
 import { revision, setting, sharedVector, vectorRef } from '../schema.ts';
@@ -201,11 +202,13 @@ export interface Semantic {
    * nearest to, however far: what the learner ranks a room's memories by. Unlike `query` and
    * `passages` it has no cutoff and no limit, and it reads the vectors as stored, so the room need
    * not be open. It encodes nothing but the texts, which a cloud pack is sent. Null when no pack is
-   * chosen or the pack cannot encode.
+   * chosen or the pack cannot encode, and once `signal` aborts, after which no more texts are
+   * encoded and a cloud pack's request is cancelled.
    */
   ranked(
     revisions: ReadonlyArray<number>,
     texts: ReadonlyArray<string>,
+    signal?: AbortSignalLike,
   ): Promise<Array<SemanticMatch> | null>;
   /** Sends the draft a cloud pack holds while it rests now. */
   hurry(): void;
@@ -406,12 +409,13 @@ export function createSemantic(deps: SemanticDeps): Semantic {
     pack: Pack,
     texts: ReadonlyArray<string>,
     side: Side,
+    signal?: AbortSignalLike,
   ): Promise<Array<Array<number>>> {
     if (pack.cloud) {
       if (!deps.cloud) {
         throw new Error('No cloud encoder');
       }
-      return deps.cloud.encoder.embed(pack.cloud, texts, side, connections.get(pack.id));
+      return deps.cloud.encoder.embed(pack.cloud, texts, side, connections.get(pack.id), signal);
     }
     const out: Array<Array<number>> = [];
     for (const text of texts) {
@@ -941,7 +945,7 @@ export function createSemantic(deps: SemanticDeps): Semantic {
       }
     },
 
-    async ranked(revisions, texts) {
+    async ranked(revisions, texts, signal) {
       await started;
       const pack = packOf();
       if (!pack || failed.has(pack.id)) {
@@ -954,10 +958,14 @@ export function createSemantic(deps: SemanticDeps): Semantic {
         }
         const asked: Array<Float32Array> = [];
         for (let at = 0; at < texts.length; at += CLOUD_BATCH) {
+          if (signal?.aborted) {
+            return null;
+          }
           const encoded = await encode(
             pack,
             texts.slice(at, at + CLOUD_BATCH).map((text) => pack.queryPrefix + text),
             'query',
+            signal,
           );
           for (const vector of encoded) {
             asked.push(...[unit(vector)].flatMap((each) => each || []));
@@ -976,7 +984,9 @@ export function createSemantic(deps: SemanticDeps): Semantic {
           })
           .sort((a, b) => b.score - a.score);
       } catch (error) {
-        deps.warn(`Cannot rank memories by semantic search: ${errorMessage(error)}`);
+        if (!signal?.aborted) {
+          deps.warn(`Cannot rank memories by semantic search: ${errorMessage(error)}`);
+        }
         return null;
       }
     },

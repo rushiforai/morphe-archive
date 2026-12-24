@@ -12,6 +12,6 @@ object Constants {
         description = "The SCMP news app.",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x001246,
-        targets = listOf(AppTarget("7.2.9", versionCode = 2000394, isExperimental = true), devTarget("7.2.10", versionCode = 2000395))
+        targets = listOf(AppTarget("7.2.9", versionCode = 2000394), AppTarget("7.2.10", versionCode = 2000395), devTarget("7.2.11", versionCode = 2000396))
     )
 }

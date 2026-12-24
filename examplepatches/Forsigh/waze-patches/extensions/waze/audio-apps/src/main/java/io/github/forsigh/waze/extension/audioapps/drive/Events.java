@@ -26,7 +26,10 @@ final class Events {
     private static final int POLICE_AHEAD_M = 1500;
     private static final int JAM_AHEAD_M = 5000;
     /** Distance within which a Waze police alert is considered to match a known fixed camera. */
-    static final int FIXED_CAM_MATCH_M = 250;
+    static final int FIXED_CAM_MATCH_M = 300;
+    static final int FIXED_CAM_ROUTE_MATCH_M = 450;
+    static final int FIXED_CAM_RADIAL_MATCH_M = 300;
+    private static final long LIVE_TTL_MS = 6000L;
 
     /** {lat, lon, firstMs, lastMs, thumbs, reports, id, mobile (1 = no fixed camera nearby)}. */
     private static final List<double[]> police = new ArrayList<>();
@@ -36,6 +39,23 @@ final class Events {
     private static final Set<Long> shownPolice = new HashSet<>();
     private static long jamShownId;
     private static long loadedAt;
+    private static int liveDistM;
+    private static long liveReportId;
+    private static int liveThumbs;
+    private static boolean liveMobile;
+    private static long liveSeenAt;
+    private static long lastAnonPoliceNoticeAt;
+    private static final long ANON_POLICE_COOLDOWN_MS = 60_000L;
+
+    /**
+     * Pure decision rule for whether a Waze police alert should be labelled as a likely mobile check.
+     * Suppresses the flag when a fixed camera matches or while Radarbot is enabled but not loaded yet.
+     */
+    static boolean isMobileCheck(boolean camerasOn, boolean camerasLoaded, boolean fixedCamNearby, long subType) {
+        if (fixedCamNearby) return false;
+        if (camerasOn && !camerasLoaded) return false;
+        return true;
+    }
 
     private Events() {
     }
@@ -60,7 +80,10 @@ final class Events {
                     long last = ms(Routes.asLong(Routes.call(ev, "getLastReportedTimestamp"), 0));
                     int thumbs = (int) Routes.asLong(Routes.call(ev, "getNumThumbsUp"), 0);
                     int reports = (int) Routes.asLong(Routes.call(ev, "getNumReported"), 0);
-                    boolean mobile = !RadarApi.hasCameraNear(at[0], at[1], FIXED_CAM_MATCH_M);
+                    boolean camsOn = RadarApi.camerasOn(Drive.app());
+                    boolean fixedNear = RadarApi.hasFixedCameraNearRoute(
+                            RouteTracker.current(), at[0], at[1], FIXED_CAM_ROUTE_MATCH_M, FIXED_CAM_RADIAL_MATCH_M);
+                    boolean mobile = isMobileCheck(camsOn, RadarApi.camerasLoaded(), fixedNear, 0);
                     police.add(new double[] {at[0], at[1], first, last, thumbs, reports, key, mobile ? 1 : 0});
                 } else if (Routes.isTraffic(t)) {
                     long len = Routes.asLong(Routes.call(ev, "getTotalLengthMeters"), 0);
@@ -80,6 +103,50 @@ final class Events {
         refreshMap();
     }
 
+    /** Re-evaluates cached route police alerts after Radarbot cameras finish loading or rebuilding. */
+    static void onCamerasUpdated() {
+        boolean camsOn = RadarApi.camerasOn(Drive.app());
+        boolean camsLoaded = RadarApi.camerasLoaded();
+        RouteTracker.Route rt = RouteTracker.current();
+        boolean changed = false;
+        for (double[] p : police) {
+            boolean fixedNear = RadarApi.hasFixedCameraNearRoute(
+                    rt, p[0], p[1], FIXED_CAM_ROUTE_MATCH_M, FIXED_CAM_RADIAL_MATCH_M);
+            double next = isMobileCheck(camsOn, camsLoaded, fixedNear, 0) ? 1 : 0;
+            if (p[7] != next) {
+                p[7] = next;
+                changed = true;
+            }
+        }
+        if (changed) refreshMap();
+        if (liveSeenAt > 0 && Drive.now() - liveSeenAt <= LIVE_TTL_MS) {
+            boolean fixedNear = RadarApi.hasFixedCameraAheadAt(liveDistM, 350);
+            liveMobile = isMobileCheck(camsOn, camsLoaded, fixedNear, 0);
+            showLivePoliceIfNeeded();
+        }
+    }
+
+    /** Updates live police alert received from Waze's banner arbiter (works in free drive and on route). */
+    static void onLivePolice(int distanceM, long reportId, long subType, int thumbsUp) {
+        if (distanceM < 0 || distanceM > POLICE_AHEAD_M) return;
+        if (reportId != 0) {
+            for (double[] p : police) {
+                if ((long) p[6] == reportId) {
+                    if (thumbsUp > (int) p[4]) p[4] = thumbsUp;
+                    return;
+                }
+            }
+        }
+        boolean camsOn = RadarApi.camerasOn(Drive.app());
+        boolean fixedNear = RadarApi.hasFixedCameraAheadAt(distanceM, 350);
+        liveDistM = distanceM;
+        liveReportId = reportId;
+        liveThumbs = Math.max(0, thumbsUp);
+        liveMobile = isMobileCheck(camsOn, RadarApi.currentCountryLoaded(), fixedNear, subType);
+        liveSeenAt = Drive.now();
+        showLivePoliceIfNeeded();
+    }
+
     /** Clears all route-scoped events and map labels when navigation ends. */
     static void clear() {
         police.clear();
@@ -87,6 +154,9 @@ final class Events {
         shownPolice.clear();
         jamShownId = 0;
         loadedAt = 0;
+        liveSeenAt = 0;
+        liveDistM = 0;
+        lastAnonPoliceNoticeAt = 0;
         Hud.clear("police");
         Hud.clear("jam");
         RadarApi.mapLabels("jams", null);
@@ -167,6 +237,9 @@ final class Events {
         double[] best = null;
         double bestD = Double.MAX_VALUE;
         for (double[] p : police) {
+            if (p[7] >= 0.5 && RadarApi.hasFixedCameraNear(p[0], p[1], FIXED_CAM_RADIAL_MATCH_M, Drive.bearing)) {
+                p[7] = 0;
+            }
             if (!infoOn && p[7] < 0.5) continue;
             double d = ahead(r, at, f, p[0], p[1], POLICE_AHEAD_M);
             if (d >= 0 && d < bestD) {
@@ -175,7 +248,7 @@ final class Events {
             }
         }
         if (best == null) {
-            Hud.clear("police");
+            if (!showLivePoliceIfNeeded()) Hud.clear("police");
             return;
         }
         boolean mobile = checksOn && best[7] >= 0.5;
@@ -199,6 +272,37 @@ final class Events {
         if (!shownPolice.contains(id) && CarNotice.show(title, meta.toString(), 7000)) {
             shownPolice.add(id);
         }
+    }
+
+    private static boolean showLivePoliceIfNeeded() {
+        boolean checksOn = DriveConfig.on(DriveConfig.POLICE_CHECK);
+        boolean infoOn = DriveConfig.on(DriveConfig.POLICE_INFO);
+        if (!checksOn && !infoOn) return false;
+        long now = Drive.now();
+        if (liveSeenAt <= 0 || now - liveSeenAt > LIVE_TTL_MS || liveDistM > POLICE_AHEAD_M) {
+            if (liveSeenAt > 0 && now - liveSeenAt > LIVE_TTL_MS) {
+                liveSeenAt = 0;
+                liveDistM = 0;
+            }
+            return false;
+        }
+        if (!infoOn && !liveMobile) return false;
+        boolean mobile = checksOn && liveMobile;
+        String title = mobile ? T.f("Likely police check · %1$s", RadarApi.distance(liveDistM))
+                : T.f("Police · %1$s", RadarApi.distance(liveDistM));
+        String meta = liveThumbs > 0 ? liveThumbs + " 👍" : "";
+        String text = meta.isEmpty() ? title : title + "\n" + meta;
+        Hud.set("police", text, mobile ? Hud.RED : Hud.BLUE, mobile ? 65 : 55, 3000);
+        if (liveReportId != 0) {
+            if (!shownPolice.contains(liveReportId) && CarNotice.show(title, meta, 7000)) {
+                shownPolice.add(liveReportId);
+            }
+        } else if (lastAnonPoliceNoticeAt == 0 || now - lastAnonPoliceNoticeAt >= ANON_POLICE_COOLDOWN_MS) {
+            if (CarNotice.show(title, meta, 7000)) {
+                lastAnonPoliceNoticeAt = now;
+            }
+        }
+        return true;
     }
 
     private static void jamAhead(RouteTracker.Route r, RouteTracker.Fit at, Location f) {

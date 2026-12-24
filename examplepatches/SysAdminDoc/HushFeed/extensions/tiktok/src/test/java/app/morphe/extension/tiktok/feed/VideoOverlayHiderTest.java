@@ -417,11 +417,11 @@ public class VideoOverlayHiderTest {
             slots.clear();
             BottomVideoActions.collect(slots, cell, likes[i], 62, 3);
             if (i > 0) BottomVideoActions.collect(slots, cell, likes[0], 62, 3);
-            BottomVideoActions.arrange(cell, slots, null, 0, 0);
+            BottomVideoActions.attach(cell, slots);
         }
         assertEquals(1, ((android.view.ViewGroup) likes[1].getParent().getParent()).getChildCount());
         slots.clear();
-        BottomVideoActions.arrange(cell, slots, null, 0, 0);
+        BottomVideoActions.attach(cell, slots);
         assertEquals(1, column.getChildCount());
         assertSame(column, likes[1].getParent().getParent());
     }
@@ -442,11 +442,11 @@ public class VideoOverlayHiderTest {
             slot.addView(like);
             slots.clear();
             BottomVideoActions.collect(slots, cell, like, 92, 3);
-            BottomVideoActions.arrange(cell, slots, null, 0, 0);
+            BottomVideoActions.attach(cell, slots);
         }
         assertEquals(0, old.getChildCount());
         slots.clear();
-        BottomVideoActions.arrange(cell, slots, null, 0, 0);
+        BottomVideoActions.attach(cell, slots);
         assertEquals(1, fresh.getChildCount());
     }
 
@@ -458,19 +458,19 @@ public class VideoOverlayHiderTest {
         parent.addView(before);
         java.util.Map<FrameLayout, java.util.List<View>> slots = new java.util.HashMap<>();
         slots.put(cell, java.util.Collections.singletonList(before));
-        BottomVideoActions.arrange(cell, slots, null, 0, 0);
+        BottomVideoActions.attach(cell, slots);
         View oldRow = (View) before.getParent();
         cell.removeAllViews();
         cell.addView(parent);
         View after = new View(cell.getContext());
         parent.addView(after);
         slots.put(cell, java.util.Collections.singletonList(after));
-        BottomVideoActions.arrange(cell, slots, null, 0, 0);
+        BottomVideoActions.attach(cell, slots);
         assertNotSame(parent, after.getParent());
         assertNotSame(oldRow, after.getParent());
         assertSame(cell, after.getParent().getParent());
         slots.clear();
-        BottomVideoActions.arrange(cell, slots, null, 0, 0);
+        BottomVideoActions.attach(cell, slots);
         assertEquals(1, parent.getChildCount());
         assertSame(after, parent.getChildAt(0));
     }
@@ -484,16 +484,16 @@ public class VideoOverlayHiderTest {
         View comment = actionSlot(column, 82);
         BottomVideoActions.collect(slots, cell, like, 80, 0);
         BottomVideoActions.collect(slots, cell, comment, 80, 0);
-        BottomVideoActions.arrange(cell, slots, null, 0, 0);
+        BottomVideoActions.attach(cell, slots);
         cell.removeAllViews();
         cell.addView(column);
         View nextLike = actionSlot(column, 81);
         slots.clear();
         BottomVideoActions.collect(slots, cell, nextLike, 80, 0);
-        BottomVideoActions.arrange(cell, slots, null, 0, 0);
+        BottomVideoActions.attach(cell, slots);
         assertSame(comment, cell.findViewById(82));
         slots.clear();
-        BottomVideoActions.arrange(cell, slots, null, 0, 0);
+        BottomVideoActions.attach(cell, slots);
         assertEquals(2, column.getChildCount());
         assertSame(nextLike, column.findViewById(81));
         assertSame(comment, column.findViewById(82));
@@ -2773,6 +2773,56 @@ public class VideoOverlayHiderTest {
         }
     }
 
+    /**
+     * TikTok fits its page again whenever the pager's size changes, and on some videos that shows
+     * the strip. Giving the pager the strip's room changes its size, so the strip was back before
+     * the pass was over and the next frame laid the pager out beside it again, about 65 times a
+     * second (S22, 2026-12-23).
+     */
+    @Test
+    public void aStripTikTokShowsAsThePagerGrowsDoesntStartTheLayoutOver() {
+        try (var controller = Robolectric.buildActivity(Activity.class).setup()) {
+            Activity activity = controller.get();
+            View strip = new View(activity);
+            LinearLayout column = pagerColumn(activity, strip);
+            FrameLayout root = new FrameLayout(activity);
+            root.addView(column);
+            activity.setContentView(root);
+            View cell = column.findViewById(CELL_ID);
+            int[] sizes = {0};
+            cell.addOnLayoutChangeListener((view, l, t, r, b, oldL, oldT, oldR, oldB) -> {
+                if (b - t == oldB - oldT) return;
+                sizes[0]++;
+                strip.setVisibility(View.VISIBLE);
+            });
+            int width = View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY);
+            int height = View.MeasureSpec.makeMeasureSpec(2181, View.MeasureSpec.EXACTLY);
+            column.measure(width, height);
+            column.layout(0, 0, 1080, 2181);
+            assertEquals(2043, cell.getHeight());
+            try {
+                VideoOverlayHider.setHidden(strip, true);
+                assertTrue(VideoOverlayHider.settleStripColumns(java.util.List.of(strip)));
+                assertEquals(2181, cell.getHeight());
+                assertEquals("TikTok's strip is back", View.GONE, strip.getVisibility());
+
+                sizes[0] = 0;
+                for (int frame = 0; frame < 3; frame++) {
+                    column.measure(width, height);
+                    column.layout(0, 0, 1080, 2181);
+                    VideoOverlayHider.setHidden(strip, true);
+                    assertFalse("laid out again in frame " + frame,
+                            VideoOverlayHider.settleStripColumns(java.util.List.of(strip)));
+                }
+                assertEquals("the pager keeps changing size", 0, sizes[0]);
+                assertEquals(2181, cell.getHeight());
+            } finally {
+                VideoOverlayHider.setHidden(strip, false);
+            }
+            assertEquals("the strip stays away with the switch off", View.VISIBLE, strip.getVisibility());
+        }
+    }
+
     /** A column that doesn't settle is measured once and then left for half a second. */
     @Test
     public void aColumnThatWontSettleIsTriedAgainOnlyAfterHalfASecond() {
@@ -4145,11 +4195,69 @@ public class VideoOverlayHiderTest {
         }
     }
 
+    /** The thin line on the bottom bar's top edge (#777): it goes alone, and the bar stays. */
+    @Test
+    public void hideTheLineAboveTheBottomBarLeavesTheBar() {
+        boolean enabled = SettingsStatus.videoOverlaysEnabled;
+        SettingsStatus.videoOverlaysEnabled = true;
+        VideoOverlayHider.resolveForTests("48.3.3:q7i", 0x7f0a0ed1);
+        VideoOverlayHider.resolveForTests("48.3.3:eed", 0x7f0a0ed2);
+        try (var controller = Robolectric.buildActivity(Activity.class).setup().visible()) {
+            Activity activity = controller.get();
+            Utils.setContext(activity);
+            FrameLayout root = new FrameLayout(activity);
+            View line = new View(activity);
+            line.setId(0x7f0a0ed2);
+            root.addView(line);
+            View tabs = new View(activity);
+            tabs.setId(0x7f0a0ed1);
+            root.addView(tabs);
+            activity.setContentView(root);
+
+            VideoOverlayHider.applyTo(activity);
+            assertEquals("off, the line is TikTok's", 1f, line.getAlpha(), 0f);
+            Settings.HIDE_BOTTOM_BAR_LINE.save(true);
+            VideoOverlayHider.applyTo(activity);
+            assertEquals("the line still showed", 0f, line.getAlpha(), 0f);
+            assertEquals("the line's room went with it", View.VISIBLE, line.getVisibility());
+            assertEquals("the bar went with it", 1f, tabs.getAlpha(), 0f);
+            assertEquals(View.VISIBLE, tabs.getVisibility());
+
+            // Clear display takes the bar away whole, line and all, and brings back only the bar.
+            app.morphe.extension.tiktok.cleardisplay.RememberClearDisplayPatch
+                    .rememberClearDisplayEvent(new ClearEvent(true, 0));
+            VideoOverlayHider.applyTo(activity);
+            assertEquals(View.INVISIBLE, tabs.getVisibility());
+            app.morphe.extension.tiktok.cleardisplay.RememberClearDisplayPatch
+                    .rememberClearDisplayEvent(new ClearEvent(false, 2));
+            VideoOverlayHider.applyTo(activity);
+            assertEquals(View.VISIBLE, tabs.getVisibility());
+            assertEquals("the line came back after Clear display", 0f, line.getAlpha(), 0f);
+
+            PausedProcess.set(true);
+            VideoOverlayHider.applyTo(activity);
+            assertEquals("paused, the line is TikTok's", 1f, line.getAlpha(), 0f);
+            PausedProcess.set(false);
+            VideoOverlayHider.applyTo(activity);
+            assertEquals(0f, line.getAlpha(), 0f);
+            Settings.HIDE_BOTTOM_BAR_LINE.save(false);
+            VideoOverlayHider.applyTo(activity);
+            assertEquals("off again, the line stayed away", 1f, line.getAlpha(), 0f);
+        } finally {
+            PausedProcess.set(false);
+            Settings.HIDE_BOTTOM_BAR_LINE.save(false);
+            app.morphe.extension.tiktok.cleardisplay.RememberClearDisplayPatch
+                    .rememberClearDisplayEvent(new ClearEvent(false, 2));
+            SettingsStatus.videoOverlaysEnabled = enabled;
+        }
+    }
+
     /**
      * The search bar below a video keeps its place, its words and its tap while the band behind it
      * goes (#770). TikTok paints the frame it hands every strip below a video, not the bar in it
-     * (S22, 48.3.3), so that frame keeps its paint for a playlist or a shop strip. The band TikTok
-     * painted last comes back with the switch off or Hushfeed paused.
+     * (S22, 48.3.3), so a drama or an election notice in its place loses the band too, and keeps
+     * whatever it paints itself. The band TikTok painted last comes back with the switch off or
+     * Hushfeed paused.
      */
     @Test
     public void theSearchBarLosesOnlyItsBand() {
@@ -4212,17 +4320,30 @@ public class VideoOverlayHiderTest {
             VideoOverlayHider.applyTo(activity);
             assertTrue("the next video's band stayed", paintsNothing(frame));
 
-            // The same frame with a playlist or a shop strip in it instead.
-            strip.setVisibility(View.GONE);
+            // "Related drama" and the election notice: a row with no id inside a plain frame.
+            frame.removeView(strip);
+            FrameLayout plain = new FrameLayout(activity);
+            FrameLayout drama = new FrameLayout(activity);
+            drama.setClickable(true);
+            android.graphics.drawable.Drawable icon = new ColorDrawable(0xff787878);
+            drama.setBackground(icon);
+            plain.addView(drama);
+            frame.addView(plain);
+            android.graphics.drawable.Drawable dramas = new ColorDrawable(0x66595959);
+            frame.setBackground(dramas);
             VideoOverlayHider.applyTo(activity);
-            assertSame("another strip lost its band", next, frame.getBackground());
-            strip.setVisibility(View.VISIBLE);
+            assertTrue("the drama strip kept its band", paintsNothing(frame));
+            assertTrue("the drama strip went with its band", drama.isShown() && drama.isClickable());
+            assertSame("the drama strip's own paint went", icon, drama.getBackground());
+            Settings.SEE_THROUGH_SEARCH_BAR.save(false);
+            VideoOverlayHider.applyTo(activity);
+            assertSame("off, the drama strip's band is TikTok's", dramas, frame.getBackground());
+            Settings.SEE_THROUGH_SEARCH_BAR.save(true);
+            frame.removeView(plain);
+            frame.addView(strip);
+            frame.setBackground(next);
             VideoOverlayHider.applyTo(activity);
             assertTrue(paintsNothing(frame));
-            frame.removeView(strip);
-            VideoOverlayHider.applyTo(activity);
-            assertSame("a strip in the bar's place lost its band", next, frame.getBackground());
-            frame.addView(strip);
 
             PausedProcess.set(true);
             VideoOverlayHider.applyTo(activity);

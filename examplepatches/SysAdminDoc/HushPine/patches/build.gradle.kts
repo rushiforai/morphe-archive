@@ -574,7 +574,9 @@ tasks.withType<Test>().matching { it.name == "test" || it.name == "nativeTest" }
 
 tasks {
     test {
-        dependsOn(nativeTest)
+        // A finalizer, so :patches:test still runs everything. As a dependency, one failing fixture test kept
+        // this task from starting, and its classes went missing from the run without a word.
+        finalizedBy(nativeTest)
         include(extensionClasses)
         // A --tests selection may belong only to the other partition.
         filter.isFailOnNoMatchingTests = false

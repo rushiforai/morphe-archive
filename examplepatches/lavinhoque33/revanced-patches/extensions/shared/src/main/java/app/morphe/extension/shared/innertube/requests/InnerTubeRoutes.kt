@@ -48,6 +48,19 @@ import app.morphe.extension.shared.requests.Route.CompiledRoute
 
 object InnerTubeRoutes {
 
+    private const val SAVED_FIELDS = "contents.playlistVideoRenderer(videoId,setVideoId),continuations"
+    private const val SAVED_LIST = "playlistVideoListRenderer($SAVED_FIELDS)"
+
+    @JvmField
+    val BROWSE_SAVED_IDS = compileRoute(
+        endpoint = "browse",
+        params = arrayOf(
+            "fields=contents.singleColumnBrowseResultsRenderer.tabs.tabRenderer.content.sectionListRenderer" +
+                    ".contents($SAVED_LIST,itemSectionRenderer.contents.$SAVED_LIST)" +
+                    ",continuationContents.playlistVideoListContinuation($SAVED_FIELDS)"
+        ),
+    )
+
     private const val PLAYLIST_VIDEO_FIELDS =
         "contents.playlistVideoRenderer(videoId,title,thumbnail,lengthText,shortBylineText.runs.text,videoInfo)" +
                 ",continuations"

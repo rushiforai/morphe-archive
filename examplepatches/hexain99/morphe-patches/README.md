@@ -3,18 +3,14 @@
 Patches for use with [Morphe](https://github.com/MorpheApp/morphe-documentation), targeting
 **Crack** (`com.wrtn.character`) and **NewX** (`com.twitter.android`).
 
-> **Current status:** The latest published release is **[v2026.12.0](https://github.com/hexain99/morphe-patches/releases/tag/v2026.12.0)**,
-> the first CalVer (`YYYY.MM.MICRO` in UTC) release and the first public release containing the
-> **Crack** patches (17 selectable patches plus 3 automatic base patches) alongside the 3 **NewX**
-> patches.
-
 ## ❓ About
 
 ### Crack (`com.wrtn.character`)
 
-Standalone patches for Crack APKM (split APK) builds, targeting version `2.2.12` with experimental
-support for other versions. Most features run as JavaScript plugins on the embedded Palace runtime
-(`globalThis.palace`), backed by a native extension in `extensions/inject`.
+Standalone patches for Crack APKM (split APK) builds, targeting the version in the
+[patches list](#-patches-list) with experimental support for other versions. Most features run as
+JavaScript plugins on the embedded Palace runtime (`globalThis.palace`), backed by a native
+extension in `extensions/inject`.
 
 Every Crack build automatically applies three base patches:
 
@@ -34,11 +30,8 @@ Companion patches applied alongside [Piko](https://github.com/crimera/piko)'s Ne
 run. They target **NewX** (X Lite, the Compose rewrite of X), not old X (`12.19.1-release.0` and
 earlier).
 
-Piko's stable release (`v3.12.0`) includes NewX patches for `12.45.1-prod.01` through
-`12.48.1-prod.01`. The versions this bundle currently targets (`12.50.0-prod.01` and
-`12.53.0-prod.01`) are in Piko's pre-releases (`v3.13.0-dev.*`, from the `dev` branch;
-`12.53.0-prod.01` needs `v3.13.0-dev.3` or later), so enable pre-releases for Piko until a stable
-Piko release includes them.
+Piko must also support the NewX version you patch. If its stable release doesn't support a version
+in the [patches list](#-patches-list) yet, enable pre-releases for Piko.
 
 ### How to use these patches
 
@@ -52,7 +45,8 @@ Add this repository as a patch source in Morphe Manager, or use the URL
 #### Crack
 
 1. Add this repository as a patch source in Morphe Manager (no Piko bundle is required).
-2. Patch the original Crack APKM (`2.2.12`, or another version experimentally).
+2. Patch the original Crack APKM in the version from the [patches list](#-patches-list), or another
+   version experimentally.
 
 With Morphe CLI or [Morphe Desktop](https://github.com/MorpheApp/morphe-desktop), use the `.mpp`
 file from the [latest release](https://github.com/hexain99/morphe-patches/releases/latest) (or build
@@ -65,8 +59,7 @@ java -jar morphe-cli.jar patch -p hexain99.mpp Crack.apkm
 #### NewX
 
 1. Also add [Piko](https://morphe.software/add-source?github=crimera/piko) as a patch source in
-   Morphe Manager, and enable pre-releases for Piko so Manager picks a `v3.13.0-dev.*` build that
-   supports `12.53.0-prod.01`.
+   Morphe Manager, with pre-releases enabled if its stable release doesn't support your NewX version.
 2. Patch the original NewX APKM from APKMirror, selecting patches from both Piko and this bundle.
 
 With Morphe CLI, pass both bundles. Each `-e` enables a patch from the `-p` bundle before it, so
@@ -79,7 +72,7 @@ java -jar morphe-cli.jar patch -p piko.mpp -e "NewX: Hide new posts pill" -p hex
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v2026.12.3](https://github.com/hexain99/morphe-patches/releases/tag/v2026.12.3)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;22 patches total
+> **[v2026.12.5](https://github.com/hexain99/morphe-patches/releases/tag/v2026.12.5)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;21 patches total
 <details open>
 <summary>📦 Crack&nbsp;&nbsp;•&nbsp;&nbsp;19 patches</summary>
 <br>
@@ -88,25 +81,25 @@ java -jar morphe-cli.jar patch -p piko.mpp -e "NewX: Hide new posts pill" -p hex
 
 **🎯 Supported versions:**
 
-| 2.2.12 |
+| 2.2.13 |
 | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
 | [Collapsible code blocks](#collapsible-code-blocks) | Makes AI reply code blocks collapsible, with a setting for their default state. |  |
-| [Disable hot updates](#disable-hot-updates) | Blocks over-the-air JS updates and runs the APK bundle (or the pinned one). |  |
-| [External image gallery](#external-image-gallery) | Adds "외부 이미지" to chat settings: a gallery of a story's externally hosted images from a URL template, which your AI connection can draft from the author's pinned comment and replies. |  |
+| [Disable hot updates](#disable-hot-updates) | Blocks over-the-air JS updates and forced Google Play updates, and runs the APK bundle (or the pinned one). |  |
+| [External image gallery](#external-image-gallery) | Adds "외부 이미지" to chat settings and the menu of a story's page: a gallery of a story's externally hosted images from a URL template, which your AI connection can draft from the author's pinned comment and replies. |  |
 | [Extract chat text](#extract-chat-text) | Adds "대화 텍스트 추출" to story chat settings to save chats as txt files. |  |
 | [Extract native libraries](#extract-native-libraries) | Unpacks native libraries at install for arm64-translating x86_64 emulators. |  |
 | [Fill cut-off footers](#fill-cut-off-footers) | Uses your AI connection to finish cut-off reply footers, such as status panels. Off by default per chat. |  |
 | [Hide adult story chats in Recents](#hide-adult-story-chats-in-recents) | Adds "성인 스토리 최근 앱 화면 가리기" to blank adult story chats in Recents; screenshots still work. |  |
 | [Hyperthymesia](#hyperthymesia) | Adds a memory plugin with rules, reminders, and background AI learning. Opt-in per chat. | • Encoder packs URL |
-| [Image cache size](#image-cache-size) | Sets how much storage and memory Crack uses to keep images it has loaded. | • Disk cache size (MB)<br>• Memory cache size (MB) |
+| [Image cache size](#image-cache-size) | Adds "이미지 캐시" to the app's settings to choose how much storage Crack uses to keep images it has loaded, and sets how much memory it uses. | • Memory cache size (MB) |
 | [Inject JavaScript](#inject-javascript) | Runs a custom JS or Hermes bundle from a URL or file before Crack's bundle. | • Bundle URL<br>• Embedded bundle file |
 | [Install plugins from URLs](#install-plugins-from-urls) | Adds "플러그인 관리" to Settings to install auto-updating plugins from URLs. Only install trusted ones. |  |
 | [Lore injector](#lore-injector) | Adds an AI-extracted lorebook injected into chat messages, synced with 에리의 크랙 로어 인젝터. |  |
 | [Pin last-known-good bundle](#pin-last-known-good-bundle) | Pins Crack to the latest verified hot update bundle for its version. | • Last-known-good bundle |
-| [Quality of life](#quality-of-life) | Stops the 홈 tab from switching homes, puts 내 작품 in place of the 쿠지 tab, shows the unsafety badge on story pages, opens story thumbnails, opens the Cracker shop on the web, and keeps the default app icon. Each has a switch in the app's settings. |  |
+| [Quality of life](#quality-of-life) | Stops the 홈 tab from switching homes, puts 내 작품 in place of the 쿠지 tab, shows the unsafety badge on story pages, opens story thumbnails, opens the Cracker shop on the web, keeps the default app icon, can bring back the older story page, can list new works in place of likes in the notifications, and can claim the daily free crackers when you open Crack. Each has a switch in the app's settings. |  |
 | [Show developer tools](#show-developer-tools) | Adds the internal "개발자 도구" menu and Storybook to Settings. |  |
 | [Show reply details](#show-reply-details) | Shows the turn number, letter count, time, and crackers spent under each reply in story chats. On by default, with a switch per chat. |  |
 | [Spending statistics](#spending-statistics) | Adds a page to MY that charts the crackers and money you spent, with your top stories, chat modes, and extras. |  |
@@ -116,7 +109,7 @@ java -jar morphe-cli.jar patch -p piko.mpp -e "NewX: Hide new posts pill" -p hex
 </details>
 
 <details open>
-<summary>📦 NewX&nbsp;&nbsp;•&nbsp;&nbsp;3 patches</summary>
+<summary>📦 NewX&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
 <br>
 
 **Package name:** `com.twitter.android`
@@ -129,24 +122,11 @@ java -jar morphe-cli.jar patch -p piko.mpp -e "NewX: Hide new posts pill" -p hex
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
 | [NewX: Custom account order](#newx-custom-account-order) | Lets you reorder your logged-in accounts in the account switcher, the side menu, and the post composer's account picker. Change the order in Piko Settings > Accounts. Requires Piko's NewX patches. |  |
-| [NewX: Example patch](#newx-example-patch) | Loads this bundle's extension, which logs a message when the app starts. |  |
 | [NewX: Fix composer account switcher](#newx-fix-composer-account-switcher) | Fixes the composer's account switcher opening empty when the app was opened straight into a post from a link or notification. |  |
 
 </details>
 
 <!-- PATCHES_END -->
-
-The block above is generated from `patches-list.json` when a release runs, so it reflects
-**[v2026.12.0](https://github.com/hexain99/morphe-patches/releases/tag/v2026.12.0)**. The
-generated table omits patch defaults, categories, and Crack's experimental target for other
-versions:
-
-- Crack supports `2.2.12` and experimentally supports other versions. Five selectable patches are
-  off by default (`Extract native libraries`, `Fill cut-off footers`, `Hyperthymesia`,
-  `Inject JavaScript`, and `Show developer tools`), and the other 12 are on by default.
-  `Disable hot updates` and `Pin last-known-good bundle` are in the `Hot updates` category.
-- NewX enables `NewX: Fix composer account switcher` by default, while `NewX: Custom account order`
-  and `NewX: Example patch` are off by default.
 
 ### 🛠️ Building locally
 

@@ -7,20 +7,31 @@
 //
 // Unlike the userscript, turns are counted as the "Show reply details" patch labels them: turn N is
 // the story's Nth reply, with its regenerations and the messages sent before it since the reply
-// before. The opening message and the user's first message are therefore part of turn 1.
+// before. The opening message and the user's first message are therefore part of turn 1. A Plot
+// event's direction and entry messages are no replies: they belong to the turn of the reply after them.
 //
-// In Crack 2.2.12:
-//   - EpisodeChatSettingScreen (module 7758) is a story chat's settings screen. Its rows are
-//     ChatRoomSettingItemMenu elements (module 7797) under ChatRoomSettingTitle headings (module
-//     7796), the children of one VStack.
+// In Crack:
+//   - EpisodeChatSettingScreen (module 7802) is a story chat's settings screen. Its rows are
+//     ChatRoomSettingItemMenu elements (module 7849) under ChatRoomSettingTitle headings (module
+//     7848), the children of one VStack, which also holds `false` or `null` in place of each row a
+//     chat lacks, such as "이벤트 발생" and "미디어 자동 재생" in a story without Plot events. A chat
+//     with update information has a second VStack after it, whose row is not such an element.
 //   - The screen's route params hold chatId and characterInfo, which the row passes on to the
 //     extractor's screen.
-//   - useGetEpisodeChat(chatId) (module 7102) answers { chat } from react-query's cache; the screen
+//   - useGetEpisodeChat(chatId) (module 7103) answers { chat } from react-query's cache; the screen
 //     shows chat.title, or characterInfo.characterName for a chat without a title.
 //   - getChatMessageList (module 4653) fetches one page of /v3/chats/<chatId>/messages:
 //     { chatId, cursor, limit, sortOrder }, answering { messages, nextCursor }, newest first for "desc".
 //     A message has role ("user" or "assistant"), content, and parentTurnId, which a reply shares
 //     with its regenerations and the opening message lacks.
+//   - A Plot event's direction message has kind "eventDirection" and the role "assistant"; its entry
+//     message has kind "eventEntry". A direction message's content is markdown, in which the event's
+//     video and sound are image links titled "::event-video::" and "::event-audio::". When the
+//     content is empty, Crack shows event.direction.markdown instead (getEventDirectionBlocks,
+//     module 8117).
+//   - A message can hold its direction message as directionMessage. Crack's message list shows one
+//     that is not a message of the list itself right after the message that holds it
+//     (expandDirectionGroups, module 8043).
 import {
   childrenOf,
   h,
@@ -34,6 +45,7 @@ import {
 } from '../../lib/react.ts';
 import type { ScrollView } from 'react-native';
 import type { Component, Element, Node, Style } from '../../lib/react.ts';
+import { markdownOf } from '../../lib/crack-chat.ts';
 import { findDesignSystem } from '../../lib/crack.ts';
 import { defineScreen, ScreenPage } from '../../lib/screen.tsx';
 import type { ScreenProps } from '../../lib/screen.tsx';
@@ -41,9 +53,16 @@ import { cursorTrail, isRecord, sleep } from '../../lib/util.ts';
 
 /** A message of a chat, as far as extracting reads it. */
 interface Message {
+  _id?: string;
   role: string;
   content?: string;
   parentTurnId?: string;
+  /** "eventDirection" and "eventEntry" for a Plot event's messages. Replies have none of the two. */
+  kind?: string;
+  /** The event of a direction message. */
+  event?: { direction?: { markdown?: string } | null } | null;
+  /** The direction message of the event entered after this message. */
+  directionMessage?: Message | null;
 }
 
 interface MessagePage {
@@ -135,7 +154,8 @@ let crack: Crack | undefined;
 
 /**
  * Crack's code that the plugin uses, or undefined while some of it has not loaded: Crack loads most
- * modules on first use. What each export takes cannot be checked; the types say what 2.2.12's take.
+ * modules on first use. What each export takes cannot be checked; the types say what they take in
+ * Crack's bundle.
  */
 function findCrack(): Crack | undefined {
   if (crack) {
@@ -227,7 +247,12 @@ function stopIfCancelled(job: Job): void {
 }
 
 function isReply(message: Message): boolean {
-  return message.role === 'assistant' && !!message.parentTurnId;
+  return (
+    message.role === 'assistant' &&
+    !!message.parentTurnId &&
+    message.kind !== 'eventDirection' &&
+    message.kind !== 'eventEntry'
+  );
 }
 
 /** The turn of each message, for messages oldest first. */
@@ -264,6 +289,7 @@ async function fetchMessages(
 ): Promise<Array<Message>> {
   const messages: Array<Message> = [];
   const follow = cursorTrail();
+  const listed = new Set<string | undefined>();
   let cursor: string | undefined;
   let pages = 0;
   while (true) {
@@ -271,7 +297,16 @@ async function fetchMessages(
     stopIfCancelled(job);
 
     const page = ((response && response.messages) || []).filter((message) => message !== null);
-    messages.push(...page);
+    page.forEach((message) => listed.add(message._id));
+    for (const message of page) {
+      // A direction message that the pages do not list themselves follows the message that holds it.
+      const direction = message.directionMessage;
+      if (direction && !listed.has(direction._id)) {
+        listed.add(direction._id);
+        messages.push(direction);
+      }
+      messages.push(message);
+    }
     pages++;
     cursor = (response && response.nextCursor) || undefined;
     const done = !cursor || (!!isEnough && isEnough(messages));
@@ -362,7 +397,7 @@ function fileText(title: string, range: string, messages: Array<Message>): strin
   const header = `제목: ${title}\n추출 범위: ${range} (메시지 ${messages.length}개)\n추출 시각: ${new Date().toLocaleString('ko-KR')}\n\n${'='.repeat(50)}\n\n`;
   const body = messages.map(
     (message, index) =>
-      `[${index + 1}] ${message.role === 'assistant' ? 'AI' : 'USER'}:\n${message.content || ''}`,
+      `[${index + 1}] ${message.role === 'assistant' ? 'AI' : 'USER'}:\n${markdownOf(message)}`,
   );
   return header + body.join('\n\n---\n\n');
 }

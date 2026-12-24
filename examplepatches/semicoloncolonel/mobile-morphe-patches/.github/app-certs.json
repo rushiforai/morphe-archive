@@ -35,6 +35,12 @@
   "com.bestbuy.android": [
     "83e0e906d7f06f4e2ed11f7fcf51962a72543d1af41899fead87f546afccce9b"
   ],
+  "com.bookclubz": [
+    "557562ff4a20b965cecb96708579575e97f364faf3b60de2b603d01a814077ca"
+  ],
+  "com.brandingbrand.reactnative.and.bjs": [
+    "10604a1d3e18c016d242a6182a4f66933df9e669a3dee3346de9d96778b2ab72"
+  ],
   "com.bydeluxe.d3.android.program.starz": [
     "ad6fee5661fed3145fc6a383df1a79882317ad3a45abe0280f738c84606637d2"
   ],
@@ -180,6 +186,9 @@
   "com.plexapp.android": [
     "822cd1246884be960e0f2667eb8afc5f7df08920363c2f16742933bfeb5717c6"
   ],
+  "com.rfi.sams.android": [
+    "d4b1ef64395ef60ae778115da66a92566f13530fe3d2df1b1cbc8700b03f42e6"
+  ],
   "com.scmp.newspulse": [
     "e473392feb1ad070937deac65b8d5d24e4eb1e26559c1b31ac5e998d05e0b3d2"
   ],
@@ -299,6 +308,9 @@
   ],
   "net.slickdeals.android": [
     "89c896de12e7d1695df14376e4e6d1f7fba4fd37959e29970f84d232eec7b4fd"
+  ],
+  "org.consumerreports.ratings": [
+    "003bf4b11c106f9c86a5820e97d3de2f9aabe83be90bd0556d8acfdeb43beccd"
   ],
   "org.cspan.app": [
     "13de4bc662cbc3ee954941c038aec0b0b8bdf6ca46bffcc35eb78d0721d643bb"

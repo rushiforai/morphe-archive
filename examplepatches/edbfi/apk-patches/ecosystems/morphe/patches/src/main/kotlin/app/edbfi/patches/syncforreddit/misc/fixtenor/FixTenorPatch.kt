@@ -2,8 +2,9 @@
 package app.edbfi.patches.syncforreddit.misc.fixtenor
 
 import app.edbfi.patches.syncforreddit.SYNC_FOR_REDDIT
-import app.edbfi.patches.syncforreddit.misc.extension.enableInExtension
+import app.edbfi.patches.syncforreddit.misc.imageclient.addToImageClient
 import app.edbfi.patches.syncforreddit.misc.imageclient.imageClientHookPatch
+import app.edbfi.patches.syncforreddit.misc.volley.volleyPatch
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.matchSingle
 
@@ -15,11 +16,10 @@ val fixTenorPatch =
         default = true,
     ) {
         compatibleWith(SYNC_FOR_REDDIT)
-        dependsOn(imageClientHookPatch)
+        dependsOn(volleyPatch, imageClientHookPatch)
 
         execute {
-            TenorPreviewFingerprint.matchSingle()
-            WebsitePreviewUrlFingerprint.matchSingle()
-            enableInExtension("Tenor")
+            tenorPreviewFingerprints.forEach { it.matchSingle() }
+            addToImageClient("Tenor").apply()
         }
     }

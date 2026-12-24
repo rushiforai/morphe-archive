@@ -72,6 +72,11 @@ public final class StreamSwap {
         return supported() && StreamSwapSources.playsLocal(videoId);
     }
 
+    @Nullable
+    public static String selectedSongTitle(String videoId) {
+        return supported() ? StreamSwapSources.selectedSongTitle(videoId) : null;
+    }
+
     /** Enabled by the patch only after every required hook resolves. */
     public static boolean supported() {
         return false;
@@ -97,6 +102,7 @@ public final class StreamSwap {
 
         StreamSwapSources.select(accepted.sources());
         lastOnline = null;
+        OfflinePlayerCover.published(accepted.sources().get(0).videoId);
     }
 
     static boolean isVideoPair(Object response) {
@@ -152,7 +158,7 @@ public final class StreamSwap {
             if (onMainThread()) return original;
             String gate = StreamSwapLogic.gate(false);
             if (gate != null) return unchanged(original, videoId, gate, stored);
-            VideoCopyStore.Playable pair = videoPair(videoId, stored);
+            VideoCopyStore.Playable pair = VideoCopyStore.playableFor(videoId);
             if (pair != null) {
                 byte[] onlineBytes = adapter.rvxBytes();
                 PlayerResponse online = PlayerResponse.parseFrom(onlineBytes);
@@ -236,15 +242,6 @@ public final class StreamSwap {
         }
     }
 
-    @Nullable
-    private static VideoCopyStore.Playable videoPair(String id, boolean stored) {
-        VideoCopyStore.Playable exact = VideoCopyStore.playable(id);
-        if (exact != null || stored) return exact;
-
-        String videoId = VideoCopyStore.videoOf(id);
-        return videoId == null || videoId.equals(id) ? null : VideoCopyStore.playable(videoId);
-    }
-
     private record Soundtrack(Format format, StreamSwapSources.Source source) {}
 
     @Nullable
@@ -307,6 +304,7 @@ public final class StreamSwap {
         Object result = adapter.rvxWithBytes(answer.toByteArray(), true);
         if (result == null || result == original) return null;
 
+        if (alias) video.songTitle = online.getVideoDetails().getTitle();
         Replacement accepted = new Replacement(original, video, audio);
         replacements.put(result, accepted);
         if (!stored) StreamSwapSources.select(accepted.sources());

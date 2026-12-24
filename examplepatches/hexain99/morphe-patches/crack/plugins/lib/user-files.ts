@@ -12,7 +12,7 @@ export interface UserFiles {
   saveText(name: string, text: string, mimeType: string): Promise<string>;
 }
 
-/** RNDocumentPicker's native methods, as @react-native-documents/picker 10 calls them (Crack 2.2.12). */
+/** RNDocumentPicker's native methods, as @react-native-documents/picker 10 calls them. */
 interface DocumentPicker {
   /** Rejects with the code OPERATION_CANCELED when the user backs out. */
   pick(options: {

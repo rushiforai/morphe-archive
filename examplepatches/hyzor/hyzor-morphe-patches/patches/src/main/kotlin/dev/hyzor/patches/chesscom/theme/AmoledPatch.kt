@@ -1,7 +1,6 @@
 package dev.hyzor.patches.chesscom.theme
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
@@ -119,7 +118,7 @@ val amoledPatch = patch(
             scope <= 15 -> "invoke-virtual { v$scope }, ${drawContent.definingClass}->${drawContent.name}()V\n"
             else -> "invoke-virtual/range { v$scope .. v$scope }, ${drawContent.definingClass}->${drawContent.name}()V\n"
         }
-        shade.addInstructionsWithLabels(
+        shade.addInstructions(
             0,
             """
                 invoke-static { }, $AMOLED->enabled()Z

@@ -40,8 +40,10 @@ import io.github.jordanwoodson.extension.shared.settings.Settings;
  * break gets ads of its own within seconds. Sessions of Twitch's own "picture-by-picture" player type
  * (Android, 360p at most), which the app shows in a small window during breaks, got neither when this was
  * written. In December 2026, signed out, Twitch stitched the same break into them, for as long as into the
- * stream itself, so in most breaks this finds nothing to switch to and the break plays. No other player type
- * helps: 16 pairs of type and platform on 8 channels all started with the ads that the app's own type got.
+ * stream itself, so in most breaks this finds nothing to switch to and the break plays. A session without ads
+ * at first can get them seconds later. The player stays on it then, since a switch into the middle of an ad can
+ * stop the player for good, and "Mute live ads" mutes and covers them there. No other player type helps: 16 pairs
+ * of type and platform on 8 channels all started with the ads that the app's own type got.
  * <p>
  * Every Twitch player is an IVS player, and IVS fetches playlists through its own Java HTTP client.
  * Usher (master) playlists are read on the way, to know each media playlist's stream and rendition.
@@ -128,6 +130,8 @@ public final class TwitchBackupStream {
         Source main;
         long breakStart;
         volatile long retryAfter;
+        /** The picture-by-picture session it is on has ads too. */
+        boolean backupAds;
         long freshAfter;
         int mainFailures;
         final Timeline timeline = new Timeline();
@@ -256,7 +260,7 @@ public final class TwitchBackupStream {
                     stream.generation++;
                     // The break plays from here on: Mute live ads has to take its cues again at once, not after
                     // the time a picture-by-picture playlist still counts as fresh.
-                    TwitchBackupState.changed(stream.channel, false);
+                    leftBackup(stream);
                     stream.retryAfter = TwitchRequest.now() + RETRY_MS;
                     current = stream.current;
                     Logger.d("ads: picture-by-picture stream of " + stream.channel
@@ -535,6 +539,7 @@ public final class TwitchBackupStream {
                         // Always written, so without the channel; Debug logging names it.
                         Logger.blocked("stitched ad break, picture-by-picture stream until it's over");
                         Logger.d("ads: that break is on " + stream.channel);
+                        stream.backupAds = false;
                         TwitchBackupState.changed(stream.channel, true);
                         return serve(known, backup.first, backup);
                     }
@@ -552,6 +557,16 @@ public final class TwitchBackupStream {
         return accepted;
     }
 
+    /**
+     * [stream]'s player goes from its picture-by-picture session to another one. What Mute live ads did for a cue read
+     * before that session is over then. What it did for the session's own ads isn't: the player still has the last of
+     * them, and the cue on the first segment of the stream ends it.
+     */
+    private static void leftBackup(Stream stream) {
+        if (!stream.backupAds) TwitchBackupState.changed(stream.channel, false);
+        stream.backupAds = false;
+    }
+
     /** Called under the state monitor before committing any result from outside it. */
     private static boolean current(Stream stream, Source source, long generation) {
         return TwitchRequest.active() && stream.current == source && stream.generation == generation;
@@ -564,6 +579,12 @@ public final class TwitchBackupStream {
         synchronized (stream) {
             if (!current(stream, backup, generation)) return retired(known);
             mainSource = stream.main;
+            // Before the playlist is served, so before the player can reach the cue of its first ad.
+            if (!stream.backupAds && playlist.playsAdAfter(stream.timeline.last - backup.offset)) {
+                stream.backupAds = true;
+                TwitchBackupState.backupHasAds(stream.channel);
+                Logger.d("ads: the picture-by-picture stream of " + stream.channel + " has ads now too");
+            }
         }
         boolean lost = playlist.segments.isEmpty();
         Playlist main = fetch(mainSource, known, now + BUDGET_MS);
@@ -577,7 +598,7 @@ public final class TwitchBackupStream {
                 stream.generation++;
                 Logger.d("ads: break over on " + stream.channel + " after " + (now - stream.breakStart) / 1000
                         + " s, back to its stream");
-                TwitchBackupState.changed(stream.channel, false);
+                leftBackup(stream);
                 return serve(known, back.first, back);
             }
             if (lost && main != null) {
@@ -585,7 +606,7 @@ public final class TwitchBackupStream {
                 stream.generation++;
                 stream.retryAfter = now + RETRY_MS;
                 Logger.d("ads: picture-by-picture stream of " + stream.channel + " lost, the break plays");
-                TwitchBackupState.changed(stream.channel, false);
+                leftBackup(stream);
                 return serve(known, main, mainSource);
             }
             return serve(known, playlist, backup);
@@ -905,6 +926,22 @@ public final class TwitchBackupStream {
                         if (stitchedAd(tag) && time(attribute(tag, "START-DATE")) >= end - 500) return true;
                     }
                 }
+            }
+            return false;
+        }
+
+        /**
+         * Whether an ad plays after segment {@code seq}, or is announced to. Unlike {@link #hasAdAfter} not for a cue
+         * alone: a picture-by-picture playlist can list the cue of a break that it doesn't have.
+         */
+        boolean playsAdAfter(long seq) {
+            for (Segment segment : segments) if (segment.ad && segment.seq > seq) return true;
+            if (lastSeq() < seq) return false;
+            boolean cue = false, boundary = false;
+            for (String tag : trailer) {
+                if (stitchedAd(tag)) cue = true;
+                else if (tag.equals(DISCONTINUITY)) boundary = true;
+                else if (tag.startsWith("#EXT-X-TWITCH-PREFETCH:") && cue && boundary) return true;
             }
             return false;
         }

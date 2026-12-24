@@ -358,6 +358,50 @@ public class TwitchAsyncProbe {
                     adCue(102) + "#EXT-X-PROGRAM-DATE-TIME:" + time(102));
             check(!((String) call(TYPE, "serve", known, call(type, "parse", text), backup)).contains("twitch-stitched-ad"),
                     "a cue without ads put the app in its ad mode");
+        } else if (scenario.equals("backup-ads")) {
+            // The picture-by-picture session was clean when Lurk took it, and gets the break's ads too.
+            Class<?> state = Class.forName("io.github.jordanwoodson.extension.shared.twitch.TwitchBackupState");
+            LurkHttp.exchange = request -> new LurkHttp.Response(200, new ByteArrayInputStream(
+                    window(100, "lllaaaaa", "own", 0).getBytes(StandardCharsets.UTF_8)));
+            List<String> told = new ArrayList<>();
+            Class<?> listener = Class.forName(state.getName() + "$Listener");
+            call(state, "listen", java.lang.reflect.Proxy.newProxyInstance(listener.getClassLoader(), new Class<?>[]{listener}, (proxy, method, values) -> {
+                told.add((String) values[0]);
+                return null;
+            }));
+            call(TYPE, "onMedia", known, own, window(100, "lll", "own", 0));
+            set(stream, "current", backup);
+            set(stream, "breakStart", now());
+            call(state, "changed", "a", true);
+            call(TYPE, "onMedia", known, backup, window(101, "lll", "backup", 4900));
+            check((Boolean) call(state, "serving", "a"), "a clean picture-by-picture stream was not taken for one");
+            String cueOnly = window(102, "lll", "backup", 4900) + adCue(105) + "#EXT-X-TWITCH-PREFETCH:next.mp4s\n";
+            call(TYPE, "onMedia", known, backup, cueOnly);
+            check((Boolean) call(state, "serving", "a"), "the cue of a break that the session doesn't have counted as an ad");
+            String announced = cueOnly.replace("#EXT-X-TWITCH-PREFETCH", "#EXT-X-DISCONTINUITY\n#EXT-X-TWITCH-PREFETCH");
+            String served = (String) call(TYPE, "onMedia", known, backup, announced);
+            check(!(Boolean) call(state, "serving", "a"), "an ad announced in the picture-by-picture stream was missed");
+            check(served.contains("twitch-stitched-ad"), "Mute live ads lost its cue:\n" + served);
+            call(state, "changed", "a", true);
+            set(stream, "backupAds", false);
+            served = (String) call(TYPE, "onMedia", known, backup, window(103, "llaa", "backup", 4900));
+            check(!(Boolean) call(state, "serving", "a") && !(Boolean) call(state, "serving", (Object) null), "Mute live ads was told that no ad plays");
+            check(tagsOf(served, "backup105.mp4s").contains("twitch-stitched-ad"), "Mute live ads lost its cue:\n" + served);
+            check(get(stream, "current") == backup, "the player was moved in the middle of an ad");
+            // The mute that its cue starts must last: nothing may tell Mute live ads that the break is over yet.
+            told.clear();
+            call(TYPE, "onMedia", known, backup, window(104, "laaa", "backup", 4900));
+            check(told.isEmpty() && !(Boolean) call(state, "serving", "a"), "the break was called over during its ads");
+            LurkHttp.exchange = request -> new LurkHttp.Response(200, new ByteArrayInputStream(
+                    window(103, "aaaaall", "own", 0).getBytes(StandardCharsets.UTF_8)));
+            call(TYPE, "onMedia", known, backup, window(105, "aaaaa", "backup", 4900));
+            check(!(Boolean) get(get(stream, "current"), "backup") && !(Boolean) call(state, "serving", "a"), "the player did not get its stream back");
+            check(told.isEmpty(), "the sound came back before the last of the ads was over");
+            // The next picture-by-picture session starts clean, and leaving that one ends what a stale cue started.
+            check(!(Boolean) get(stream, "backupAds"), "the next session counts as one with ads");
+            set(stream, "current", backup);
+            call(TYPE, "leftBackup", stream);
+            check(told.equals(List.of("a")), "a mute for a cue read before the switch would last");
         } else if (scenario.equals("sound-only")) {
             set(stream, "current", backup);
             set(stream, "main", own);
@@ -417,7 +461,7 @@ public class TwitchAsyncProbe {
             }
         }
     }
-    static final List<String> MIDROLLS = List.of("init-section", "announced", "quality", "ad-mode", "backup-cues", "sound-only",
+    static final List<String> MIDROLLS = List.of("init-section", "announced", "quality", "ad-mode", "backup-cues", "backup-ads", "sound-only",
             "expired-return", "no-worker");
 
     public static void main(String[] args)throws Exception{

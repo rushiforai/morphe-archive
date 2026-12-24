@@ -1,0 +1,22 @@
+name: Open a PR to main
+
+# Die Schritte liegen zentral in mattiasploesch-cpu/buildscripts.
+
+on:
+  push:
+    branches:
+      - dev
+  workflow_dispatch:
+
+permissions:
+  pull-requests: write
+  contents: read
+
+jobs:
+  pull-request:
+    name: Open pull request
+    uses: mattiasploesch-cpu/buildscripts/.github/workflows/open_pull_request.yml@main
+    with:
+      source_branch: ${{ github.ref_name }}
+      target_branch: main
+    secrets: inherit

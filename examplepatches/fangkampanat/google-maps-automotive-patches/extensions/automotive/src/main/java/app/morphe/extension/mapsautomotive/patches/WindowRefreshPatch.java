@@ -117,7 +117,6 @@ public final class WindowRefreshPatch {
             int width = right - left, height = bottom - top, oldWidth = oldRight - oldLeft, oldHeight = oldBottom - oldTop;
             decorWidth = width;
             decorHeight = height;
-            multiWindow = activity.isInMultiWindowMode();
             boolean first = !laidOut;
             laidOut = true;
             boolean moved = noteDisplays();
@@ -125,6 +124,8 @@ public final class WindowRefreshPatch {
                 if (moved) ReportBuilder.saveSnapshot(activity.getApplicationContext(), true);
                 return;
             }
+            // A call to the system: not at every layout, which in guidance comes once a second.
+            multiWindow = activity.isInMultiWindowMode();
             densityDpi = activity.getResources().getConfiguration().densityDpi;
             ReportBuilder.saveSnapshot(activity.getApplicationContext(), true);
             String reason = (first ? "first layout " : "resized ") + oldWidth + "x" + oldHeight + " -> " + width + "x" + height;
@@ -144,7 +145,10 @@ public final class WindowRefreshPatch {
 
         @Override
         public void onActivityResumed(Activity resumed) {
-            if (resumed == activity) main.post(() -> verify("resume", true));
+            if (resumed != activity) return;
+            // Split screen can come back without a resize.
+            if (laidOut) multiWindow = activity.isInMultiWindowMode();
+            main.post(() -> verify("resume", true));
         }
 
         // The display the window is on and the one its window manager adds popups to: two id reads per layout, the
@@ -175,7 +179,13 @@ public final class WindowRefreshPatch {
         }
 
         @Override public void onActivityCreated(Activity created, Bundle state) { }
-        @Override public void onActivityStarted(Activity started) { }
+
+        // Back on screen in split screen Maps can stay paused, with no resume to read it.
+        @Override
+        public void onActivityStarted(Activity started) {
+            if (started == activity && laidOut) multiWindow = activity.isInMultiWindowMode();
+        }
+
         @Override public void onActivityPaused(Activity paused) { }
         @Override public void onActivityStopped(Activity stopped) { }
         @Override public void onActivitySaveInstanceState(Activity saved, Bundle state) { }

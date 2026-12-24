@@ -31,8 +31,8 @@ pwsh scripts/patch.ps1 -Include "<Patch name>" -Exclusive -Validate
 
 - `-Validate`는 모든 핑거프린트가 정확히 1개만 매치하는지 강제합니다. 개발 중에는 항상 켭니다.
 - 결과물은 다음 위치에 생깁니다:
-  - `work\out\laftel-3.124.0-patched.apk`
-  - `work\out\result-3.124.0.json`
+  - `work\out\laftel-<ver>-patched.apk`
+  - `work\out\result-<ver>.json`
 - 스크립트가 끝나면 `check_apk.py`를 자동으로 실행합니다. 번들이 STORED 상태로 정렬돼 있는지, `.so`가 STORED이고 page-aligned인지 확인합니다.
 - 실패 메시지별 원인은 [docs/morphe-patcher-reference.md](../../../docs/morphe-patcher-reference.md)의 에러 표를 봅니다. 자주 나오는 것:
   - `Failed to match the fingerprint` / `Expected a single match but found N`: 핑거프린트를 다시 설계합니다. 실패를 숨기지 않습니다.
@@ -45,7 +45,7 @@ pwsh scripts/patch.ps1 -Include "<Patch name>" -Exclusive -Validate
 pwsh scripts/install.ps1
 ```
 
-- 기기 조건: arm64-v8a, Android 8.0(API 26) 이상
+- 기기 조건: arm64-v8a, 3.126.0은 Android 12L(API 32) 이상, 3.124.0은 Android 8.0(API 26) 이상
 - `INSTALL_FAILED_UPDATE_INCOMPATIBLE`은 Play 스토어 원본과 서명이 다르다는 뜻입니다.
   - `-UninstallFirst`가 필요하고, 이때 **앱 데이터와 로그인이 지워집니다**.
   - 반드시 사용자 동의를 받은 뒤 실행합니다.

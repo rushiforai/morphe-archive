@@ -5,6 +5,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.*
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -28,30 +29,36 @@ private val dispatch = Fingerprint(definingClass="Lcom/thetransitapp/droid/share
 internal val transitCompatibility = Compatibility(name="Transit",packageName="com.thetransitapp.droid",apkFileType=ApkFileType.APKM,appIconColor=0x00aa77,
  targets=listOf(AppTarget(version="6.3.5",versionCodes=mapOf(SupportedAbi.ARM64_V8A to 5127740))))
 
-/** Shared, unlisted: startup, settings sheet, action dispatcher, GO live updates and opt-in diagnostics. */
+private const val TRANSMITTER = "Lxyz/urro/transit/GoActivityTransmitter;"
+private const val REMINDERS = "Lxyz/urro/transit/LiveReminders;"
+
+/** Every class name here belongs to one exact build, so say so instead of dumping a fingerprint. */
+private fun unsupported(what:String):Nothing = throw PatchException(
+ "Couldn't find $what in this app. These patches only support the original Transit 6.3.5 (5127740, arm64-v8a) from an unmodified APKM.")
+private fun BytecodePatchContext.target(fingerprint:Fingerprint,what:String) = fingerprint.methodOrNull ?: unsupported(what)
+private fun requireShape(ok:Boolean,what:String) {
+ if(!ok)throw PatchException("$what doesn't look like it does in the original Transit 6.3.5. Select the stock APKM and patch it again.")
+}
+
+/** Shared, unlisted: startup, settings sheet, action dispatcher and GO live updates. */
 internal val transitBasePatch = bytecodePatch {
  compatibleWith(transitCompatibility)
  extendWith("extensions/extension.mpe")
  execute {
-  app.method.addInstructions(0,"invoke-static {p0}, $HOOK->init(Landroid/app/Application;)V")
-  modelCallback.method.addInstructions(0,"invoke-static/range {p1 .. p1}, Lxyz/urro/transit/GoModelDiagnostics;->onModel(Ljava/lang/Object;)V")
-  goNotification.method.addInstructions(0,"invoke-static/range {p0 .. p1}, Lxyz/urro/transit/LiveReminders;->notification(Ljava/lang/Object;Ljava/lang/Object;)V")
-  goCommand.method.addInstructions(0,"invoke-static/range {p1 .. p1}, Lxyz/urro/transit/GoActivityTransmitter;->serviceCommand(Landroid/content/Intent;)V")
-  serviceDestroy.method.addInstructions(0,"invoke-static/range {p0 .. p0}, Lxyz/urro/transit/GoActivityTransmitter;->serviceDestroyed(Ljava/lang/Object;)V")
-  for ((index, instruction) in goNotification.method.implementation!!.instructions.withIndex()
-      .filter { it.value.opcode == Opcode.RETURN_OBJECT }.asReversed()) {
-   val register = (instruction as OneRegisterInstruction).registerA
-   goNotification.method.addInstructions(index,"""
-     invoke-static/range {v$register .. v$register}, Lxyz/urro/transit/LiveReminders;->notificationOutput(Landroid/app/Notification;)Landroid/app/Notification;
-     move-result-object v$register
-   """)
-  }
+  // Check the settings sheet first: it tells an already patched APK apart from an unsupported one.
+  val m=target(settings,"the settings sheet")
+  val body=m.implementation!!.instructions.toList()
+  if(body.any{it.opcode==Opcode.INVOKE_STATIC})throw PatchException("This Transit APK is already patched. Select the stock Transit 6.3.5 APK instead of the installed patched app.")
+  requireShape(m.implementation!!.registerCount==1&&body.size==2&&body[0].opcode==Opcode.IGET_OBJECT&&body[1].opcode==Opcode.RETURN_OBJECT,"The settings sheet")
+  requireShape(settings.classDef.methods.any{it.name=="component3"&&it.parameterTypes.isEmpty()&&it.returnType=="Ljava/util/ArrayList;"},"The settings list")
+  target(app,"the app's startup").addInstructions(0,"invoke-static {p0}, $HOOK->init(Landroid/app/Application;)V")
+  target(modelCallback,"the trip model callback").addInstructions(0,"invoke-static/range {p1 .. p1}, $TRANSMITTER->onModel(Ljava/lang/Object;)V")
+  target(goNotification,"the GO notification").addInstructions(0,"invoke-static/range {p0 .. p1}, $REMINDERS->notification(Ljava/lang/Object;Ljava/lang/Object;)V")
+  target(goCommand,"the GO service").addInstructions(0,"invoke-static/range {p1 .. p1}, $TRANSMITTER->serviceCommand(Landroid/content/Intent;)V")
+  // GoService inherits onDestroy, so the hook sits in the lifecycle service and filters by owner.
+  target(serviceDestroy,"the GO service shutdown").addInstructions(0,"invoke-static/range {p0 .. p0}, $TRANSMITTER->serviceDestroyed(Ljava/lang/Object;)V")
   // getComponents has one register: p0 is v0 and the original iget overwrites it with the list.
   // Call the hook first, while p0 is still the model, and return its result. Exact shape only.
-  val m=settings.method
-  val body=m.implementation!!.instructions.toList()
-  check(body.none{it.opcode==Opcode.INVOKE_STATIC}){"This Transit APK is already patched. Select the stock Transit 6.3.5 APK instead of the installed patched app."}
-  check(m.implementation!!.registerCount==1&&body.size==2&&body[0].opcode==Opcode.IGET_OBJECT&&body[1].opcode==Opcode.RETURN_OBJECT){"Unexpected getComponents shape"}
   m.addInstructions(0,"""
     invoke-static {p0}, $HOOK->decorate(Ljava/lang/Object;)Ljava/util/ArrayList;
     move-result-object v0
@@ -59,8 +66,8 @@ internal val transitBasePatch = bytecodePatch {
   """)
   m.removeInstructions(3,2)
   // Exact inspected method has existing locals. Fail instead of corrupting a parameter register.
-  val action=dispatch.method
-  check(action.implementation!!.registerCount>=4){"No scratch local in action dispatcher"}
+  val action=target(dispatch,"the action dispatcher")
+  requireShape(action.implementation!!.registerCount>=4,"The action dispatcher")
   action.addInstructions(0,"""
     invoke-static {p1}, $HOOK->action(Ljava/lang/Object;)Z
     move-result v0
@@ -81,38 +88,39 @@ val transitBikeModePatch = bytecodePatch(
  compatibleWith(transitCompatibility)
  dependsOn(transitBasePatch)
  execute {
-  app.method.addInstructions(0,"invoke-static {}, $HOOK->enableBike()V")
-  for(f in listOf(live,card)){
-   val m=f.method
+  target(app,"the app's startup").addInstructions(0,"invoke-static {}, $HOOK->enableBike()V")
+  for((f,what) in listOf(live to "the GO notification instruction",card to "the GO card instruction")){
+   val m=target(f,what)
    val returns=m.implementation!!.instructions.withIndex().filter{it.value.opcode==Opcode.RETURN_OBJECT}
-   check(returns.isNotEmpty()){"Missing instruction return"}
+   requireShape(returns.isNotEmpty(),"The GO instruction")
    for((i,insn) in returns.asReversed()){
     val r=(insn as OneRegisterInstruction).registerA
     m.addInstructions(i,"invoke-static/range {v$r .. v$r}, $HOOK->mark(Ljava/lang/Object;)V")
    }
   }
   // The visible Compose text bypasses the plain resolver. Replace only this GO call's argument.
-  val renderer = goCardRenderer.method
+  val renderer = target(goCardRenderer,"the GO card")
   val renderInstructions = renderer.implementation!!.instructions.toList()
   val mainCalls = renderInstructions.withIndex().filter { (_, instruction) ->
    val ref = (instruction as? ReferenceInstruction)?.reference as? MethodReference
    ref?.definingClass == "Ldjinni/java/src/TripDetailsBigInstructionCard;" && ref.name == "getMainInstruction"
   }
-  check(mainCalls.size == 1) { "Unexpected GO main-instruction render boundary" }
+  requireShape(mainCalls.size == 1, "The GO card")
   val resultIndex = mainCalls.single().index + 1
   val result = renderInstructions[resultIndex]
-  check(result.opcode == Opcode.MOVE_RESULT_OBJECT) { "Missing GO main-instruction result" }
+  requireShape(result.opcode == Opcode.MOVE_RESULT_OBJECT, "The GO card instruction")
   val smartRegister = (result as OneRegisterInstruction).registerA
   renderer.addInstructions(resultIndex + 1, """
    invoke-static/range {v$smartRegister .. v$smartRegister}, Lxyz/urro/transit/GoComposeReminders;->instruction(Ljava/lang/Object;)Ljava/lang/Object;
    move-result-object v$smartRegister
    check-cast v$smartRegister, $SMART
   """)
-  plain.method.addInstructions(0,"invoke-static/range {p0 .. p0}, $HOOK->resolverEnter(Ljava/lang/Object;)V")
   for((f,method,type) in listOf(Triple(plain,"text","Ljava/lang/String;"),Triple(styled,"styled","Landroid/text/SpannableString;"))){
-   val m=f.method
+   val m=target(f,"the reminder text formatter")
    val returns=m.implementation!!.instructions.withIndex().filter{it.value.opcode==Opcode.RETURN_OBJECT}
-   check(returns.isNotEmpty()){"Missing formatter return"}
+   requireShape(returns.isNotEmpty(),"The reminder text formatter")
+   // v1 to v3 are scratch space below; they must not be parameter registers.
+   requireShape(m.implementation!!.registerCount-m.parameterTypes.size-(if(AccessFlags.STATIC.isSet(m.accessFlags)) 0 else 1)>=4,"The reminder text formatter")
    for((i,insn) in returns.asReversed()){
     val r=(insn as OneRegisterInstruction).registerA
     val extra=if(method=="styled") "move-object/from16 v3, p1" else ""
@@ -143,6 +151,6 @@ val transitMotionCuesPatch = bytecodePatch(
  dependsOn(transitBasePatch,xyz.urro.activityspoof.transmitterResources)
  extendWith("extensions/activity-spoof.mpe")
  execute {
-  app.method.addInstructions(0,"invoke-static {}, $HOOK->enableActivity()V")
+  target(app,"the app's startup").addInstructions(0,"invoke-static {}, $HOOK->enableActivity()V")
  }
 }

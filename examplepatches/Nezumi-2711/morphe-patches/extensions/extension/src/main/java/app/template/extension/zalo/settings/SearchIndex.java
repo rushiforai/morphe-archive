@@ -213,7 +213,7 @@ public final class SearchIndex {
         add(63, "vault_max_file", "Kích thước tệp tối đa", "Max file size", NezumiSettingsPage.FEATURE_ZVAULT, Location.MAIN);
         add(64, "vault_group_limit", "Giới hạn thành viên nhóm", "Group size limit", NezumiSettingsPage.FEATURE_ZVAULT, Location.MAIN);
         add(65, "vault_per_chat", "Tuỳ chỉnh theo hội thoại", "Per-conversation settings", NezumiSettingsPage.FEATURE_ZVAULT, Location.MAIN);
-        add(66, "vault_status", "Trạng thái", "Status", NezumiSettingsPage.FEATURE_ZVAULT, Location.MAIN);
+        add(66, "vault_status", "Kho sao lưu", "Backup vault", NezumiSettingsPage.FEATURE_ZVAULT, Location.MAIN);
         add(67, "locked_grace", "Thời gian giữ mở khóa", "Keep unlocked for", NezumiSettingsPage.FEATURE_LOCKED_CHATS, Location.MAIN);
         add(68, "update_notify", "Thông báo bản patch mới", "New patch notifications", 0, Location.MAIN);
         add(69, "update_preview", "Nhận bản preview", "Receive preview versions", 0, Location.MAIN);
@@ -233,6 +233,7 @@ public final class SearchIndex {
         add(84, "me_tab_zbusiness", "Ẩn zBusiness", "Hide zBusiness", NezumiSettingsPage.FEATURE_ME_TAB, Location.MAIN);
         add(85, "me_tab_zcloud", "Ẩn zCloud", "Hide zCloud", NezumiSettingsPage.FEATURE_ME_TAB, Location.MAIN);
         add(86, "me_tab_zstyle", "Ẩn zStyle", "Hide zStyle", NezumiSettingsPage.FEATURE_ME_TAB, Location.MAIN);
+        add(89, "auto_reply_interval", "Trả lời tự động lại cùng một người sau", "Auto-reply to the same person again after", NezumiSettingsPage.FEATURE_AUTO_REPLIES, Location.MAIN);
         add(79, "feed_zalo_video", "Ẩn Zalo Video trong Nhật ký", "Hide Zalo Video in feed", NezumiSettingsPage.FEATURE_FEED_ZALO_VIDEO, Location.MAIN);
     }
 

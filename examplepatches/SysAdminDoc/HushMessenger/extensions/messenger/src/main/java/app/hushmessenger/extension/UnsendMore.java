@@ -112,7 +112,7 @@ public final class UnsendMore {
 
     /**
      * The confirm dialog's middle button was tapped. For the Unsend dialog with the switch on, opens the picker and
-     * answers true, so Messenger's own handler doesn't run. Never throws.
+     * answers true. Messenger's own handler does nothing for it either way. Never throws.
      */
     public static boolean picked(Object dialog) {
         try {

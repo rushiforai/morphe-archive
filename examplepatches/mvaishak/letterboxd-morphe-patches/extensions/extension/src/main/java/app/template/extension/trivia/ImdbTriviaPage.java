@@ -48,13 +48,17 @@ final class ImdbTriviaPage {
         final String text;
         final String html;
         final boolean spoiler;
+        final boolean summary;
+        final String note;
 
-        Item(String category, String text, String html, boolean spoiler) {
+        Item(String category, String text, String html, boolean spoiler, boolean summary, String note) {
             this.category = category;
             this.text = text;
             this.html = html;
             this.spoiler = spoiler;
-            String identity = category + "\u0000" + spoiler + "\u0000" + text;
+            this.summary = summary;
+            this.note = note;
+            String identity = category + "\u0000" + spoiler + "\u0000" + summary + "\u0000" + text + "\u0000" + note;
             id = UUID.nameUUIDFromBytes(identity.getBytes(StandardCharsets.UTF_8)).toString();
         }
     }
@@ -71,10 +75,6 @@ final class ImdbTriviaPage {
             fetchedAt = SystemClock.elapsedRealtime();
             this.items = Collections.unmodifiableList(items);
         }
-    }
-
-    static String source(String imdbId) {
-        return "https://www.imdb.com/title/" + imdbId + "/trivia/";
     }
 
     // Snapshot only explicit trivia sections. The page's own button handlers request more
@@ -172,6 +172,7 @@ final class ImdbTriviaPage {
 
     private final String imdbId;
     private final String source;
+    private final ImdbTitleTab tab;
     private final WebView web;
     private final Listener listener;
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -180,12 +181,11 @@ final class ImdbTriviaPage {
     private boolean paused;
     private boolean inspecting;
     private final Runnable poll = this::inspect;
-    private final Runnable deadline = () -> {
-        if (preloadOnly) finish("preload_timeout", Collections.emptyList());
-        else collect("timeout");
-    };
+    private final Runnable deadline = this::onDeadline;
     private final Runnable expirePreview = () -> finish("preloaded", Collections.emptyList());
     private JSONObject snapshot = new JSONObject();
+    private JSONArray detailSections;
+    private boolean detailPreviewQueued;
     private final AtomicInteger resourceDispatches = new AtomicInteger();
     private final AtomicInteger mainFrameDispatches = new AtomicInteger();
     private volatile String mainFrameAcceptLanguage;
@@ -199,9 +199,10 @@ final class ImdbTriviaPage {
     private boolean collecting;
     private boolean closed;
 
-    ImdbTriviaPage(ViewGroup parent, String imdbId, Listener listener, boolean preloadOnly) {
+    ImdbTriviaPage(ViewGroup parent, String imdbId, Listener listener, boolean preloadOnly, ImdbTitleTab tab) {
         this.imdbId = imdbId;
-        this.source = source(imdbId);
+        this.tab = tab;
+        this.source = tab.source(imdbId);
         this.listener = listener;
         this.preloadOnly = preloadOnly;
         web = new WebView(parent.getContext().getApplicationContext());
@@ -272,6 +273,14 @@ final class ImdbTriviaPage {
         handler.postDelayed(poll, 1200);
     }
 
+    boolean isPreloadOnly() {
+        return preloadOnly;
+    }
+
+    void releaseHeldPreview() {
+        if (preloadOnly && paused) expirePreview.run();
+    }
+
     void continueLoading() {
         if (closed || !preloadOnly) return;
         preloadOnly = false;
@@ -287,6 +296,10 @@ final class ImdbTriviaPage {
         if (closed || collecting || paused || inspecting) return;
         if (!source.equals(web.getUrl())) {
             handler.postDelayed(poll, 300);
+            return;
+        }
+        if (tab != ImdbTitleTab.TRIVIA) {
+            inspectDetails();
             return;
         }
         long sent = SystemClock.elapsedRealtime();
@@ -344,6 +357,93 @@ final class ImdbTriviaPage {
         });
     }
 
+    private void onDeadline() {
+        if (tab != ImdbTitleTab.TRIVIA) {
+            finishDetails("timeout");
+        } else if (preloadOnly) {
+            finish("preload_timeout", Collections.emptyList());
+        } else {
+            collect("timeout");
+        }
+    }
+
+    private void inspectDetails() {
+        inspecting = true;
+        boolean mayClick = SystemClock.elapsedRealtime() >= allowPaginationAt;
+        String script;
+        switch (tab) {
+            case TECHNICAL_SPECS:
+                script = ImdbDetailMarkup.TECHNICAL;
+                break;
+            case SOUNDTRACK:
+                script = "window.__morpheSoundtrackMayClick = " + mayClick + "; " + ImdbDetailMarkup.SOUNDTRACK;
+                break;
+            default:
+                script = "window.__morpheParentsMayClick = " + mayClick + "; " + ImdbDetailMarkup.PARENTS;
+                break;
+        }
+        web.evaluateJavascript(script, value -> {
+            inspecting = false;
+            if (closed || collecting) return;
+            jsCalls++;
+            try {
+                Object decoded = new JSONTokener(value).nextValue();
+                if (decoded instanceof String) {
+                    JSONObject result = new JSONObject((String) decoded);
+                    detailSections = result.getJSONArray("sections");
+                    if (result.optBoolean("done")) {
+                        if (result.optBoolean("empty")) finish("empty", Collections.emptyList());
+                        else finishDetails(result.optBoolean("partial") ? "pagination_stalled" : "observed");
+                        return;
+                    }
+                    if (!detailPreviewQueued && detailSections.length() > 0) {
+                        detailPreviewQueued = true;
+                        publishDetailPreview(detailSections);
+                    }
+                }
+            } catch (JSONException error) {
+                finish("parse_error", Collections.emptyList());
+                return;
+            }
+            handler.postDelayed(poll, 300);
+        });
+    }
+
+    private void publishDetailPreview(JSONArray sections) {
+        PARSER.execute(() -> {
+            try {
+                List<Item> items = normalize(sections);
+                handler.post(() -> {
+                    if (closed || collecting || items.isEmpty()) return;
+                    previewMs = SystemClock.elapsedRealtime() - started;
+                    listener.preview(new Result(imdbId, "loading", items));
+                });
+            } catch (JSONException ignored) {
+                // The final snapshot can still succeed.
+            }
+        });
+    }
+
+    private void finishDetails(String status) {
+        if (closed || collecting) return;
+        if (detailSections == null || detailSections.length() == 0) {
+            finish(status, Collections.emptyList());
+            return;
+        }
+        collecting = true;
+        JSONArray sections = detailSections;
+        handler.removeCallbacksAndMessages(null);
+        handler.postDelayed(() -> finish("extract_timeout", Collections.emptyList()), 3000);
+        PARSER.execute(() -> {
+            try {
+                List<Item> items = normalize(sections);
+                handler.post(() -> finish(items.isEmpty() ? "parse_error" : status, items));
+            } catch (JSONException error) {
+                handler.post(() -> finish("parse_error", Collections.emptyList()));
+            }
+        });
+    }
+
     private void collect(String status) {
         if (closed || collecting) return;
         collecting = true;
@@ -383,13 +483,15 @@ final class ImdbTriviaPage {
             boolean spoiler = key.endsWith("--spoilers");
             String category = spoiler ? key.substring(0, key.length() - "--spoilers".length()) : key;
             if (category.isEmpty()) category = "uncategorized";
+            boolean summary = section.optBoolean("summary");
             JSONArray entries = section.getJSONArray("texts");
             for (int j = 0; j < entries.length(); j++) {
                 Object entry = entries.get(j);
                 JSONObject rich = entry instanceof JSONObject ? (JSONObject) entry : null;
                 String text = (rich == null ? entries.getString(j) : rich.getString("text")).trim();
                 if (text.isEmpty()) continue;
-                Item item = new Item(category, text, rich == null ? "" : rich.optString("html"), spoiler);
+                Item item = new Item(category, text, rich == null ? "" : rich.optString("html"),
+                        spoiler, summary, rich == null ? "" : rich.optString("note"));
                 if (!unique.containsKey(item.id)) unique.put(item.id, item);
             }
         }
@@ -401,6 +503,7 @@ final class ImdbTriviaPage {
         try {
             snapshot.put("imdbId", imdbId);
             snapshot.put("status", status);
+            snapshot.put("tab", tab.key);
             snapshot.put("method", "public_page_webview");
             snapshot.put("items", items.size());
             snapshot.put("webViewInstances", 1);

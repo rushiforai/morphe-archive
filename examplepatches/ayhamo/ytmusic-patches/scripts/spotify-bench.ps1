@@ -24,7 +24,7 @@ $exports = Split-Path $Bench -Parent
 $keyFile = Join-Path $Bench "key.json"
 if (-not (Test-Path $keyFile)) { throw "no $keyFile yet: the PC writes it (spotify_bench.mjs)" }
 if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) { throw "ffmpeg not on PATH" }
-if (-not (Test-Path (Join-Path $natives "libbitchord_analysis.so"))) { & (Join-Path $PSScriptRoot "analysis-natives.ps1") -Out $natives }
+if (-not (Test-Path (Join-Path $natives "libautomix_analysis.so"))) { & (Join-Path $PSScriptRoot "analysis-natives.ps1") -Out $natives }
 
 $key = Get-Content $keyFile -Raw -Encoding UTF8 | ConvertFrom-Json
 $ids = $key.songs.PSObject.Properties.Name

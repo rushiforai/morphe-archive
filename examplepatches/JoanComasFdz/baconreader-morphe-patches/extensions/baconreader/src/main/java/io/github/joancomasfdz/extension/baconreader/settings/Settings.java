@@ -72,4 +72,7 @@ public class Settings extends BaseSettings {
 
     // Account colors.
     public static final BooleanSetting ACCOUNT_COLORS = new BooleanSetting("revanced_baconreader_account_colors", TRUE);
+
+    // Christmas theme: 0 off, 1 December 1 to January 6, 2 all year.
+    public static final IntegerSetting CHRISTMAS_THEME = new IntegerSetting("revanced_baconreader_christmas_theme", 1);
 }

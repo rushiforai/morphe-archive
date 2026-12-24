@@ -3,6 +3,7 @@ package app.tweakbox.patches.reddit.recovery
 import app.morphe.patcher.patch.patch
 import app.tweakbox.patches.reddit.settings.enablePatch
 import app.tweakbox.patches.shared.Constants.COMPATIBILITY_REDDIT
+import app.tweakbox.patches.shared.executeNamed
 
 @Suppress("unused")
 val recoveryPatch = patch(
@@ -14,7 +15,7 @@ val recoveryPatch = patch(
     extendWith("extensions/reddit.mpe")
     dependsOn(recoveryCorePatch)
 
-    execute {
+    executeNamed("Recover hidden and deleted content") {
         installRecoveryBadges()
         installArchiveVoting()
         installRecoveryIndicators()

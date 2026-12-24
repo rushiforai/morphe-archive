@@ -11,6 +11,9 @@ object Constants {
         description = "The TSA's MyTSA app.",
         apkFileType = ApkFileType.APK,
         appIconColor = 0x0F2B5B,
-        targets = listOf(AppTarget("5.1.0"))
+        targets = listOf(
+            // No version code: predates the version code rule.
+            AppTarget("5.1.0"),
+        )
     )
 }

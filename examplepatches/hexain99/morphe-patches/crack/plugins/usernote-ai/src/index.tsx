@@ -2,8 +2,8 @@
 // compresses, and reviews a user note with the user's own model API key, through the credentials
 // and requester of the ai plugin.
 //
-// Crack 2.2.12's user note editor is UserNoteSettingScreen (module 8578, decompiled in
-// crack/js/modules/8578_UserNoteSettingScreen.js), a plain function component
+// Crack's user note editor is UserNoteSettingScreen (module 8777, decompiled in
+// crack/js/modules/8777_UserNoteSettingScreen.js), a plain function component
 // that renders its text area as TextArea.Container with the note's `value`, `onChangeText`, and
 // `maxLength`. The plugin wraps the screen, calls it, and puts a section "✨ AI 작성·압축·검토" that
 // folds open right under that text area. The note is the prompt it compresses, and results go back
@@ -18,10 +18,9 @@ import type { ReactElement } from 'react';
 import type { Component, Node } from '../../lib/react.ts';
 import { errorMessage } from '../../lib/util.ts';
 import { featuresOf, PLUGIN, readSettings } from './ai.ts';
-import type { Settings } from './ai.ts';
 import { findDesignSystem } from './crack.ts';
 import { UserNoteAiPanel } from './panel.tsx';
-import type { NoteField } from './panel.tsx';
+import type { NoteField, SettingsStore } from './panel.tsx';
 
 interface NoteProps {
   value: string;
@@ -93,29 +92,54 @@ palace.plugin({
   init({ db, logger, onCleanup }) {
     // The model providers' credentials, shared with the other plugins, and the requester.
     const ai = getAi();
-    const documents = pluginDocuments(db, migrations);
-    let settings: Settings = readSettings({});
+    let documents = pluginDocuments(db, migrations);
+    let settings: ReturnType<SettingsStore['current']> = 'loading';
     let writing: Promise<unknown> = Promise.resolve();
-
-    void Promise.all([ai.ready, documents.read('settings')])
-      .then(([, text]) => {
-        if (text != null) {
-          settings = readSettings(JSON.parse(text));
-        }
-      })
-      .catch((error: unknown) => logger.error(`Cannot read the settings: ${errorMessage(error)}`));
-
-    onCleanup(ai.registerFeatures(PLUGIN, () => featuresOf(settings)));
-
-    function saveSettings(next: Settings) {
-      settings = readSettings(next);
-      const text = JSON.stringify(settings);
-      writing = writing
-        .then(() => documents.write('settings', text))
-        .catch((error: unknown) =>
-          logger.error(`Cannot save the settings: ${errorMessage(error)}`),
-        );
+    const listeners = new Set<() => void>();
+    function change(next: typeof settings) {
+      settings = next;
+      listeners.forEach((listener) => listener());
     }
+
+    function read() {
+      Promise.all([ai.ready, documents.read('settings')])
+        .then(([, text]) => readSettings(text == null ? {} : JSON.parse(text)))
+        .then(change, (error: unknown) => {
+          logger.error(`Cannot read the settings: ${errorMessage(error)}`);
+          change('unreadable');
+        });
+    }
+    read();
+
+    onCleanup(
+      ai.registerFeatures(PLUGIN, () => (typeof settings === 'string' ? [] : featuresOf(settings))),
+    );
+
+    const store: SettingsStore = {
+      current: () => settings,
+      retry() {
+        if (settings === 'unreadable') {
+          change('loading');
+          // The database's migrations run once per opening, and may be what failed.
+          documents = pluginDocuments(db, migrations);
+          read();
+        }
+      },
+      save(next) {
+        const saved = readSettings(next);
+        const text = JSON.stringify(saved);
+        writing = writing
+          .then(() => documents.write('settings', text))
+          .catch((error: unknown) =>
+            logger.error(`Cannot save the settings: ${errorMessage(error)}`),
+          );
+        change(saved);
+      },
+      onChange(listener) {
+        listeners.add(listener);
+        return () => void listeners.delete(listener);
+      },
+    };
 
     return palace.react.wrapComponent<Component<object>>('UserNoteSettingScreen', (Screen) => {
       if (!isFunctionComponent(Screen)) {
@@ -135,14 +159,7 @@ palace.plugin({
             maxLength: area.maxLength,
             set: (text) => area.onChangeText(text),
           };
-          return (
-            <UserNoteAiPanel
-              getSettings={() => settings}
-              saveSettings={saveSettings}
-              ai={ai}
-              note={note}
-            />
-          );
+          return <UserNoteAiPanel store={store} ai={ai} note={note} />;
         });
         return node;
       };

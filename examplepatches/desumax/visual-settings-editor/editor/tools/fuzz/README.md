@@ -22,7 +22,7 @@ with their times go to `<out>/seed-N.json`.
 | `page-error` | the page threw |
 | `menu-over` | on any frame, the menu is drawn over a screen that is neither growing out of it nor swiped away (`window.__trace`'s BAD line, app/app-pre.js) |
 | `two-motions` | on any frame, two running animations animate the same property of the same element (one of them is a leftover nobody stopped) |
-| `left-classes` | a motion class is still on `<html>` 3 s after the last action (cardgrow, grown, menupop, peekreset, peekback, touchwait) |
+| `left-classes` | a motion class is still on `<html>`, or `touchwait` on any part, 3 s after the last action (cardgrow, grown, menupop, peekreset, peekback) |
 | `left-motion` | a finite animation still runs 3 s after the last action (comparisons and live demos loop on purpose and are left out) |
 | `belief` | once settled, the page believes the menu (or a screen) is shown and something else is drawn there |
 | `nav-classes` | on any frame, the navigation's `<html>` classes are not the ones its state shows (app/nav.js, since phase 8) |

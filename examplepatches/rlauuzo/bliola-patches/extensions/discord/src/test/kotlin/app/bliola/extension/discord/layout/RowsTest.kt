@@ -9,6 +9,7 @@ import app.bliola.extension.discord.phoenix.render
 import app.reseam.discord.phoenix.WireValue
 import app.reseam.discord.phoenix.ui.View
 import app.reseam.discord.phoenix.ui.Views
+import app.reseam.discord.phoenix.ui.accessibilityId
 import app.reseam.discord.phoenix.ui.view
 import app.reseam.discord.phoenix.wire
 import kotlin.test.Test
@@ -23,7 +24,7 @@ class RowsTest {
     private fun visible(vararg children: String): List<String> {
         val batch = ViewBatch().create(1, "stack", emptyMap())
         children.forEachIndexed { index, child ->
-            val props = if (child == SEPARATOR) emptyMap() else mapOf("accessibilityId" to wire(child), "role" to wire("button"))
+            val props = if (child == SEPARATOR) mapOf("height" to wire(1.0)) else mapOf("accessibilityId" to wire(child), "role" to wire("button"))
             batch.create(index + 2, "view", props)
         }
         val bytes = batch.children(1, children.indices.map { it + 2 }).bytes()
@@ -94,7 +95,7 @@ class RowsTest {
         @JvmStatic
         fun install() {
             FakeDiscord.install()
-            hideRow(view { accessibilityId("target") })
+            hideRow { it.accessibilityId == "target" }
             Views.edit(view { accessibilityId(LAST) }) { lastRow() }
             Views.edit(view { accessibilityId(INNER) }) { previous?.let { innerRow(it) } }
         }

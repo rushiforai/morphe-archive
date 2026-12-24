@@ -44,10 +44,8 @@ class LegacyDrawerPatchTest {
 
     @Test fun factoryUsesFreshNativeModelsAndItsOwnCachedKeyAcrossAllFactoryMappings() {
         val profiles = controlProfiles.values.distinct()
-        // Every 588 build calls the icon's factory, as 585 and 587's family B did, so none makes the icon in place.
-        assertEquals(profiles.map { false }, profiles.map { legacyDrawerFixture(it).mapping.inlineIcon })
         for (profile in profiles) {
-            val fixture = legacyDrawerFixture(profile, inlineIcon = false)
+            val fixture = legacyDrawerFixture(profile)
             val before = fixture.methods.map { it.implementation?.instructions?.toList() }
             val prepared = plan(fixture, profile)
             assertEquals(before, fixture.methods.map { it.implementation?.instructions?.toList() }, "Preflight edited a source")
@@ -55,8 +53,9 @@ class LegacyDrawerPatchTest {
             val references = code.mapNotNull { (it as? ReferenceInstruction)?.reference?.toString() }
             val allocations = code.filter { it.opcode == Opcode.NEW_INSTANCE }.map { (it as ReferenceInstruction).reference.toString() }
             val glyph = fixture.mapping.glyph
-            assertEquals(listOf(SETTINGS_KEY, DRAWER_METADATA, fixture.mapping.row, fixture.mapping.section), allocations)
-            assertContains(references, fixture.mapping.iconFactory())
+            assertEquals(listOf(fixture.mapping.icon, SETTINGS_KEY, DRAWER_METADATA, fixture.mapping.row, fixture.mapping.section), allocations)
+            assertContains(references, "${fixture.mapping.icon}-><init>(${glyph}Lfixture/Color;Ljava/lang/Integer;)V")
+            assertContains(references, "Lfixture/DrawerColor;->A0A:Lfixture/DrawerColor;")
             assertContains(references, "$glyph->A65:$glyph")
             assertContains(references, "Ljava/util/Collections;->emptyMap()Ljava/util/Map;")
             assertContains(references, "Ljava/util/Collections;->singletonList(Ljava/lang/Object;)Ljava/util/List;")
@@ -71,37 +70,17 @@ class LegacyDrawerPatchTest {
         }
     }
 
-    /** 584.1's 951 family called G7K.A00, which lived on the icon's parent and returned a new G7P. */
-    @Test fun anIconFactoryOnTheParentTypeIsAcceptedButNotOneOnAnUnrelatedClass() {
-        for (profile in controlProfiles.values.distinct()) {
-            val onBase = legacyDrawerFixture(profile, inlineIcon = false, iconFactoryOn = "base")
-            val references = plan(onBase, profile).factory.implementation!!.instructions
-                .mapNotNull { (it as? ReferenceInstruction)?.reference?.toString() }
-            assertContains(references, onBase.mapping.iconFactory(onBase.mapping.iconBase))
-            val unrelated = legacyDrawerFixture(profile, inlineIcon = false, iconFactoryOn = "dispatcher")
-            val before = unrelated.methods.map { it.implementation?.instructions?.toList() }
-            assertFailsWith<PatchException> { plan(unrelated, profile) }
-            assertEquals(before, unrelated.methods.map { it.implementation?.instructions?.toList() })
-        }
-        // 590's builds take the factory from the icon's own class (Wpi.A00 returning Wpi), not its parent as 588's did.
-        assertEquals(emptyList(), controlProfiles.values.distinct().filter { legacyDrawerFixture(it).mapping.iconFactoryOnBase })
-    }
-
-    @Test fun anInlineSettingsIconUsesItsOwnConstructorAndKeepsTheFactoryUnused() {
-        for (profile in controlProfiles.values.distinct()) {
-            val fixture = legacyDrawerFixture(profile, inlineIcon = true)
-            val before = fixture.methods.map { it.implementation?.instructions?.toList() }
-            val prepared = plan(fixture, profile)
-            assertEquals(before, fixture.methods.map { it.implementation?.instructions?.toList() }, "Preflight edited a source")
-            val code = prepared.factory.implementation!!.instructions.toList()
-            val references = code.mapNotNull { (it as? ReferenceInstruction)?.reference?.toString() }
-            val allocations = code.filter { it.opcode == Opcode.NEW_INSTANCE }.map { (it as ReferenceInstruction).reference.toString() }
-            assertEquals(listOf(fixture.mapping.icon, SETTINGS_KEY, DRAWER_METADATA, fixture.mapping.row, fixture.mapping.section), allocations)
-            assertContains(references, "${fixture.mapping.icon}-><init>(${fixture.mapping.glyph}Lfixture/Color;)V")
-            assertContains(references, "Lfixture/DrawerColor;->A0A:Lfixture/DrawerColor;")
-            assertFalse(references.contains(fixture.mapping.iconFactory()))
-            assertEquals(11, prepared.factory.implementation!!.registerCount)
-        }
+    /** The icon's four arguments are the fresh icon, the glyph, the color and a null, and the row gets the icon and a null Integer. */
+    @Test fun theIconIsBuiltFromFreshRegistersAndLeavesTheRowItsNull() {
+        val fixture = legacyDrawerFixture(SYNTHETIC_PROFILE)
+        val code = plan(fixture, SYNTHETIC_PROFILE).factory.implementation!!.instructions.toList()
+        val at = code.indexOfFirst { (it as? ReferenceInstruction)?.reference?.toString()?.startsWith("${fixture.mapping.icon}-><init>(") == true }
+        val call = code[at] as FiveRegisterInstruction
+        assertEquals(listOf(0, 2, 3, 4), listOf(call.registerC, call.registerD, call.registerE, call.registerF))
+        assertEquals(listOf(Opcode.SGET_OBJECT, Opcode.SGET_OBJECT, Opcode.CONST_4, Opcode.NEW_INSTANCE), code.subList(at - 4, at).map { it.opcode })
+        assertEquals(listOf(2, 3, 4, 0), code.subList(at - 4, at).map { (it as OneRegisterInstruction).registerA })
+        assertEquals(listOf(Opcode.MOVE_OBJECT, Opcode.CONST_4), code.subList(at + 1, at + 3).map { it.opcode })
+        assertEquals(listOf(3, 2), code.subList(at + 1, at + 3).map { (it as OneRegisterInstruction).registerA })
     }
 
     @Test fun refreshHookUsesTheConnectedResultAndFragmentRegisters() {
@@ -130,14 +109,21 @@ class LegacyDrawerPatchTest {
         assertEquals(Opcode.IPUT_OBJECT, code[5].opcode)
     }
 
+    /** 591's armeabi-v7a builds load the settings key's name themselves instead of asking a string table for it. */
+    @Test fun aKeyNamedByItsOwnStringBuildsTheSameFactory() {
+        fun factory(broken: String) = legacyDrawerFixture(SYNTHETIC_PROFILE, broken).let { plan(it, SYNTHETIC_PROFILE) }.factory.implementation!!.instructions
+            .map { it.opcode to (it as? ReferenceInstruction)?.reference?.toString() }
+        assertEquals(factory(""), factory("plain-key"))
+    }
+
     /** 587 null-checks the model arguments through one-argument wrappers around the same (Object, I) check. */
     @Test fun a587WrappedNullCheckBuildsTheSameFactory() {
         for (profile in controlProfiles.values.distinct()) {
-            val fixture = legacyDrawerFixture(profile, "wrapped", inlineIcon = false)
+            val fixture = legacyDrawerFixture(profile, "wrapped")
             val before = fixture.methods.map { it.implementation?.instructions?.toList() }
             val allocations = plan(fixture, profile).factory.implementation!!.instructions
                 .filter { it.opcode == Opcode.NEW_INSTANCE }.map { (it as ReferenceInstruction).reference.toString() }
-            assertEquals(listOf(SETTINGS_KEY, DRAWER_METADATA, fixture.mapping.row, fixture.mapping.section), allocations)
+            assertEquals(listOf(fixture.mapping.icon, SETTINGS_KEY, DRAWER_METADATA, fixture.mapping.row, fixture.mapping.section), allocations)
             assertEquals(before, fixture.methods.map { it.implementation?.instructions?.toList() }, "Preflight edited a source")
         }
     }
@@ -145,18 +131,15 @@ class LegacyDrawerPatchTest {
     @Test fun unsupportedNativeContractsAreRefusedWithoutEditingAnyMethod() {
         val common = listOf("refresh-result", "refresh-owner", "refresh-duplicate", "refresh-incoming", "refresh-registers",
             "provider", "fragment", "row-field", "row-store", "glyph",
-            "key-constructor", "key-equality", "map-store", "section-store", "section-kind", "section-branch",
-            "factory", "cache-helper", "append-helper", "wrapped-work", "wrapped-order", "wrapped-slot")
-        val factoryOnly = listOf("icon-origin", "icon-return", "icon-shared")
-        val inlineOnly = listOf("inline-icon-missing-ctor", "inline-icon-constructor", "inline-icon-type", "inline-icon-color")
-        for (profile in controlProfiles.values.distinct()) for (inline in listOf(false, true)) {
-            val failures = common + if (inline) inlineOnly else factoryOnly
-            for (broken in failures) {
-            val fixture = legacyDrawerFixture(profile, broken, inlineIcon = inline)
+            "key-constructor", "key-name", "key-table", "plain-key-name", "plain-key-result", "key-equality", "map-store", "section-store", "section-kind", "section-branch",
+            "factory", "cache-helper", "append-helper", "wrapped-work", "wrapped-order", "wrapped-slot",
+            "icon-factory", "icon-missing-ctor", "icon-constructor", "icon-third-type", "icon-type", "icon-color",
+            "icon-null-value", "icon-null-set", "icon-null-merge")
+        for (profile in controlProfiles.values.distinct()) for (broken in common) {
+            val fixture = legacyDrawerFixture(profile, broken)
             val before = fixture.methods.map { it.implementation?.instructions?.toList() }
-            assertFailsWith<PatchException>("$broken inline=$inline") { plan(fixture, profile) }
+            assertFailsWith<PatchException>(broken) { plan(fixture, profile) }
             assertEquals(before, fixture.methods.map { it.implementation?.instructions?.toList() }, broken)
-            }
         }
     }
 
@@ -169,24 +152,21 @@ class LegacyDrawerPatchTest {
         }
         val common = listOf("refresh-result", "refresh-owner", "refresh-duplicate", "refresh-incoming", "refresh-registers",
             "provider", "fragment", "row-field", "row-store", "glyph",
-            "key-constructor", "key-equality", "map-store", "section-store", "section-kind", "section-branch",
+            "key-constructor", "key-name", "key-table", "plain-key-name", "plain-key-result", "key-equality", "map-store", "section-store", "section-kind", "section-branch",
             "check-missing", "check-side-effect", "check-parameter", "check-access", "check-target",
-            "wrapped-work", "wrapped-order", "wrapped-slot") +
+            "wrapped-work", "wrapped-order", "wrapped-slot",
+            "icon-factory", "icon-missing-ctor", "icon-constructor", "icon-third-type", "icon-type", "icon-color",
+            "icon-null-value", "icon-null-set", "icon-null-merge") +
             listOf("row", "section", "icon", "map", "key").flatMap { kind -> listOf("$kind-abstract", "$kind-interface") }
-        for (profile in controlProfiles.values.distinct()) for (inline in listOf(false, true)) {
-            assertEquals(emptyList(), problems(legacyDrawerFixture(profile, inlineIcon = inline), profile), "$profile inline=$inline")
-            assertEquals(emptyList(), problems(legacyDrawerFixture(profile, "wrapped", inlineIcon = inline), profile), "$profile wrapped")
-            if (!inline) {
-                assertEquals(emptyList(), problems(legacyDrawerFixture(profile, inlineIcon = false, iconFactoryOn = "base"), profile), "$profile base")
-                assertTrue(problems(legacyDrawerFixture(profile, inlineIcon = false, iconFactoryOn = "dispatcher"), profile).isNotEmpty(), "$profile dispatcher")
-            }
-            val variants = common + if (inline) listOf("inline-icon-missing-ctor", "inline-icon-constructor", "inline-icon-type", "inline-icon-color")
-                else listOf("icon-origin", "icon-return", "icon-shared")
-            for (broken in variants) {
+        for (profile in controlProfiles.values.distinct()) {
+            assertEquals(emptyList(), problems(legacyDrawerFixture(profile), profile), "$profile")
+            assertEquals(emptyList(), problems(legacyDrawerFixture(profile, "wrapped"), profile), "$profile wrapped")
+            assertEquals(emptyList(), problems(legacyDrawerFixture(profile, "plain-key"), profile), "$profile plain key")
+            for (broken in common) {
                 // The patch's refusal for the same fixture, so a variant only it refuses for an extension reason can't slip in.
-                assertFailsWith<PatchException>(broken) { plan(legacyDrawerFixture(profile, broken, inlineIcon = inline), profile) }
-                val found = problems(legacyDrawerFixture(profile, broken, inlineIcon = inline), profile)
-                assertTrue(found.isNotEmpty() && found.all { it.startsWith("legacy drawer ") }, "$broken inline=$inline: $found")
+                assertFailsWith<PatchException>(broken) { plan(legacyDrawerFixture(profile, broken), profile) }
+                val found = problems(legacyDrawerFixture(profile, broken), profile)
+                assertTrue(found.isNotEmpty() && found.all { it.startsWith("legacy drawer ") }, "$broken: $found")
             }
         }
     }

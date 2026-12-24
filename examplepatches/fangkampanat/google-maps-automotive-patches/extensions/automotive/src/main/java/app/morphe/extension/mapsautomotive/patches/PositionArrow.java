@@ -189,7 +189,7 @@ public final class PositionArrow {
     }
 
     /** The first TextView under [view] showing exactly [text]. */
-    private static TextView findText(View view, String text) {
+    static TextView findText(View view, String text) {
         if (view instanceof TextView) {
             CharSequence shown = ((TextView) view).getText();
             return shown != null && text.contentEquals(shown) ? (TextView) view : null;

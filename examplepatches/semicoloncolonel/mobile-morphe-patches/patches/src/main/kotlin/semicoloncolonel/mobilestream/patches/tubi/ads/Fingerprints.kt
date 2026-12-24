@@ -27,6 +27,9 @@ object FoxImaAdEventListenerFingerprint : Fingerprint(
         FOX_IMA_AD_LISTENERS,
         "Lcom/google/ads/interactivemedia/v3/api/AdEvent;",
     ),
+    // 10.50.1 also has an accessor with this signature that only forwards the
+    // call: one invoke and one return.
+    custom = { method, _ -> (method.implementation?.instructions?.count() ?: 0) > 2 },
 )
 
 // Hook 2 — the AdsLoadedListener lambda body, (FoxImaAdListeners, AdsManagerLoadedEvent)V

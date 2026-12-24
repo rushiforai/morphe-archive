@@ -1,0 +1,7 @@
+{
+  "created_at": "2026-12-20T15:40:24",
+  "description": "## [1.1.0](https://github.com/OverLeo007/morphe-patches/compare/v1.0.1...v1.1.0) (2026-12-20)\n\n### ✨ New Features\n\n* publish OverLeo's patches with per-app compatibility checks ([f68e227](https://github.com/OverLeo007/morphe-patches/commit/f68e22772dd0d7435a369a094c5404f8483cae9e))",
+  "download_url": "https://github.com/OverLeo007/morphe-patches/releases/download/v1.1.0/patches-1.1.0.mpp",
+  "signature_download_url": "",
+  "version": "1.1.0"
+}

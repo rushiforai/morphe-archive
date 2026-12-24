@@ -1,0 +1,70 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
+  "version": "1.0.2",
+  "patches": [
+    {
+      "name": "Multi-step undo",
+      "description": "Adds an undo history so multiple moves can be undone instead of only the last move.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.androbaby.original2048",
+          "name": "2048",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#F5F2E8",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.7",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "Undo history limit",
+          "title": "Undo history limit",
+          "description": "Maximum number of moves that can be undone. Defaults to 50.",
+          "required": false,
+          "type": "kotlin.Int",
+          "default": 50,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Remove ads",
+      "description": "Removes banner ads, interstitial ads and the remove-ads upsell.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.androbaby.original2048",
+          "name": "2048",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#F5F2E8",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.7",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    }
+  ]
+}

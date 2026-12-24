@@ -1,15 +1,19 @@
 // Stops Crack's JavaScript from sending analytics events and crash reports.
 //
-// In Crack 2.2.12:
+// In Crack:
 //   - Analytics (module 1729) fans every event out to Firebase Analytics, Mixpanel, Salut
 //     (event-gateway.wrtn.ai), and Airbridge. setupAnalytics passes those four adapters to its init.
 //   - Mixpanel (module 1814) is also created and initialized on its own, for its device ID.
-//   - Salut's client (module 6578) also takes events that web pages in Crack's WebViews post to it.
+//   - Salut's client (module 6579) also takes events that web pages in Crack's WebViews post to it.
 //   - SentryLogger (module 1708) starts Sentry, the only place Crack calls Sentry.init.
+//   - clickTrackingLink (module 6801) hands an Airbridge link tapped in a feed post to the Airbridge
+//     SDK's click, which reports the click before opening the link. When the SDK cannot take the
+//     link, it calls the function it was given instead, which opens the link itself.
 //
 // Each hook lands on the module that defines the class or function, found by its export name.
-// Crack keeps working: Analytics runs with no adapters, Mixpanel still hands out its device ID, and
-// Sentry's calls go to an SDK that was never started, so they do nothing.
+// Crack keeps working: Analytics runs with no adapters, Mixpanel still hands out its device ID,
+// Sentry's calls go to an SDK that was never started, so they do nothing, and a tapped Airbridge link
+// opens like any other link.
 //
 // The "Disable telemetry" patch also turns off what native code sends before JavaScript starts.
 import type { Mixpanel } from 'mixpanel-react-native';
@@ -92,6 +96,19 @@ palace.plugin({
             onCleanup(instead(exports, name, () => undefined));
           }
           logger.log(`Disabled Salut in module ${id}`);
+        },
+        { max: 1 },
+      ),
+    );
+
+    onCleanup(
+      getModules(
+        defines<{ clickTrackingLink: (link: string, open: () => void) => void }>({
+          clickTrackingLink: isFunction,
+        }),
+        (exports, id) => {
+          onCleanup(instead(exports, 'clickTrackingLink', ([, open]) => open()));
+          logger.log(`Disabled clickTrackingLink in module ${id}`);
         },
         { max: 1 },
       ),

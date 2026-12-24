@@ -20,8 +20,9 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
  * The bar of tabs at the bottom. One builder makes the home screen's frame and picks how the bar sits in it: a plain
  * column with the bar under the tabs' pages, an overlay where the bar lies over the page and slides away on scroll, or
  * Messenger's floating pill, which is always an overlay. 586 builds it in a singleton's (Context, FbUserSession,
- * boolean) method, 587 inline in the tab fragment's onCreateView. Each tab's page then says whether the bar may slide
- * away while it scrolls.
+ * boolean) method, 587 inline in the tab fragment's onCreateView. 591 moved the pill's setup out again, into a static
+ * (Context, FbUserSession, boolean) method of the fragment that returns it or null, and onCreateView keeps the overlay.
+ * Each tab's page then says whether the bar may slide away while it scrolls.
  */
 internal const val FLOATING_TAB_BAR = "floating_tab_bar"
 
@@ -33,17 +34,17 @@ internal const val TAB_BAR_SCROLL_AWAY = "tab_bar_scroll_away"
 
 private const val TAB_BAR_FLAGS = "Lcom/facebook/mobileconfig/factory/MobileConfigUnsafeContext;"
 
-/** The flag the builder reads before it sets up the floating pill, as 589 numbers it (588 read 0x010105590001470e). */
-internal const val FLOATING_TAB_BAR_FLAG = 0x0101055400014977L
+/** The flag the builder reads before it sets up the floating pill, as 591 numbers it (590 read 0x0101055400014977). */
+internal const val FLOATING_TAB_BAR_FLAG = 0x0101055000014a46L
 
-/** The flag the Chats page reads for its scroll-away answer, as 589 numbers it (588 read 0x01010390000333f8). */
-internal const val CHATS_SCROLL_AWAY_FLAG = 0x0101038a0003344cL
+/** The flag the Chats page reads for its scroll-away answer, as 591 numbers it (590 read 0x101038a0003344c). */
+internal const val CHATS_SCROLL_AWAY_FLAG = 0x0101038800033443L
 
 /**
- * The flag the Chats page reads when the bar's frame asks whether a scroll may move the bar at all, as 589 numbers it (588 read 0x01010390000033f7).
+ * The flag the Chats page reads when the bar's frame asks whether a scroll may move the bar at all, as 591 numbers it (590 read 0x101038a0000344b).
  * The scroll-away answer only sets how far the bar can go, so without this one the bar never starts sliding.
  */
-internal const val CHATS_SLIDE_FLAG = 0x0101038a0000344bL
+internal const val CHATS_SLIDE_FLAG = 0x0101038800003442L
 
 private val CHATS_PAGE_FLAGS = setOf(CHATS_SCROLL_AWAY_FLAG, CHATS_SLIDE_FLAG)
 
@@ -72,12 +73,14 @@ internal class TabBarGate(val index: Int, val answer: Int)
 
 private val OVERLAY_GOTOS = setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)
 
-internal fun Method.isTabBarBuilder() = !AccessFlags.STATIC.isSet(accessFlags) && returnType.startsWith("L") &&
-    parameterTypes.map { it.toString() }.let { it == TAB_BAR_BUILDER_PARAMETERS || name == "onCreateView" && it == TAB_BAR_FRAGMENT_PARAMETERS }
+internal fun Method.isTabBarBuilder() = returnType.startsWith("L") && parameterTypes.map { it.toString() }.let {
+    it == TAB_BAR_BUILDER_PARAMETERS || !AccessFlags.STATIC.isSet(accessFlags) && name == "onCreateView" && it == TAB_BAR_FRAGMENT_PARAMETERS
+}
 
 /**
  * The floating pill's gate in the builder: its flag loaded once, read through Messenger's config with nothing but a
- * move or a cast in between, and an if-eqz on the answer that skips the pill's setup. Nothing may land on the if-eqz.
+ * move or a cast in between, and an if-eqz on the answer that skips the pill's setup, or (591) an if-nez on it past a
+ * return of no pill. Nothing may land on the branch.
  */
 internal fun Method.floatingTabBarGate(): TabBarGate? {
     if (!isTabBarBuilder()) return null
@@ -98,9 +101,28 @@ internal fun Method.floatingTabBarGate(): TabBarGate? {
     val answer = result.register() ?: return null
     if (result.opcode != Opcode.MOVE_RESULT || answer > 15) return null
     val gate = read + 2
-    if (code.getOrNull(gate)?.opcode != Opcode.IF_EQZ || code[gate].register() != answer || code.branchTarget(gate) <= gate) return null
+    val skips = when (code.getOrNull(gate)?.opcode) {
+        Opcode.IF_EQZ -> true
+        Opcode.IF_NEZ -> code.getOrNull(gate + 1)?.opcode == Opcode.RETURN_OBJECT
+        else -> false
+    }
+    if (!skips || code[gate].register() != answer || code.branchTarget(gate) <= gate) return null
     if (gate in jumpTargets()) return null
     return TabBarGate(gate, answer)
+}
+
+/**
+ * Where the overlay's run may start: the floating flag's read in the same builder (586 to 590), or 591's call to the
+ * fragment's own static pill builder.
+ */
+private fun Method.overlayAnchor(code: List<Instruction>): Int {
+    val flag = code.indexOfFirst { it.opcode == Opcode.CONST_WIDE && it.wide() == FLOATING_TAB_BAR_FLAG }
+    if (flag >= 0) return flag
+    return code.indexOfFirst { insn ->
+        insn.opcode == Opcode.INVOKE_STATIC && insn.method()?.let {
+            it.definingClass == definingClass && it.returnType.startsWith("L") && it.parameterTypes.map(CharSequence::toString) == TAB_BAR_BUILDER_PARAMETERS
+        } == true
+    }
 }
 
 /**
@@ -110,12 +132,13 @@ internal fun Method.floatingTabBarGate(): TabBarGate? {
  * shape, so the first if-nez must test another register than the check's answer. 587 reads the same lazy answer
  * inline ([lazyOverlayCheck]) and branches the other way: an if-nez on the floating setup goes to the overlay right
  * after the check, the check's if-eqz to the plain column, and any if-nez between them to the column as well. 589
- * moved that first if-nez out of the run: it sits just before the one goto onto the run's start.
+ * moved that first if-nez out of the run: it sits just before the one goto onto the run's start. 591 reads the run the
+ * same way after asking its pill builder ([overlayAnchor]).
  */
 internal fun Method.tabBarOverlayGate(): TabBarGate? {
     if (!isTabBarBuilder()) return null
     val code = code()
-    val flag = code.indexOfFirst { it.opcode == Opcode.CONST_WIDE && it.wide() == FLOATING_TAB_BAR_FLAG }
+    val flag = overlayAnchor(code)
     if (flag < 0) return null
     val sites = (flag + 2 until code.size - 2).filter { at ->
         val check = code[at].method()
@@ -189,9 +212,20 @@ private fun Method.chatsPageEither(code: List<Instruction>): Pair<Long, TabBarGa
     val gate = at + 4
     if (code.getOrNull(gate)?.opcode != Opcode.IF_NEZ || code[gate].register() != answer || answer > 15 || gate in jumpTargets()) return null
     val yes = code.branchTarget(gate)
-    val one = code.getOrNull(yes)?.takeIf { yes > gate && it.opcode == Opcode.CONST_4 && (it as NarrowLiteralInstruction).narrowLiteral == 1 } ?: return null
-    if (code.getOrNull(yes + 1)?.opcode != Opcode.RETURN || code[yes + 1].register() != one.register()) return null
+    if (yes <= gate || !code.returnsOne(yes)) return null
     return code[at].wide()!! to TabBarGate(gate, answer)
+}
+
+/**
+ * Whether the code at [yes] returns 1: a `const/4 1` and its return (589), or (591's slide answer) the return of a
+ * register the method writes once, with that `const/4 1`.
+ */
+private fun List<Instruction>.returnsOne(yes: Int): Boolean {
+    fun Instruction.isOne() = opcode == Opcode.CONST_4 && (this as NarrowLiteralInstruction).narrowLiteral == 1
+    val at = getOrNull(yes) ?: return false
+    if (at.isOne()) return getOrNull(yes + 1)?.opcode == Opcode.RETURN && this[yes + 1].register() == at.register()
+    val returned = at.takeIf { it.opcode == Opcode.RETURN }?.register() ?: return false
+    return filter { it.writes(returned) }.singleOrNull()?.isOne() == true
 }
 
 /** 586 to 588: the flag's answer is the method's own, read last and returned. */
@@ -294,7 +328,7 @@ private fun Iterable<ClassDef>.tabBarBuilders() = flatMap { cls -> cls.methods.f
 internal fun findFloatingTabBar(classes: Iterable<ClassDef>): List<Method> =
     listOfNotNull(classes.tabBarBuilders().filter { it.floatingTabBarGate() != null }.singleOrNull())
 
-/** The one builder with the overlay's gate, the same method Floating tab bar edits. */
+/** The one builder with the overlay's gate: the method Floating tab bar edits through 590, 591's tab fragment onCreateView. */
 internal fun findTabBarOverlay(classes: Iterable<ClassDef>): List<Method> =
     listOfNotNull(classes.tabBarBuilders().filter { it.tabBarOverlayGate() != null }.singleOrNull())
 

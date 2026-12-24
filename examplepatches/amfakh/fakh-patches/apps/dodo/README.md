@@ -15,16 +15,6 @@ Every patch is on by default. Morphe Manager groups them by category.
 | Privacy | Disable analytics | Stops Adjust and TikTok from tracking installs and in-app events, and turns off Firebase Analytics, Crashlytics, Performance and Sessions. |
 | Theme | Themed icon | Adds the themed (monochrome) app icon of Android 13 and later, which follows the wallpaper colors. |
 
-## How the unlock works
-
-The app decides whether you are premium from one flag on your user profile, which the server
-fills in. Ads, locked features and every premium check read that flag. The patch makes it always
-say "premium", so the unlock happens on your phone only; no purchase is faked on the server.
-
-The app also ships Google's PairIP protection. At startup it asks Google Play whether the app was
-signed by the developer, and closes itself when it was not. A patched app is always signed with
-another key, so the patch skips that check.
-
 ## Why songs need the playback fix
 
 The app signs every request to its server with its own signing certificate, and the server keys the

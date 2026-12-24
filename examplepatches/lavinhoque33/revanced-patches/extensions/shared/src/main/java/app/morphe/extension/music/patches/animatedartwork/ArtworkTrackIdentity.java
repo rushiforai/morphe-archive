@@ -20,10 +20,13 @@ record ArtworkTrackIdentity(String videoId, String title, String artist) {
     }
 
     boolean matchesMetadata(@Nullable String metadataVideoId, String observedVideoId,
-                            @Nullable ArtworkTrackIdentity lastTrack) {
+                            @Nullable ArtworkTrackIdentity lastTrack, @Nullable String songTitle) {
         if (videoId.isEmpty()) return false;
         if (metadataVideoId != null) return videoId.equals(metadataVideoId);
         if (!videoId.equals(observedVideoId)) return false;
+        // Cold resume can publish the previous track first, before we have a lastTrack to compare against.
+        // The accepted song response identifies the title even when the session omits its media ID.
+        if (songTitle != null && !songTitle.isEmpty()) return title.equals(songTitle);
         if (lastTrack == null) return true;
 
         // Some versions omit the video ID in the session. Until both identities move, the app can

@@ -1,12 +1,11 @@
 package app.hushmessenger.patches.controls
 
+import app.hushmessenger.patches.stockApksByProfile
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.DexFileFactory
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.Field
 import com.android.tools.smali.dexlib2.iface.Method
@@ -18,9 +17,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.immutable.ImmutableField
-import java.nio.file.Files
-import java.nio.file.Path
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -29,6 +25,8 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
+import app.hushmessenger.patches.StockFixtureCache
 
 private const val SOCKET = "LX/PTu;"
 private const val SEARCH_SOCKET = "LX/PTt;"
@@ -138,21 +136,23 @@ private val CALLBACK_BODY = """
 private const val START_SETTABLE = "invoke-static {}, $SETTABLE_CALL"
 private const val START_CASE = "const/16 v7, 0xc"
 private const val START_REGISTER = "invoke-static {v6, v1, v0}, $REGISTRAR_CALL"
-private const val START_EXECUTOR = "iget-object v0, v9, $EXECUTOR_FIELD"
+private const val START_EXECUTOR = "iget-object v0, v4, $EXECUTOR_FIELD"
 private const val START_CONTEXT = "iget-object v8, p0, $START_OWNER->A00:$CONTEXT"
-private const val START_SESSION = "iget-object v10, p0, $START_OWNER->A01:$FB_USER_SESSION"
+private const val START_SESSION = "iget-object v3, p0, $START_OWNER->A01:$FB_USER_SESSION"
+private const val START_HELPER_COPY = "move-object/from16 v9, v4"
+private const val START_SESSION_COPY = "move-object/from16 v10, v3"
 private const val START_TRANSFORM = "invoke-direct {v1, v0, v2}, $TRANSFORM_INIT"
 private val START_BODY = """
     iget-object v2, p0, $START_OWNER->A04:Ljava/lang/String;
-    iget-object v9, p0, $START_OWNER->A05:Ljava/lang/Object;
-    check-cast v9, $HELPER
+    iget-object v4, p0, $START_OWNER->A05:Ljava/lang/Object;
+    check-cast v4, $HELPER
     $START_CONTEXT
     $START_SESSION
     $START_SETTABLE
     move-result-object v11
     invoke-static {v2}, $KEY_CALL
     move-result-object v7
-    iget-object v6, v9, $FETCHER_FIELD
+    iget-object v6, v4, $FETCHER_FIELD
     sget-object v5, $MODE_FIELD
     sget-object v2, $CALLER_FIELD
     const/4 v1, 0x0
@@ -165,6 +165,8 @@ private val START_BODY = """
     $START_TRANSFORM
     $START_CASE
     new-instance v6, $CALLBACK
+    $START_SESSION_COPY
+    $START_HELPER_COPY
     invoke-direct/range {v6 .. v11}, $CALLBACK_INIT
     $START_EXECUTOR
     $START_REGISTER
@@ -480,6 +482,12 @@ class RemoveContactTest {
             "the callback on the bare fetch" to removeContactFixture(start(START_REGISTER, "invoke-static {v6, v2, v0}, $REGISTRAR_CALL")),
             "a transform of something else" to removeContactFixture(start(START_TRANSFORM, "invoke-direct {v1, v0, v11}, $TRANSFORM_INIT")),
             "an executor from somewhere else" to removeContactFixture(start(START_EXECUTOR, "iget-object v0, p0, $START_OWNER->A07:$EXECUTOR_SERVICE")),
+            "the helper copied from somewhere else" to removeContactFixture(start(START_HELPER_COPY, "move-object/from16 v9, v2")),
+            "the account copied before it's read" to removeContactFixture(startClass(START_BODY.replace("$START_SESSION_COPY\n", "")
+                .replace(START_SESSION, "$START_SESSION_COPY\n$START_SESSION"))),
+            // 590 made the one-key set through a static call.
+            "a set from a static call" to removeContactFixture(start("new-instance v0, $CONTACT_SINGLE_SET\ninvoke-direct {v0, v7}, $SINGLE_SET_INIT",
+                "invoke-static {v7}, LX/0zR;->A03(Ljava/lang/Object;)$CONTACT_SINGLE_SET\nmove-result-object v0")),
             "the screen from somewhere else" to removeContactFixture(start(START_CONTEXT, "sget-object v8, $START_OWNER->A08:$CONTEXT")),
         )
         for ((case, classes) in cases) {
@@ -523,7 +531,7 @@ class RemoveContactTest {
 
     @Test fun theStubPassesTheCallbackItsValuesInTheOrderThisBuildsStartDoes() {
         val swapped = START_BODY.replace(START_CONTEXT, "iget-object v10, p0, $START_OWNER->A00:$CONTEXT")
-            .replace(START_SESSION, "iget-object v8, p0, $START_OWNER->A01:$FB_USER_SESSION")
+            .replace(START_SESSION_COPY, "move-object/from16 v8, v3")
         val recipe = assertNotNull(resolveRemoveContact(removeContactFixture(startClass(swapped))))
         assertEquals(listOf(RemovalSlot.SESSION, RemovalSlot.HELPER, RemovalSlot.CONTEXT, RemovalSlot.SETTABLE), recipe.slots)
         val code = removeContactBuilder(removeContactStub(), recipe).contactInstructions()
@@ -531,33 +539,6 @@ class RemoveContactTest {
         assertEquals(listOf(8 to 13, 9 to 0, 10 to 12, 11 to 1), (made - 4 until made).map { i ->
             (code[i] as TwoRegisterInstruction).let { it.registerA to it.registerB }
         })
-    }
-
-    @Test fun aRemovalThatMakesItsSetThroughAStaticCallKeepsThatCall() {
-        // 590: the one-key set comes from a static factory, where 589 called the set's constructor.
-        val factory = "LX/0zR;->A03(Ljava/lang/Object;)$CONTACT_SINGLE_SET"
-        val made = START_BODY.replace("new-instance v0, $CONTACT_SINGLE_SET", "invoke-static {v7}, $factory")
-            .replace("invoke-direct {v0, v7}, $SINGLE_SET_INIT", "move-result-object v0")
-        val recipe = assertNotNull(resolveRemoveContact(removeContactFixture(startClass(made), ownerOf(factory))))
-        assertEquals(factory, recipe.setFactory)
-        val code = removeContactBuilder(removeContactStub(), recipe).contactInstructions()
-        val call = code.indexOfFirst { it.ref() == factory }
-        assertEquals(Opcode.INVOKE_STATIC, code[call].opcode)
-        // The stub's key sits in v2 and its set goes to v6, the register the fetch reads it from.
-        assertEquals(listOf(2), code[call].args())
-        assertEquals(Opcode.MOVE_RESULT_OBJECT, code[call + 1].opcode)
-        assertEquals(6, (code[call + 1] as OneRegisterInstruction).registerA)
-        assertEquals(6, code.single { it.ref() == FETCH_CALL }.args()[3])
-        assertTrue(code.none { it.ref() == SINGLE_SET_INIT || it.ref() == CONTACT_SINGLE_SET })
-        assertNull(removeContactFixture().let(::resolveRemoveContact)?.setFactory)
-
-        // A set nobody keeps, or one made both ways, is no removal this patch knows.
-        val dropped = made.replace("move-result-object v0\ninvoke-static {v2, v6, v5, v0, v1}", "invoke-static {v2, v6, v5, v0, v1}")
-        val both = START_BODY.replace("const/4 v1, 0x0", "invoke-static {v7}, $factory\nmove-result-object v1\nconst/4 v1, 0x0")
-        for ((case, body) in listOf("dropped" to dropped, "both" to both)) {
-            assertTrue(body != made && body != START_BODY, case)
-            assertNull(resolveRemoveContact(removeContactFixture(startClass(body), ownerOf(factory))), case)
-        }
     }
 
     @Test fun aChangedStubStopsThePatch() {
@@ -578,16 +559,12 @@ class RemoveContactTest {
         assertNull(removeContactRecipe, "A build it can't read leaves no recipe behind from an earlier one")
     }
 
-    @Test fun everySupportedBuildHooksEachContactMenuAndReadsItsRemoval() {
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        assertEquals(controlProfiles.size, apks.size)
+    @Tag("native") @Test fun everySupportedBuildHooksEachContactMenuAndReadsItsRemoval() {
+        val apks = stockApksByProfile()
         for (apk in apks) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
             activeProfile = controlProfileFor(code)
-            val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val classes = dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes }
+            val classes = StockFixtureCache.classes(apk)
             val sites = findRemoveContact(classes)
             assertEquals(activeProfile.hooks.getValue(REMOVE_CONTACT), sites.map { it.hookId() }.toSet(), code)
             validateControls(mapOf(REMOVE_CONTACT to sites), setOf(REMOVE_CONTACT))

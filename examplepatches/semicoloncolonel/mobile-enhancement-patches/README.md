@@ -1,6 +1,6 @@
 # Mobile Enhancement Patches
 
-[![Latest release](https://img.shields.io/github/v/release/semicoloncolonel/mobile-enhancement-patches?label=release&color=4f46e5)](https://github.com/semicoloncolonel/mobile-enhancement-patches/releases/latest) [![115 supported apps](https://img.shields.io/badge/apps-115-0ea5e9)](docs/apps.md) [![License: GPL-3.0](https://img.shields.io/github/license/semicoloncolonel/mobile-enhancement-patches?color=64748b)](LICENSE)
+[![Latest release](https://img.shields.io/github/v/release/semicoloncolonel/mobile-enhancement-patches?label=release&color=4f46e5)](https://github.com/semicoloncolonel/mobile-enhancement-patches/releases/latest) [![125 supported apps](https://img.shields.io/badge/apps-125-0ea5e9)](docs/apps.md) [![License: GPL-3.0](https://img.shields.io/github/license/semicoloncolonel/mobile-enhancement-patches?color=64748b)](LICENSE)
 
 Morphe patches that remove ads and block tracking in the phone versions of streaming, news, social, shopping, carrier, and government apps.
 
@@ -56,13 +56,13 @@ For an Android TV app, use the [TV patch source](docs/android-tv.md) instead.
 
 | Category | Apps |
 |----------|------|
-| [Streaming](docs/apps.md#streaming) | 33 |
-| [News](docs/apps.md#news) | 37 |
-| [Social](docs/apps.md#social) | 5 |
+| [Streaming](docs/apps.md#streaming) | 34 |
+| [News](docs/apps.md#news) | 38 |
+| [Social](docs/apps.md#social) | 6 |
 | [Government](docs/apps.md#government) | 6 |
-| [Shopping](docs/apps.md#shopping) | 21 |
+| [Shopping](docs/apps.md#shopping) | 25 |
 | [Carriers](docs/apps.md#carriers) | 7 |
-| [Utilities](docs/apps.md#utilities) | 6 |
+| [Utilities](docs/apps.md#utilities) | 9 |
 
 ## What the patches do
 
@@ -71,7 +71,7 @@ For an Android TV app, use the [TV patch source](docs/android-tv.md) instead.
 | [Ads](docs/patches.md#ads) | Skip ads, Block ads, Mask live ad breaks, Hide sponsored listings |
 | [Pop-ups and prompts](docs/patches.md#pop-ups-and-prompts) | Hide prompts and pop-ups, Hide rating prompt, subscription upsells |
 | [AI features](docs/patches.md#ai-features) | Disable AI, Disable Ask NBA AI, Hide AI summaries |
-| [Privacy](docs/patches.md#privacy) | Block analytics & tracking, Hide device identifiers, Incognito reading |
+| [Privacy](docs/patches.md#privacy) | Block *app* analytics & tracking, Hide device identifiers, Incognito reading |
 | [Playback](docs/patches.md#playback) | Auto-skip, Disable up next, Skip launch video, Start at high quality |
 | [Sign-in and startup](docs/patches.md#sign-in-and-startup) | GmsCore support, Remove social sign-in, Faster launch |
 | [Needed for the app to run](docs/patches.md#needed-for-the-app-to-run) | Disable Pairip license check, Disable signature check |
@@ -89,7 +89,7 @@ These patches are free and will stay free. If they save you time and money, and 
 
 ## Credits
 
-This project stands on other people's work. Some patches are phone ports of [ajstrick81's Android TV patches](https://github.com/ajstrick81/morphe-androidtv-patches), and the original hook designs are theirs. [Morphe](https://github.com/MorpheApp/morphe-patches) and [ReVanced](https://github.com/ReVanced) built the patcher and much of what the shared patches use. The Pairip, signature, and Netflix work builds on hoo-dles, kondratjev, sjshb57, hluwa, L-JINBIN, and RLib.
+This project stands on other people's work. Some patches are phone ports of [ajstrick81's Android TV patches](https://github.com/ajstrick81/morphe-androidtv-patches), and the original hook designs are theirs. [Morphe](https://github.com/MorpheApp/morphe-patches) and [ReVanced](https://github.com/ReVanced) built the patcher and much of what the shared patches use. The Pairip, signature, and Netflix work builds on hoo-dles, kondratjev, sjshb57, hluwa, L-JINBIN, and RLib. The Walmart shopping-list tools build on [R2bEEaton's walmart-morphe](https://github.com/R2bEEaton/walmart-morphe) and [Mlkem's Walmart Canada patches](https://github.com/Mlkem/Morphe).
 
 For Android TV apps that neither this source nor [TV Stream Patches](https://github.com/semicoloncolonel/tv-stream-patches) lists, use ajstrick81's project. [NOTICE](NOTICE) lists every project these patches build on and what each one contributed.
 

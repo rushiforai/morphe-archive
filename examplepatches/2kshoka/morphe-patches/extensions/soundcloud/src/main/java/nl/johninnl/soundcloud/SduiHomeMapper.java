@@ -8,6 +8,8 @@ import java.util.Set;
 
 /** Maps the phone Home's GraphQL SDUI payload, rather than the library banner feed. */
 final class SduiHomeMapper {
+    private static final int MAX_ITEMS = HomeMapper.MAX_ITEMS;
+
     private SduiHomeMapper() {}
 
     static List<Object> map(Object response, HomeMapper.Items items) {
@@ -18,22 +20,26 @@ final class SduiHomeMapper {
         for (Object section : (Collection<?>) sections) {
             Object results = value(section, "results");
             add(out, value(section, "main"), items, seen);
+            if (out.size() >= MAX_ITEMS) return out;
             add(out, value(section, "mainResult"), items, seen);
+            if (out.size() >= MAX_ITEMS) return out;
             if (results instanceof Collection) {
                 for (Object result : (Collection<?>) results) {
                     Object entity = value(result, "result");
                     if (entity == null) entity = result;
                     add(out, entity, items, seen);
+                    if (out.size() >= MAX_ITEMS) return out;
                 }
             } else {
                 add(out, value(section, "result"), items, seen);
+                if (out.size() >= MAX_ITEMS) return out;
             }
         }
         return out;
     }
 
     private static void add(List<Object> out, Object entity, HomeMapper.Items items, Set<String> seen) {
-        if (entity == null) return;
+        if (entity == null || out.size() >= MAX_ITEMS) return;
         if (entity.getClass().getName().endsWith("ApiSDUIEntity$Repost")) {
             entity = value(entity, "target");
             if (entity == null) return;
@@ -42,7 +48,6 @@ final class SduiHomeMapper {
         boolean track = type.endsWith("ApiSDUIEntity$Track");
         boolean playlist = type.endsWith("ApiSDUIEntity$Playlist");
         boolean user = type.endsWith("ApiSDUIEntity$User");
-        // Cached refs, navigation links and placeholders are not playable entity descriptions.
         if (!track && !playlist && !user) return;
         String urn = text(HomeMapper.call(value(entity, "urn"), "getContent"));
         String title = text(value(entity, track ? "trackTitle" : playlist ? "playlistTitle" : "username"));

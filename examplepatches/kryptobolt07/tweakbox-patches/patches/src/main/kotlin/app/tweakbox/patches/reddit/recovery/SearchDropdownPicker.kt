@@ -5,6 +5,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.tweakbox.patches.reddit.settings.kotlinUnitField
 import app.tweakbox.patches.reddit.signedout.replaceSignedOutBridge
+import app.tweakbox.patches.shared.body
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
@@ -49,7 +50,7 @@ private object DropdownButtonTapFingerprint : Fingerprint(
 )
 
 private fun fieldReads(method: com.android.tools.smali.dexlib2.iface.Method, opcode: Opcode): List<FieldReference> =
-    method.implementation!!.instructions
+    method.body.instructions
         .filter { it.opcode == opcode }
         .map { (it as ReferenceInstruction).reference as FieldReference }
 
@@ -67,7 +68,7 @@ internal fun installSearchDropdownPicker() {
     val stateId = stateStrings[3]
 
     val item = DropdownItemToStringFingerprint.classDef
-    val itemReads = DropdownItemToStringFingerprint.method.implementation!!.instructions
+    val itemReads = DropdownItemToStringFingerprint.method.body.instructions
         .filter { it.opcode == Opcode.IGET_OBJECT || it.opcode == Opcode.IGET_BOOLEAN }
         .map { (it as ReferenceInstruction).reference as FieldReference }
         .filter { it.definingClass == item.type }

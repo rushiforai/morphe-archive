@@ -3,7 +3,7 @@
  * https://github.com/rushiforai/morphe-patches
  *
  * Ported from the Calm "Unlock Premium" patch in rushiforai/morphe-patches (GPLv3),
- * re-resolved for 7.7.2.
+ * re-resolved for 7.8.
  */
 
 package dev.hyzor.patches.calm.premium
@@ -22,8 +22,8 @@ import dev.hyzor.patches.calm.shared.Constants.USER_REPOSITORY
 
 // ── Subscription validity ─────────────────────────────────────────────────────
 
-// Unchanged in 7.7.2: still the single root flag, now mostly read through
-// Lz3f;->u()Lcom/calm/android/data/subscription/Subscription; by obfuscated consumers.
+// Unchanged in 7.8: still the single root flag, now mostly read through
+// Lt5g;->u()Lcom/calm/android/data/subscription/Subscription; by obfuscated consumers.
 object SubscriptionGetValidFingerprint : Fingerprint(
     definingClass = SUBSCRIPTION,
     name = "getValid",
@@ -33,11 +33,12 @@ object SubscriptionGetValidFingerprint : Fingerprint(
 
 // ── User subscription check ───────────────────────────────────────────────────
 
-// 7.7.2 renamed UserRepository.isSubscribed() to Lz3f;->B()Z. The name alone is an R8
-// id, so the body anchors it: it calls u() (the cached-subscription getter) and then
-// Subscription.getValid(). The 7.6.1 second helper (getHasValidSubscription) is gone;
-// Lz3f;->A()Z is a trial-eligibility composite over the same calls, not a delegation,
-// and forcing getValid() already flips its result.
+// 7.8 renamed UserRepository.isSubscribed() to Lt5g;->B()Z (7.7.2's name was Lz3f;).
+// The name alone is an R8 id, so the body anchors it: it calls u() (the cached-
+// subscription getter) and then Subscription.getValid(). The 7.6.1 second helper
+// (getHasValidSubscription) stayed deleted; Lt5g;->A()Z is still a trial-eligibility
+// composite over the same calls, not a delegation, and forcing getValid() already
+// flips its result.
 object UserRepositoryIsSubscribedFingerprint : Fingerprint(
     definingClass = USER_REPOSITORY,
     name = "B",
@@ -55,12 +56,12 @@ object UserRepositoryIsSubscribedFingerprint : Fingerprint(
 
 // ── Free access gate ──────────────────────────────────────────────────────────
 
-// 7.7.2 renamed ProgramRepository.isGuideInFreeAccessLimit(Guide) to Lsza;->I(Guide)Z.
-// Anchored on its body: guide.getProgram(), the override flag, and the subscribed
-// check on its Lz3f; field. The former isFreeAccessSessionLocked(String, Z)Single has
-// no successor method: the player view model (Lcpc;) calls this gate and only then
-// counts completed free sessions, so returning false here stops both the in-player
-// banner and the session lock.
+// 7.8 renamed ProgramRepository.isGuideInFreeAccessLimit(Guide) to Lttb;->I(Guide)Z.
+// Anchored on its body: Guide.getProgram(), isFreeAccessLimitOverridden(), the
+// timer/free checks, and B() on its Lt5g; field m. The former
+// isFreeAccessSessionLocked(String, Z)Single still has no successor method: the
+// player view model calls this gate first and only then counts completed free
+// sessions, so returning false here stops both the in-player banner and the lock.
 object IsGuideInFreeAccessLimitFingerprint : Fingerprint(
     definingClass = PROGRAM_REPOSITORY,
     name = "I",
@@ -82,17 +83,17 @@ object IsGuideInFreeAccessLimitFingerprint : Fingerprint(
 // The home/sleep/discover "Special Offer" card is a BannerPromo cell whose PackItem URL
 // starts with calm://upsell. Hiding every BannerPromo would also remove the
 // subscriber-only "Set a Bedtime Reminder", so the hide happens at bind time in the
-// 7.7.2 holder successor (Lzp0;->w(PackCell)V, the former onBindView) and only for a
-// cell with that URL. The x(Lkt9;) call installs the cell view model the check reads.
+// 7.8 holder successor (Ljt0;->x(PackCell)V, the former onBindView) and only for a
+// cell with that URL. The y(Ldka;)V call installs the cell view model the check reads.
 object BannerPromoOnBindViewFingerprint : Fingerprint(
     definingClass = BANNER_PROMO_VIEW_HOLDER,
-    name = "w",
+    name = "x",
     returnType = "V",
     parameters = listOf("Lcom/calm/android/data/packs/PackCell;"),
     filters = listOf(
         methodCall(
             definingClass = PACK_CELL_VIEW_HOLDER,
-            name = "x",
+            name = "y",
             returnType = "V",
             parameters = listOf(PACK_CELL_VIEW_MODEL),
         ),

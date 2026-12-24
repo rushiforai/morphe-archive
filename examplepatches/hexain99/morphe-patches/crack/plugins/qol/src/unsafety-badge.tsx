@@ -1,18 +1,18 @@
 // Marks an unsafety (언세이프티) story on its page with the shield Crack draws on the story's card in
 // lists, at the bottom right of the thumbnail, and the unsafety stories its 정보 tab lists.
 //
-// In Crack 2.2.12:
-//   - StoryPreviewLayout (module 7677) is a story's page in the newer of its two layouts. Its prop
+// In Crack:
+//   - StoryPreviewLayout (module 7563) is a story's page in the newer of its two layouts. Its prop
 //     `character` is the story, whose `isAdult` says whether it is an unsafety one. The older layout
 //     labels such a story 언세이프티 under the thumbnail, so the feature leaves it as it is.
 //   - ContentDetailHero, inside that page, draws the thumbnail (lib/story-cover.ts) and is not told
 //     about `isAdult`. Character pages draw theirs with it too.
-//   - ContentBadge (module 5952) is the badge of the cards: ShieldWithPersonFill at 20 in a circle of
+//   - ContentBadge (module 5953) is the badge of the cards: ShieldWithPersonFill at 20 in a circle of
 //     28, 8 from the corner. Its module may not have loaded when a story opens from a link, so the
 //     feature draws its own.
-//   - A video cover has a full-screen button of 28, 4 from the same corner (module 7584).
-//   - The 정보 tab lists the stories of the series (StoryItem, module 7619) and similar stories
-//     (SimilarStoriesSection, module 7687). Both draw their badges with StoryBadge (module 7620),
+//   - A video cover has a full-screen button of 28, 4 from the same corner (module 7647).
+//   - The 정보 tab lists the stories of the series (StoryItem, module 7684) and similar stories
+//     (SimilarStoriesSection, module 7689). Both draw their badges with StoryBadge (module 7686),
 //     which has the shield but is not told `isAdult`.
 import { crackIcon, findDesignSystem } from '../../lib/crack.ts';
 import {

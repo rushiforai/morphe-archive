@@ -261,6 +261,9 @@ internal val ROW_IDS = mapOf(
     "lan" to "lane-guidance",
     "lds" to "live-drive-sharing",
     "nus" to "no-usage-stats",
+    "nga" to "no-google-assistant",
+    "nai" to "no-ai-reporting",
+    "sce" to "speed-cameras-everywhere",
     "slm" to "speed-limits",
     "spd" to "speedometer-limit-sign",
     "tm" to "traffic-meter",
@@ -294,6 +297,9 @@ internal val ROW_TITLES = mapOf(
     "lds" to "Live drive sharing",
     "lan" to "Lane guidance",
     "nus" to "No usage stats",
+    "nga" to "No Google Assistant",
+    "nai" to "No AI reporting",
+    "sce" to "Speed cameras everywhere",
     "ctt" to "Car trip screen text",
     "aas" to "Smoother Android Auto map",
     "ytm" to "YouTube Music as audio partner",
@@ -309,6 +315,9 @@ internal val DEFAULT_OFF_ROWS = setOf(
     "extra-map-info-tolls",
     "keep-waze-alive",
     "show-fps-counter",
+    "no-google-assistant",
+    "no-ai-reporting",
+    "speed-cameras-everywhere",
 )
 
 /**
@@ -329,6 +338,9 @@ internal val RESTART_ROWS = setOf(
     "keep-waze-alive",
     "youtube-music-as-a-waze-audio-partner",
     "live-drive-sharing",
+    "no-google-assistant",
+    "no-ai-reporting",
+    "speed-cameras-everywhere",
 )
 
 /** Escapes a value for the JSON the panel reads. Keys are identifiers, so only titles need this. */

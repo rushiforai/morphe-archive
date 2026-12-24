@@ -19,6 +19,8 @@ import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodRefere
 import java.util.logging.Logger
 
 /*
+ * Same two patches for YouTube and YouTube Music (one patch per app, as for the density patch).
+ *
  * YouTube Music on a 3 GB head unit: it reaches ~540 MB next to Maps and the voice engine, and the head unit starts
  * dropping app code and re-reading it from storage (the stutter).
  *
@@ -41,46 +43,54 @@ private val logger = Logger.getLogger("app.morphe.patches.headunit.LowMemoryPatc
 
 private val REDIRECTED = mapOf("isLowRamDevice" to "Z", "getMemoryClass" to "I", "getLargeMemoryClass" to "I")
 
+private const val LOW_MEMORY_NAME = "Low memory mode"
+private fun lowMemoryDescription(app: String) = "Tells $app the head unit is a low-memory device, so it keeps smaller " +
+    "image caches (thumbnails${if (app == "YouTube Music") ", album art" else ""}) and leaves more memory for Maps and " +
+    "the system. Pictures may look slightly softer."
+
 @Suppress("unused")
-val youtubeMusicLowMemoryPatch = bytecodePatch(
-    name = "Low memory mode",
-    description = "Tells YouTube Music the head unit is a low-memory device, so it keeps smaller image caches " +
-        "(album art, thumbnails) and leaves more memory for Maps and the system. Album art may look slightly softer.",
-    default = false,
-) {
+val youtubeMusicLowMemoryPatch = bytecodePatch(name = LOW_MEMORY_NAME, description = lowMemoryDescription("YouTube Music"), default = false) {
     compatibleWith(youtubeMusic)
     extendWith("extensions/headunit.mpe")
+    execute { redirectMemoryChecks("YouTube Music") }
+}
 
-    execute {
-        val sites = mutableListOf<Pair<Method, Int>>()
-        classDefForEach { classDef ->
-            if (classDef.type.startsWith("Lapp/morphe/")) return@classDefForEach
-            classDef.methods.forEach { method ->
-                method.implementation?.instructions?.forEachIndexed { index, instruction ->
-                    if (instruction.redirectedCall() != null) sites += method to index
-                }
+@Suppress("unused")
+val youtubeLowMemoryPatch = bytecodePatch(name = LOW_MEMORY_NAME, description = lowMemoryDescription("YouTube"), default = false) {
+    compatibleWith(youtube)
+    extendWith("extensions/headunit.mpe")
+    execute { redirectMemoryChecks("YouTube") }
+}
+
+private fun BytecodePatchContext.redirectMemoryChecks(app: String) {
+    val sites = mutableListOf<Pair<Method, Int>>()
+    classDefForEach { classDef ->
+        if (classDef.type.startsWith("Lapp/morphe/")) return@classDefForEach
+        classDef.methods.forEach { method ->
+            method.implementation?.instructions?.forEachIndexed { index, instruction ->
+                if (instruction.redirectedCall() != null) sites += method to index
             }
         }
-        val counts = sites.groupingBy { (m, i) -> m.implementation!!.instructions.elementAt(i).redirectedCall()!!.name }.eachCount()
-        if ((counts["isLowRamDevice"] ?: 0) == 0) throw PatchException("No ActivityManager.isLowRamDevice call in YouTube Music: the patch would do nothing")
-
-        sites.groupBy({ it.first }, { it.second }).forEach { (original, indices) ->
-            val method = mutableMethodOf(original)
-            indices.forEach { index ->
-                val call = method.implementation!!.instructions[index]
-                val target = call.redirectedCall()!!
-                method.replaceInstruction(index, staticCall(call, ImmutableMethodReference(LOW_MEMORY_CLASS, target.name, listOf(ACTIVITY_MANAGER), target.returnType)))
-            }
-        }
-        logger.info("Low memory mode: replaced ${sites.size} calls $counts")
     }
+    val counts = sites.groupingBy { (m, i) -> m.implementation!!.instructions.elementAt(i).redirectedCall()!!.name }.eachCount()
+    if ((counts["isLowRamDevice"] ?: 0) == 0) throw PatchException("No ActivityManager.isLowRamDevice call in $app: the patch would do nothing")
+
+    sites.groupBy({ it.first }, { it.second }).forEach { (original, indices) ->
+        val method = mutableMethodOf(original)
+        indices.forEach { index ->
+            val call = method.implementation!!.instructions[index]
+            val target = call.redirectedCall()!!
+            method.replaceInstruction(index, staticCall(call, ImmutableMethodReference(LOW_MEMORY_CLASS, target.name, listOf(ACTIVITY_MANAGER), target.returnType)))
+        }
+    }
+    logger.info("Low memory mode ($app): replaced ${sites.size} calls $counts")
 }
 
 private val normalHeapManifestPatch = resourcePatch {
     execute {
         document("AndroidManifest.xml").use { document ->
             val apps = document.getElementsByTagName("application")
-            if (apps.length == 0) throw PatchException("No <application> in YouTube Music's manifest")
+            if (apps.length == 0) throw PatchException("No <application> in the app's manifest")
             val app = apps.item(0) as org.w3c.dom.Element
             logger.info("Normal heap: android:largeHeap was '${app.getAttribute("android:largeHeap")}', now false")
             app.setAttribute("android:largeHeap", "false")
@@ -88,15 +98,21 @@ private val normalHeapManifestPatch = resourcePatch {
     }
 }
 
+private const val NORMAL_HEAP_NAME = "Normal heap"
+private fun normalHeapDescription(app: String) = "Experimental. Switches off $app's \"large heap\", so its Java memory " +
+    "is capped at the head unit's normal limit and it frees memory sooner. Saves the most, but if $app needs more it " +
+    "can crash with an out-of-memory error: try it yourself before giving it to others."
+
 @Suppress("unused")
-val youtubeMusicNormalHeapPatch = bytecodePatch(
-    name = "Normal heap",
-    description = "Experimental. Switches off YouTube Music's \"large heap\", so its Java memory is capped at the " +
-        "head unit's normal limit and it frees memory sooner. Saves the most, but if YouTube Music needs more it " +
-        "can crash with an out-of-memory error: try it yourself before giving it to others.",
-    default = false,
-) {
+val youtubeMusicNormalHeapPatch = bytecodePatch(name = NORMAL_HEAP_NAME, description = normalHeapDescription("YouTube Music"), default = false) {
     compatibleWith(youtubeMusic)
+    dependsOn(normalHeapManifestPatch)
+    execute { }
+}
+
+@Suppress("unused")
+val youtubeNormalHeapPatch = bytecodePatch(name = NORMAL_HEAP_NAME, description = normalHeapDescription("YouTube"), default = false) {
+    compatibleWith(youtube)
     dependsOn(normalHeapManifestPatch)
     execute { }
 }

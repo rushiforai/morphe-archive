@@ -2,7 +2,7 @@ name: CodeQL (Java/Kotlin, Python, JavaScript, Actions)
 
 on:
   push:
-    branches: [main, dev, release/v2.2.0-prep]
+    branches: [main, dev, release/v2.2.0-prep, release/v2.6.2-prep]
   pull_request:
     branches: [main, dev]
   schedule:

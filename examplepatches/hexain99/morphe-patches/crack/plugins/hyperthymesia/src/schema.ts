@@ -1,10 +1,12 @@
 // The plugin's tables, from which migrations.mjs writes its migrations.
 //
-// `opt_in` is the per-room choice of whether to use the plugin, `setting` what every room shares, and
-// `chat_override` a room's own value of the switches it may set for itself. `delivery` records the reminders
-// the newest reply to a message was written with. The rest is the memory graph: checkpoints form chains, one per room and one per collection, and every change is
-// a revision that belongs to one checkpoint and is never updated. A room reads the changes along
-// its own chain plus those of the collection releases its chain pins (store/view.ts).
+// `opt_in` is the per-room choice of whether to use the plugin, `setting` what every room shares,
+// and `chat_override` a room's own value of the switches it may set for itself. `delivery` records
+// the reminders the newest reply to a message was written with, and `chat_name` what the rooms'
+// chats are called. The rest is the memory graph: checkpoints form chains, one per room and one per
+// collection, and every change is a revision that belongs to one checkpoint and is never updated. A
+// room reads the changes along its own chain plus those of the collection releases its chain pins
+// (store/view.ts).
 import { sql } from 'drizzle-orm/sql';
 import {
   check,
@@ -135,6 +137,12 @@ export const room = sqliteTable('room', {
     .references(() => checkpoint.id),
   /** Changes when the room's selected history is rewritten, so a writer that read the old one fails. */
   historyRev: text('history_rev').notNull(),
+});
+
+/** The name Crack last gave the chat of a room, which it no longer gives once the chat is deleted. */
+export const chatName = sqliteTable('chat_name', {
+  chatId: text('chat_id').primaryKey(),
+  name: text('name').notNull(),
 });
 
 /** Which release of a collection a room's chain uses from this checkpoint on. No release turns the collection off. */

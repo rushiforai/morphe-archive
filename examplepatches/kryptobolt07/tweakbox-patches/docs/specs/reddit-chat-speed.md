@@ -1,7 +1,7 @@
 # Reddit — Chat Speed
 
 - **Status:** `in-progress`
-- **Updated:** `2026-12-21`
+- **Updated:** `2026-12-23`
 - **Verified:** `2026.50.0`
 - **App:** `com.reddit.frontpage`
 - **Summary:** Shorten the wait after joining or creating a chat and include cached pins in the first Chats page.
@@ -68,7 +68,7 @@ Stable Reddit APKMs, 2026.50.0 (2650001) and 2026.49.0 (2649050 and 2649001).
 
 | Fingerprint | Source | Anchors |
 |---|---|---|
-| `cancel` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/speed/ChatSpeedPatch.kt:57` | returns `V` |
+| `cancel` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/speed/ChatSpeedPatch.kt:58` | returns `V` |
 | `SyncLoopFingerprint` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/speed/Fingerprints.kt:18` | `name(run)`, `string("Execute sync request with timeout ")`, `string("...Continue")`, `call($JOB$sync$1;-><init>)`, `call($JOB$6;-><init>)`, `field(J)`; returns `V` |
 | `ChatsPageFingerprint` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/speed/Fingerprints.kt:34` | `class(Lcom/reddit/matrix/domain/usecases/GetPagedChatsUseCase$invoke$$inlined$flatMapLatest$1;)`, `name(invokeSuspend)`, `field($membership$inlined:Ljava/util/List;)`, `field(I)` |
 | `InitialPinsFingerprint` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/speed/Fingerprints.kt:44` | `class($PAGING$loadMore$2$1$1;)`, `name(invokeSuspend)`, `string("com.reddit.pinned_rooms")`, `call($PAGING$onPinnedRoomsUpdated$1;-><init>)`, `field($$this$updateRooms:Ljava/util/List;)`, `field(Lorg/matrix/android/sdk/api/session/accountdata/UserAccountDataPinnedRoomsContent;:Ljava/util/List;)`, `field(this$0)` |
@@ -81,10 +81,10 @@ Stable Reddit APKMs, 2026.50.0 (2650001) and 2026.49.0 (2649050 and 2649001).
 
 | Fingerprint | Source | Extension calls |
 |---|---|---|
-| `ChatsPageFingerprint` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/speed/ChatSpeedPatch.kt:44` | `ChatSpeed.pageSize(I)I` |
-| `SyncLoopFingerprint` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/speed/ChatSpeedPatch.kt:72` | `ChatSpeed.finished()V` |
-| `SyncLoopFingerprint` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/speed/ChatSpeedPatch.kt:73` | `ChatSpeed.started(Ljava/lang/Object;)V` |
-| `SyncLoopFingerprint` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/speed/ChatSpeedPatch.kt:75` | `ChatSpeed.timeout(J)J` |
+| `ChatsPageFingerprint` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/speed/ChatSpeedPatch.kt:45` | `ChatSpeed.pageSize(I)I` |
+| `SyncLoopFingerprint` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/speed/ChatSpeedPatch.kt:73` | `ChatSpeed.finished()V` |
+| `SyncLoopFingerprint` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/speed/ChatSpeedPatch.kt:74` | `ChatSpeed.started(Ljava/lang/Object;)V` |
+| `SyncLoopFingerprint` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/speed/ChatSpeedPatch.kt:76` | `ChatSpeed.timeout(J)J` |
 | `InitialPinsLegacyFingerprint / InitialPinsFingerprint` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/speed/InitialPins.kt:30` | `ChatPins.prime(Ljava/lang/Object;$LIST${LIST}Ljava/lang/Object;)V` |
 <!-- code-ref:end -->
 

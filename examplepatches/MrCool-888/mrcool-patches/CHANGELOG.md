@@ -1,3 +1,15 @@
+## [1.11.0](https://github.com/MrCool-888/mrcool-patches/compare/v1.10.0...v1.11.0) (2026-12-23)
+
+### ✨ New Features
+
+* **IconPackStudio:** support 3.0 build 000 ([7288c50](https://github.com/MrCool-888/mrcool-patches/commit/7288c503ed026ecaa985beb233163152571c87ac))
+
+## [1.11.0-dev.1](https://github.com/MrCool-888/mrcool-patches/compare/v1.10.0...v1.11.0-dev.1) (2026-12-20)
+
+### ✨ New Features
+
+* **IconPackStudio:** support 3.0 build 000 ([7288c50](https://github.com/MrCool-888/mrcool-patches/commit/7288c503ed026ecaa985beb233163152571c87ac))
+
 ## [1.10.0](https://github.com/MrCool-888/mrcool-patches/compare/v1.9.0...v1.10.0) (2026-12-20)
 
 ### ✨ New Features

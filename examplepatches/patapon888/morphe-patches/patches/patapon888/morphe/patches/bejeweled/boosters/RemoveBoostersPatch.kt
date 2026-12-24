@@ -42,6 +42,23 @@ val removeBoostersPatch = resourcePatch(
                 // The invisible boost button, which is in front of it and would take its taps, gets the right slot.
                 InstructionEdit(0x1ff1eec, 220, 120),
                 InstructionEdit(0x1ff2d38, 120, 220), // BOARD_UI_TOOL_BTN_X
+                // Butterflies has its own constants: same swap as above.
+                InstructionEdit(0x1ff2d78, 220, 120), // BUTTERFLYBOARD_UI_HINT_BTN_X
+                InstructionEdit(0x1ff2d70, 120, 220), // BUTTERFLYBOARD_UI_TOOL_BTN_X
+                // Diamond Mine has its own constants and a taller tray: the hint goes down into the well,
+                // and the invisible boost and super boost buttons, which would cover it, go below the screen.
+                InstructionEdit(0x1ff2d64, 485, 565), // DIGBOARD_UI_HINT_BTN_Y
+                InstructionEdit(0x1ff2d5c, 560, 2000), // DIGBOARD_UI_TOOL_BTN_Y
+                InstructionEdit(0x1ff2d6c, 560, 2000), // DIGBOARD_UI_SUPERTOOL_BTN_Y
+                // Poker's tray sits lower and a little to the right. PokerBoard::RefreshUI places the hint at
+                // (BOARD_UI_HINT_BTN_X, BOARD_UI_HINT_BTN_Y + BOARD_UI_BTN_OFFSET); it now reads the unused
+                // super boost X and boost Y constants instead, which hold the Poker position. Being scaled
+                // like the others, they keep it right on every screen. The super boost goes below the screen.
+                InstructionEdit(0x111c050, 0xf9432908.toInt(), 0xf9435908.toInt()), // ldr x8, [x8, #1616] -> #1712
+                InstructionEdit(0x111c05c, 0xf9432d08.toInt(), 0xf9434108.toInt()), // ldr x8, [x8, #1624] -> #1664
+                InstructionEdit(0x1ff2d40, 20, 124), // BOARD_UI_SUPERTOOL_BTN_X: Poker hint X
+                InstructionEdit(0x1ff2d44, 520, 2000), // BOARD_UI_SUPERTOOL_BTN_Y
+                InstructionEdit(0x1ff2d3c, 520, 529), // BOARD_UI_TOOL_BTN_Y: Poker hint Y
             )
         )
     }

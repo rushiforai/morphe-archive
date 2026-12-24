@@ -16,15 +16,15 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 Patches are pinned to the versions shown below. A newer app version may not work until support is added — open an issue with the app version if a supported app has updated.
 
 <!-- PATCHES_START -->
-> **[v1.37.1](https://github.com/callMeBeyonder/morphe-patches/releases/tag/v1.37.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;49 patches total
+> **[v1.44.0](https://github.com/callMeBeyonder/morphe-patches/releases/tag/v1.44.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;57 patches total
 
 **Apps at a glance:**
 
 | App | Versions | Input | Root | Patches |
 | --- | --- | :---: | :---: | :---: |
-| [Alpha Progression](#app-alpha-progression) | 7.7.1 | APKM |  | 2 |
+| [Alpha Progression](#app-alpha-progression) | 7.7.1 | APKM |  | 3 |
 | [Apneo](#app-apneo) | 1.5.13827 | XAPK | 🔒 | 1 |
-| [Boostcamp](#app-boostcamp) | 267 | XAPK |  | 1 |
+| [Boostcamp](#app-boostcamp) | 273<br>267 | XAPK |  | 1 |
 | [C25K](#app-c25k) | 144.27 | APK |  | 1 |
 | [Calisteniapp](#app-calisteniapp) | 26.11.0 | XAPK |  | 1 |
 | [Calisthenics Lab](#app-calisthenics-lab) | 2026.11.9 | APK |  | 2 |
@@ -36,25 +36,28 @@ Patches are pinned to the versions shown below. A newer app version may not work
 | [Gym Day](#app-gym-day) | 1.62.0 | APK |  | 2 |
 | [Half Marathon 13.1](#app-half-marathon-13-1) | 96.03 | APK |  | 1 |
 | [HealthifyMe](#app-healthifyme) | v32.0 | XAPK |  | 5 |
-| [Home workouts BeStronger](#app-home-workouts-bestronger) | 7.6.9 | XAPK |  | 1 |
+| [Home workouts BeStronger](#app-home-workouts-bestronger) | 7.8.2 | APKS |  | 1 |
+| [Hybrid Calisthenics](#app-hybrid-calisthenics) | 3.49.0 | APKS |  | 3 |
 | [JuggernautAI](#app-juggernautai) | 3.1.0 | APKS |  | 2 |
 | [Jump Rope Challenge](#app-jump-rope-challenge) | 1.8.1 | XAPK |  | 1 |
 | [KBMH+ - Kettlebell Workouts](#app-kbmh-kettlebell-workouts) | 5.2.1 | XAPK |  | 2 |
-| [MacroFactor](#app-macrofactor) | 5.8.15<br>5.8.13 | XAPK | 🔒 | 2 |
-| [MacroFactor Workouts](#app-macrofactor-workouts) | 1.5.1<br>1.5.0 | XAPK | 🔒 | 2 |
-| [Marathon 26.2](#app-marathon-26-2) | 2.58 | APK |  | 1 |
+| [Lyfta](#app-lyfta) | 1.628 | APKS | 🔒 | 2 |
+| [MacroFactor](#app-macrofactor) | 5.8.16 | XAPK | 🔒 | 2 |
+| [MacroFactor Workouts](#app-macrofactor-workouts) | 1.6.0 | XAPK | 🔒 | 2 |
+| [Marathon 26.2](#app-marathon-26-2) | 2.61 | APK |  | 1 |
 | [MovieBox TV](#app-moviebox-tv) | 1.2.3.1113.03 | APK |  | 5 |
 | [RP Hypertrophy](#app-rp-hypertrophy) | 1.11.0<br>1.12.0 | XAPK |  | 1 |
 | [Runna](#app-runna) | 8.61.0 | APKS |  | 1 |
 | [Stamina Triathlon Training](#app-stamina-triathlon-training) | 1.24.2 | APKS |  | 2 |
 | [StrongLifts](#app-stronglifts) | 4.4.2 | APKM | 🔒 | 2 |
+| [Tracked](#app-tracked) | 8.6.3 | APKS |  | 2 |
 | [Zombies, Run!](#app-zombies-run) | 12.5.4 | XAPK |  | 2 |
 
 > **Input:** APK = single APK · APKM/XAPK/APKS = split containers — patch the whole container, not the base APK. **Root:** must be mounted over the Play-signed install.
 
 <a id="app-alpha-progression"></a>
 <details>
-<summary>Alpha Progression&nbsp;&nbsp;•&nbsp;&nbsp;2 patches&nbsp;&nbsp;•&nbsp;&nbsp;APKM</summary>
+<summary>Alpha Progression&nbsp;&nbsp;•&nbsp;&nbsp;3 patches&nbsp;&nbsp;•&nbsp;&nbsp;APKM</summary>
 <br>
 
 **Supported versions:**
@@ -65,6 +68,7 @@ Patches are pinned to the versions shown below. A newer app version may not work
 | Patch | Description | Options |
 |----------|----------------|-----------|
 | **Bypass PairIP checks**<br>*(off by default)* | Disables PairIP's native VM, signature check and Play licence verdicts so a re-signed build does not open the Play Store listing or crash, restores the VM-relocated string literals captured from the genuine build, and restores the Capacitor local-notification receivers gutted by the VM bypass. |  |
+| **Enable Live Activity plugin** | Registers the app's unregistered local Capacitor plugin (`AlphaLiveActivityPlugin`), so the persistent rest-timer / Live Update notification is posted during workouts. |  |
 | **Unlock Pro** | Unlocks all Pro features by forcing the web app's own client-side subscription gate (`proVersion.isActive` and the `pro-version` body class) to active. RevenueCat, Play Billing and the account's real server-side entitlement are left untouched. |  |
 
 </details>
@@ -92,8 +96,8 @@ Patches are pinned to the versions shown below. A newer app version may not work
 
 **Supported versions:**
 
-| 267 |
-| :---: |
+| 273 | 267 |
+| :---: | :---: |
 
 | Patch | Description | Options |
 |----------|----------------|-----------|
@@ -289,17 +293,35 @@ Patches are pinned to the versions shown below. A newer app version may not work
 
 <a id="app-home-workouts-bestronger"></a>
 <details>
-<summary>Home workouts BeStronger&nbsp;&nbsp;•&nbsp;&nbsp;1 patch&nbsp;&nbsp;•&nbsp;&nbsp;XAPK</summary>
+<summary>Home workouts BeStronger&nbsp;&nbsp;•&nbsp;&nbsp;1 patch&nbsp;&nbsp;•&nbsp;&nbsp;APKS</summary>
 <br>
 
 **Supported versions:**
 
-| 7.6.9 |
+| 7.8.2 |
 | :---: |
 
 | Patch | Description | Options |
 |----------|----------------|-----------|
-| **Unlock BeStronger Pro** | Unlocks BeStronger Pro by injecting an active `BeStronger Pro` RevenueCat entitlement into the `CustomerInfo` map the React Native bridge already builds, and by no-opping the legacy purchase sync that can fail on a re-signed build. RevenueCat's native paywall UI and the account's real server-side entitlement are left untouched. |  |
+| **Unlock BeStronger Pro** | Unlocks BeStronger Pro by appending a synthetic Play Billing purchase for the annual Pro product to the purchase list react-native-iap hands to JavaScript, and by keeping the billing callback from failing the flow on a re-signed build. |  |
+
+</details>
+
+<a id="app-hybrid-calisthenics"></a>
+<details>
+<summary>Hybrid Calisthenics&nbsp;&nbsp;•&nbsp;&nbsp;3 patches&nbsp;&nbsp;•&nbsp;&nbsp;APKS</summary>
+<br>
+
+**Supported versions:**
+
+| 3.49.0 |
+| :---: |
+
+| Patch | Description | Options |
+|----------|----------------|-----------|
+| **Disable Expo OTA updates** | Stops expo-updates from downloading a production JavaScript bundle over the embedded one. Required by the premium bundle patch so a later Expo update cannot replace the patched JavaScript. |  |
+| **Show Premium in RevenueCat** | Injects an active `Premium` entitlement into the RevenueCat `CustomerInfo` map handed to JavaScript, so the Subscription screen and sale/upsell checks match the main Premium unlock. Server-side account state and the real RevenueCat backend are untouched. |  |
+| **Unlock Hybrid Calisthenics Premium** | Unlocks Hybrid Calisthenics Premium by rewriting every verified `isPremium` property read (and the `hasEbook` read) in the Hermes bytecode bundle to constant true and refreshing the bundle's SHA-1 trailer. The stock bundle is verified before patching. Expo OTA updates are disabled so a downloaded bundle cannot overwrite the patched one. Server-side account state and purchases are not affected. |  |
 
 </details>
 
@@ -353,6 +375,23 @@ Patches are pinned to the versions shown below. A newer app version may not work
 
 </details>
 
+<a id="app-lyfta"></a>
+<details>
+<summary>Lyfta&nbsp;&nbsp;•&nbsp;&nbsp;2 patches&nbsp;&nbsp;•&nbsp;&nbsp;APKS&nbsp;&nbsp;•&nbsp;&nbsp;🔒 root</summary>
+<br>
+
+**Supported versions:**
+
+| 1.628 |
+| :---: |
+
+| Patch | Description | Options |
+|----------|----------------|-----------|
+| **Unlock Premium (Root)** | Unlocks all premium features by forcing the local subscription access state to "premium". Requires root and mount: the patched build must be mounted over the genuine Play-signed install; a re-signed sideload is not supported because Lyfta 1.628 is protected by PairIP Variant C. |  |
+| **Unlock Premium (Sideload)** | Unlocks all premium features on a normal re-signed sideload (no root) by disabling PairIP, restoring the 1,339 VM-relocated strings and the 20 virtualized method stubs from the captured 1.628 build, and forcing the local subscription access state to "premium". Not for root + mount installs. |  |
+
+</details>
+
 <a id="app-macrofactor"></a>
 <details>
 <summary>MacroFactor&nbsp;&nbsp;•&nbsp;&nbsp;2 patches&nbsp;&nbsp;•&nbsp;&nbsp;XAPK&nbsp;&nbsp;•&nbsp;&nbsp;🔒 root</summary>
@@ -360,8 +399,8 @@ Patches are pinned to the versions shown below. A newer app version may not work
 
 **Supported versions:**
 
-| 5.8.15 | 5.8.13 |
-| :---: | :---: |
+| 5.8.16 |
+| :---: |
 
 | Patch | Description | Options |
 |----------|----------------|-----------|
@@ -377,8 +416,8 @@ Patches are pinned to the versions shown below. A newer app version may not work
 
 **Supported versions:**
 
-| 1.5.1 | 1.5.0 |
-| :---: | :---: |
+| 1.6.0 |
+| :---: |
 
 | Patch | Description | Options |
 |----------|----------------|-----------|
@@ -394,7 +433,7 @@ Patches are pinned to the versions shown below. A newer app version may not work
 
 **Supported versions:**
 
-| 2.58 |
+| 2.61 |
 | :---: |
 
 | Patch | Description | Options |
@@ -486,6 +525,23 @@ Patches are pinned to the versions shown below. A newer app version may not work
 |----------|----------------|-----------|
 | **Unlock Pro (Root)** | Unlocks all Pro and PowerPack features by forcing the StrongLifts 4.4.2 PurchaseStatus entitlement to active Pro with the PowerPack past purchase. Requires root and mount: the patched build must be mounted over the genuine Play-signed install; a re-signed sideload is not supported. |  |
 | **Unlock Pro (Sideload)** | Unlocks all Pro and PowerPack features by forcing the StrongLifts 4.4.2 PurchaseStatus entitlement to active Pro with the PowerPack past purchase. For a normal re-signed sideload install (no root): disables PairIP and restores its relocated string literals and virtualized lifecycle methods from a capture of the genuine build. Not for root + mount installs. |  |
+
+</details>
+
+<a id="app-tracked"></a>
+<details>
+<summary>Tracked&nbsp;&nbsp;•&nbsp;&nbsp;2 patches&nbsp;&nbsp;•&nbsp;&nbsp;APKS</summary>
+<br>
+
+**Supported versions:**
+
+| 8.6.3 |
+| :---: |
+
+| Patch | Description | Options |
+|----------|----------------|-----------|
+| **Disable PairIP license check** | Disables the PairIP Play licence check so a re-signed build launches instead of opening the Play Store listing or shutting itself down. Required for every re-signed build of this app. |  |
+| **Unlock Premium** | Unlocks Tracked Pro by reporting an active `Pro` RevenueCat entitlement to the app's JavaScript layer, unlocking the paid UI and client-side pro feature gates. Limitation: the account's real server-side entitlement, Play Billing, RevenueCat's native paywall and server-validated features (such as AI features and meal-photo results) remain unchanged and may still require a paid subscription. Requires the PairIP patch to launch. |  |
 
 </details>
 

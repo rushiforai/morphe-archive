@@ -157,6 +157,14 @@ public final class LocketSettingsPage {
                         LocketSettings.setInt(LocketSettings.KEY_LONGER_VIDEO_SEC, next);
                     }, entries);
                 addDivider(card, activity);
+                addToggle(card, activity, "Ghi âm micro khi quay video",
+                    "Tắt nếu bạn muốn quay video không thu âm từ micro",
+                    LocketSettings.KEY_RECORD_MIC_AUDIO, true, entries, null);
+                addDivider(card, activity);
+                addActionRow(card, activity, "Chữ ký trên Khung động",
+                    "Hiển thị chữ ký cá nhân lên 5 khung động (để trống để tắt)",
+                    () -> showSignatureDialog(activity), entries);
+                addDivider(card, activity);
                 addToggle(card, activity, "Ảnh & Video chất lượng cao (1080p)",
                     "Tăng độ nét và tắt nén WebP thumbnail",
                     LocketSettings.KEY_HIGH_QUALITY_MEDIA, true, entries, null);
@@ -271,7 +279,7 @@ public final class LocketSettingsPage {
                     show(activity);
                 }, entries);
             addDivider(card, activity);
-            addInfoRow(card, activity, "Phiên bản Locket tương thích", "2.4.1 (676) • Native Kotlin/Compose", entries);
+            addInfoRow(card, activity, "Phiên bản Locket tương thích", "2.5.2 • Native Kotlin/Compose", entries);
         });
 
         scroll.addView(content);
@@ -453,6 +461,31 @@ public final class LocketSettingsPage {
         lp.leftMargin = dp(ctx, 14);
         lp.rightMargin = dp(ctx, 14);
         card.addView(div, lp);
+    }
+
+    private static void showSignatureDialog(Activity activity) {
+        EditText input = new EditText(activity);
+        input.setHint("VD: @tuan.locket (để trống để tắt)");
+        input.setSingleLine(true);
+        input.setText(LocketSettings.getFrameSignature());
+        new AlertDialog.Builder(activity)
+            .setTitle("Chữ ký trên Khung động")
+            .setView(input)
+            .setPositiveButton("Lưu", (d, w) -> {
+                String sig = input.getText() != null ? input.getText().toString().trim() : "";
+                LocketSettings.setFrameSignature(sig);
+                LocketCameraHud.refreshHud(activity);
+                Toast.makeText(activity,
+                    sig.isEmpty() ? "Đã tắt chữ ký khung động" : "Đã lưu chữ ký: " + sig,
+                    Toast.LENGTH_SHORT).show();
+            })
+            .setNeutralButton("Xóa", (d, w) -> {
+                LocketSettings.setFrameSignature("");
+                LocketCameraHud.refreshHud(activity);
+                Toast.makeText(activity, "Đã tắt chữ ký khung động", Toast.LENGTH_SHORT).show();
+            })
+            .setNegativeButton("Hủy", null)
+            .show();
     }
 
     private static void showRestoreDialog(Activity activity, Dialog parentDialog) {

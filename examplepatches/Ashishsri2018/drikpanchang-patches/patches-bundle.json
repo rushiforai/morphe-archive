@@ -1,0 +1,7 @@
+{
+  "created_at": "2026-12-22T03:00:02",
+  "description": "## [1.0.2](https://github.com/Ashishsri2018/drikpanchang-patches/compare/v1.0.1...v1.0.2) (2026-12-22)\n\n### 🐛 Bug Fixes\n\n* block PairIP VM startup and license callbacks that kill re-signed builds ([f8ac8fe](https://github.com/Ashishsri2018/drikpanchang-patches/commit/f8ac8fea64c2cc581b56e950be91af1afa04e0ba))",
+  "download_url": "https://github.com/Ashishsri2018/drikpanchang-patches/releases/download/v1.0.2/patches-1.0.2.mpp",
+  "signature_download_url": "",
+  "version": "1.0.2"
+}

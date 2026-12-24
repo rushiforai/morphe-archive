@@ -222,6 +222,8 @@ Also hide videos whose text stickers match a blocked caption word. Text stickers
 Hide the search bar on opened videos,隐藏打开的视频上的搜索栏
 Also replaces the saved region and country code TikTok sends with every request. Signing in still sends your real region. Your IP address and your account's own rules still apply.,还会替换 TikTok 随每个请求发送的已保存地区和国家/地区代码。登录时仍会发送你的真实地区。你的 IP 地址和你账号自身的规则仍然适用.
 Also turns on TikTok's own Auto scroll for videos opened from search. Restart TikTok to apply this.,还为从搜索中打开的视频打开 TikTok 自己的自动滚动功能。重新启动 TikTok 以应用此操作.
+Slower swipes in the feed,放慢信息流滑动
+"After you swipe, the next video takes this much longer to slide in, with a softer stop. It still follows your finger, and you can swipe again while it moves. Off is TikTok's own speed.",滑动后，下一个视频会按此倍数放慢滑入，停下时也更柔和。视频仍会跟随你的手指，移动过程中可以再次滑动。关闭即为 TikTok 自己的速度.
 Always show publish date,始终显示发布日期
 Always show the publish date in video author information. Restart TikTok to apply this.,始终在视频作者信息中显示发布日期。重新启动 TikTok 以应用此操作.
 Always upload in HD,始终以高清格式上传
@@ -365,6 +367,9 @@ Keep clear screen in the next LIVE,在下一个 LIVE 中保持清屏
 "A LIVE you swipe to comes back with its chat, gifts and buttons showing. This keeps clear screen on from room to room until you turn it off.",滑到下一个 LIVE 时，聊天、礼物和按钮会重新显示。此设置会让清屏在各个房间之间保持开启，直到你关闭它.
 Hide LIVE chat,隐藏 LIVE 聊天
 Hides the chat messages that scroll over a LIVE's video. The comment box and the room's buttons stay.,隐藏在 LIVE 画面上滚动的聊天消息。评论框和直播间的按钮会保留.
+Keep comments moderators delete in LIVE,保留管理员在 LIVE 中删除的评论
+"When a moderator deletes a comment from a LIVE's chat, it stays in place, dimmed, with Deleted in front. Comments deleted before you joined can't come back.",管理员从 LIVE 聊天中删除评论后，该评论会留在原处，变暗显示，并在前面标上“已删除”。你进入之前删除的评论无法找回.
+Deleted,已删除
 Offer full screen in more LIVEs,在更多 LIVE 中提供全屏
 TikTok shows its full screen button only in LIVEs streamed from a computer or a shared screen. This shows it in every other LIVE with a wide video.,TikTok 只在从电脑或共享屏幕直播的 LIVE 中显示全屏按钮。开启后，其他画面为横屏的 LIVE 也会显示它.
 Clear search,清除搜索
@@ -862,7 +867,7 @@ Show only the search bar on Discover,发现页只显示搜索栏
 Hide the profile views button at the top of your profile. Your profile view history setting doesn't change.,隐藏个人资料顶部的个人资料视图按钮。你的个人资料查看历史记录设置不会更改.
 Hide the purple rewards button beside Add friends on your profile.,隐藏个人资料中“添加朋友”旁边的紫色奖励按钮.
 Hide the question cards TikTok sometimes puts in a comment list to ask what you think.,隐藏问题卡 TikTok 有时会放入评论列表来询问你的想法.
-"Hide the question cards TikTok slides over a video near its end, and the buttons that ask if you're interested in it.",隐藏 TikTok 在视频快结束时弹出的问题卡片，以及询问你是否感兴趣的按钮.
+"Hide the question cards TikTok slides over a video near its end, and the Not interested, Interested and Follow buttons it puts under some videos.",隐藏 TikTok 在视频快结束时弹出的问题卡片，以及它放在部分视频下方的“不感兴趣”、“感兴趣”和“关注”按钮.
 Hide the quick emoji row and automatic sticker suggestions that appear while you type. The emoji and sticker buttons still work.,隐藏键入时出现的快速表情符号行和自动贴纸建议。表情符号和贴纸按钮仍然有效.
 "Hide the red counts and dots on every bottom tab, Inbox and Profile included, and the bubble over Inbox that counts new likes, followers, comments and who's LIVE. The inbox itself still shows what came in.",隐藏每个底部选项卡（包括收件箱和个人资料）上的红色计数和点，以及收件箱上用于统计新点赞、关注者、评论和 LIVE 的人的气泡。收件箱本身仍然显示收到的内容.
 Hide the restriction notice on your own profile on this phone. TikTok's restrictions and appeals still apply.,在此手机上隐藏你自己的个人资料中的限制通知。 TikTok 的限制和上诉仍然适用.
@@ -1473,7 +1478,15 @@ Restoring seen history,恢复看到的历史
 Restoring your settings,恢复你的设置
 Resume videos after scrolling,滚动后恢复视频
 Keep the For You list after a restart,重启后保留“推荐”列表
-"For You opens at the video you left, even after TikTok was closed. The videos around it come back too, and new ones follow below. Kept for two days.",即使 TikTok 被关闭，“推荐”也会从你上次看到的视频开始。前后的视频也会恢复，新视频接在下面。列表保留两天.
+"For You opens at the video you left, even after TikTok was closed. The videos around it come back too, and new ones follow below.",即使 TikTok 被关闭，“推荐”也会从你上次看到的视频开始。前后的视频也会恢复，新视频接在下面.
+12 hours,12 小时
+2 days,2 天
+24 hours,24 小时
+3 days,3 天
+6 hours,6 小时
+"Counted from the last video you watched. After that, For You starts over.",从你看的最后一个视频开始计算。之后“推荐”会重新开始.
+How long the For You list is kept,“推荐”列表保留多久
+Refresh For You,刷新“推荐”
 Retry,重试
 Return a copy with the fields below changed,返回以下字段已更改的副本
 Return after using a TikTok feature to see every gate read during the recording.,使用 TikTok 功能后返回以查看记录期间读取的每个门.
@@ -3790,8 +3803,8 @@ Sticker blocked,已屏蔽贴纸
 Sticker unblocked,已取消屏蔽贴纸
 Replies per tap,每次点击加载的回复数
 TikTok may show fewer replies.,TikTok 显示的回复可能会更少.
-Newest stories first in Following,在关注页优先显示最新故事
-Sort the circles by each account's latest story. Your circle and LIVEs stay in place.,按各账号最新故事的发布时间排列圆圈。你的圆圈和直播位置不变.
+Newest stories first,优先显示最新故事
+Sort the circles in the Inbox and the Following feed by each account's latest story. Your circle and LIVEs stay in place.,按各账号最新故事的发布时间排列收件箱和“关注”页中的圆圈。你的圆圈和直播位置不变.
 Classic comment emoji,评论中的经典表情
 Hold the emoji button while writing a comment to pick a face. Codes like [proud] show as emoji on your phone. Other people may see the code.,写评论时，长按表情按钮即可选择表情。[proud] 等代码会在你的手机上显示为表情，别人可能会看到代码.
 That emoji won't fit in this comment,这条评论没有足够的空间插入该表情
@@ -3841,7 +3854,7 @@ How many collections to show before More.,更多按钮前显示的收藏夹数�
 Collection order,收藏夹顺序
 Separate names with | to show them first in both lists. Other collections keep their order.,用 | 分隔名称，让它们在两个列表中都排在前面。其余收藏夹保持原有顺序.
 Hide Create new collection,隐藏新建收藏夹
-Remove the create button from the full list.,从完整列表中移除新建按钮.
+Remove the create button from the full list and from Collections on your profile.,从完整列表和个人主页的收藏夹中移除新建按钮.
 Glass feed tabs,信息流玻璃标签栏
 "Show glass behind Following, For You and the other tabs at the top of the feed.",为信息流顶部的关注、推荐和其他标签添加玻璃背景.
 Choose streak friends,选择续火花的好友
@@ -4053,8 +4066,10 @@ Shift wide videos,错开宽视频的位置
 "For OLED screens. Each landscape or square video sits a little higher or lower than the last, so its edges don't stay on the same pixels. The buttons and the caption stay put.",适用于 OLED 屏幕。每个横向或方形视频的位置都会比上一个略高或略低，边缘不会一直停在相同的像素上。按钮和文案的位置不变.
 Blurred backdrop for wide videos,宽视频的模糊背景
 "Fill the black space above and below a landscape or square video with a blurred, darkened picture of it. It's one tiny still per video, taken as the video starts, so it doesn't move and costs next to no battery.",用视频自身的模糊、压暗画面填充横向或方形视频上下的黑色区域。每个视频只在开始时截取一张很小的静态图，因此不会动，也几乎不耗电.
+Center tall videos,竖屏视频居中
+"TikTok moves most tall videos up to the top of their space, or down to the bottom on some phones, and leaves one black strip. Turn this on to put them in the middle, with the black split evenly above and below.",TikTok 会把大多数竖屏视频移到所在区域的顶部，在部分手机上则移到底部，并留下一条黑边。开启后视频居中显示，黑边在上下平均分配.
 Show when messages were seen,显示消息何时已读
-"Seen in the Inbox shows the time your message was read, instead of counting from when you sent it. Seen by 3:40 PM means it was read some time before then, while TikTok was closed or in the background. Messages read before you turn this on only say Seen. The times stay on this phone.",收件箱里的“已读”会显示消息被阅读的时间，而不是从发送时算起。“15:40 前已读”表示消息在这个时间之前就读过了，当时 TikTok 已关闭或在后台。开启之前已读的消息只显示“已读”。时间只保存在这部手机上.
+"Seen shows the time your message was read, in the Inbox and inside a one-on-one chat, instead of counting from when you sent it. Seen by 3:40 PM means it was read some time before then, while TikTok was closed or in the background. Messages read before you turn this on only say Seen. The times stay on this phone.",收件箱和一对一聊天里的“已读”会显示消息被阅读的时间，而不是从发送时算起。“15:40 前已读”表示消息在这个时间之前就读过了，当时 TikTok 已关闭或在后台。开启之前已读的消息只显示“已读”。时间只保存在这部手机上.
 Seen %s,%s 已读
 Seen by %s,%s 前已读
 Find one person's comments,查找某个人的评论
@@ -4069,9 +4084,9 @@ Couldn't filter these comments. Open them again.,无法筛选这些评论。请�
 "Always open TikTok's full menu when you hold a comment, so you can send it to a chat. The rows Hushfeed adds stay there.",长按评论时始终打开 TikTok 的完整菜单，方便把评论发送到聊天。Hushfeed 添加的选项仍在其中.
 Blocks,拉黑
 Say when someone blocks you,有人拉黑你时提示
-"When someone you follow or chat with blocks or unblocks you, a short note says so. It uses what TikTok already loads for your chats and profiles, so the note can come later than the block. Account facts shows it too.",当你关注或聊过天的人拉黑你或取消拉黑时，会弹出一条简短提示。它使用 TikTok 本来就会为聊天和主页加载的信息，所以提示可能比拉黑来得晚。账号事实里也会显示.
+"When someone blocks or unblocks you, a short note says so. It covers people you follow or chat with, and anyone else TikTok has shown you before, like commenters, followers and profiles you opened. It only uses what TikTok loads anyway, so a note can come late, and some blocks never show. Account facts shows it too.",有人拉黑你或取消拉黑时，会弹出一条简短提示。范围包括你关注或聊过天的人，以及 TikTok 以前向你展示过的其他人，例如评论者、粉丝和你打开过的主页。它只使用 TikTok 本来就会加载的信息，所以提示可能来得晚，有些拉黑也永远不会显示。账号事实里也会显示.
 Show who blocked you,查看谁拉黑了你
-"Lists people you follow or chat with who blocked or unblocked you, newest first.",列出你关注或聊过天的人中拉黑过你或取消拉黑的人，最新的在前.
+"Lists people who blocked or unblocked you, newest first.",列出拉黑过你或取消拉黑的人，最新的在前.
 No blocks noticed yet,还没发现有人拉黑你
 Who blocked you,谁拉黑了你
 Someone you know,你认识的人
@@ -4094,9 +4109,9 @@ TikTok has no translation for this comment.,TikTok 没有这条评论的翻译.
 Hide the loading line,隐藏加载线
 Hide the thin moving line along the bottom of a video while it loads. The progress bar stays.,隐藏视频加载时底部移动的细线。进度条保留.
 See-through search bar,透明搜索栏
-"Take the dark band off the search bar below videos, so the video shows behind its words. You can still tap it to search.",去掉视频下方搜索栏的深色底带，让文字后面显示视频。仍可点按它进行搜索.
+"Take the dark band off the search bar and the other links below videos, so the video shows behind the words. You can still tap them.",去掉视频下方搜索栏和其他链接的深色底带，让文字后面显示视频。仍可点按它们.
 Collapse the bottom bar,收起底栏
-"Tap a small arrow beside Profile to slide the bottom bar away on the main feed. The caption and buttons move down into its place, and the arrow brings the bar back.",点按“个人主页”旁边的小箭头，即可在主信息流中滑走底栏。文案和按钮会下移到它的位置，再点箭头底栏就会回来.
+"Tap a small arrow beside Profile to slide the bottom bar away, on the feed and on every other tab. What's on the page moves down into the bar's place. The arrow brings the bar back.",点按“个人主页”旁边的小箭头，即可在信息流和其他所有选项卡中滑走底栏。页面内容会下移到底栏的位置。再点箭头底栏就会回来.
 Hide the bottom bar,隐藏底栏
 Show the bottom bar,显示底栏
 Shop in the bottom bar,底部栏显示“商店”
@@ -4104,3 +4119,23 @@ Shop in the bottom bar,底部栏显示“商店”
 "Hide film, show and game tags",隐藏影视和游戏标签
 "Hide the tags above a video's description that name the film, series, anime, book, podcast or game it's about. Location labels and effect tags have their own switches.",隐藏视频描述上方写明相关电影、剧集、动漫、书籍、播客或游戏名称的标签。位置标签和效果标签有各自的开关.
 transparent navigation bar transparent bottom bar translucent bar,透明导航栏 透明底栏 半透明底栏
+Keep your LIVE's quality up,保持你的直播画质
+"TikTok lowers your LIVE's picture size, frame rate and bitrate when your upload slows down or your phone works too hard. With this on, it stays at the quality it started with. Turn it on before you go LIVE. It needs a fast, steady upload. On a slow one your LIVE may stutter for viewers, and your phone may get warmer.",当你的上传变慢或手机负担过重时，TikTok 会降低你直播的画面尺寸、帧率和码率。开启后，直播会保持开始时的画质。请在开播前开启。这需要快速稳定的上传网络。上传较慢时，观众看到的直播可能会卡顿，手机也可能更热.
+Hide search words in captions,隐藏文案中的搜索词
+"TikTok puts a dotted line under some words in a caption, and tapping one opens a search. With this on they're plain text, and a tap on them does what it does on the rest of the caption.",TikTok 会在文案中的一些词下面加上虚线，点按这些词会打开搜索。开启后它们只是普通文字，点按时与点按文案的其他部分效果相同.
+Hide hashtags in captions,隐藏文案中的话题标签
+"Leave the hashtags out of captions, on videos and photo posts. The rest of the text stays, and a caption with nothing but hashtags takes no room.",在视频和照片帖子的文案中去掉话题标签。其余文字保留，只有话题标签的文案不占位置.
+Hide the line above the bottom bar,隐藏底栏上方的细线
+"Hide the thin light line along the top edge of the bottom bar, on the feed and on every other tab.",隐藏底栏上边缘的浅色细线，在信息流和其他所有选项卡中都有效.
+Hide the First comment label,隐藏“首条评论”标签
+Hide the label TikTok puts under the first comment on a video. The comment stays.,隐藏 TikTok 在视频首条评论下方显示的标签。评论本身保留.
+Hide See translation under captions,隐藏文案下方的“查看翻译”
+"Hide the See translation link under captions, on videos and photo posts, and the Translating and See original texts that take its place. A caption TikTok translates by itself still shows translated.",隐藏视频和照片帖子文案下方的“查看翻译”链接，以及取代它的“正在翻译”和“查看原文”文字。TikTok 自动翻译的文案仍显示译文.
+Comment sheet blur,评论面板模糊
+"Blurs the video behind the comments, more as you raise it. It shows best with a lower Comment sheet opacity. If that's at 100, the sheet turns a little see-through while this is above 0. Needs Android 12 and up.",模糊评论后面的视频，数值越高越模糊。调低“评论面板不透明度”时效果最明显。如果该值为 100，只要此值大于 0，面板就会变得略微透明。需要 Android 12 及以上版本.
+Hide the AI label,隐藏 AI 标签
+"Hide the line on a video that says it contains AI-generated media. The video stays. To skip those videos, use Hide AI-generated videos.",隐藏视频上说明内容含有 AI 生成媒体的那一行。视频会保留。要跳过这类视频，请使用“隐藏 AI 生成的视频”.
+Search this image,搜索此图片
+Image search is off for this post,此作品已关闭图片搜索
+Hide the + on my profile photo,隐藏我头像上的 +
+Take the small blue plus button off your picture on your own profile.,去掉你自己主页头像上的蓝色小加号按钮.

@@ -146,7 +146,10 @@ message Runs {
     string text = 2;
 }
 
+message DownloadsEndpoint {}
+
 message NavigationEndpoint {
+    optional DownloadsEndpoint downloadsEndpoint = 167315449;
     optional BrowseEndpoint browseEndpoint = 48687626;
     optional ReelWatchEndpoint reelWatchEndpoint = 139608561;
     optional CreationEntryEndpoint creationEntryEndpoint = 324622913;

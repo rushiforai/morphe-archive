@@ -110,7 +110,8 @@ final class ArchiveComments {
         final ArchiveModel.Where where;
         private final List<Chunk> chunks = new ArrayList<>();
         private final List<JSONObject> all = new ArrayList<>();
-        private final Map<String, JSONObject> byId = new HashMap<>();
+        /** Also read by other threads while a page is loading. */
+        private final Map<String, JSONObject> byId = new java.util.concurrent.ConcurrentHashMap<>();
         private final Set<String> seen = new HashSet<>();
         private long boundary;
         private boolean complete;
@@ -154,9 +155,8 @@ final class ArchiveComments {
         JSONObject at(int i) { return all.get(i); }
         boolean load(Source source) { return fetch(source); }
 
-        boolean knows(String commentId) {
-            synchronized (this) { return byId.containsKey(commentId); }
-        }
+        // Never waits for a page that is loading: every live comment thread asks this first.
+        boolean knows(String commentId) { return commentId != null && byId.containsKey(commentId); }
 
         /**
          * The forest for the top-level comments from {@code offset}: about {@link #PAGE_COMMENTS} comments, then a
@@ -202,7 +202,8 @@ final class ArchiveComments {
                 }
             }
             if (failed && trees.length() == 0 && chunks.isEmpty()) return null;
-            boolean more = next >= 0 || !complete && !failed;
+            // A failed read is not the end: its row asks for the same place again.
+            boolean more = next >= 0 || !complete;
             int total = Math.max(post.optInt("num_comments"), all.size());
             if (more) {
                 int count = remaining;
@@ -210,7 +211,7 @@ final class ArchiveComments {
                 trees.put(ArchiveModel.moreTree(Math.max(1, count), 0, cursor(key, next >= 0 ? next
                         : index), null, false));
             }
-            return ArchiveModel.forestOf(trees, total, more);
+            return ArchiveModel.forestOf(trees, total, more && !failed);
         }
 
         /** A comment and its replies (or only the replies), from the loaded part of the thread. */
@@ -247,6 +248,11 @@ final class ArchiveComments {
         Held held = new Held(Archive.bare(postFullname, "t3_"), post, where);
         synchronized (HELD) { HELD.put(postFullname, held); }
         return held;
+    }
+
+    /** The page at {@code cursor} could not be read now: only a row that asks for it again. */
+    static JSONObject retry(String cursor) throws JSONException {
+        return ArchiveModel.forestOf(new JSONArray().put(ArchiveModel.moreTree(1, 0, cursor, null, false)), 1, false);
     }
 
     static Held cached(String postFullname) {

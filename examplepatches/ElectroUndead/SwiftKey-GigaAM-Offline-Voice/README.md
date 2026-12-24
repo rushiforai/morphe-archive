@@ -1,6 +1,12 @@
 # SwiftKey + GigaAM + mods: offline dictation and UI
 
-A Morphe patch bundle for **Microsoft SwiftKey 9.13.21.4**. It adds offline dictation with three GigaAM models (Russian/English ONNX, technical GGUF and Ukrainian ONNX CTC) with RU/EN ↔ UK auto-switching by the keyboard layout, plus a set of optional UI and privacy mods from the `swiftkey-clipboard-patches` and `swiftkey-mods` projects. Morphe applies the changes to the keyboard's installation file (APK). Current bundle: **v0.7.24-gigaam-mods** (and **v0.7.24-beta.1** for Beta `9.13.22.5`) with **19 public patches** (10 enabled by default: runtime `.json`/`.zip` custom layout import in Mod settings, RU/EN/ES device-language mod UI, stored `.so` + `extractNativeLibs=false` install fix, fixed `En`/`Ru` button in `Kirhe`, scaled-down digits `0–9`, dash/hyphen spacing patch, 67 extra themes including **`Black Glossy Tight`**, and the stock 153 MB Microsoft Whisper model stripped). The previous branch for SwiftKey 9.13.19.3 (bundle 0.6.0, 21 patches) is kept in `legacy/swiftkey-9.13.19.3`.
+Source version **0.7.28** targets Microsoft SwiftKey **9.13.21.4**. The [catalog](patches-list.json) contains 23 patches, 9 enabled by default. The [published Morphe feed](patches-bundle.json) still serves **0.7.27**. Build from source to try the changes below.
+
+- Edit layouts in Layout Studio, import JBak2 XML or ZIP files and preview keys. Theme Studio edits keyboard styles.
+- Use Mod settings to back up settings, test the keyboard and adjust Liquid Glass. If the glass effect does not appear immediately, close and reopen the keyboard.
+- Select **Keys Cafe effects** for touch and swipe animations. **iOS key sounds** changes sounds only.
+- Select **GigaAM Ukrainian** alongside offline voice input to enable the Ukrainian model, download controls and layout switching. Punctuation depends on the model.
+- Extra keyboard themes keeps 9 stock themes and adds 66. Each ID appears once, including `Darkness_Transparent`.
 
 > **Author:** ElectroUndead — [github.com/ElectroUndead/SwiftKey-GigaAM-Offline-Voice](https://github.com/ElectroUndead/SwiftKey-GigaAM-Offline-Voice). Mods are taken from [M1zir/swiftkey-clipboard-patches](https://github.com/M1zir/swiftkey-clipboard-patches) and [gusruben/swiftkey-mods](https://github.com/gusruben/swiftkey-mods); layouts and themes are by Tanh and 4PDA. The full credits list is in the "Attribution" section below.
 
@@ -11,7 +17,7 @@ A Morphe patch bundle for **Microsoft SwiftKey 9.13.21.4**. It adds offline dict
 - **GigaAM v4 (ONNX)** dictation for regular Russian and English speech (model [Dmitriy-yiu/sherpa-onnx-nemo-transducer-punct-giga-am-v4-ru-en](https://huggingface.co/Dmitriy-yiu/sherpa-onnx-nemo-transducer-punct-giga-am-v4-ru-en-2026-11-28) based on [salute-developers/GigaAM](https://github.com/salute-developers/GigaAM));
 - **GigaAM-Dev (GGUF)** for speech with terms like `commit`, `Docker`, `API` and `GitHub` (model [alesha-pro/GigaAM-Dev-GGUF](https://huggingface.co/alesha-pro/GigaAM-Dev-GGUF) based on [salute-developers/GigaAM](https://github.com/salute-developers/GigaAM));
 - **GigaAM Ukrainian (ONNX CTC int8)** — offline Ukrainian dictation (repacked to ONNX int8 from [asfberlin/fast-ukrainian-asr](https://huggingface.co/asfberlin/fast-ukrainian-asr), MIT license, based on [salute-developers/GigaAM](https://github.com/salute-developers/GigaAM));
-- **auto-switching RU/EN ↔ UK by the keyboard layout** (enabled by default): swipe the space bar to "Українська" and dictation switches to `GigaAM Ukrainian`; switch back to Russian or English and it returns to the main engine (GGUF or ONNX v4);
+- With the Ukrainian patch and model installed, layout switching can select Ukrainian automatically;
 - "Streaming" mode (no duplicated text) and "On stop" mode;
 - long dictation until the mic is tapped again;
 - hold-to-talk dictation;
@@ -24,11 +30,11 @@ A Morphe patch bundle for **Microsoft SwiftKey 9.13.21.4**. It adds offline dict
 - extra long-press symbols on Russian and English layouts: «» quotes, em dash and en dash, slash, ellipsis, apostrophe, copyright, arrows, plus-minus, degree, approximately/not-equal, bullet and check mark — without switching to the symbol panel (patch disabled by default; layout files with symbols come from M@D--->M@X's build on 4PDA);
 - two-finger input à la Nintype (toolbar button, English only);
 - the **Capital I** button and other toolbar items;
-- **67 extra keyboard themes** bundled with the patch, including `Black Glossy Tight` (enabled by default);
+- **66 extra keyboard themes** bundled with the patch, including `Black Glossy Tight` (enabled by default);
 - clipboard: history is kept forever (enabled by default), pinned items stay on top, optional Mac sync;
 - toolbar editor: which buttons to show in SwiftKey and in what order;
-- disabling telemetry and the cloud sign-in prompt (both enabled by default);
-- Microsoft sign-in without the browser check (enabled by default): backup and sync work on the regular package, sign-in does not work on the clone (see "Limitations");
+- telemetry and tracking controls;
+
 - legacy Arabic 123 layout (enabled by default);
 - log export from the Mods screen ("Debug" section) for troubleshooting;
 - SDK-level tracking disable, Android settings backup and install alongside the original (clone).
@@ -49,11 +55,11 @@ A Morphe patch bundle for **Microsoft SwiftKey 9.13.21.4**. It adds offline dict
 6. Open **SwiftKey Settings → GigaAM Voice Input (SwiftKey)**.
 7. Download the model you need and select it in the settings.
 
-Ready-made `.mpp` files are available in GitHub releases ([v0.7.24-gigaam-mods](https://github.com/ElectroUndead/SwiftKey-GigaAM-Offline-Voice/releases/tag/v0.7.24-gigaam-mods) for release `9.13.21.4` and [v0.7.24-beta.1](https://github.com/ElectroUndead/SwiftKey-GigaAM-Offline-Voice/releases/tag/v0.7.24-beta.1) for beta `9.13.22.5`), or you can connect them directly as remote sources in Morphe Manager.
+Ready-made `.mpp` files are available in GitHub releases ([v0.7.27-gigaam-mods](https://github.com/ElectroUndead/SwiftKey-GigaAM-Offline-Voice/releases/tag/v0.7.27-gigaam-mods) for release `9.13.21.4` and [v0.7.25-beta.1](https://github.com/ElectroUndead/SwiftKey-GigaAM-Offline-Voice/releases/tag/v0.7.25-beta.1) for beta `9.13.22.5`), or you can connect them directly as remote sources in Morphe Manager.
 
 Ready-made APKs (release, clone and beta `9.13.22.5`, slim `arm64-v8a`, no stock Whisper and no extra language packs) and both `.mpp` files are on Yandex Disk ([folder with current builds](https://yadi.sk/d/JdJRbO2WQrChTQ)). The regular `com.touchtype.swiftkey` package is signed with its own key, so the official store version has to be removed before installing; the clone and the beta install alongside the original. x86 and x86_64 builds for emulators do not contain the GigaAM libraries (they are arm64 only), so offline dictation does not work in them.
 
-By default Morphe enables 5 of the 19 patches: Offline GigaAM v4 voice input, English (US) by default, Microsoft sign-in without browser check, Extra keyboard themes (including `Black Glossy Tight`), Toolbar settings, Disable telemetry, Disable cloud sign-in prompt, Legacy Arabic 123 layout, Fix dash and hyphen spacing and Keep clipboard history forever. The other 15 (including the custom layouts and iOS key sounds) are enabled individually in expert mode.
+Default selection in the 0.7.28 source catalog: Disable telemetry and tracking, Extra keyboard themes, Keep clipboard history forever, Layout Studio (visual layout editor), Legacy Arabic 123 layout, Offline GigaAM v4 voice input, Text editing panel, Theme Studio (live style.json editor), Toolbar settings.
 
 The detailed guide is in [docs/INSTALL.md](docs/INSTALL.md).
 
@@ -84,7 +90,7 @@ Ready-made builds are larger on disk than before, but take **no unpacked space i
 | **SwiftKey core + resources and DEX** | ~45–50 MB | The keyboard itself, `resources.arsc`, bundled dictionaries (`ru`/`en`/`uk`), `assets` |
 | **`sherpa-onnx` engine** (`libonnxruntime.so`, `libsherpa-onnx-*.so`, `libc++_shared.so`) | ~42 MB stored | Offline engine for `GigaAM v4 (ONNX)` and `GigaAM Ukrainian` |
 | **`transcribe.cpp` engine** (`libtranscribe*.so`, `libggml*.so`) | ~58 MB stored | Offline engine for the technical `GigaAM-Dev (GGUF)` model (shares `libc++_shared.so` with sherpa-onnx) |
-| **Theme, layout and sound assets** | ~30 MB | 67 extra themes, 29 custom layouts, iOS sounds |
+| **Theme, layout and sound assets** | ~30 MB | 66 extra themes, 29 custom layouts, iOS sounds |
 
 All native libraries together take ~110 MB stored (and about 35 MB compressed); in a compressed build the system would unpack those ~110 MB into `/data` at install time.
 
@@ -94,7 +100,7 @@ All native libraries together take ~110 MB stored (and about 35 MB compressed); 
 - **On stop** — speak with pauses, then tap the mic again and the finished text is inserted into the field.
 - **When to stop the microphone (streaming)** — after 3 or 5 seconds of silence the mic turns off by itself. "Tap only" allows pauses until you stop manually. One recording is capped at 10 minutes.
 - **Hold-to-talk dictation** — hold the mic, speak, release.
-- **Auto-switch to Ukrainian by keyboard layout** — enabled by default; if `GigaAM Ukrainian` is downloaded, swiping the space bar to "Українська" switches to the Ukrainian engine, and switching back to Russian or English returns to the selected main engine (GGUF or ONNX v4).
+- **Ukrainian layout switching** requires the optional Ukrainian patch and downloaded model.
 
 If the selected model is not downloaded, SwiftKey falls back to its built-in voice input.
 
@@ -106,10 +112,10 @@ The base project is [M1zir/swiftkey-clipboard-patches](https://github.com/M1zir/
 
 - clipboard: history kept forever (enabled by default), pinned clips on top, Mac sync (SyncClipboard server on macOS: password import/export, HTTPS only with a pinned certificate);
 - toolbar: editor for buttons and their order;
-- privacy: disable telemetry and disable the cloud sign-in prompt (both enabled by default);
+- privacy: disable telemetry and tracking;
 - legacy Arabic 123 layout as a separate choice in Languages (enabled by default).
 
-The v0.7.x release line (currently **v0.7.24-gigaam-mods**) also ports features from [gusruben/swiftkey-mods](https://github.com/gusruben/swiftkey-mods) (GPL-3.0, adapted to Morphe and SwiftKey 9.13.21.4):
+The v0.7.x release line (currently **v0.7.27-gigaam-mods**) also ports features from [gusruben/swiftkey-mods](https://github.com/gusruben/swiftkey-mods) (GPL-3.0, adapted to Morphe and SwiftKey 9.13.21.4):
 
 - visuals: rainbow swipe trail, key press ripple, watermark key hints, hide space bar logo;
 - input: two-finger swipe (Nintype, English only), the Capital I button;
@@ -121,7 +127,7 @@ Own additions on top of these bases:
 - offline dictation **GigaAM v4 (ONNX)** ([Dmitriy-yiu](https://huggingface.co/Dmitriy-yiu/sherpa-onnx-nemo-transducer-punct-giga-am-v4-ru-en-2026-11-28)), **GigaAM-Dev (GGUF)** ([alesha-pro/GigaAM-Dev-GGUF](https://huggingface.co/alesha-pro/GigaAM-Dev-GGUF)) and **GigaAM Ukrainian (ONNX CTC int8)** — the main feature of the bundle; the Ukrainian model is repacked in [ElectroUndead/sherpa-onnx-gigaam-ukrainian-ctc-int8](https://huggingface.co/ElectroUndead/sherpa-onnx-gigaam-ukrainian-ctc-int8) from [asfberlin/fast-ukrainian-asr](https://huggingface.co/asfberlin/fast-ukrainian-asr) (MIT) based on [salute-developers/GigaAM](https://github.com/salute-developers/GigaAM);
 - RU/EN ↔ UK auto-switching by the current keyboard layout and protection against duplicate text in streaming mode;
 - Microsoft sign-in without the browser check: bypasses the local browser preflight in SwiftKey on the regular package (does not work on the clone because of Microsoft's server, see "Limitations");
-- 67 extra keyboard themes (including the tight black glossy `Black Glossy Tight` and themes from `Tanh`'s pack);
+- 66 extra keyboard themes (including the tight black glossy `Black Glossy Tight` and themes from `Tanh`'s pack);
 - extra symbols on layouts (RU and EN-US on long-press; layout files are M@D--->M@X's build on 4PDA, ported byte for byte);
 - log export from the Mods settings screen;
 - English UI and English patch names/descriptions.

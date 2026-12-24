@@ -9,6 +9,7 @@ import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
@@ -27,7 +28,8 @@ internal const val XHE_TRANSCODE = "xhe_transcode"
 internal const val SHARE_MEDIA_NAME = "orca_share_media"
 
 private const val FILE = "Ljava/io/File;"
-private const val OPEN_COPY = "Ljava/io/FileOutputStream;-><init>(${FILE}Z)V"
+private const val COPY_STREAM = "Ljava/io/FileOutputStream;"
+private const val OPEN_COPY = "$COPY_STREAM-><init>(${FILE}Z)V"
 private const val CLOSE_COPY = "Ljava/io/OutputStream;->close()V"
 private const val FROM_FILE = "Landroid/net/Uri;->fromFile($FILE)Landroid/net/Uri;"
 internal const val XHE_AUDIO_HELPER = "Lapp/hushmessenger/extension/XheAudio;->fixSharedFile($FILE)V"
@@ -47,31 +49,49 @@ private fun ReferenceInstruction.ref() = reference.toString()
  * Index of the `Uri.fromFile` that points the new attachment at Messenger's finished copy of a shared item. The copy
  * ends like this:
  *
- *     invoke-direct {vOut, vFile, vAppend}, FileOutputStream-><init>(File, Z)V
- *     invoke-static {vIn, vOut}, <copy>(InputStream, OutputStream)V
+ *     invoke-static {vFile, vModes}, <open>(File, ...)FileOutputStream
+ *     move-result-object vOut
+ *     invoke-static {vIn, vOut}, <copy>(InputStream, OutputStream)J
  *     invoke-virtual {vOut}, OutputStream->close()V
  *     invoke-static {vFile}, Uri->fromFile(File)Uri             <- the helper goes in before this
  *
- * 587's copy returns the byte count as a long, which the share drops. Null when the method has no such site, or more
- * than one.
+ * 591 keeps the stream's constructor in a helper of its own ([opensCopy]). The copy returns the byte count as a long,
+ * which the share drops. Null when the method has no such site, or more than one.
  */
 internal fun Method.shareCopySite(): Int? {
     val code = implementation?.instructions?.toList() ?: return null
-    val sites = (3 until code.size).filter { at ->
+    val sites = (4 until code.size).filter { at ->
         val point = code[at] as? FiveRegisterInstruction
         val close = code[at - 1] as? FiveRegisterInstruction
         val copy = code[at - 2] as? FiveRegisterInstruction
-        val open = code[at - 3] as? FiveRegisterInstruction
+        val open = code[at - 4] as? FiveRegisterInstruction
         val copier = (copy as? ReferenceInstruction)?.reference as? MethodReference
         point != null && close != null && copy != null && open != null && copier != null &&
             point.opcode == Opcode.INVOKE_STATIC && (point as ReferenceInstruction).ref() == FROM_FILE &&
             close.opcode == Opcode.INVOKE_VIRTUAL && (close as ReferenceInstruction).ref() == CLOSE_COPY &&
             copy.opcode == Opcode.INVOKE_STATIC && copier.returnType in setOf("V", "J") &&
             copier.parameterTypes.map { it.toString() } == listOf("Ljava/io/InputStream;", "Ljava/io/OutputStream;") &&
-            open.opcode == Opcode.INVOKE_DIRECT && (open as ReferenceInstruction).ref() == OPEN_COPY &&
-            open.registerD == point.registerC && open.registerC == close.registerC && copy.registerD == close.registerC
+            open.opcode == Opcode.INVOKE_STATIC && code.copyOpener(at) != null && open.registerC == point.registerC &&
+            code[at - 3].opcode == Opcode.MOVE_RESULT_OBJECT && (code[at - 3] as OneRegisterInstruction).registerA == close.registerC &&
+            copy.registerD == close.registerC
     }
     return sites.singleOrNull()
+}
+
+/** The call that opens the copy ending at [site], when it hands back a FileOutputStream and takes the File first. */
+private fun List<Instruction>.copyOpener(site: Int): MethodReference? =
+    ((this[site - 4] as? ReferenceInstruction)?.reference as? MethodReference)
+        ?.takeIf { it.returnType == COPY_STREAM && it.parameterTypes.firstOrNull()?.toString() == FILE }
+
+/** Whether this static ends by opening its first parameter's File, which nothing overwrites, and handing that stream back. */
+private fun Method.opensCopy(): Boolean {
+    val code = implementation?.instructions?.toList() ?: return false
+    if (!AccessFlags.STATIC.isSet(accessFlags) || code.size < 2) return false
+    val open = code[code.size - 2] as? FiveRegisterInstruction ?: return false
+    val file = parameterRegister(0)
+    return open.opcode == Opcode.INVOKE_DIRECT && (open as ReferenceInstruction).ref() == OPEN_COPY && open.registerD == file &&
+        code.last().opcode == Opcode.RETURN_OBJECT && (code.last() as OneRegisterInstruction).registerA == open.registerC &&
+        code.none { it.writes(file) || it is OffsetInstruction }
 }
 
 /**
@@ -85,9 +105,13 @@ internal fun Method.isShareCopy(): Boolean =
         implementation?.instructions?.any { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == SHARE_MEDIA_NAME } == true &&
         shareCopySite() != null
 
-/** The one share copy, or none when more than one method looks like it. */
-internal fun findXheAudio(classes: Iterable<ClassDef>): List<Method> =
-    classes.flatMap { it.methods }.filter { it.isShareCopy() }.let { if (it.size == 1) it else emptyList() }
+/** The one share copy, or none when more than one method looks like it, or when its stream isn't opened on its File. */
+internal fun findXheAudio(classes: Iterable<ClassDef>): List<Method> {
+    val copy = classes.flatMap { it.methods }.filter { it.isShareCopy() }.singleOrNull() ?: return emptyList()
+    val opener = copy.implementation!!.instructions.toList().copyOpener(copy.shareCopySite()!!)!!
+    val opens = classes.classesByType()[opener.definingClass]?.methods?.singleOrNull { it.hookId() == opener.toString() }?.opensCopy()
+    return if (opens == true) listOf(copy) else emptyList()
+}
 
 internal fun MutableMethod.validateXheAudio(): Int {
     if (!isShareCopy()) xheChanged("unexpected copy ${hookId()}")

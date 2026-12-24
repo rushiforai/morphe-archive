@@ -8,8 +8,14 @@
 // Crack keeps variants only for the newest turn, so a turn counts as settled once a later message
 // follows it, and of a settled turn's variants the newest listed is taken.
 //
+// A story event adds messages of its own, its direction among them. They tell the story but are neither
+// the player's nor a reply, so they lead up to the reply after them, as the opening message does. Until
+// a later message follows, a reroll of the reply before them can take them back, and they are left out.
+//
 // A fork's chat starts with the messages it copied, which keep their IDs and the chat they were
 // first written in. Hashes leave that chat out, so a copied message hashes as it does where it is from.
+
+import { isEventMessage } from '../../../lib/crack-chat.ts';
 
 /** A stored message of Crack's, as far as the learner reads it. */
 export interface StoredMessage {
@@ -23,6 +29,8 @@ export interface StoredMessage {
   reroll: boolean;
   /** Crack's status of the message, '' when it names none. */
   status: string;
+  /** Names a story event's own message. */
+  kind?: string;
 }
 
 /** A message of the selected history. */
@@ -64,10 +72,13 @@ export function hashText(text: string): string {
 /** Statuses under which a message is not finished. A message that names another, or none, is. */
 const UNFINISHED = new Set(['generating', 'streaming', 'pending', 'failed', 'error']);
 
-const isReply = (message: StoredMessage) => message.role === 'assistant' && !!message.parentTurnId;
+const isReply = (message: StoredMessage) =>
+  message.role === 'assistant' && !!message.parentTurnId && !isEventMessage(message);
 const unfinishedAt = (messages: ReadonlyArray<StoredMessage>) =>
   messages.findIndex(
-    (message) => !message.content.trim() || UNFINISHED.has(message.status.toLowerCase()),
+    (message) =>
+      (!message.content.trim() && !isEventMessage(message)) ||
+      UNFINISHED.has(message.status.toLowerCase()),
   );
 
 /** Whether an unfinished message ends the selected history early, so what follows it is not known. */
@@ -78,7 +89,8 @@ export const cutShort = (messages: ReadonlyArray<StoredMessage>): boolean =>
  * The selected history of messages listed oldest first. `typed` gives what the player typed for a
  * message that holds blocks the chat plugin added. Otherwise `additions` holds, by message ID, the
  * exact text earlier versions of this plugin recorded adding to a message, which is taken off its end. A message without text is a placeholder
- * of a reply being written and is left out, and so is everything after an unfinished one.
+ * of a reply being written and is left out, and so is everything after an unfinished one. Of a story
+ * event's messages, those without text are left out, and those no later message follows yet.
  */
 export function selectHistory(
   messages: ReadonlyArray<StoredMessage>,
@@ -87,13 +99,13 @@ export function selectHistory(
 ): Array<Line> {
   const unfinished = unfinishedAt(messages);
   const finished = unfinished < 0 ? messages : messages.slice(0, unfinished);
-  const selected = finished.filter(
-    (message, index) =>
-      !isReply(message) ||
-      !finished
-        .slice(index + 1)
-        .some((later) => isReply(later) && later.parentTurnId === message.parentTurnId),
-  );
+  const selected = finished.filter((message, index) => {
+    const later = finished.slice(index + 1);
+    return isEventMessage(message)
+      ? !!message.content.trim() && later.some((each) => !isEventMessage(each))
+      : !isReply(message) ||
+          !later.some((each) => isReply(each) && each.parentTurnId === message.parentTurnId);
+  });
   return selected.map((message, index) => {
     const addition = additions.get(message.id);
     const text = (

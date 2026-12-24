@@ -22,7 +22,7 @@ public class LabelTabStoreTest {
     public void defaultsAreBuiltInsThenLabelsInZaloOrder() {
         LabelTabStore store = LabelTabStore.parse(null);
         assertEquals(LabelTabStore.BUILT_IN, store.visibleTabs(NO_TAGS));
-        assertEquals(expected("all", "other", "unread", "personal", "groups", "tag:7", "tag:3"),
+        assertEquals(expected("all", "focused", "other", "unread", "personal", "groups", "tag:7", "tag:3"),
             store.visibleTabs(Arrays.asList(7, 3)));
     }
 
@@ -31,7 +31,7 @@ public class LabelTabStoreTest {
         LabelTabStore store = LabelTabStore.parse(null);
         store.setOrder(Arrays.asList("all", "tag:1", "groups", "other", "unread", "personal", "tag:2"), Arrays.asList(1, 2));
         LabelTabStore copy = LabelTabStore.parse(store.serialize());
-        assertEquals(expected("all", "tag:1", "groups", "other", "unread", "personal", "tag:2", "tag:9"),
+        assertEquals(expected("all", "focused", "tag:1", "groups", "other", "unread", "personal", "tag:2", "tag:9"),
             copy.visibleTabs(Arrays.asList(1, 2, 9)));
     }
 
@@ -44,10 +44,22 @@ public class LabelTabStoreTest {
         assertEquals(LabelTabStore.BUILT_IN, store.visibleTabs(NO_TAGS));
         assertTrue(store.serialize().contains("tag:5"));
         assertTrue(store.isHidden("tag:6"));
-        assertEquals(expected("all", "tag:5", "other", "unread", "personal", "groups"),
+        assertEquals(expected("all", "focused", "tag:5", "other", "unread", "personal", "groups"),
             store.visibleTabs(Arrays.asList(5, 6)));
         // Label 5 deleted.
-        assertEquals(expected("all", "other", "unread", "personal", "groups"), store.visibleTabs(Arrays.asList(6)));
+        assertEquals(expected("all", "focused", "other", "unread", "personal", "groups"), store.visibleTabs(Arrays.asList(6)));
+    }
+
+    @Test
+    public void focusedJoinsAnOlderOrderAfterAllAndStaysWhereTheUserPutsIt() {
+        LabelTabStore store = LabelTabStore.parse("order=all,groups,other,unread,personal\nhidden=unread\n");
+        assertEquals(expected("all", "focused", "groups", "other", "personal"), store.visibleTabs(NO_TAGS));
+        store.setOrder(expected("all", "groups", "other", "unread", "personal", "focused"), NO_TAGS);
+        store.setHidden("other", true);
+        LabelTabStore copy = LabelTabStore.parse(store.serialize());
+        assertEquals(expected("all", "groups", "personal", "focused"), copy.visibleTabs(NO_TAGS));
+        copy.setHidden(LabelTabStore.FOCUSED, true);
+        assertFalse(LabelTabStore.parse(copy.serialize()).visibleTabs(NO_TAGS).contains("focused"));
     }
 
     @Test

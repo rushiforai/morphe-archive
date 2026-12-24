@@ -1,6 +1,6 @@
 # APKPure
 
-Patches for **APKPure** (`com.apkpure.aegon`), version `3.20.8605`, as an APK from APKPure.
+Patches for **APKPure** (`com.apkpure.aegon`), versions `3.20.8605` and `3.20.8606`, as an APK from APKPure.
 
 ## Patches
 
@@ -19,22 +19,6 @@ Every patch is on by default. Morphe Manager groups them by category.
 | Privacy | Disable analytics | On | Turns off analytics and tracking (Firebase, Facebook App Events, AppMetrica, Tencent Bugly, RMonitor, Beacon and Qimei device IDs) and removes the dialog that asks to send Android device info. |
 | Privacy | Disable auto scan | On | Stops the Me page from scanning the storage for junk files every time it opens. |
 
-## How the patches work
-
-**Hide ads** does not start the ad system, which also removes the splash ad, and also opens the Store at once when the server still sends a splash ad, the same exit the app takes when it has no ad.
-
-Most "Hide" patches stub the bind method of the card class the server places on a page, so the card stays hidden wherever it appears. Cards that are a top-level list item also get a height of 0, so no empty gap is left behind. **Hide promos** and **Hide Telegram channel** also hide the Game Discount banner and the Telegram card on the Me page in the layout, and **Hide promos** empties the footer cards of the App Management tabs.
-
-Most "Hide" patches stub the bind method of the card class the server places on a page, so the card stays hidden wherever it appears. Cards that are a top-level list item also get a height of 0, so no empty gap is left behind.
-
-**Hide Games and Tools tabs** removes the two entries from the tab list the navigation bar is built from, so only Store and Me are left.
-
-**Disable animated icons** also makes the experiment lookup answer "off" for the share animation. **Hide Telegram channel** also drops the community button the server sends, so the toolbar keeps its share icon. **Static search hint** stops the server hints from replacing the search box text.
-
-**GmsCore support** sends the app's "Continue with Google" to microG RE with APKPure's original signing certificate SHA-1. APKPure's own sign-in code is in a plugin it downloads at runtime, so the patch replaces the app's call into that plugin and uses the plugin's Play services classes to talk to microG RE.
-
-**Disable analytics** stubs the Firebase, Facebook, AppMetrica, Tencent Bugly, RMonitor, Beacon and Qimei startup and report paths, and skips the User Experience Improvement Plan dialog.
-
 ## Known limits
 
 - **Hide Games and Tools tabs**: links or notifications that open one of the removed tabs were not tested.
@@ -51,5 +35,5 @@ See the [repo README](../../README.md).
 With [morphe-desktop](https://github.com/MorpheApp/morphe-cli/releases) (needs Java 21):
 
 ```bash
-java -jar morphe-desktop-2.2.0-all.jar patch -p patches/build/libs/patches-<version>.mpp -o apkpure-patched.apk <APKPure 3.20.8605 APK>
+java -jar morphe-desktop-2.2.0-all.jar patch -p patches/build/libs/patches-<version>.mpp -o apkpure-patched.apk <APKPure 3.20.8606 APK>
 ```

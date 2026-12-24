@@ -18,7 +18,7 @@ import dev.hyzor.patches.util.returnEarly
 @Suppress("unused")
 val enablePremiumPatch = patch(
     name = "Enable Premium",
-    description = "Unlocks Sleep as Android Premium. Tap Wait I already Paid when Prompted",
+    description = "Unlocks Sleep as Android Premium. Tap \"Wait I already Paid\" when prompted.",
     default = true,
 ) {
     compatibleWith(SLEEP)

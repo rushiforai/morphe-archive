@@ -15,6 +15,7 @@ import { statement } from '../compose/recall.ts';
 import type { Entry, RoomView } from '../store/view.ts';
 import { candidates, sentences } from './candidates.ts';
 import type { Pair } from './candidates.ts';
+import type { Criteria, PromptEdit } from '../prompts.ts';
 import renderQuestion from './question.hbs';
 
 /** The probability from which a sentence counts as contradicting a memory. A first guess, not measured. */
@@ -68,22 +69,33 @@ export interface ContinuityDeps {
   ): Promise<ReadonlyArray<ReadonlyArray<{ revision: number; score: number }>> | null>;
   /** Whether rooms find memories by semantic search, never by words, as recall does. */
   semantic?(): boolean;
+  /** The player's edit of what counts as a contradiction. */
+  prompt(): PromptEdit;
   warn(message: string): void;
   log(message: string): void;
 }
 
-function question(pair: Pair): NoulQuestion {
+/** What a pair is asked, whose criteria the player may replace. */
+export const CONTRADICTION: Criteria = {
+  true: 'The sentence states as fact, in the present of the story, something that cannot be true while the memory holds, and nothing in the reply or player_message explains the change.',
+  false:
+    'The sentence agrees with the memory or is about something else, or the reply or player_message shows the change happening, such as a handover, a move, or a kept promise, or the sentence is a flashback, a lie, a guess, a wish, or a hypothetical, or who or what it speaks of is unclear.',
+};
+
+const CONTRADICTION_BY_RULES: Criteria = {
+  true: 'By the rules, the sentence contradicts the memory.',
+  false: 'By the rules, the sentence does not contradict the memory.',
+};
+
+function question(pair: Pair, edit: PromptEdit): NoulQuestion {
   return {
     instructions: renderQuestion({
+      ...edit,
       memory: statement(pair.entry),
       passage: pair.passage,
       around: pair.around,
     }),
-    criteria: {
-      true: 'The sentence states as fact, in the present of the story, something that cannot be true while the memory holds, and nothing in the reply or player_message explains the change.',
-      false:
-        'The sentence agrees with the memory or is about something else, or the reply or player_message shows the change happening, such as a handover, a move, or a kept promise, or the sentence is a flashback, a lie, a guess, a wish, or a hypothetical, or who or what it speaks of is unclear.',
-    },
+    criteria: edit.own ? CONTRADICTION_BY_RULES : CONTRADICTION,
   };
 }
 
@@ -161,7 +173,7 @@ export function createContinuity(deps: ContinuityDeps): Continuity {
       return;
     }
     const questions = Object.fromEntries(
-      pairs.map((pair, index) => [`pair_${index}`, question(pair)]),
+      pairs.map((pair, index) => [`pair_${index}`, question(pair, deps.prompt())]),
     );
     const answer = await deps.ai.decide({ player_message: held.asked }, questions, {
       credential,

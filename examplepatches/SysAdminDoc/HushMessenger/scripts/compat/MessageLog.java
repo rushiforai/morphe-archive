@@ -512,9 +512,9 @@ final class MessageLog {
     static final String MEDIA_PREFETCH_TASK = "ForegroundPrefetchMediaMessages";
 
     /**
-     * message_log_prefetch: the media prefetcher's one instance (String, String)V method that queues under
-     * ForegroundPrefetchMediaMessages and makes one task of a new class whose constructor takes the prefetcher and both
-     * strings, the task's register fitting four bits, then puts that task in a Runnable field. Mirrors MessageLogPrefetch.kt.
+     * message_log_prefetch: the media prefetcher's one instance (Integer, String, String)V method that queues under
+     * ForegroundPrefetchMediaMessages and makes one task of a new class whose constructor takes the prefetcher and all
+     * three, the task's register fitting four bits, then puts that task in a Runnable field. Mirrors MessageLogPrefetch.kt.
      */
     static List<Method> messageLogPrefetch(List<ClassDef> classes) {
         var found = new ArrayList<Method>();
@@ -524,10 +524,10 @@ final class MessageLog {
 
     static boolean messageLogPrefetchSite(Method method) {
         if (AccessFlags.STATIC.isSet(method.getAccessFlags()) || !"V".equals(method.getReturnType())) return false;
-        if (!refParams(method).equals(List.of("Ljava/lang/String;", "Ljava/lang/String;"))) return false;
+        if (!refParams(method).equals(List.of("Ljava/lang/Integer;", "Ljava/lang/String;", "Ljava/lang/String;"))) return false;
         if (method.getImplementation() == null || !stringsOf(method).contains(MEDIA_PREFETCH_TASK)) return false;
         var code = instructions(method);
-        var wanted = List.of(method.getDefiningClass(), "Ljava/lang/String;", "Ljava/lang/String;");
+        var wanted = List.of(method.getDefiningClass(), "Ljava/lang/Integer;", "Ljava/lang/String;", "Ljava/lang/String;");
         int built = -1;
         for (int at = 0; at < code.size(); at++) {
             var call = code.get(at);
@@ -813,61 +813,56 @@ final class MessageLog {
         return false;
     }
 
+    static final Set<Opcode> WIDE_MOVES = Set.of(Opcode.MOVE_WIDE, Opcode.MOVE_WIDE_FROM16, Opcode.MOVE_WIDE_16);
+
+    /** The one write that sets a wide pair on every way to {@code at}, or -1. */
+    static int wideDefinition(Method method, int at, int register) {
+        var low = definitionsAt(method, at, register);
+        var high = definitionsAt(method, at, register + 1);
+        return low != null && low.size() == 1 && low.equals(high) ? low.iterator().next() : -1;
+    }
+
     /**
      * OriginalVideo.kt's videoPassthroughSite: the one size check against the bitrate limit plus Messenger's configured
-     * margin, with the limit arithmetic, the metadata reads and the registers the hook needs all where 583 has them.
+     * margin, with the limit arithmetic, the metadata reads and the registers the hook needs all where 591 has them.
      */
     static boolean videoPassthroughSite(Method method) {
         var code = instructions(method);
         var sites = new ArrayList<Integer>();
-        for (int c = 9; c < code.size() - 1; c++) {
-            if (code.get(c).getOpcode() != Opcode.CMP_LONG) continue;
-            boolean configured = c >= 11 && code.get(c + 1).getOpcode() == Opcode.IF_LTZ &&
+        for (int c = 9; c < code.size() - 1; c++)
+            if (code.get(c).getOpcode() == Opcode.CMP_LONG && code.get(c + 1).getOpcode() == Opcode.IF_LTZ &&
                 code.get(c - 6).getOpcode() == Opcode.CONST_WIDE_16 && Long.valueOf(8000L).equals(wide(code.get(c - 6))) &&
-                isNarrow(code.get(c - 3), 1000);
-            boolean constant = code.get(c + 1).getOpcode() == Opcode.IF_GEZ &&
-                code.get(c - 4).getOpcode() == Opcode.CONST_WIDE_16 && Long.valueOf(8000L).equals(wide(code.get(c - 4))) &&
-                code.get(c - 2).getOpcode() == Opcode.CONST_WIDE_32 && Long.valueOf(5_000_000L).equals(wide(code.get(c - 2))) &&
-                code.get(c - 3).getOpcode() == Opcode.DIV_LONG_2ADDR && code.get(c - 5).getOpcode() == Opcode.MUL_LONG_2ADDR;
-            if (configured || constant) sites.add(c);
-        }
+                isNarrow(code.get(c - 3), 1000)) sites.add(c);
         if (sites.size() != 1) return false;
         int c = sites.get(0);
-        boolean constant = code.get(c - 2).getOpcode() == Opcode.CONST_WIDE_32 && Long.valueOf(5_000_000L).equals(wide(code.get(c - 2)));
         var cmp = (ThreeRegisterInstruction) code.get(c);
         int limit = cmp.getRegisterC(), size = cmp.getRegisterB(), result = cmp.getRegisterA();
         var add = twoRegister(code, c - 1, Opcode.ADD_LONG_2ADDR);
-        var div = twoRegister(code, constant ? c - 3 : c - 5, Opcode.DIV_LONG_2ADDR);
-        var mul = twoRegister(code, constant ? c - 5 : c - 7, Opcode.MUL_LONG_2ADDR);
-        var duration = twoRegister(code, constant ? c - 6 : c - 8, Opcode.IGET_WIDE);
-        var widen = twoRegister(code, constant ? c - 7 : c - 9, Opcode.INT_TO_LONG);
-        var bytes = twoRegister(code, constant ? c - 9 : c - 11, Opcode.IGET_WIDE);
-        if (add == null || div == null || mul == null || duration == null || widen == null || bytes == null) return false;
-        int temp = register(code.get(constant ? c - 2 : c - 6));
-        if (constant) {
-            if (register(code.get(c - 2)) != temp) return false;
-        } else {
-            var widenMargin = twoRegister(code, c - 2, Opcode.INT_TO_LONG);
-            var margin = twoRegister(code, c - 3, Opcode.MUL_INT_LIT16);
-            if (widenMargin == null || margin == null || widenMargin.getRegisterA() != temp || widenMargin.getRegisterB() != temp ||
-                margin.getRegisterA() != temp || margin.getRegisterB() != temp) return false;
-        }
+        var widenMargin = twoRegister(code, c - 2, Opcode.INT_TO_LONG);
+        var margin = twoRegister(code, c - 3, Opcode.MUL_INT_LIT16);
+        var div = twoRegister(code, c - 5, Opcode.DIV_LONG_2ADDR);
+        int temp = register(code.get(c - 6));
+        var mul = twoRegister(code, c - 7, Opcode.MUL_LONG_2ADDR);
+        var duration = twoRegister(code, c - 8, Opcode.IGET_WIDE);
+        var widen = twoRegister(code, c - 9, Opcode.INT_TO_LONG);
+        if (add == null || widenMargin == null || margin == null || div == null || mul == null || duration == null || widen == null) return false;
+        if (widenMargin.getRegisterA() != temp || widenMargin.getRegisterB() != temp || margin.getRegisterA() != temp || margin.getRegisterB() != temp) return false;
         if (add.getRegisterA() != limit || add.getRegisterB() != temp || div.getRegisterA() != limit ||
-            div.getRegisterB() != temp || mul.getRegisterA() != limit || mul.getRegisterB() != duration.getRegisterA() ||
-            widen.getRegisterA() != limit || widen.getRegisterB() != limit) return false;
+            div.getRegisterB() != temp || mul.getRegisterA() != limit || mul.getRegisterB() != duration.getRegisterA() || widen.getRegisterA() != limit) return false;
+        // The size is read far ahead of the limit and moved out of the way, with one write behind it on every way here.
+        int read = wideDefinition(method, c, size);
+        if (read >= 0 && WIDE_MOVES.contains(code.get(read).getOpcode())) read = wideDefinition(method, read, ((TwoRegisterInstruction) code.get(read)).getRegisterB());
+        var bytes = read < 0 ? null : twoRegister(code, read, Opcode.IGET_WIDE);
+        if (bytes == null) return false;
         var bytesField = (FieldReference) ((ReferenceInstruction) bytes).getReference();
         var durationField = (FieldReference) ((ReferenceInstruction) duration).getReference();
-        if (bytes.getRegisterA() != size || !"J".equals(bytesField.getType()) || !"J".equals(durationField.getType()) ||
+        if (!"J".equals(bytesField.getType()) || !"J".equals(durationField.getType()) ||
             !bytesField.getDefiningClass().equals(durationField.getDefiningClass()) || bytesField.getName().equals(durationField.getName()) ||
-            bytes.getRegisterB() != duration.getRegisterB()) return false;
-        // Nothing between the size read and the compare may write the size pair.
-        for (int at = (constant ? c - 8 : c - 10); at < c; at++) {
-            if (!(code.get(at) instanceof OneRegisterInstruction one)) continue;
-            int written = one.getRegisterA();
-            if (written == size || written == size + 1 || written + 1 == size) return false;
-        }
-        return register(code.get(c + 1)) == result && !mediaTargets(method).contains(c + 1) &&
-            result <= 15 && size + 1 <= 15 && result != size && result != size + 1;
+            !definitionsAt(method, read, bytes.getRegisterB()).equals(definitionsAt(method, c - 8, duration.getRegisterB()))) return false;
+        // The hook copies the size over the limit, so that pair has to be reachable by a plain invoke and read by nothing after.
+        return register(code.get(c + 1)) == result && !mediaTargets(method).contains(c + 1) && result <= 15 && limit + 1 <= 15 &&
+            result != limit && result != limit + 1 && result != size && result != size + 1 && Math.abs(size - limit) > 1 &&
+            deadAt(method, code, c + 1, limit) && deadAt(method, code, c + 1, limit + 1);
     }
 
     /** Static, public, (Message)Z, and all it reads is one long field of the message, compared once. */

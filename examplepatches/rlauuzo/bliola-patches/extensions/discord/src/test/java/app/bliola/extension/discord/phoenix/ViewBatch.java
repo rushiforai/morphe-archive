@@ -79,6 +79,16 @@ public final class ViewBatch {
         return nodes;
     }
 
+    /** The values a frame of view input sends with the given event, in order. */
+    public static List<WireValue> eventValues(byte[] frame, String event) {
+        List<WireValue> values = new ArrayList<>();
+        for (byte[] element : EventBatch.Companion.parse(frame).getElements()) {
+            ViewEvent viewEvent = ViewEvent.Companion.parse(element);
+            if (viewEvent.getEvent() == index(event)) values.add(viewEvent.getValue());
+        }
+        return values;
+    }
+
     private static void putAll(Map<Integer, Map<String, WireValue>> views, int node, Map<Integer, ? extends WireValue> props) {
         Map<String, WireValue> named = views.computeIfAbsent(node, id -> new HashMap<>());
         props.forEach((index, value) -> named.put(FakeDiscord.INSTANCE.getVIEW_PROPS().get(index), value));

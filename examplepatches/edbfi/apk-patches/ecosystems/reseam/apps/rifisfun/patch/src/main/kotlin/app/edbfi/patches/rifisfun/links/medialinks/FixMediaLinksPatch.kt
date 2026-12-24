@@ -2,7 +2,7 @@
 
 package app.edbfi.patches.rifisfun.links.medialinks
 
-import app.edbfi.extension.rifisfun.medialinks.bindings.MediaLinks
+import app.edbfi.extension.rifisfun.bindings.MediaLinks
 import app.edbfi.patches.rifisfun.RifPatchStrings
 import app.edbfi.patches.rifisfun.rifIsFun
 import app.reseam.patch.Type
@@ -116,8 +116,6 @@ val fixMediaLinks = patch(RifPatchStrings.fixMediaLinks) {
     description(RifPatchStrings.fixMediaLinksDescription)
     compatibleWith(rifIsFun)
     execute {
-        openLink.method
-        videoKey.method
         // The replacement does all the lookup did: key the link, read the map, get the key's entry and return it.
         val lookup = cachedVideo.method.instructions
         check(
@@ -148,9 +146,6 @@ val fixMediaLinks = patch(RifPatchStrings.fixMediaLinks) {
         check(hosts.all { it.method.parameterTypes.getOrNull(3) == reload.owner }) {
             "Expected rif's Reddit video players to call back the player they're given."
         }
-        // Points resolve when first read: resolve each now, before the first edit.
-        val videos = kept.map { it.captureAs("video", REDDIT_VIDEO) }
-        videos.forEach { it.index }
         // Before rif classifies the link. Its order beside Fix share links' hook doesn't matter: a media link's path is
         // /media or /link/…, never a share link's.
         openLink.before { param(0).assign(MediaLinks.unwrap(param(0))) }
@@ -166,7 +161,7 @@ val fixMediaLinks = patch(RifPatchStrings.fixMediaLinks) {
             param(0).cast(reload.owner).call(reload)
             returnVoid()
         }
-        videos.forEach { point ->
+        kept.map { it.captureAs("video", REDDIT_VIDEO) }.forEach { point ->
             point.after {
                 whenTrue(MediaLinks.describe(capture("video"), param(3))) { returnVoid() }
             }

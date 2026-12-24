@@ -197,6 +197,149 @@ public final class YandexDictEngine {
         return out;
     }
 
+    /** Returns the index of {@code word} (exact UTF-8 match) or -1. */
+    public int indexOfWord(String word) {
+        if (word == null || word.isEmpty() || wordCount == 0) {
+            return -1;
+        }
+        byte[] needle = word.getBytes(StandardCharsets.UTF_8);
+        int i = lowerBoundWord(needle);
+        if (i >= wordCount) {
+            return -1;
+        }
+        int entryPos = wordsOffset + i * WORD_ENTRY_SIZE;
+        int off = buffer.getInt(entryPos);
+        int len = buffer.getShort(entryPos + 4) & 0xFFFF;
+        return comparePoolBytes(off, len, needle) == 0 ? i : -1;
+    }
+
+    public boolean containsWord(String word) {
+        if (word == null) return false;
+        return indexOfWord(word) >= 0 || indexOfWord(word.toLowerCase()) >= 0;
+    }
+
+    public int scoreAt(int index) {
+        return buffer.getShort(wordsOffset + index * WORD_ENTRY_SIZE + 6) & 0xFFFF;
+    }
+
+    private static final String CORRECTION_ALPHABET = "абвгдеёжзийклмнопрстуфхцчшщъыьэюя";
+    private static final int COMPLETION_PENALTY = 3000;
+    private static final int EDIT_COMPLETION_PENALTY = 7000;
+    private static final int MAX_COMPLETION_SCAN = 64;
+
+    /**
+     * Returns the best dictionary replacement for a word that is not in the dictionary:
+     * one edit away (delete / transpose / substitute / insert), or a short completion of
+     * the word or of one of its edits. Returns null when the word is known or nothing
+     * frequent enough is found.
+     */
+    public String findCorrection(String word, int minScore) {
+        if (word == null || wordCount == 0) {
+            return null;
+        }
+        String w = word.toLowerCase();
+        if (w.length() < 3 || containsWord(word)) {
+            return null;
+        }
+        int bestIndex = -1;
+        int bestScore = Integer.MIN_VALUE;
+        int[] completions = new int[MAX_COMPLETION_SCAN];
+
+        int n = collectCompletions(w, 2, completions);
+        for (int k = 0; k < n; k++) {
+            int s = scoreAt(completions[k]);
+            if (s >= minScore && s - COMPLETION_PENALTY > bestScore) {
+                bestScore = s - COMPLETION_PENALTY;
+                bestIndex = completions[k];
+            }
+        }
+        int len = w.length();
+        java.util.HashSet<String> seen = new java.util.HashSet<>();
+        StringBuilder sb = new StringBuilder(len + 1);
+        for (int pass = 0; pass < 4; pass++) {
+            int limit = pass == 3 ? len + 1 : len;
+            for (int i = 0; i < limit; i++) {
+                if (pass == 0) {
+                    tryEdit(sb, w.substring(0, i) + w.substring(i + 1), seen);
+                } else if (pass == 1) {
+                    if (i + 1 >= len) continue;
+                    tryEdit(sb, w.substring(0, i) + w.charAt(i + 1) + w.charAt(i) + w.substring(i + 2), seen);
+                } else {
+                    for (int c = 0; c < CORRECTION_ALPHABET.length(); c++) {
+                        char ch = CORRECTION_ALPHABET.charAt(c);
+                        if (pass == 2) {
+                            if (ch == w.charAt(i)) continue;
+                            tryEdit(sb, w.substring(0, i) + ch + w.substring(i + 1), seen);
+                        } else {
+                            tryEdit(sb, w.substring(0, i) + ch + w.substring(i), seen);
+                        }
+                    }
+                }
+            }
+        }
+        seen.remove(w);
+        for (String e : seen) {
+            int j = indexOfWord(e);
+            if (j >= 0) {
+                int s = scoreAt(j);
+                if (s >= minScore && s > bestScore) {
+                    bestScore = s;
+                    bestIndex = j;
+                }
+            }
+            if (len >= 4) {
+                int m = collectCompletions(e, 1, completions);
+                for (int k = 0; k < m; k++) {
+                    int s = scoreAt(completions[k]);
+                    if (s >= minScore && s - EDIT_COMPLETION_PENALTY > bestScore) {
+                        bestScore = s - EDIT_COMPLETION_PENALTY;
+                        bestIndex = completions[k];
+                    }
+                }
+            }
+        }
+        return bestIndex >= 0 ? readWord(bestIndex) : null;
+    }
+
+    private static void tryEdit(StringBuilder unused, String candidate, java.util.Set<String> seen) {
+        if (!candidate.isEmpty()) {
+            seen.add(candidate);
+        }
+    }
+
+    /** Collects words that start with {@code prefix} and are 1..maxExtra chars longer. */
+    private int collectCompletions(String prefix, int maxExtra, int[] out) {
+        byte[] needle = prefix.getBytes(StandardCharsets.UTF_8);
+        int i = lowerBoundWord(needle);
+        int count = 0;
+        int prefixChars = prefix.length();
+        for (int scanned = 0; i < wordCount && scanned < MAX_PREFIX_SCAN && count < out.length; i++, scanned++) {
+            int entryPos = wordsOffset + i * WORD_ENTRY_SIZE;
+            int off = buffer.getInt(entryPos);
+            int len = buffer.getShort(entryPos + 4) & 0xFFFF;
+            if (!hasPrefix(off, len, needle)) {
+                break;
+            }
+            int extraBytes = len - needle.length;
+            if (extraBytes <= 0 || extraBytes > maxExtra * 2) {
+                continue;
+            }
+            int extraChars = new String(readBytes(off + needle.length, extraBytes), StandardCharsets.UTF_8).length();
+            if (extraChars >= 1 && extraChars <= maxExtra) {
+                out[count++] = i;
+            }
+        }
+        return count;
+    }
+
+    private byte[] readBytes(int poolOff, int len) {
+        byte[] out = new byte[len];
+        for (int k = 0; k < len; k++) {
+            out[k] = buffer.get(poolOffset + poolOff + k);
+        }
+        return out;
+    }
+
     public String readWord(int index) {
         int entryPos = wordsOffset + index * WORD_ENTRY_SIZE;
         int off = buffer.getInt(entryPos);

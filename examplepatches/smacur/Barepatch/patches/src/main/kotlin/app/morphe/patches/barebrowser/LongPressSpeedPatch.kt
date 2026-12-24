@@ -11,7 +11,6 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableField
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
@@ -40,6 +39,7 @@ val longPressSpeedPatch = bytecodePatch(
     execute {
         val controllerClass = LongPressControllerResolveFingerprint.classDef
         val controllerType = controllerClass.type
+        val transformMethod = LongPressControllerResolveFingerprint.method
         val playerViewClass = LongPressPlayerViewResolveFingerprint.classDef
         val playerViewType = playerViewClass.type
 
@@ -93,7 +93,7 @@ val longPressSpeedPatch = bytecodePatch(
                 method.name != LongPressPlayerViewResolveFingerprint.method.name
         }
 
-        // 3. Wykryj mechanizm wywołania JS z kontrolera (WebContents, frameId, jsWrapper, BarePlayerBridge, Callback)
+        // 3. Wykryj mechanizm wywołania JS bezpośrednio z transformMethod (c81.d)
         val webContentsField = controllerClass.fields.firstOrNull {
             it.type == "Lorg/chromium/content_public/browser/WebContents;"
         } ?: error("LongPressSpeed: nie znaleziono pola WebContents w $controllerType")
@@ -101,54 +101,61 @@ val longPressSpeedPatch = bytecodePatch(
         var bridgeRef: MethodReference? = null
         var jsWrapperRef: MethodReference? = null
         var frameIdFieldName: String? = null
-        var noOpCallbackType: String? = null
+        var noopCallbackCtor: MethodReference? = null
 
-        val bridgeCallerInsns = controllerClass.methods.firstNotNullOfOrNull { method ->
-            val insns = method.implementation?.instructions?.toList() ?: return@firstNotNullOfOrNull null
-            val bIdx = insns.indexOfFirst { insn ->
-                insn.opcode == Opcode.INVOKE_STATIC &&
-                    ((insn as? ReferenceInstruction)?.reference as? MethodReference)?.let { ref ->
-                        ref.definingClass == "Lorg/chromium/chrome/browser/bare/player/BarePlayerBridge;" &&
-                            ref.parameterTypes.size == 5 &&
-                            ref.parameterTypes[0].toString() == "Lorg/chromium/content_public/browser/WebContents;" &&
-                            ref.parameterTypes[1].toString() == "I" &&
-                            ref.parameterTypes[2].toString() == "Ljava/lang/String;" &&
-                            ref.parameterTypes[3].toString() == "Z" &&
-                            ref.parameterTypes[4].toString() == "Lorg/chromium/base/Callback;"
-                    } == true
-            }
-            if (bIdx == -1) return@firstNotNullOfOrNull null
-            bridgeRef = (insns[bIdx] as ReferenceInstruction).reference as MethodReference
-            insns.subList(0, bIdx)
-        } ?: error("LongPressSpeed: nie znaleziono wywołania BarePlayerBridge w $controllerType")
-
-        for (insn in bridgeCallerInsns) {
-            if (insn.opcode == Opcode.INVOKE_STATIC) {
-                val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: continue
-                if (ref.parameterTypes.size == 1 &&
-                    ref.parameterTypes[0].toString() == "Ljava/lang/String;" &&
-                    ref.returnType == "Ljava/lang/String;" &&
-                    ref.definingClass != "Ljava/lang/String;"
-                ) {
-                    jsWrapperRef = ref
+        for (insn in transformMethod.instructions) {
+            when (insn.opcode) {
+                Opcode.INVOKE_STATIC -> {
+                    val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: continue
+                    if (ref.definingClass == "Lorg/chromium/chrome/browser/bare/player/BarePlayerBridge;" &&
+                        ref.parameterTypes.size == 5 &&
+                        ref.parameterTypes[0].toString() == "Lorg/chromium/content_public/browser/WebContents;" &&
+                        ref.parameterTypes[1].toString() == "I" &&
+                        ref.parameterTypes[2].toString() == "Ljava/lang/String;" &&
+                        ref.parameterTypes[3].toString() == "Z" &&
+                        ref.parameterTypes[4].toString() == "Lorg/chromium/base/Callback;"
+                    ) {
+                        bridgeRef = ref
+                    } else if (ref.returnType == "Ljava/lang/String;" &&
+                        ref.parameterTypes.size == 1 &&
+                        ref.parameterTypes[0].toString() == "Ljava/lang/String;" &&
+                        !ref.definingClass.startsWith("Ljava/") &&
+                        !ref.definingClass.startsWith("Landroid/")
+                    ) {
+                        jsWrapperRef = ref
+                    }
                 }
-            } else if (insn.opcode == Opcode.IGET) {
-                val ref = (insn as? ReferenceInstruction)?.reference as? FieldReference ?: continue
-                if (ref.definingClass == controllerType && ref.type == "I") {
-                    frameIdFieldName = ref.name
+                Opcode.IGET -> {
+                    val ref = (insn as? ReferenceInstruction)?.reference as? FieldReference ?: continue
+                    if (ref.definingClass == controllerType && ref.type == "I") {
+                        frameIdFieldName = ref.name
+                    }
                 }
-            } else if (insn.opcode == Opcode.NEW_INSTANCE) {
-                val type = ((insn as? ReferenceInstruction)?.reference as? TypeReference)?.type ?: continue
-                if (type != "Ljava/lang/StringBuilder;") {
-                    noOpCallbackType = type
+                Opcode.INVOKE_DIRECT -> {
+                    val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: continue
+                    val paramCount = ref.parameterTypes.size
+                    val singleParam = if (paramCount == 1) ref.parameterTypes[0].toString() else ""
+                    if (ref.name == "<init>" &&
+                        !ref.definingClass.startsWith("Ljava/") &&
+                        !ref.definingClass.startsWith("Landroid/") &&
+                        (paramCount == 0 || singleParam == "B" || singleParam == "I")
+                    ) {
+                        noopCallbackCtor = ref
+                    }
                 }
+                else -> Unit
             }
         }
 
-        val resolvedBridge = bridgeRef!!
+        val resolvedBridge = bridgeRef
+            ?: error("LongPressSpeed: nie znaleziono wywołania BarePlayerBridge w $controllerType->${transformMethod.name}")
+        val resolvedJsWrapper = jsWrapperRef
+            ?: error("LongPressSpeed: nie znaleziono jsWrapperRef (e81.a) w $controllerType->${transformMethod.name}")
         val resolvedFrameId = frameIdFieldName
             ?: controllerClass.fields.firstOrNull { it.type == "I" && (it.accessFlags and AccessFlags.STATIC.value) == 0 }?.name
             ?: error("LongPressSpeed: nie znaleziono pola frameId (I) w $controllerType")
+        val resolvedCallbackCtor = noopCallbackCtor
+            ?: error("LongPressSpeed: nie znaleziono noopCallbackCtor w $controllerType->${transformMethod.name}")
 
         // 4. Dodaj własne pola stanu do PlayerView
         playerViewClass.fields.add(
@@ -162,22 +169,24 @@ val longPressSpeedPatch = bytecodePatch(
         )
 
         // 5. Dodaj wspólną metodę pomocniczą evalPlayerJs(controller, js)
-        val wrapJsSmali = if (jsWrapperRef != null) {
-            """
-                invoke-static { p1 }, ${jsWrapperRef!!.definingClass}->${jsWrapperRef!!.name}(Ljava/lang/String;)Ljava/lang/String;
-                move-result-object v2
-            """.trimIndent()
+        val noopCallbackType = resolvedCallbackCtor.definingClass
+        val noopParamType = if (resolvedCallbackCtor.parameterTypes.size == 1) {
+            resolvedCallbackCtor.parameterTypes[0].toString()
         } else {
-            "move-object v2, p1"
+            null
         }
 
-        val callbackSmali = if (noOpCallbackType != null) {
+        val callbackSmali = if (noopParamType != null) {
             """
-                new-instance v4, $noOpCallbackType
-                invoke-direct { v4 }, $noOpCallbackType-><init>()V
+                new-instance v4, $noopCallbackType
+                const/4 v5, 0x0
+                invoke-direct { v4, v5 }, $noopCallbackType-><init>($noopParamType)V
             """.trimIndent()
         } else {
-            "const/4 v4, 0x0"
+            """
+                new-instance v4, $noopCallbackType
+                invoke-direct { v4 }, $noopCallbackType-><init>()V
+            """.trimIndent()
         }
 
         val evalJsMethod = ImmutableMethod(
@@ -191,7 +200,7 @@ val longPressSpeedPatch = bytecodePatch(
             AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
             null,
             null,
-            ImmutableMethodImplementation(7, emptyList(), null, null),
+            ImmutableMethodImplementation(8, emptyList(), null, null),
         ).toMutable()
 
         evalJsMethod.addInstructions(
@@ -201,7 +210,8 @@ val longPressSpeedPatch = bytecodePatch(
                 iget-object v0, p0, $controllerType->${webContentsField.name}:Lorg/chromium/content_public/browser/WebContents;
                 if-eqz v0, :end_eval
                 iget v1, p0, $controllerType->$resolvedFrameId:I
-                $wrapJsSmali
+                invoke-static { p1 }, ${resolvedJsWrapper.definingClass}->${resolvedJsWrapper.name}(Ljava/lang/String;)Ljava/lang/String;
+                move-result-object v2
                 const/4 v3, 0x0
                 $callbackSmali
                 invoke-static { v0, v1, v2, v3, v4 }, ${resolvedBridge.definingClass}->${resolvedBridge.name}(Lorg/chromium/content_public/browser/WebContents;ILjava/lang/String;ZLorg/chromium/base/Callback;)V
@@ -210,27 +220,29 @@ val longPressSpeedPatch = bytecodePatch(
             """.trimIndent(),
         )
 
-        val start2xJs =
-            "const v=bp.v;if(!v)return null;" +
-                "if(bp.lpRate==null){bp.origRate=v.playbackRate;bp.origDefRate=v.defaultPlaybackRate;}" +
-                "bp.lpRate=2;v.defaultPlaybackRate=2;v.playbackRate=2;" +
-                "if(!bp.lpHooked)bp.lpHooked=new WeakSet();" +
-                "if(!bp.lpHooked.has(v)){bp.lpHooked.add(v);" +
-                "v.addEventListener('ratechange',()=>{if(bp.lpRate!=null&&bp.v===v&&Math.abs(v.playbackRate-bp.lpRate)>0.01){v.defaultPlaybackRate=bp.lpRate;v.playbackRate=bp.lpRate;}});}" +
-                "if(bp.lpTimer)clearInterval(bp.lpTimer);" +
-                "bp.lpTimer=setInterval(()=>{const c=bp.v;if(!c||!c.isConnected||bp.lpRate==null){clearInterval(bp.lpTimer);bp.lpTimer=null;return;}" +
-                "if(Math.abs(c.playbackRate-bp.lpRate)>0.01){c.defaultPlaybackRate=bp.lpRate;c.playbackRate=bp.lpRate;}},120);" +
-                "return true;"
+        val start2xJs = """
+            const v=bp.v;if(!v)return null;
+            if(bp.lpRate==null){bp.origRate=v.playbackRate;bp.origDefRate=v.defaultPlaybackRate;}
+            bp.lpRate=2;v.defaultPlaybackRate=2;v.playbackRate=2;
+            if(!bp.lpHooked)bp.lpHooked=new WeakSet();
+            if(!bp.lpHooked.has(v)){bp.lpHooked.add(v);
+            v.addEventListener('ratechange',()=>{if(bp.lpRate!=null&&bp.v===v&&Math.abs(v.playbackRate-bp.lpRate)>0.01){v.defaultPlaybackRate=bp.lpRate;v.playbackRate=bp.lpRate;}});}
+            if(bp.lpTimer)clearInterval(bp.lpTimer);
+            bp.lpTimer=setInterval(()=>{const c=bp.v;if(!c||!c.isConnected||bp.lpRate==null){clearInterval(bp.lpTimer);bp.lpTimer=null;return;}
+            if(Math.abs(c.playbackRate-bp.lpRate)>0.01){c.defaultPlaybackRate=bp.lpRate;c.playbackRate=bp.lpRate;}},120);
+            return true;
+        """.lines().joinToString("") { it.trim() }
 
-        val stop2xJs =
-            "if(bp.lpTimer){clearInterval(bp.lpTimer);bp.lpTimer=null;}" +
-                "bp.lpRate=null;" +
-                "const v=bp.v;if(!v)return null;" +
-                "const r=bp.origRate||1;" +
-                "v.defaultPlaybackRate=bp.origDefRate||r;" +
-                "v.playbackRate=r;" +
-                "bp.origRate=null;bp.origDefRate=null;" +
-                "return true;"
+        val stop2xJs = """
+            if(bp.lpTimer){clearInterval(bp.lpTimer);bp.lpTimer=null;}
+            bp.lpRate=null;
+            const v=bp.v;if(!v)return null;
+            const r=bp.origRate||1;
+            v.defaultPlaybackRate=bp.origDefRate||r;
+            v.playbackRate=r;
+            bp.origRate=null;bp.origDefRate=null;
+            return true;
+        """.lines().joinToString("") { it.trim() }
 
         val show2xToastSmali = if (showToastMethod != null) {
             """

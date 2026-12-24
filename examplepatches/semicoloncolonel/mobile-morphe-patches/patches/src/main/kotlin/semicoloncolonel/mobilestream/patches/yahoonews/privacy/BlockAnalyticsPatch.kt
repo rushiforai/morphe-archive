@@ -10,7 +10,7 @@ import semicoloncolonel.mobilestream.patches.yahoonews.shared.Constants
 import semicoloncolonel.mobilestream.patches.yahoonews.shared.videoOptOutPatch
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Block analytics & tracking (OPT-IN, default OFF).
+// Block analytics & tracking.
 //
 // Yahoo News 100.1.1 ships Firebase Analytics, AppsFlyer, Datadog RUM,
 // comScore, Yahoo's own analytics (i13n, AXID sync, and server-side GA
@@ -26,9 +26,8 @@ import semicoloncolonel.mobilestream.patches.yahoonews.shared.videoOptOutPatch
 
 @Suppress("unused")
 val blockAnalyticsPatch = bytecodePatch(
-    name = "Block analytics & tracking",
+    name = "Block Yahoo News analytics & tracking",
     description = "Stops the app's analytics, ad measurement, and marketing services.",
-    default = false,
 ) {
     category("Privacy")
     compatibleWith(Constants.COMPATIBILITY)

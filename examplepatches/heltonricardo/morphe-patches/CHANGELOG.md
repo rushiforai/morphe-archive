@@ -1,3 +1,15 @@
+## [1.1.1](https://github.com/heltonricardo/morphe-patches/compare/v1.1.0...v1.1.1) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* **waze:** support obfuscated config setter and sync callback ([49d65d5](https://github.com/heltonricardo/morphe-patches/commit/49d65d546054a16954b1005a32fa82d3ed075f0a))
+
+## [1.1.1-dev.1](https://github.com/heltonricardo/morphe-patches/compare/v1.1.0...v1.1.1-dev.1) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* **waze:** support obfuscated config setter and sync callback ([49d65d5](https://github.com/heltonricardo/morphe-patches/commit/49d65d546054a16954b1005a32fa82d3ed075f0a))
+
 ## [1.1.0](https://github.com/heltonricardo/morphe-patches/compare/v1.0.3...v1.1.0) (2026-12-02)
 
 ### ✨ New Features

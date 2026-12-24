@@ -2,7 +2,7 @@ package app.laftel.patches.interaction.moment
 
 import app.laftel.patches.misc.settings.patchSettingsPatch
 import app.laftel.patches.misc.settings.registerAppliedPatch
-import app.laftel.patches.shared.Constants.COMPATIBILITY_LAFTEL
+import app.laftel.patches.shared.Constants.COMPATIBILITY_LAFTEL_WITH_MOMENTS
 import app.laftel.patches.shared.misc.extension.sharedExtensionPatch
 import app.laftel.patches.shared.misc.moment.LaftelClipViewSeekToFingerprint
 import app.laftel.patches.shared.misc.moment.LaftelClipViewSetPausedFingerprint
@@ -33,12 +33,12 @@ val momentTrimButtonsPatch = patch(
     description = "모먼트 만들기 화면에 구간의 시작과 끝을 1초씩 옮기는 버튼과, " +
         "손잡이를 드래그하는 동안 타임라인 가장자리 자동 스크롤을 멈추는 스위치를 추가합니다. " +
         "끝을 옮기면 미리보기를 끝 몇 초 전부터 재생해 끝 지점을 바로 확인할 수 있습니다. 같은 화면의 스위치로 켜고 끄며, 몇 초 전부터 재생할지 1~5초(기본 5초)로 정합니다. " +
-        "실험적 기능입니다. 라프텔의 손잡이를 대신 끌어 주는 방식이라 가끔 빗나갈 수 있습니다. " +
+        "라프텔 3.126.0부터 모먼트 만들기가 없어져 3.124.0에만 적용됩니다. 실험적 기능입니다. 라프텔의 손잡이를 대신 끌어 주는 방식이라 가끔 빗나갈 수 있습니다. " +
         "패치 설정 항목이 덮어쓰이지 않도록 라프텔 앱 내부 업데이트(CodePush)를 끕니다. Play 스토어 업데이트와는 관계없습니다.",
     // Off by default: experimental, works by injecting touches.
     default = false,
 ) {
-    compatibleWith(COMPATIBILITY_LAFTEL)
+    compatibleWith(COMPATIBILITY_LAFTEL_WITH_MOMENTS)
     dependsOn(sharedExtensionPatch, momentEditorHookPatch, patchSettingsPatch)
 
     execute {

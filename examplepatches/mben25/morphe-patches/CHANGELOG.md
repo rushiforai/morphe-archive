@@ -1,3 +1,25 @@
+## [1.28.0](https://github.com/mben25/morphe-patches/compare/v1.27.1...v1.28.0) (2026-12-23)
+
+### ✨ New Features
+
+* add `Remove Review Popup` and `Disable License Check` to stop review dialogs and Play Store redirects ([b8cb001](https://github.com/mben25/morphe-patches/commit/b8cb00138740bf413490624755b0df35c5b1df48))
+
+## [1.27.1](https://github.com/mben25/morphe-patches/compare/v1.27.0...v1.27.1) (2026-12-23)
+
+### 🚀 Updated App Support
+
+* support version 20.8 ([00a95fe](https://github.com/mben25/morphe-patches/commit/00a95fe3768c83208f7181d879c5689ef8ab699f))
+* support version 3.4.5.2 ([191887e](https://github.com/mben25/morphe-patches/commit/191887e7a421a68d13c62d99babccfc2d4004644))
+* support version 5.33.1 ([3fbcb32](https://github.com/mben25/morphe-patches/commit/3fbcb321dbae81e01ee0a4f85d062095189731a0))
+* support version 51.5.0 ([9cdf452](https://github.com/mben25/morphe-patches/commit/9cdf45241d2371f22e02c96d0e87f22ad896ebee))
+* support version 6.4.2 ([c7b1143](https://github.com/mben25/morphe-patches/commit/c7b114386940b391aa71b2ff55f3f884714a343a))
+
+## [1.27.0](https://github.com/mben25/morphe-patches/compare/v1.26.0...v1.27.0) (2026-12-23)
+
+### ✨ New Features
+
+* make `Custom icon` work on any app ([691f5fd](https://github.com/mben25/morphe-patches/commit/691f5fd649c1d435d130b77510b2bddf2d455e2a))
+
 ## [1.26.0](https://github.com/mben25/morphe-patches/compare/v1.25.0...v1.26.0) (2026-12-21)
 
 ### ✨ New Features

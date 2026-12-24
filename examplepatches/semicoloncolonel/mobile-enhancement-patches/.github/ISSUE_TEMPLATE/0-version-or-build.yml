@@ -8,21 +8,21 @@ body:
       value: |
         Please read this before you report. Most version problems come from the APK file, not from the patches.
 
-        **The version and the version code are different.** The version is a name, such as `26.20.0+rc3-2026.11.02`. The version code, which Morphe Manager shows as the build, is a number, such as `179366219`. Some apps publish several builds of one version, for phones, Android TV, Fire TV, and Fire tablets, and each build has its own version code. The patches accept only the versions and builds listed in [Supported apps](https://github.com/semicoloncolonel/mobile-enhancement-patches/blob/main/docs/apps.md).
+        **The version and the version code are different.** The version is a name, such as `26.20.0+rc3-2026.11.02`. The version code, which Morphe Manager shows as the build, is a number, such as `179366219`. Some apps publish several builds of one version, for phones, Android TV, Fire TV, and Fire tablets, and each build has its own version code. The patches accept only the versions listed in [Supported apps](https://github.com/semicoloncolonel/mobile-enhancement-patches/blob/main/docs/apps.md). Where Morphe Manager shows a build next to a version, they also accept only that build.
 
         - **The version is not listed.** The patches do not support that version yet. New versions are checked automatically, and the [app update issues](https://github.com/semicoloncolonel/mobile-enhancement-patches/issues?q=is%3Aissue+is%3Aopen+label%3A%22type%3A+app+update%22) show which ones are being tested. Patch a listed version until yours is added.
-        - **The version is listed, but the version code is different.** The file is a build for another device. Install the app from Google Play or [Aurora Store](https://auroraoss.com/), then patch it in Morphe Manager with "Use installed app".
+        - **The version is listed, but the version code is different from the build Morphe Manager shows.** The file is a different build, usually one for another device. Install the app from Google Play or [Aurora Store](https://auroraoss.com/), then patch it in Morphe Manager with "Use installed app".
 
         The newest file on APKMirror is not always the right one, and download tools that pick the newest file can choose a build for another device. The [FAQ](https://github.com/semicoloncolonel/mobile-enhancement-patches/blob/main/docs/faq.md#morphe-manager-says-my-version-or-build-is-not-supported) explains this in more detail.
 
-        If you checked both and Morphe Manager still does not accept a listed version and version code, please report it here. Before you submit, remove or cover any private information, such as your email address, account name, phone number, or location, in text and screenshots.
+        If you checked both and Morphe Manager still does not accept a listed version and its build, please report it here. Before you submit, remove or cover any private information, such as your email address, account name, phone number, or location, in text and screenshots.
   - type: checkboxes
     id: before
     attributes:
       label: Before you submit
       description: "New to this tracker? [Issue labels](https://github.com/semicoloncolonel/mobile-enhancement-patches/blob/main/docs/issue-labels.md) explains how issues are sorted, tracked, and closed."
       options:
-        - label: "I compared the version and the version code with [Supported apps](https://github.com/semicoloncolonel/mobile-enhancement-patches/blob/main/docs/apps.md), and both are listed."
+        - label: "The version is listed in [Supported apps](https://github.com/semicoloncolonel/mobile-enhancement-patches/blob/main/docs/apps.md), and I compared the version code with any build that Morphe Manager shows for it."
           required: true
         - label: "I installed the app from Google Play or Aurora Store and tried to patch it with \"Use installed app\", or I explain below why I could not."
           required: true
@@ -34,8 +34,10 @@ body:
       label: App
       description: The app you patched.
       options:
+        - "7-Eleven"
         - "ABC News"
         - "Al Jazeera"
+        - "Amazon Alexa"
         - "Amazon Shopping"
         - "AMC+"
         - "AP News"
@@ -44,9 +46,11 @@ body:
         - "Best Buy"
         - "Beta Maniac"
         - "BJ's Wholesale Club"
+        - "Bookclubs"
         - "Bumble"
         - "Bumble For Friends"
         - "C-SPAN Now"
+        - "CARROT Weather"
         - "CBS News"
         - "Checkout 51"
         - "CNA"
@@ -64,17 +68,21 @@ body:
         - "Fandango at Home"
         - "Fawesome"
         - "FEMA"
+        - "Fetch Rewards"
         - "Flipp"
         - "Fox Local"
         - "Fox News"
         - "Fox One"
         - "GoWish"
+        - "Groupon"
         - "HBO Max"
         - "Hinge"
         - "Hulu"
+        - "iHeartRadio"
         - "JustWatch"
         - "Kanopy"
         - "Koupon"
+        - "Krazy Coupon Lady"
         - "Libby"
         - "Lowe's"
         - "Medscape"
@@ -93,6 +101,7 @@ body:
         - "Netflix"
         - "NewsBreak"
         - "NewsNation"
+        - "Newsweek"
         - "NFL"
         - "NHK WORLD-JAPAN"
         - "Nikkei Asia"
@@ -142,6 +151,7 @@ body:
         - "Watch Duty"
         - "WebMD"
         - "White House"
+        - "Xbox"
         - "Xfinity"
         - "Xinhua News"
         - "Xumo Play"

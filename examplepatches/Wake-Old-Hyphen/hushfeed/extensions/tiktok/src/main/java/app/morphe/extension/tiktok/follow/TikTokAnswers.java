@@ -31,12 +31,21 @@ import app.morphe.extension.shared.settings.preference.LogBufferManager;
  * number of attempts", on a code it won't send, #455), so the last refusal is kept apart from
  * the last answer. A comment that won't post shows only "Tap to retry" (#654, #662), so the last
  * answer to a comment is kept too, or the kind of failure when the call never got one, and the
- * last LIVE comment's answer with which LIVE it went to (#110). No account
+ * last LIVE comment's answer with which LIVE it went to (#110). Videos TikTok loads by id, as it
+ * does for one shared in a chat, are counted with how many came back empty, and the cards a chat
+ * shows for shared posts with how TikTok marked them (#523). No account
  * id, video id, phone number, email or typed text is kept, and nothing from a sign-in answer
  * TikTok accepted.
  */
 final class TikTokAnswers implements LogBufferManager.ReportSection {
     static final String TITLE = "WHAT TIKTOK ANSWERED";
+    /**
+     * TikTok's fallback icon types in its own order: Default, ServerError, Moderation, Loading,
+     * Restricted and Abnormal. A shared post says "Unavailable" for the last two.
+     */
+    private static final String[] CHAT_CARD_TYPES =
+            {"fine", "server error", "taken down", "loading", "restricted", "abnormal"};
+    /** After the names above, whose count it needs. */
     static final TikTokAnswers INSTANCE = new TikTokAnswers();
 
     private final Object lock = new Object();
@@ -61,6 +70,16 @@ final class TikTokAnswers implements LogBufferManager.ReportSection {
     private int liveChatsRefused;
     private int liveChatsFailed;
     private int liveChatsElsewhere;
+    private int videosFound;
+    private int videosMissing;
+    private String lastMissingVideo;
+    /** How many chat cards came back with each of TikTok's fallback icon types, by its number. */
+    private final int[] chatCards = new int[CHAT_CARD_TYPES.length];
+    private int chatCardsOther;
+    private String lastRefusedCard;
+    private String lastCardFailure;
+    private static final int CARD_RESTRICTED = 4;
+    private static final int CARD_ABNORMAL = 5;
 
     private static final class Follow {
         final FollowDiagnostics.FollowRequestContext context;
@@ -100,6 +119,11 @@ final class TikTokAnswers implements LogBufferManager.ReportSection {
             commentsAccepted = commentsRefused = commentsFailed = 0;
             lastLiveChat = null;
             liveChatsAccepted = liveChatsRefused = liveChatsFailed = liveChatsElsewhere = 0;
+            videosFound = videosMissing = 0;
+            lastMissingVideo = null;
+            java.util.Arrays.fill(chatCards, 0);
+            chatCardsOther = 0;
+            lastRefusedCard = lastCardFailure = null;
         }
     }
 
@@ -287,6 +311,62 @@ final class TikTokAnswers implements LogBufferManager.ReportSection {
         }
     }
 
+    /** The answer to a video TikTok asked for by its id, as it does for one shared in a chat (#523). */
+    void videoLookup(boolean found, FollowVerdict verdict) {
+        String missing = found ? null : "last video TikTok sent nothing for: " + clock(System.currentTimeMillis())
+                + " (status_code " + verdict.statusCode
+                + (FollowVerdict.UNKNOWN.equals(verdict.statusMsg) ? "" : ": " + verdict.statusMsg)
+                + "), " + hushfeedState();
+        synchronized (lock) {
+            if (found) {
+                videosFound++;
+            } else {
+                videosMissing++;
+                lastMissingVideo = missing;
+            }
+        }
+    }
+
+    /**
+     * How TikTok marked the cards of an open chat (#523). A card it calls restricted or abnormal is
+     * one the chat shows as unavailable, whatever the video itself would answer.
+     *
+     * @param types each card's fallback icon type, an Integer or null
+     */
+    void chatCards(List<?> types, FollowVerdict verdict) {
+        String answer = clock(System.currentTimeMillis()) + " (status_code " + verdict.statusCode
+                + (FollowVerdict.UNKNOWN.equals(verdict.statusMsg) ? "" : ": " + verdict.statusMsg)
+                + "), " + hushfeedState();
+        synchronized (lock) {
+            if (types.isEmpty()) {
+                lastCardFailure = "last time TikTok sent no state for a chat's cards: " + answer;
+                return;
+            }
+            for (Object type : types) {
+                int number = type instanceof Integer ? (Integer) type : 0;
+                if (number < 0 || number >= chatCards.length) chatCardsOther++;
+                else chatCards[number]++;
+                if (number == CARD_RESTRICTED || number == CARD_ABNORMAL) {
+                    lastRefusedCard = "last chat card TikTok marked unavailable: " + answer;
+                }
+            }
+        }
+    }
+
+    /** The chat cards counted, or null before any came. The caller holds the lock. */
+    private String chatCardLine() {
+        StringBuilder line = new StringBuilder();
+        for (int type = 0; type < chatCards.length; type++) {
+            if (chatCards[type] == 0) continue;
+            line.append(line.length() == 0 ? "" : ", ").append(chatCards[type]).append(' ').append(CHAT_CARD_TYPES[type]);
+        }
+        if (chatCardsOther > 0) {
+            line.append(line.length() == 0 ? "" : ", ").append(chatCardsOther).append(" something else");
+        }
+        return line.length() == 0 ? null
+                : "cards in chats (shared posts) TikTok checked since it started: " + line;
+    }
+
     /** A LIVE comment's send that ended in an error before TikTok's answer could be read (#110). */
     void liveChatFailed(String failure, boolean riskCheckHidden, String where, boolean toLastEntered) {
         long now = System.currentTimeMillis();
@@ -405,8 +485,10 @@ final class TikTokAnswers implements LogBufferManager.ReportSection {
         String counted = app.morphe.extension.tiktok.interaction.LikeFollowCount.reportLine();
         String videoCheck = VideoLikeReadback.line();
         synchronized (lock) {
+            String chatCardLine = chatCardLine();
             if (lastFollow == null && lastLike == null && lastComment == null && lastLiveChat == null
-                    && lastSignIn == null && puzzle.isEmpty() && counted == null) return lines;
+                    && lastSignIn == null && lastMissingVideo == null && chatCardLine == null
+                    && lastCardFailure == null && puzzle.isEmpty() && counted == null) return lines;
             if (counted != null) lines.add(counted);
             if (lastFollow != null) {
                 lines.add(lastFollow.line);
@@ -444,6 +526,14 @@ final class TikTokAnswers implements LogBufferManager.ReportSection {
                 lines.add("sign-in steps since TikTok started: " + signInsAccepted + " accepted, "
                         + signInsRefused + " turned down");
             }
+            if (lastMissingVideo != null) {
+                lines.add("videos loaded by ID (chats, links) since TikTok started: " + videosFound
+                        + " came back, " + videosMissing + " came back empty");
+                lines.add(lastMissingVideo);
+            }
+            if (chatCardLine != null) lines.add(chatCardLine);
+            if (lastRefusedCard != null) lines.add(lastRefusedCard);
+            if (lastCardFailure != null) lines.add(lastCardFailure);
         }
         lines.addAll(puzzle);
         lines.add("android: " + Build.VERSION.RELEASE + " (SDK " + Build.VERSION.SDK_INT + ")");

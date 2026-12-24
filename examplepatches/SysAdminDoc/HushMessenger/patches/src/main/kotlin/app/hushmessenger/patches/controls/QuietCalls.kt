@@ -76,9 +76,12 @@ private val FLAG_COPIES = setOf(Opcode.MOVE, Opcode.MOVE_FROM16, Opcode.MOVE_16)
 
 private const val FLAG_TEXT = "Ljava/lang/String;->valueOf(Z)Ljava/lang/String;"
 
+private val PAIR_COPIES = setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16)
+
 /**
  * 587's log entry: the flag turned into its String right after the name, that String's result, then a pair made from
- * the name and the String. The flag register, or null for anything else.
+ * the name and the String. 591 copies the new pair into a low register before it calls the pair's constructor. The
+ * flag register, or null for anything else.
  */
 private fun List<Instruction>.textFlag(logged: Int, name: Int): Int? {
     val text = this[logged + 1]
@@ -89,8 +92,10 @@ private fun List<Instruction>.textFlag(logged: Int, name: Int): Int? {
         else -> null
     } ?: return null
     val result = getOrNull(logged + 2)?.takeIf { it.opcode == Opcode.MOVE_RESULT_OBJECT }?.let { (it as OneRegisterInstruction).registerA } ?: return null
-    val pair = getOrNull(logged + 3)?.takeIf { it.opcode == Opcode.NEW_INSTANCE }?.let { (it as OneRegisterInstruction).registerA } ?: return null
-    val made = getOrNull(logged + 4) as? FiveRegisterInstruction ?: return null
+    val created = getOrNull(logged + 3)?.takeIf { it.opcode == Opcode.NEW_INSTANCE }?.let { (it as OneRegisterInstruction).registerA } ?: return null
+    val copy = getOrNull(logged + 4)?.takeIf { it.opcode in PAIR_COPIES && (it as TwoRegisterInstruction).registerB == created } as? TwoRegisterInstruction
+    val pair = copy?.registerA ?: created
+    val made = getOrNull(logged + if (copy == null) 4 else 5) as? FiveRegisterInstruction ?: return null
     val init = (made as ReferenceInstruction).reference as? MethodReference ?: return null
     if (made.opcode != Opcode.INVOKE_DIRECT || init.name != "<init>" || init.definingClass != ((this[logged + 3] as ReferenceInstruction).reference.toString()) ||
         init.parameterTypes.map { it.toString() } != listOf("Ljava/lang/Object;", "Ljava/lang/Object;") ||

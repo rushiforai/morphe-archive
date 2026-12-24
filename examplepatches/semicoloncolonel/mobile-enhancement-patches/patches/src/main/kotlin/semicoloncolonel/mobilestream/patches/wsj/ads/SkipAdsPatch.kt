@@ -39,17 +39,19 @@ internal object AdSlotComponentsFingerprint : Fingerprint(
     },
 )
 
+// The slot takes a modifier, the ad unit, and a second string first. A window
+// size class follows in 15.14.0 and earlier, and is gone in 15.15.0. No other
+// method named a in this file starts that way.
 internal object CoreAdSlotFingerprint : Fingerprint(
     definingClass = "${ADS}ui/component/DJAdComponentKt;",
     name = "a",
     returnType = "V",
     custom = { method, _ ->
-        method.parameterTypes.take(4).map { it.toString() } == listOf(
+        method.parameterTypes.take(3).map { it.toString() } == listOf(
             "Landroidx/compose/ui/Modifier;",
             "Ljava/lang/String;",
             "Ljava/lang/String;",
-            "Landroidx/compose/material3/windowsizeclass/WindowSizeClass;",
-        )
+        ) && method.parameterTypes.any { it.toString() == "${ADS}data/model/AdArticleData;" }
     },
 )
 

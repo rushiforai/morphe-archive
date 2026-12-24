@@ -1,0 +1,238 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
+  "version": "1.1.0",
+  "patches": [
+    {
+      "name": "Dark mode",
+      "description": "Follows the phone's dark mode by letting Android darken Shopee's screens, and lightens dark icons so they stay visible. Requires Android 10 or later. Product photos keep their colours.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.shopee.br",
+          "name": "Shopee",
+          "description": null,
+          "apkFileType": "APKS_REQUIRED",
+          "appIconColor": "#EE4D2D",
+          "signatures": [
+            "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.85.37",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable analytics",
+      "description": "Stops usage tracking by Shopee's own trackers, AppsFlyer, Firebase Analytics and Facebook App Events.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.shopee.br",
+          "name": "Shopee",
+          "description": null,
+          "apkFileType": "APKS_REQUIRED",
+          "appIconColor": "#EE4D2D",
+          "signatures": [
+            "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.85.37",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Floating navigation bar",
+      "description": "Shows the bottom tabs in a floating Material 3 bar of frosted glass, over the page, with an indicator behind the selected tab. The blur needs Android 12 or later.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.shopee.br",
+          "name": "Shopee",
+          "description": null,
+          "apkFileType": "APKS_REQUIRED",
+          "appIconColor": "#EE4D2D",
+          "signatures": [
+            "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.85.37",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "GmsCore support",
+      "description": "Signs in with Google through GmsCore instead of Google Play services. Requires GmsCore to be installed.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.shopee.br",
+          "name": "Shopee",
+          "description": null,
+          "apkFileType": "APKS_REQUIRED",
+          "appIconColor": "#EE4D2D",
+          "signatures": [
+            "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.85.37",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Reject cookies",
+      "description": "Rejects all optional cookies (analytics and advertising) every time the app starts, the same as tapping Reject all in Shopee's cookie settings. Takes effect while logged in.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.shopee.br",
+          "name": "Shopee",
+          "description": null,
+          "apkFileType": "APKS_REQUIRED",
+          "appIconColor": "#EE4D2D",
+          "signatures": [
+            "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.85.37",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove promotional popups",
+      "description": "Stops the campaign popup that opens over the Home screen, and hides the promotional banner strip under Home's shortcuts.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.shopee.br",
+          "name": "Shopee",
+          "description": null,
+          "apkFileType": "APKS_REQUIRED",
+          "appIconColor": "#EE4D2D",
+          "signatures": [
+            "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.85.37",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove sponsored items",
+      "description": "Removes paid placements (marked Anúncio or Ad) from search results, the Home feed, search suggestions and recommendations.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.shopee.br",
+          "name": "Shopee",
+          "description": null,
+          "apkFileType": "APKS_REQUIRED",
+          "appIconColor": "#EE4D2D",
+          "signatures": [
+            "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.85.37",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Spoof signature",
+      "description": "Reports Shopee's original signing certificate to the app and its libraries, so their integrity checks see a stock install.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.shopee.br",
+          "name": "Shopee",
+          "description": null,
+          "apkFileType": "APKS_REQUIRED",
+          "appIconColor": "#EE4D2D",
+          "signatures": [
+            "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.85.37",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    }
+  ]
+}

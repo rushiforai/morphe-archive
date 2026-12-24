@@ -1,6 +1,6 @@
 # NYT Games
 
-Package `com.nytimes.crossword`, supported target `6.52.0` (versionCode `6428639`, APKM).
+Package `com.nytimes.crossword`, supported target `6.53.0` (versionCode `6428696`, APKM).
 Source: [`patches/src/main/kotlin/dev/hyzor/patches/nytgames/`](../../patches/src/main/kotlin/dev/hyzor/patches/nytgames/).
 
 | Patch | Default | What it does |
@@ -15,6 +15,39 @@ written against, so the hook had to be re-resolved; `Fingerprints.kt` documents 
 method was identified.
 
 ## Port notes
+
+### 6.52.0 → 6.53.0
+
+The subscription and theme hooks did not move, and the tracking fingerprints and manifest
+targets all still resolve:
+
+| Role | 6.48.0 | 6.50.0 | 6.51.0 | 6.52.0 | 6.53.0 |
+|---|---|---|---|---|---|
+| `isSubscribedForGames` | `P()` | `P()` | `P()` | `P()` | `P()` |
+| `isSubscribedAndLinked` | `E()` | `D()` | `D()` | `D()` | `D()` |
+| `isSubscribedViaGooglePlay` | `K()` | `J()` | `J()` | `J()` | `J()` |
+| `hasUnlinkedSubscription` | `R()` | `R()` | `R()` | `R()` | `R()` |
+
+The one code-shape change is `P()`: 6.52.0 had flattened it to a single `iget-boolean` of
+`NYTUserState.f` plus `return` (15 code units), while 6.53.0 restored the delegate chain
+(`SubauthEntitlementClientImpl.b` → `Subauth.e` → `SubauthComponent.c()` → `NYTUserImpl.d` →
+`NYTUserState.f`, about 30 code units). It is still the only method in
+`SubauthEntitlementClientImpl` that executes an `iget-boolean`, so the `IGET_BOOLEAN`
+fingerprint still resolves uniquely and the patch (prefix `const/4 v0, 1` + `return v0`) is
+unchanged.
+
+`ExtendedColorsKt.<clinit>` still has exactly one `const-wide` each for `0xFF2A2A2A` and
+`0xFF121212`; `res/values-night/colors.xml` and `res/values/colors.xml` keep every name
+`AMOLED Black` rewrites, and `res/values-night/styles.xml` still has the `AppTheme` block.
+Datadog's `b(ReleaseAppCrosswordApplication, Configuration)SdkCore`,
+`DataCollectionArbiter.isAutomaticDataCollectionEnabled()Z`, AppsFlyer's
+`AFb1tSDK.init`/`start`/`getAppsFlyerUID`, all five tracking permissions and the disabled
+providers/services/receivers are unchanged. The target still declares `minSdkVersion 29`
+(versionCode `6428696`).
+
+The home archive UI changed shape in 6.53.0: each puzzle's home card is a horizontal carousel;
+swipe left on The Crossword card row to reach the date cards and the **Archive** card, which
+opens **The Crossword Archive** (`Dec 2026` calendar). `The Midi` has the same row below it.
 
 ### 6.51.0 → 6.52.0
 
@@ -119,7 +152,7 @@ depends on, so it never appears in the patch list.
 
 ## Third-party tracking
 
-6.52.0 ships six third-party SDKs. `Disable tracking` removes the collection from five of
+6.53.0 ships six third-party SDKs. `Disable tracking` removes the collection from five of
 them and leaves the ones the app needs to function:
 
 | SDK | Role in this app | Patch treatment |
@@ -159,6 +192,14 @@ whichever choice is made.
 
 ## First-run onboarding
 
+6.53.0 was verified as an in-place update over 6.51.0 with the account session retained, so
+its clean-install onboarding was not re-walked. **FILL: NYT Games 6.53.0 clean-install
+onboarding** — the next clean install must confirm the Welcome/terms/Fides dialogs and the
+landing screen. In 6.53.0 the Games home still lands on the Play tab, the **Year In Games
+2026** sheet appears over it (Back dismisses it), and the puzzle cards are horizontal
+carousels: swipe left on The Crossword row to reach the date cards and the **Archive >**
+card. The 6.52.0 clean-install path recorded below is the latest full walkthrough:
+
 Clean-install tap path on 6.52.0 (transcribed 2026-12-12; screenshots in
 `screenshots/6.52.0__stock_*.png` / `6.52.0__patched_*.png`):
 
@@ -180,6 +221,54 @@ patched build does not sign in on the user's behalf. Cold start with a session a
 established goes straight to the home screen.
 
 ## On-device verification
+
+### 6.53.0
+
+Verified on the physical **Pixel 9, Android 17 (API 37), arm64-v8a, 1080x2424** on 2026-12-23,
+as an in-place update from the project-key-signed 6.51.0 install. The free-account session and
+the stored Fides choice were retained, so the account, stats, archive and bonus surfaces were
+tested signed in; the stock 6.53.0 build was not installed or walked for A/B comparison.
+
+Build and apply:
+
+- bundle `patches-1.23.1-dev.1.mpp` built from this branch (JDK 21), applied with **Morphe CLI
+  v2.8.0**;
+- `--validate`, `--exclusive` for the three patches; all seven fingerprints matched exactly
+  once and `5 of 41,510 classes` were made mutable, plus `3` decoded resource files;
+- output signed with the project key
+  (`07c15a6321fd80eafe963933d590453d83ef28f64a7cb9cde65c421831ecc21a`, verified with
+  `apksigner`);
+- static read-back of the patched DEX/APK: `Datadog.b(...)SdkCore` begins `const/4 v0, 0` +
+  `return-object v0`; `SubauthEntitlementClientImpl.P()` begins `const/4 p0, 0x1` + `return p0`;
+  `ExtendedColorsKt.<clinit>` has two `0xff000000` `const-wide` literals and no `0xff2a2a2a` /
+  `0xff121212`; the night `colors.xml` / `styles.xml` edits and the manifest permission removals
+  read back as expected.
+
+| Surface | Patched 6.53.0 result |
+|---|---|
+| Cold start / home | Games home directly, **Year In Games 2026** sheet over it (Back dismisses); no Welcome/upsell sheet or sale banner, no Subscribe card |
+| Bonus puzzles card | “Sixy Sudoku! December week 2 puzzles are here.”, **NEW PUZZLES AVAILABLE**, `0/5 PLAYED` |
+| Bonus sheet | **December Week 4** list opens; *Wordle in 1* detail shows **Play** and the game loads its how-to-play sheet |
+| Me page | signed-in stats render (“Hi, puzzle pro.”, Spelling Bee, Wordle, Connections); no “Oops, something went wrong” |
+| Me → Settings | `NYT GAMES SUBSCRIBER` above the account email, no Subscribe row |
+| Crossword archive | horizontal swipe on The Crossword card row reveals date cards and **Archive >**; **The Crossword Archive** opens the `Dec 2026` calendar with no paywall |
+| AMOLED Black (dark mode) | Dark Mode screen and dark Play home sampled `srgba(0,0,0,1)` at (540,1200) and (540,300); native cards keep their own colours |
+
+Tracking (`Disable tracking` applied, same patched install):
+
+- `adb shell dumpsys package com.nytimes.crossword` lists none of `AD_ID`,
+  `ACCESS_ADSERVICES_*` or `BIND_GET_INSTALL_REFERRER_SERVICE`;
+- `logcat` shows `I FA: App measurement deactivated via the manifest`, zero `AppsFlyer` or
+  `Datadog` lines, no `FATAL EXCEPTION`, and the `crash` buffer stays empty after cold start,
+  bonus play, archive and dark-mode navigation.
+
+Screenshots: `6.53.0/screenshots/01-coldstart.png` through `21-crossword-calendar.png` in
+`.tmp/nyt_games/6.53.0/` (cold start, home, Me, Settings, dark-mode screen, dark home, bonus
+sheet/detail/game, crossword detail/game/clues/menu, archive row/calendar).
+
+**What was not exercised:** clean-install onboarding on 6.53.0 (update kept data); the stock
+6.53.0 A/B comparison; the Play purchase/restore flow; one-time Game Packs; pushes; and the
+WebView games' own dark theme.
 
 ### 6.52.0
 

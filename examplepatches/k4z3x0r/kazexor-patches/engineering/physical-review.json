@@ -1,0 +1,644 @@
+{
+  "model": "22081212G",
+  "api": 35,
+  "root": "Owner reports rooted device. No elevated privileges used.",
+  "scope": "Existing installations in observations. Candidate diagnostic installs are recorded separately. Explicit activity launch, 10 second observation. No elevated privileges.",
+  "resignedControl": "BLOCKED: same package as installed stock, different signing identity. Stock preserved.",
+  "observations": [
+    {
+      "package": "com.netflix.mediaclient",
+      "sha256": "f0511d591cec4b6662aaf171505997027a39c5f4e9204e840b3695b455f1fb56",
+      "alreadyRunning": true,
+      "started": true,
+      "alive": true,
+      "resumed": false,
+      "newExit": []
+    },
+    {
+      "package": "com.netflix.mediaclient.x0r",
+      "sha256": "b14be9c5a35406fc8e7d4ab51ab01926ebaace9ba5349158ed66c534e20c77e7",
+      "alreadyRunning": false,
+      "started": true,
+      "alive": false,
+      "resumed": false,
+      "newExit": [
+        "reason=1 (EXIT_SELF) subreason=0 (UNKNOWN) status=10"
+      ]
+    },
+    {
+      "package": "com.zing.zalo.clone",
+      "sha256": "2dd5e1ffaeb259bf7510ae1508bc4100d8c027757ff942e5c13e98ba97db7484",
+      "alreadyRunning": false,
+      "started": true,
+      "alive": true,
+      "resumed": true,
+      "newExit": []
+    },
+    {
+      "package": "com.locket.Locket.x0r",
+      "sha256": "96ec0cadbea35ca4d8303515ae00fe23d04d014171e361a1e150d76c59680bcf",
+      "alreadyRunning": false,
+      "started": true,
+      "alive": true,
+      "resumed": true,
+      "newExit": []
+    },
+    {
+      "package": "com.google.android.apps.photos.x0r",
+      "sha256": "80e7f74705c9e31210a5446e9cf867724d4cb88b6aac84f46f027f8b890bc3ea",
+      "alreadyRunning": true,
+      "started": true,
+      "alive": true,
+      "resumed": true,
+      "newExit": []
+    }
+  ],
+  "cliValidation": {
+    "locket": {
+      "success": true,
+      "version": "2.6.2",
+      "applied": 40,
+      "failed": 0,
+      "steps": [
+        {
+          "step": "PATCHING",
+          "success": true
+        },
+        {
+          "step": "REBUILDING",
+          "success": true
+        }
+      ]
+    },
+    "photos": {
+      "success": true,
+      "version": "8.4.0.1038368332",
+      "applied": 16,
+      "failed": 0,
+      "steps": [
+        {
+          "step": "PATCHING",
+          "success": true
+        },
+        {
+          "step": "REBUILDING",
+          "success": true
+        }
+      ]
+    },
+    "zalo": {
+      "success": true,
+      "version": "26.12.02",
+      "applied": 26,
+      "failed": 0,
+      "steps": [
+        {
+          "step": "PATCHING",
+          "success": true
+        },
+        {
+          "step": "REBUILDING",
+          "success": true
+        }
+      ]
+    },
+    "diag": {
+      "success": true,
+      "version": "2.6.2",
+      "applied": 41,
+      "failed": 0,
+      "steps": [
+        {
+          "step": "PATCHING",
+          "success": true
+        },
+        {
+          "step": "REBUILDING",
+          "success": true
+        }
+      ]
+    }
+  },
+  "priorDiagnosticBundleSha256": "9114fb3614412d659a4a08c3d3cb0df5228bc31e36d6ca7c6b3214e242cd249e",
+  "priorDiagnostic": {
+    "apkSha256": "1e9a0e5b89ac833047360b8245c4be666b50b10361acf0494dc2bac9eaba9dbb",
+    "package": "com.locket.Locket.x0r",
+    "scope": "Diagnostic build, no sign-in",
+    "observations": [
+      {
+        "request": "com.locket.Locket.x0r/.MainActivity",
+        "started": true,
+        "resumed": true,
+        "hub": false
+      },
+      {
+        "request": "com.locket.Locket.x0r/app.zaxor.extension.locket.LocketSettingsActivity",
+        "started": true,
+        "resumed": true,
+        "hub": true
+      }
+    ],
+    "observationSecondsPerLaunch": 10,
+    "signing": "Local test key, zipalign and apksigner verification passed. Only the previously verified diagnostic package was updated.",
+    "pill": {
+      "package": "com.locket.Locket.x0r",
+      "test": "Locket settings pill switch, read back from UI after each tap",
+      "initial": false,
+      "afterFirstTap": true,
+      "afterSecondTap": false
+    }
+  },
+  "candidateBundleSha256": "8c2644f7572a2f4433d19f3863257531cd20d37e8983fa83bd555c3b0f6cefcb",
+  "candidateLocket": {
+    "apkSha256": "05b23a7aa68f781bdd1b78fcc5a41a368157e5f9230048bfd5cf64c8767540ea",
+    "package": "com.locket.Locket.x0r",
+    "scope": "Diagnostic build, no sign-in",
+    "firstAttempt": [
+      {
+        "request": "com.locket.Locket.x0r/.MainActivity",
+        "started": true,
+        "resumed": false,
+        "hub": false
+      },
+      {
+        "request": "com.locket.Locket.x0r/app.zaxor.extension.locket.LocketSettingsActivity",
+        "started": true,
+        "resumed": false,
+        "hub": false
+      }
+    ],
+    "observations": [
+      {
+        "request": "com.locket.Locket.x0r/.MainActivity",
+        "started": true,
+        "resumed": false,
+        "hub": false
+      },
+      {
+        "request": "com.locket.Locket.x0r/app.zaxor.extension.locket.LocketSettingsActivity",
+        "started": true,
+        "resumed": false,
+        "hub": false
+      }
+    ],
+    "result": "INCONCLUSIVE. Both activities resumed after one second, then another application was foreground at four and ten seconds. Locket process remained alive. No final switch result.",
+    "signing": "Dedicated local test key. Alignment, signature and installed base hash checked.",
+    "art": {
+      "compileExit": 0,
+      "success": true,
+      "logReadExit": 0,
+      "hardErrors": 0,
+      "observedLogLines": 3,
+      "method": "Package compile verify with device epoch log window. Preserved global logs."
+    }
+  },
+  "priorOfflineCandidate87": {
+    "sha256": "e913d6f1595dd7a795562445a2da0babc873f45d46f07d58f939d3f9c064792e",
+    "mode": "Morphe CLI --validate, all named entries enabled, unsigned offline output",
+    "apps": {
+      "com.zing.zalo": {
+        "passed": true,
+        "version": "26.12.02",
+        "expected": 27,
+        "applied": [
+          "1-Tap Master Ghost Mode & Stealth Receipts",
+          "44.1kHz Studio Voice Notes, Speed & .m4a Saver",
+          "Anti-Recall Keeper & Recalled Message Vault",
+          "Biometric Chat & App Lock",
+          "CRM Contact Notes, Bookmarks, Reminders & Drafts",
+          "Chat File Keeper & Bulk Media Purge",
+          "Custom Reactions, Thanos Delete & Disable Chat FX",
+          "EXIF Scrubber, CCCD Mosaic & Local .kxv Vault",
+          "Group Member Nicknames & Quick Header Rename",
+          "Hidden Zalo Client Features Lab (Undo, HTTP/3, CameraX, PDF)",
+          "My Cloud PIN Lock, 10-Chat & Share Pinning",
+          "Non-Root Fast Push Accelerator & Keep-Alive",
+          "OLED Night Comfort Dimmer & 120Hz Refresh Lock",
+          "On-Device Image OCR, QR Scanner & Media Inspector",
+          "Per-Contact Call Auto-Record & Auto-Mute",
+          "Protected Chat Screenshot & Copy Freedom",
+          "Punycode Anti-Phishing & Link Redirect Sandbox",
+          "Rich Text Toolbar, Inline VN Calculator & Quick Replies",
+          "Scheduled Message Queue & Birthday Auto-Sender",
+          "Smart Media & Cache Auto-Purge",
+          "Stealth Hidden Chat Search & Biometric Shield",
+          "Sticker/GIF Saver, Hidden Packs & Compact Tray",
+          "Timeline, Stories, zCloud & UI Clutter Blocker",
+          "Unfriend & Group Leave Protection",
+          "Voice Note Mic Gain & Noise Gate DSP",
+          "Zalo custom app name",
+          "Zalo Core & Aurora Hub"
+        ],
+        "failed": [],
+        "steps": [
+          {
+            "step": "PATCHING",
+            "success": true
+          },
+          {
+            "step": "REBUILDING",
+            "success": true
+          }
+        ],
+        "inputSha256": "6bae059559930448a72307116176aee27a4778dc6363eda55b1392ebbf1d9a75",
+        "outputSha256": "661710c4f9341709c37078a7b95a7d741a3d6031dfedf258ff1b0673b9ec9a13",
+        "minSdkLogMentions": 0
+      },
+      "com.locket.Locket": {
+        "passed": true,
+        "version": "2.6.2",
+        "expected": 42,
+        "applied": [
+          "Locket 3D LUT Photo Grading",
+          "Locket Account Export & ZIP Media Saver",
+          "Locket Aurora Control Hub",
+          "Locket Black System Bars",
+          "Locket Camera Grid and Level",
+          "Locket Caption Templates",
+          "Locket Copy Current Time",
+          "Locket Custom Launcher Label",
+          "Locket Custom Quick Emoji Reactions",
+          "Locket Film Tones",
+          "Locket Gallery Photo Studio",
+          "Locket History Catch Up",
+          "Locket Horizontal Photo Flip",
+          "Locket JPEG Metadata Cleanup",
+          "Locket JPEG Quality",
+          "Locket Limit Analytics",
+          "Locket Live Flag Lab",
+          "Locket Local Date Stamp",
+          "Locket Local PIN Prompt",
+          "Locket Manual Cache Cleanup",
+          "Locket Multi-Window Support",
+          "Locket Music Captions",
+          "Locket Mute Camera Sounds",
+          "Locket Nimbus Startup Control",
+          "Locket Notification Quiet Hours",
+          "Locket Photo Brightness",
+          "Locket Photo Drawing",
+          "Locket Play Store Update Shield",
+          "Locket Private Photo Draft",
+          "Locket Private Widget Placeholder",
+          "Locket Quick Tile & Shortcut Launcher",
+          "Locket Refresh Rate and Keep Awake",
+          "Locket Screen Fill Light",
+          "Locket Screen and Notification Privacy",
+          "Locket Shorter Shutter Delay",
+          "Locket Silent Video Copy",
+          "Locket Text Size",
+          "Locket Two-Photo Collage",
+          "Locket Ultra-Wide Lens",
+          "Locket Viewfinder Rotation",
+          "Locket Volume Key Countdown",
+          "Locket Widget Refresh & Battery Guard"
+        ],
+        "failed": [],
+        "steps": [
+          {
+            "step": "PATCHING",
+            "success": true
+          },
+          {
+            "step": "REBUILDING",
+            "success": true
+          }
+        ],
+        "inputSha256": "2d3803e59a5296977a347738745b92d45aba4a4dab81c363053f859b070565f6",
+        "outputSha256": "ce65f38a2d10e38b42d8fc128040fe5e82ce845a8c8290ed8f02315abebd5a5a",
+        "minSdkLogMentions": 0
+      },
+      "com.google.android.apps.photos": {
+        "passed": true,
+        "version": "8.4.0.1038368332",
+        "expected": 18,
+        "applied": [
+          "120Hz gallery refresh & keep viewer awake",
+          "Biometric & PBKDF2 PIN app lock",
+          "Clean share, EXIF scrub, link sanitizer & profiles",
+          "Custom app name & launcher icons",
+          "Immich and WebDAV Configuration Preview",
+          "Live EXIF & camera info viewer HUD",
+          "Local face clustering & private album filters",
+          "MX-style edge brightness & volume viewer gestures",
+          "Photos Aurora Settings Hub",
+          "Photos Play Store update shield",
+          "Pro AI video boost, stabilization & relighting",
+          "RAW retention & Locked Folder readiness",
+          "Recents thumbnail & capture privacy shield",
+          "Safe Delete & Cloud-Sync 2-tap warning guard",
+          "Storage hygiene, cache & screenshot auto-expiry",
+          "TV Cast 2-tap guard & double-back exit",
+          "Video speed, loop, autoplay & grid preview guard",
+          "Viewer brightness, OLED night dimmer & Ultra HDR SDR"
+        ],
+        "failed": [],
+        "steps": [
+          {
+            "step": "PATCHING",
+            "success": true
+          },
+          {
+            "step": "REBUILDING",
+            "success": true
+          }
+        ],
+        "inputSha256": "26323664847dc53cf894219396450837a78c3e11ec938618475d78e0971d9d29",
+        "outputSha256": "50cf9fd8c57b4a960b0f185996034b8d5c815bf76f70129e9d7567ecb12494ad",
+        "minSdkLogMentions": 0
+      }
+    }
+  },
+  "offlineCandidate": {
+    "sha256": "9da55b1ca6b0b2678f83fc6108f3e1df463f31d27b154cdd00fcd833917ddc98",
+    "mode": "Morphe CLI --validate, all named entries enabled, unsigned offline output",
+    "apps": {
+      "com.zing.zalo": {
+        "passed": true,
+        "version": "26.12.02",
+        "expected": 26,
+        "applied": [
+          "1-Tap Master Ghost Mode & Stealth Receipts",
+          "44.1kHz Studio Voice Notes, Speed & .m4a Saver",
+          "Anti-Recall Keeper & Recalled Message Vault",
+          "Biometric Chat & App Lock",
+          "CRM Contact Notes, Bookmarks, Reminders & Drafts",
+          "Chat File Keeper & Bulk Media Purge",
+          "Custom Reactions, Thanos Delete & Disable Chat FX",
+          "EXIF Scrubber, CCCD Mosaic & Local .kxv Vault",
+          "Group Member Nicknames & Quick Header Rename",
+          "Hidden Zalo Client Features Lab (Undo, HTTP/3, CameraX, PDF)",
+          "My Cloud PIN Lock, 10-Chat & Share Pinning",
+          "Non-Root Fast Push Accelerator & Keep-Alive",
+          "OLED Night Comfort Dimmer & 120Hz Refresh Lock",
+          "On-Device Image OCR, QR Scanner & Media Inspector",
+          "Per-Contact Call Auto-Record & Auto-Mute",
+          "Protected Chat Screenshot & Copy Freedom",
+          "Punycode Anti-Phishing & Link Redirect Sandbox",
+          "Rich Text Toolbar, Inline VN Calculator & Quick Replies",
+          "Scheduled Message Queue & Birthday Auto-Sender",
+          "Smart Media & Cache Auto-Purge",
+          "Stealth Hidden Chat Search & Biometric Shield",
+          "Sticker/GIF Saver, Hidden Packs & Compact Tray",
+          "Timeline, Stories, zCloud & UI Clutter Blocker",
+          "Unfriend & Group Leave Protection",
+          "Voice Note Mic Gain & Noise Gate DSP",
+          "Zalo Core & Aurora Hub"
+        ],
+        "failed": [],
+        "steps": [
+          {
+            "step": "PATCHING",
+            "success": true
+          },
+          {
+            "step": "REBUILDING",
+            "success": true
+          }
+        ],
+        "inputSha256": "6bae059559930448a72307116176aee27a4778dc6363eda55b1392ebbf1d9a75",
+        "outputSha256": "89b45779861494de830b3f7fe8f4151824dbae66f49da845ae093a0440866612",
+        "minSdkLogMentions": 0
+      },
+      "com.locket.Locket": {
+        "passed": true,
+        "version": "2.6.2",
+        "expected": 42,
+        "applied": [
+          "Locket 3D LUT Photo Grading",
+          "Locket Account Export & ZIP Media Saver",
+          "Locket Aurora Control Hub",
+          "Locket Black System Bars",
+          "Locket Camera Grid and Level",
+          "Locket Caption Templates",
+          "Locket Copy Current Time",
+          "Locket Custom Launcher Label",
+          "Locket Custom Quick Emoji Reactions",
+          "Locket Film Tones",
+          "Locket Gallery Photo Studio",
+          "Locket History Catch Up",
+          "Locket Horizontal Photo Flip",
+          "Locket JPEG Metadata Cleanup",
+          "Locket JPEG Quality",
+          "Locket Limit Analytics",
+          "Locket Live Flag Lab",
+          "Locket Local Date Stamp",
+          "Locket Local PIN Prompt",
+          "Locket Manual Cache Cleanup",
+          "Locket Multi-Window Support",
+          "Locket Music Captions",
+          "Locket Mute Camera Sounds",
+          "Locket Nimbus Startup Control",
+          "Locket Notification Quiet Hours",
+          "Locket Photo Brightness",
+          "Locket Photo Drawing",
+          "Locket Play Store Update Shield",
+          "Locket Private Photo Draft",
+          "Locket Private Widget Placeholder",
+          "Locket Quick Tile & Shortcut Launcher",
+          "Locket Refresh Rate and Keep Awake",
+          "Locket Screen Fill Light",
+          "Locket Screen and Notification Privacy",
+          "Locket Shorter Shutter Delay",
+          "Locket Silent Video Copy",
+          "Locket Text Size",
+          "Locket Two-Photo Collage",
+          "Locket Ultra-Wide Lens",
+          "Locket Viewfinder Rotation",
+          "Locket Volume Key Countdown",
+          "Locket Widget Refresh & Battery Guard"
+        ],
+        "failed": [],
+        "steps": [
+          {
+            "step": "PATCHING",
+            "success": true
+          },
+          {
+            "step": "REBUILDING",
+            "success": true
+          }
+        ],
+        "inputSha256": "2d3803e59a5296977a347738745b92d45aba4a4dab81c363053f859b070565f6",
+        "outputSha256": "ce65f38a2d10e38b42d8fc128040fe5e82ce845a8c8290ed8f02315abebd5a5a",
+        "minSdkLogMentions": 0
+      },
+      "com.google.android.apps.photos": {
+        "passed": true,
+        "version": "8.4.0.1038368332",
+        "expected": 17,
+        "applied": [
+          "120Hz gallery refresh & keep viewer awake",
+          "Biometric & PBKDF2 PIN app lock",
+          "Clean share, EXIF scrub, link sanitizer & profiles",
+          "Immich and WebDAV Configuration Preview",
+          "Live EXIF & camera info viewer HUD",
+          "Local face clustering & private album filters",
+          "MX-style edge brightness & volume viewer gestures",
+          "Photos Aurora Settings Hub",
+          "Photos Play Store update shield",
+          "Pro AI video boost, stabilization & relighting",
+          "RAW retention & Locked Folder readiness",
+          "Recents thumbnail & capture privacy shield",
+          "Safe Delete & Cloud-Sync 2-tap warning guard",
+          "Storage hygiene, cache & screenshot auto-expiry",
+          "TV Cast 2-tap guard & double-back exit",
+          "Video speed, loop, autoplay & grid preview guard",
+          "Viewer brightness, OLED night dimmer & Ultra HDR SDR"
+        ],
+        "failed": [],
+        "steps": [
+          {
+            "step": "PATCHING",
+            "success": true
+          },
+          {
+            "step": "REBUILDING",
+            "success": true
+          }
+        ],
+        "inputSha256": "26323664847dc53cf894219396450837a78c3e11ec938618475d78e0971d9d29",
+        "outputSha256": "a2fb6194e8fc9721568eb372ca65d497474635ac5dbac7fa98b965abf8e1471b",
+        "minSdkLogMentions": 0
+      }
+    },
+    "deviceStatus": "Locket diagnostic launch and pill tested separately. Stock-package candidates still require device testing.",
+    "dexScope": "Direct host-to-extension method references in unsigned APKs. Signature resolution does not imply runtime execution.",
+    "defaultAndAll": {
+      "all-locket": {
+        "applied": 42,
+        "sha256": "ce65f38a2d10e38b42d8fc128040fe5e82ce845a8c8290ed8f02315abebd5a5a",
+        "dexFiles": 5,
+        "directCallSites": 71,
+        "methodTargets": 13,
+        "unresolved": 0
+      },
+      "all-photos": {
+        "applied": 17,
+        "sha256": "a2fb6194e8fc9721568eb372ca65d497474635ac5dbac7fa98b965abf8e1471b",
+        "dexFiles": 11,
+        "directCallSites": 22,
+        "methodTargets": 7,
+        "unresolved": 0
+      },
+      "all-zalo": {
+        "applied": 26,
+        "sha256": "89b45779861494de830b3f7fe8f4151824dbae66f49da845ae093a0440866612",
+        "dexFiles": 9,
+        "directCallSites": 375,
+        "methodTargets": 236,
+        "unresolved": 0
+      },
+      "locket": {
+        "applied": 40,
+        "sha256": "b5597bc935a2f565ef816322a364474875591543d95352853d32cb9d0f6a6f11",
+        "dexFiles": 5,
+        "directCallSites": 71,
+        "methodTargets": 13,
+        "unresolved": 0
+      },
+      "photos": {
+        "applied": 16,
+        "sha256": "f5b008b828c947e79f9d7ae570ab8db9c386663206ff7fd91f8749de8c118fc4",
+        "dexFiles": 11,
+        "directCallSites": 22,
+        "methodTargets": 7,
+        "unresolved": 0
+      },
+      "zalo": {
+        "applied": 26,
+        "sha256": "89b45779861494de830b3f7fe8f4151824dbae66f49da845ae093a0440866612",
+        "dexFiles": 9,
+        "directCallSites": 375,
+        "methodTargets": 236,
+        "unresolved": 0
+      }
+    }
+  },
+  "netflixOfflineComparison": {
+    "splitComparison": {
+      "base.apk": {
+        "stock": "f0511d591cec4b6662aaf171505997027a39c5f4e9204e840b3695b455f1fb56",
+        "control": "3ecf98239611d3f3ad341379af887de901cb190a4f610ddd0aedb4c118ed07d4",
+        "equalPayloadFiles": 5907
+      },
+      "split_config.arm64_v8a.apk": {
+        "stock": "4c4127cbde310ab02f51e1104550eb4b7de8bfd3f1992390240dd0d7839dae7b",
+        "control": "63c43ab9978454d22702af39636f5c529f51eed217b22c81982c38eb12b95393",
+        "equalPayloadFiles": 13
+      },
+      "split_config.vi.apk": {
+        "stock": "6aaf5d698280de4d410984cd32b04ef71795b5f750c03349a880314b264c0f49",
+        "control": "578f3afef9865f244567fbe55ff4d5bb273ba814e0be17dfa61dac2b62410e18",
+        "equalPayloadFiles": 3
+      },
+      "split_config.xxhdpi.apk": {
+        "stock": "2994b5ac0a09a9722bfb8997b6bcc7c98bd3653e76ee29c0d8f0d8a80bcad51a",
+        "control": "9e3c6d9e5c208cd352f4d9e1ae8103ad3b51e8b10be4e74a8bcd419f53ca5ea0",
+        "equalPayloadFiles": 213
+      },
+      "split_twilio.apk": {
+        "stock": "581d3f41c5b2e3994bced8072bd386a9299938f1269b619e1e0124e01239a7ec",
+        "control": "9ec3dbc5f42072d50d44cf48608eeee1e87ce16b7670f476796fd67def6aa012",
+        "equalPayloadFiles": 2
+      },
+      "split_twilio.config.arm64_v8a.apk": {
+        "stock": "8e90e2124ab62b8c415dbf9098776c5bfdf4bb0cd1a28682083a03c7cd219ce0",
+        "control": "2fc3ccb14ba1f8c53df4b4f20fc2b07744c24b45709ed6d7fd9d5c903f345a90",
+        "equalPayloadFiles": 2
+      },
+      "split_twilio.config.xxhdpi.apk": {
+        "stock": "985e21302311ab615b6e6ab5b8bcd9245df6875368831b3de1b716b0795f464d",
+        "control": "1337e0310f5b121db4141f1803ba466388f67f6fa3a8b141d0068d7943507d5b",
+        "equalPayloadFiles": 2
+      }
+    },
+    "patchedSharesTestSigner": true,
+    "physicalBaseHashesMatch": true,
+    "excluded": [
+      "META-INF/",
+      "stamp-cert-sha256"
+    ],
+    "version": "9.96.1",
+    "scope": "All seven installed stock split hashes matched. The original four-part input omitted three Twilio splits, now separately re-signed and verified offline with the same test signer. The patched clone is a single APK. The split sets differ and the same-package re-signed control cannot be installed alongside stock. No causal conclusion about EXIT_SELF 10."
+  },
+  "diagnostic85": {
+    "package": "com.locket.Locket.x0r",
+    "model": "22081212G",
+    "api": 35,
+    "apkSha256": "97d6aa9458f1a742014936730f1bd4754c1ba5c9911d304e76a9c1d555873dd9",
+    "bundleSha256": "9da55b1ca6b0b2678f83fc6108f3e1df463f31d27b154cdd00fcd833917ddc98",
+    "observations": [
+      {
+        "component": "com.locket.Locket.x0r/.MainActivity",
+        "started": true,
+        "foreground": {
+          "1": true,
+          "4": true,
+          "10": true
+        }
+      },
+      {
+        "component": "com.locket.Locket.x0r/app.zaxor.extension.locket.LocketSettingsActivity",
+        "started": true,
+        "foreground": {
+          "1": true,
+          "4": true
+        }
+      }
+    ],
+    "scope": "Diagnostic package only. No sign-in. Same test signing identity. No root privileges.",
+    "art": {
+      "success": true,
+      "hardErrors": 0,
+      "lines": 0,
+      "scope": "Package compile verify succeeded. No matching log lines were captured. No inference about other ART paths."
+    },
+    "pill": [
+      false,
+      true,
+      false
+    ],
+    "applied": 41,
+    "signing": "zipalign -p 4 and apksigner verification passed. Matching previous diagnostic signer and installed base hash checked."
+  }
+}

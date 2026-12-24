@@ -46,9 +46,7 @@ internal val ZALO_COMPATIBILITY = Compatibility(
     apkFileType = ApkFileType.APKM,
     appIconColor = 0x0068FF,
     targets = listOf(
-        AppTarget(version = "26.12.02", minSdk = 32),
         AppTarget(version = "26.12.01", minSdk = 32),
-        AppTarget(version = null, minSdk = 26, isExperimental = true),
     ),
 )
 

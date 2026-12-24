@@ -31,7 +31,7 @@ final class ChatSearchBatch {
         parsed = new ChatQuery(words, global ? filterSpec.withRooms(rooms) : filterSpec,
                 scopeKind, roomId, roomName);
         matches = !parsed.hasCriteria && loaded.browse != null ? loaded.browse
-                : new ChatBrowse(loaded.search(parsed, global ? null : roomId, cancelled));
+                : browse(loaded, loaded.search(parsed, global ? null : roomId, cancelled), filterSpec);
         if (cancelled.getAsBoolean()) throw new InterruptedException();
         available = loaded.totalMessages(global ? null : roomId);
         List<ChatSearchIndex.Match> msgs = matches.messages;
@@ -76,6 +76,12 @@ final class ChatSearchBatch {
             for (ChatSearchIndex.Match match : msgs) eligible.add(match.message.id);
         }
         highlighted = eligible;
+    }
+
+    private ChatBrowse browse(ChatCache loaded, List<ChatSearchIndex.Match> found, ChatQuery.FilterSpec spec) {
+        // Without words, or asked for one kind of message, a text says nothing about the picture next to it.
+        return parsed.positiveTerms.isEmpty() || spec.hasType != null ? new ChatBrowse(found)
+                : new ChatBrowse(found, loaded.index, parsed.window());
     }
 
     static Set<String> candidates(ChatCache cache, ChatQuery.FilterSpec spec, ChatQuery parsed,

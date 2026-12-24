@@ -21,8 +21,8 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
  */
 internal const val INBOX_TYPING = "inbox_typing"
 
-/** The flag all four read, as 589 numbers it (588 read 0x010100eb000013b5). */
-internal const val INBOX_TYPING_FLAG = 0x010100ea0000137fL
+/** The flag all four read, as 591 numbers it (590 read 0x10100ea0000137f). */
+internal const val INBOX_TYPING_FLAG = 0x010100ea00001383L
 
 private const val INBOX_TYPING_CONFIG = "Lcom/facebook/mobileconfig/factory/MobileConfigUnsafeContext;"
 

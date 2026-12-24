@@ -17,7 +17,9 @@ object Constants {
             AppTarget("10.44.3", versionCode = 1066),
             AppTarget("10.46.0", versionCode = 1068),
             AppTarget("10.46.1", versionCode = 1070),
-            devTarget("10.48.0", versionCode = 1072),
+            AppTarget("10.48.0", versionCode = 1072),
+            devTarget("10.49.1", versionCode = 1076),
+            devTarget("10.50.1", versionCode = 1079),
         )
     )
 
@@ -29,6 +31,6 @@ object Constants {
         description = "The Tubi app for phones.",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0xE9181C,
-        targets = listOf(devTarget("10.48.0", versionCode = 1072, minSdk = 32)),
+        targets = listOf(AppTarget("10.48.0", versionCode = 1072, minSdk = 32)),
     )
 }

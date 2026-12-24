@@ -258,9 +258,8 @@ function AntigravityQuota(props: { ai: AiStore; credential: CredentialOf<'antigr
 }
 
 /**
- * An Antigravity credential's sign-in: who it is signed in as, and the buttons that sign it in. Google
- * sends the browser to a localhost address that nothing on the phone serves, so the user copies that
- * address from the browser's error page into the box here, as antigravity-auth's paste sign-in asks.
+ * An Antigravity credential's sign-in: who it is signed in as, the buttons that sign it in, and the
+ * box the user pastes the code into that Antigravity's page shows after signing in at Google.
  */
 function AntigravityLogin(props: {
   ai: AiStore;
@@ -340,16 +339,10 @@ function AntigravityLogin(props: {
         <Fragment>
           <Note
             text={
-              '1. 열린 Google 페이지에서 로그인하고 허용할 것.\n2. 브라우저가 연결할 수 없는 localhost 페이지로 이동하면, 주소창의 주소 전체를 복사할 것.\n3. 아래에 붙여넣고 "로그인 완료"를 누를 것.'
+              '1. 열린 Google 페이지에서 로그인하고 허용할 것.\n2. 이동한 Antigravity 페이지에 표시된 인증 코드를 복사할 것.\n3. 아래에 붙여넣고 "로그인 완료"를 누를 것.'
             }
           />
-          <TextRow
-            label="이동한 주소"
-            placeholder="http://localhost:51121/oauth-callback?state=...&code=..."
-            value={pasted}
-            onChange={setPasted}
-            disabled={!!busy}
-          />
+          <TextRow label="인증 코드" value={pasted} onChange={setPasted} disabled={!!busy} />
         </Fragment>
       ) : null}
       {result ? <Note text={result.text} tone={result.ok ? 'ok' : 'error'} /> : null}

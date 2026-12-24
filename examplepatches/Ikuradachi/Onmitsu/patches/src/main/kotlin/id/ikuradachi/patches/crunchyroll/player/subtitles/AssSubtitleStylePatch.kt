@@ -261,6 +261,12 @@ val assSubtitleStylePatch = bytecodePatch(
 
         // Target 1A: SubtitlesRendererImpl.loadTrack(String) -> rewriteAssScript(context, subtitlesText).
         val loadTrackMatch = SubtitlesRendererLoadTrackFingerprint.matchAll(1..1).single()
+        val loadTrackImpl = requireNotNull(loadTrackMatch.method.implementation) {
+            "Missing implementation for SubtitlesRendererImpl.loadTrack"
+        }
+        check(loadTrackImpl.registerCount in 2..16) {
+            "Unexpected register count in SubtitlesRendererImpl.loadTrack: ${loadTrackImpl.registerCount}"
+        }
         val rendererClass = loadTrackMatch.classDef
         val contextField = rendererClass.fields.singleOrNull { it.type == "Landroid/content/Context;" }
             ?: error("Failed to locate Context field on ${rendererClass.type}")
@@ -288,7 +294,7 @@ val assSubtitleStylePatch = bytecodePatch(
         val setFrameImpl = requireNotNull(setFrameMethod.implementation) {
             "Missing implementation for SubtitlesControllerImpl.setFrameSize"
         }
-        check(setFrameImpl.registerCount >= 11) {
+        check(setFrameImpl.registerCount in 11..16) {
             "Unexpected register count in SubtitlesControllerImpl.setFrameSize: ${setFrameImpl.registerCount}"
         }
         setFrameMethod.addInstructions(

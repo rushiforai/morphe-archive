@@ -24,9 +24,8 @@ import semicoloncolonel.mobilestream.patches.shared.privacy.blockTrackers
 
 @Suppress("unused")
 val blockAnalyticsPatch = bytecodePatch(
-    name = "Block analytics & tracking",
+    name = "Block C-SPAN analytics & tracking",
     description = "Stops the Facebook SDK, Firebase/Google Analytics, and on-device ad retargeting.",
-    default = false,
 ) {
     category("Privacy")
     compatibleWith(Constants.COMPATIBILITY)

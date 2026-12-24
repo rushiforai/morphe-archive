@@ -25,7 +25,7 @@ val mediaPatch = phoenixFeaturePatch(
         ),
         SwitchedFeature(
             label = "Better video quality",
-            description = "Uploads videos in higher quality. Upload limits stay the same.",
+            description = "Uploads videos in up to 1080p if they stay within your upload limit.",
             feature = "media/Media;->betterVideoQuality",
             default = false,
             applies = Applies.AT_ONCE

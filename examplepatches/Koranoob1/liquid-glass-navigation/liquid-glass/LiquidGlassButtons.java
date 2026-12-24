@@ -104,7 +104,11 @@ public final class LiquidGlassButtons {
         private static final float MAX_LABEL_SHIFT_DP = 10f;
 
         private static final class Target {
-            final WeakReference<View> cell, icon;
+            final WeakReference<View> cell;
+            WeakReference<View> icon;
+            // V12.25.4: where the cell was when the circle was last placed, and since when its icon is missing.
+            int cellX, cellY;
+            long missingSince;
             WeakReference<View> label = new WeakReference<>(null);
             // Label we have translated, and the translationY we applied (0 when untouched).
             WeakReference<View> shifted = new WeakReference<>(null);
@@ -132,6 +136,27 @@ public final class LiquidGlassButtons {
             if(icon!=null && t.iconOffset!=0f && icon.getTranslationY()==t.iconOffset)
                 icon.setTranslationY(0f);
             t.iconOffset=0f;
+        }
+
+        // V12.25.4: the app replaces the icon view of the like button when it is tapped, and the
+        // buttons are only scanned every 250ms. The new icon is taken over in the same frame, so
+        // the circle, the raised icon and the fitted ripple do not drop out in between.
+        private void adoptReplacedIcon(Target t, View cell) {
+            View next=ShortsActionButtonsPatch.findGlassIcon(cell);
+            if(next==null||next==cell||next==t.icon.get()||next.getWidth()<=0||next.getHeight()<=0) return;
+            releaseIcon(t);
+            t.icon=new WeakReference<>(next);
+        }
+
+        // The circle stays for a moment if the cell is still in place but has no icon yet.
+        private static final long ICON_HOLD_MS = 300L;
+        private boolean holdCircle(Target t, View cell, ViewGroup overlay) {
+            if(cell==null||t.opacity<=0f||visibleAlpha(cell,overlay)<=0.01f) return false;
+            cell.getLocationInWindow(location);
+            if(location[0]!=t.cellX||location[1]!=t.cellY) return false;
+            long now=android.os.SystemClock.uptimeMillis();
+            if(t.missingSince==0L) t.missingSince=now;
+            return now-t.missingSince<ICON_HOLD_MS;
         }
 
         // The Litho icon-only wrappers are unclipped on the measured device.
@@ -233,12 +258,21 @@ public final class LiquidGlassButtons {
             for(Target t:targets) {
                 View cell=t.cell.get(), icon=t.icon.get();
                 float a=cell==null||icon==null?0f:visibleAlpha(icon,overlay);
+                if(a<=0.01f && cell!=null && visibleAlpha(cell,overlay)>0.01f) {
+                    adoptReplacedIcon(t,cell);
+                    icon=t.icon.get();
+                    a=icon==null?0f:visibleAlpha(icon,overlay);
+                }
                 if(a<=0.01f||icon.getWidth()<=0||icon.getHeight()<=0) {
+                    if(holdCircle(t,cell,overlay)) continue;
                     releaseIcon(t);
                     t.ripple.release();
                     if(t.opacity!=0f) {t.opacity=0f;changed=true;}
                     continue;
                 }
+                t.missingSince=0L;
+                cell.getLocationInWindow(location);
+                t.cellX=location[0]; t.cellY=location[1];
                 icon.getLocationInWindow(location);
                 float x=location[0]-layerLocation[0]+icon.getWidth()/2f;
                 float nativeY=location[1]-layerLocation[1]+icon.getHeight()/2f;

@@ -16,10 +16,12 @@ import java.io.File
 
 private const val ANALYSIS = "${Constants.EXTENSION_PACKAGE}/stockfish/Analysis;"
 /** The board's state: a plain data class with the position in field a. */
-private const val BOARD_STATE = "Lcom/chess/chessboard/vm/movesinput/z;"
+private const val BOARD_STATE = "Lcom/chess/chessboard/vm/movesinput/y;"
 private const val OLD_BOARD = "Lcom/chess/chessboard/view/ChessBoardView;"
 private const val V2_BOARD = "Lcom/chess/chessboard/v2/ChessBoardView;"
 
+/** The "Engine build" option's automatic value: this device's ABI, or every ABI off-device. */
+private const val AUTO_ABI = "auto"
 /** The "Engine build" option's value for every ABI the app has an engine for. */
 private const val EVERY_ABI = "every"
 
@@ -38,16 +40,18 @@ val stockfishPatch = patch(
 
     val engineAbi by stringOption(
         key = "stockfishEngine",
-        default = EVERY_ABI,
+        default = AUTO_ABI,
         values = mapOf(
+            "Automatic (this device)" to AUTO_ABI,
             "Every native ABI in the app" to EVERY_ABI,
             "arm64-v8a (64-bit ARM phones and tablets)" to "arm64-v8a",
             "armeabi-v7a (32-bit ARM phones and tablets)" to "armeabi-v7a",
             "x86_64 (emulators, Windows Subsystem for Android)" to "x86_64",
         ),
         title = "Engine build",
-        description = "Which native ABIs get an engine. Every ABI follows whichever build of the app " +
-            "is installed; picking one leaves out the other 80 MB downloads.",
+        description = "Which native ABIs get an engine. Automatic picks this device's ABI when patching " +
+            "on the phone, and falls back to every ABI in the app off-device, where the target is " +
+            "unknown. Picking one leaves out the other 80 MB downloads.",
         required = true,
     )
 
@@ -62,19 +66,21 @@ val stockfishPatch = patch(
 
     execute {
         val nativeAbis = Engines.abisIn(listApkEntries("lib/"))
-        val wanted = engineAbi ?: EVERY_ABI
-        val chosen = if (wanted == EVERY_ABI) {
-            Engines.abis.filter { it in nativeAbis }.toSet()
-        } else {
-            if (wanted !in nativeAbis) {
-                val has = nativeAbis.sorted().joinToString(", ").ifEmpty { "no lib/ folder" }
-                throw PatchException(
-                    "The app has no $wanted native code, so there is nothing for Stockfish 19 to run " +
-                        "from: it has $has. " +
-                        "Pick another Engine build, or leave out Stockfish analysis.",
-                )
+        val wanted = engineAbi ?: AUTO_ABI
+        val chosen = when (wanted) {
+            AUTO_ABI -> Engines.automaticAbis(nativeAbis)
+            EVERY_ABI -> Engines.abis.filter { it in nativeAbis }.toSet()
+            else -> {
+                if (wanted !in nativeAbis) {
+                    val has = nativeAbis.sorted().joinToString(", ").ifEmpty { "no lib/ folder" }
+                    throw PatchException(
+                        "The app has no $wanted native code, so there is nothing for Stockfish 19 to run " +
+                            "from: it has $has. " +
+                            "Pick another Engine build, or leave out Stockfish analysis.",
+                    )
+                }
+                setOf(wanted)
             }
-            setOf(wanted)
         }
         Engines.install(chosen, nativeAbis, engineArchive?.takeIf { it.isNotBlank() }?.let(::File))
 
@@ -85,7 +91,7 @@ val stockfishPatch = patch(
         }.returnType
 
         // The position's FEN: the one no-argument String method of its (obfuscated) interface.
-        val position = classDefByOrNull { it.type == positionType }
+        val position = classDefByOrNull(positionType)
             ?: throw PatchException("The position type $positionType was not found")
         val fen = position.methods.filter {
             it.parameterTypes.isEmpty() && it.returnType == "Ljava/lang/String;" && it.name != "toString"

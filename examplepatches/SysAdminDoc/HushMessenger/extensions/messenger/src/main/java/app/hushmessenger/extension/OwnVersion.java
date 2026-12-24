@@ -48,7 +48,7 @@ public final class OwnVersion {
         return code;
     }
 
-    /** The code in "590.0.0.61.199|348023504|base", or 0 for anything else. */
+    /** The code in "591.1.0.72.94|348119500|base", or 0 for anything else. */
     static long originalCode(String build) {
         Matcher parts = ProblemReport.ORIGINAL.matcher(build == null ? "" : build);
         if (!parts.matches()) return 0;

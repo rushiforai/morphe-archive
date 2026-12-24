@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.12.0** (`main`) · **22 patches** across **6 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.13.0** (`main`) · **25 patches** across **7 apps** · back to [README](README.md)
 
 ---
 
@@ -13,6 +13,18 @@
 | **Disable ads** | Removes ads. |
 | **Enable Premium+** | Enables the Premium+ features locally. |
 | **Reduce telemetry** | Reduces analytics and crash reporting. |
+
+---
+
+## Android File Viewer (com.sharpened.androidfileviewer)
+
+**Supported versions:** `5.2`
+
+| Patch | Details |
+|---|---|
+| **Bypass PairIP protection** | Neutralizes the PairIP anti-tamper and VM layer so the re-signed app starts and runs. |
+| **Disable telemetry** | Disables Firebase Analytics events and Crashlytics exception reporting. |
+| **Enable Pro** | Unlocks the Pro subscription features locally. |
 
 ---
 

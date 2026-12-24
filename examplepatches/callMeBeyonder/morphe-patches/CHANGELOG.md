@@ -1,3 +1,52 @@
+## [1.44.0](https://github.com/callMeBeyonder/morphe-patches/compare/v1.43.0...v1.44.0) (2026-12-23)
+
+### ✨ New Features
+
+* **lyfta:** add premium unlock for 1.628 ([af677bc](https://github.com/callMeBeyonder/morphe-patches/commit/af677bc5a1b54fc9fbfda1929eedf54729d739c6))
+
+## [1.43.0](https://github.com/callMeBeyonder/morphe-patches/compare/v1.42.1...v1.43.0) (2026-12-23)
+
+### ✨ New Features
+
+* **hybridcalisthenics:** add premium unlock and Expo OTA disable patches for 3.49.0 ([5a28ac1](https://github.com/callMeBeyonder/morphe-patches/commit/5a28ac1c29ed1c5ba95bf355a826a7734de169d0))
+* **macrofactor:** support Workouts 1.6.0 only ([f927a79](https://github.com/callMeBeyonder/morphe-patches/commit/f927a79cbf63943051c30b761370c2308f183eeb))
+
+## [1.42.1](https://github.com/callMeBeyonder/morphe-patches/compare/v1.42.0...v1.42.1) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* **alphaprogression:** register Live Activity plugin for ongoing notifications ([a1d0a91](https://github.com/callMeBeyonder/morphe-patches/commit/a1d0a91c4a4dfbd7e3eccc8c1d4c24d41bfb88b9))
+
+## [1.42.0](https://github.com/callMeBeyonder/morphe-patches/compare/v1.41.0...v1.42.0) (2026-12-23)
+
+### ✨ New Features
+
+* **macrofactor:** support diet 5.8.16 only ([f9e2a99](https://github.com/callMeBeyonder/morphe-patches/commit/f9e2a99146caba63cb8e9265ca36190c0f94da72))
+
+## [1.41.0](https://github.com/callMeBeyonder/morphe-patches/compare/v1.40.0...v1.41.0) (2026-12-23)
+
+### ✨ New Features
+
+* **bestronger:** add support for version 7.8.2 (683) ([1b3369f](https://github.com/callMeBeyonder/morphe-patches/commit/1b3369f41240eae8cd499a44e9ba0a1d4129bbd8))
+
+## [1.40.0](https://github.com/callMeBeyonder/morphe-patches/compare/v1.39.0...v1.40.0) (2026-12-23)
+
+### ✨ New Features
+
+* **c262:** add support for version 2.61 ([658a71f](https://github.com/callMeBeyonder/morphe-patches/commit/658a71f70aea8d00d327992706bc3279f9c89325))
+
+## [1.39.0](https://github.com/callMeBeyonder/morphe-patches/compare/v1.38.0...v1.39.0) (2026-12-23)
+
+### ✨ New Features
+
+* **boostcamp:** add support for version 273 ([14cfc8c](https://github.com/callMeBeyonder/morphe-patches/commit/14cfc8c922212e4c4aab0f48d901b545d4bedccc))
+
+## [1.38.0](https://github.com/callMeBeyonder/morphe-patches/compare/v1.37.1...v1.38.0) (2026-12-23)
+
+### ✨ New Features
+
+* **tracked:** add Unlock Premium and PairIP license check patches for 8.6.3 ([e03c9c5](https://github.com/callMeBeyonder/morphe-patches/commit/e03c9c5d4a1349343365e40a4e6ded6adb728f59))
+
 ## [1.37.1](https://github.com/callMeBeyonder/morphe-patches/compare/v1.37.0...v1.37.1) (2026-12-23)
 
 ### 🐛 Bug Fixes

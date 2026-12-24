@@ -1,9 +1,9 @@
 // Opens a story's thumbnail at full size when it is tapped on the story's page, as Crack's website does.
 //
-// In Crack 2.2.12:
+// In Crack:
 //   - ContentDetailHero draws the cover (lib/story-cover.ts). A tap anywhere on a video cover pauses
 //     it and it has a full-screen button, so the feature leaves it as it is.
-//   - ImageViewerScreen (module 10920) is the screen of the root stack that a chat's images open in:
+//   - ImageViewerScreen (module 11135) is the screen of the root stack that a chat's images open in:
 //     the image at `params.imageUrl` on black, with pinch to zoom and a close button.
 import { h, isFunctionComponent, native } from '../../lib/react.ts';
 import type { Component } from '../../lib/react.ts';

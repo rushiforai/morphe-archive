@@ -202,13 +202,12 @@ internal class ReplyReadShape(
 )
 
 /**
- * Messenger 590's dispatcher, `LX/9zt;->A01`, 440 instructions in a 39-register frame. Its thread lands in v8, but the
+ * Messenger 591's dispatcher, `LX/9Wo;->A01`, 399 instructions in a 41-register frame. Its thread lands in v8, but the
  * Meta AI path reuses v8 for a String before the dispatch, so the hook parks the thread in p7's register (the thread
  * provider, never read again after its getter) right after the getter's result, and hands it on after the dispatch.
- * 589's had 537 in 42 and kept its thread in v2 past the dispatch; 587 staged the account over its thread (v12).
  */
-internal val REPLY_READ_SHAPE = ReplyReadShape(sizes = setOf(440), registers = 39, event = 4, eventReg = 3, composer = 10, composerReg = 23,
-    session = 20, sessionReg = 6, nullThread = 26, nullReg = 18, threadReg = 8, absent = 85, dispatch = 266, dispatchStart = 12, stage = 3,
+internal val REPLY_READ_SHAPE = ReplyReadShape(sizes = setOf(399), registers = 41, event = 4, eventReg = 3, composer = 10, composerReg = 25,
+    session = 20, sessionReg = 6, nullThread = 26, nullReg = 18, threadReg = 8, absent = 109, dispatch = 237, dispatchStart = 12, stage = 5,
     stringReg = 22)
 
 internal val REPLY_READ_SHAPES = listOf(REPLY_READ_SHAPE)

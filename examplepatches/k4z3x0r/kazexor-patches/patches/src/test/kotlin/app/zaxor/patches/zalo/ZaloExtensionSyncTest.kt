@@ -163,6 +163,8 @@ class ZaloExtensionSyncTest {
             "changePhotosPickerPackagePatch",
             "clonePackagePatch",
             "fixVideoCallVolumePatch",
+            "labAudio",
+            "labMaps",
         )
         val patchDeclRe = Regex("""val\s+(\w+)\s*=\s*patch\s*\(([\s\S]*?)\)\s*\{""")
         val nameRe = Regex("""name\s*=\s*"([^"]+)"""")
@@ -182,7 +184,11 @@ class ZaloExtensionSyncTest {
                 }
             }
         }
-        assertTrue(totalNamed == 65, "Expected 65 modular Zalo Studio & Feature patches (60 default ON, 5 opt-in OFF), found $totalNamed")
+        val research = File(patchesRoot, "ZaloResearchLab.kt")
+        val declarations = patchDeclRe.findAll(research.readText()).map { it.groupValues[1] }.toList()
+        assertTrue(declarations == listOf("floatingCallWindowPatch", "glassRimPatch", "labAlerts", "labInbox", "labDrafts", "labArchive", "labOA", "labNetwork", "labComposer", "labColors", "labAudio", "labProfile", "labOcr", "labMaps"), "Unexpected Zalo research declarations")
+        val expected = 79
+        assertTrue(totalNamed == expected, "Expected $expected Zalo patches, found $totalNamed")
         assertTrue(
             foundOff == allowedOptInVars,
             "Zalo default=false patches drifted! Expected $allowedOptInVars, found $foundOff",

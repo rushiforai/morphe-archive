@@ -8,7 +8,7 @@ import semicoloncolonel.mobilestream.patches.shared.privacy.blockTrackers
 import semicoloncolonel.mobilestream.patches.shudder.shared.Constants
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Shudder 10.1.1 — Block analytics & tracking (OPT-IN, default OFF).
+// Shudder 10.1.1 — Block analytics & tracking.
 //
 // Shudder runs on IMG's DICE platform as a React Native app. Its JavaScript
 // sends through React Native's NetworkingModule, whose request URLs are
@@ -26,9 +26,8 @@ import semicoloncolonel.mobilestream.patches.shudder.shared.Constants
 
 @Suppress("unused")
 val blockAnalyticsPatch = bytecodePatch(
-    name = "Block analytics & tracking",
+    name = "Block Shudder analytics & tracking",
     description = "Stops the app's analytics, playback measurement, and marketing services.",
-    default = false,
 ) {
     category("Privacy")
     compatibleWith(Constants.COMPATIBILITY)

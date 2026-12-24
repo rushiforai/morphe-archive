@@ -50,7 +50,13 @@ public final class WeatherUi {
                         if (m.getName().equals("hashCode")) return System.identityHashCode(p);
                         return p == a[0];
                     }
-                    return action.run(a == null ? new Object[0] : a);
+                    try {
+                        return action.run(a == null ? new Object[0] : a);
+                    } catch (Exception e) {
+                        // Niagara calls these from its own UI code; an escaped exception kills it.
+                        android.util.Log.w("UrroWeather", "Weather settings callback failed", e);
+                        return m.getReturnType() == boolean.class ? (Object) true : unit();
+                    }
                 });
     }
 
@@ -92,9 +98,8 @@ public final class WeatherUi {
     }
 
     public static boolean interceptOpen(Object c) {
-        if (Boolean.TRUE.equals(ORIGINAL.get())) return false;
-        open(c);
-        return true;
+        // Niagara's own weather options stay reachable if the sheet can't be shown.
+        return !Boolean.TRUE.equals(ORIGINAL.get()) && open(c);
     }
 
     public static Object preference(Object builder, Object original) {
@@ -129,7 +134,7 @@ public final class WeatherUi {
         }
     }
 
-    static void sheet(String id, String title, Sheet body) {
+    static boolean sheet(String id, String title, Sheet body) {
         try {
             Object callback =
                     proxy(
@@ -142,9 +147,11 @@ public final class WeatherUi {
                                 return unit();
                             });
             call(uiService(), "edMq5DLJ3GLh4TCmscO2HkeJ9rso", callback);
+            return true;
         } catch (Exception e) {
             android.util.Log.e(
                     "UrroWeather", "Native weather sheet failed: " + e.getClass().getSimpleName());
+            return false;
         }
     }
 
@@ -234,9 +241,9 @@ public final class WeatherUi {
         call(b, "BU3xaJxCSBOq", res(ctx(b), "layout", "dialog_sheet_padded_image"), binder);
     }
 
-    public static void open(Object c) {
+    public static boolean open(Object c) {
         remember(c);
-        sheet(
+        return sheet(
                 "urro_weather",
                 "Weather Forecast",
                 b -> {

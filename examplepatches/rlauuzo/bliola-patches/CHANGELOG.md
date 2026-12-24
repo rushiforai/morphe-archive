@@ -1,3 +1,97 @@
+## [1.1.0](https://github.com/rlauuzo/bliola-patches/compare/v1.0.0...v1.1.0) (2026-12-23)
+
+### ✨ New Features
+
+* **Discord:** Support Discord 359.24 ([#74](https://github.com/rlauuzo/bliola-patches/issues/74)) ([c3096f7](https://github.com/rlauuzo/bliola-patches/commit/c3096f780bcc839c9ac7e44206d4ae89af128bfd))
+
+### 🐛 Bug Fixes
+
+* **Discord:** Hide the locks on emoji and stickers that work ([#81](https://github.com/rlauuzo/bliola-patches/issues/81)) ([81e5f41](https://github.com/rlauuzo/bliola-patches/commit/81e5f4110fead6e75414bf5291104ff50991e26b))
+* **Discord:** Hide the Nitro bar, cards and banners their switches missed ([#77](https://github.com/rlauuzo/bliola-patches/issues/77)) ([169d56c](https://github.com/rlauuzo/bliola-patches/commit/169d56c4a44ae564f52439ae63745c3fdb8940da))
+* **Discord:** Keep features working after sharing to Discord ([#82](https://github.com/rlauuzo/bliola-patches/issues/82)) ([5981e08](https://github.com/rlauuzo/bliola-patches/commit/5981e084e6bb32f43ba3bc0cfc30c98e97b64310))
+* **Discord:** Lock the share page and mark every server read ([#75](https://github.com/rlauuzo/bliola-patches/issues/75)) ([c727eec](https://github.com/rlauuzo/bliola-patches/commit/c727eecf38cbe3c0d0bf8126c25c406facd06a7c))
+* **Discord:** Match views with cheaper tests on every render ([#71](https://github.com/rlauuzo/bliola-patches/issues/71)) ([af3b1d8](https://github.com/rlauuzo/bliola-patches/commit/af3b1d84dbf97d4fcaff9d9185ee86a6b40ad239))
+* **Discord:** Reveal spoilers again and load older messages past blocked ones ([#79](https://github.com/rlauuzo/bliola-patches/issues/79)) ([931b968](https://github.com/rlauuzo/bliola-patches/commit/931b9681cb739fbc89d729718c62acc07707c195))
+* **Discord:** Send animated emoji and stickers as moving pictures ([#76](https://github.com/rlauuzo/bliola-patches/issues/76)) ([87475b6](https://github.com/rlauuzo/bliola-patches/commit/87475b64fb6606da338e21becc567ed19a9c627d))
+* **Discord:** Send locked emoji and stickers that show no lock ([#73](https://github.com/rlauuzo/bliola-patches/issues/73)) ([a938d25](https://github.com/rlauuzo/bliola-patches/commit/a938d256516cca8be0f612816feec9adfd027c9e))
+* **Discord:** Show Moderator badges after a restart ([#68](https://github.com/rlauuzo/bliola-patches/issues/68)) ([227d800](https://github.com/rlauuzo/bliola-patches/commit/227d800d296f5db05be7d4d2d13b061108a5b46b))
+* **Discord:** Spend less time on each screen update ([#80](https://github.com/rlauuzo/bliola-patches/issues/80)) ([e9cd6ad](https://github.com/rlauuzo/bliola-patches/commit/e9cd6adee99cb1910da91b6ab8d5ab93ad64cf77))
+* **Discord:** Support direct messages in Draft preview and Jump to first message, and files in swiped edits ([#78](https://github.com/rlauuzo/bliola-patches/issues/78)) ([0a14606](https://github.com/rlauuzo/bliola-patches/commit/0a14606ea4e208ad08567865e54ed4071da6c8ae))
+* **Discord:** Update Moderator badges when roles or the owner change ([#69](https://github.com/rlauuzo/bliola-patches/issues/69)) ([2dd08dc](https://github.com/rlauuzo/bliola-patches/commit/2dd08dc9a7df51c8cfb1bb4276f8ff50fc603073))
+
+## [1.1.0-dev.9](https://github.com/rlauuzo/bliola-patches/compare/v1.1.0-dev.8...v1.1.0-dev.9) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* **Discord:** Keep features working after sharing to Discord ([#82](https://github.com/rlauuzo/bliola-patches/issues/82)) ([5981e08](https://github.com/rlauuzo/bliola-patches/commit/5981e084e6bb32f43ba3bc0cfc30c98e97b64310))
+
+## [1.1.0-dev.8](https://github.com/rlauuzo/bliola-patches/compare/v1.1.0-dev.7...v1.1.0-dev.8) (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* **Discord:** Reveal spoilers again and load older messages past blocked ones ([#79](https://github.com/rlauuzo/bliola-patches/issues/79)) ([931b968](https://github.com/rlauuzo/bliola-patches/commit/931b9681cb739fbc89d729718c62acc07707c195))
+
+## [1.1.0-dev.7](https://github.com/rlauuzo/bliola-patches/compare/v1.1.0-dev.6...v1.1.0-dev.7) (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* **Discord:** Support direct messages in Draft preview and Jump to first message, and files in swiped edits ([#78](https://github.com/rlauuzo/bliola-patches/issues/78)) ([0a14606](https://github.com/rlauuzo/bliola-patches/commit/0a14606ea4e208ad08567865e54ed4071da6c8ae))
+
+## [1.1.0-dev.6](https://github.com/rlauuzo/bliola-patches/compare/v1.1.0-dev.5...v1.1.0-dev.6) (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* **Discord:** Lock the share page and mark every server read ([#75](https://github.com/rlauuzo/bliola-patches/issues/75)) ([c727eec](https://github.com/rlauuzo/bliola-patches/commit/c727eecf38cbe3c0d0bf8126c25c406facd06a7c))
+
+## [1.1.0-dev.5](https://github.com/rlauuzo/bliola-patches/compare/v1.1.0-dev.4...v1.1.0-dev.5) (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* **Discord:** Spend less time on each screen update ([#80](https://github.com/rlauuzo/bliola-patches/issues/80)) ([e9cd6ad](https://github.com/rlauuzo/bliola-patches/commit/e9cd6adee99cb1910da91b6ab8d5ab93ad64cf77))
+
+## [1.1.0-dev.4](https://github.com/rlauuzo/bliola-patches/compare/v1.1.0-dev.3...v1.1.0-dev.4) (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* **Discord:** Hide the Nitro bar, cards and banners their switches missed ([#77](https://github.com/rlauuzo/bliola-patches/issues/77)) ([169d56c](https://github.com/rlauuzo/bliola-patches/commit/169d56c4a44ae564f52439ae63745c3fdb8940da))
+
+## [1.1.0-dev.3](https://github.com/rlauuzo/bliola-patches/compare/v1.1.0-dev.2...v1.1.0-dev.3) (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* **Discord:** Hide the locks on emoji and stickers that work ([#81](https://github.com/rlauuzo/bliola-patches/issues/81)) ([81e5f41](https://github.com/rlauuzo/bliola-patches/commit/81e5f4110fead6e75414bf5291104ff50991e26b))
+
+## [1.1.0-dev.2](https://github.com/rlauuzo/bliola-patches/compare/v1.1.0-dev.1...v1.1.0-dev.2) (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* **Discord:** Send animated emoji and stickers as moving pictures ([#76](https://github.com/rlauuzo/bliola-patches/issues/76)) ([87475b6](https://github.com/rlauuzo/bliola-patches/commit/87475b64fb6606da338e21becc567ed19a9c627d))
+
+## [1.1.0-dev.1](https://github.com/rlauuzo/bliola-patches/compare/v1.0.1-dev.3...v1.1.0-dev.1) (2026-12-22)
+
+### ✨ New Features
+
+* **Discord:** Support Discord 359.24 ([#74](https://github.com/rlauuzo/bliola-patches/issues/74)) ([c3096f7](https://github.com/rlauuzo/bliola-patches/commit/c3096f780bcc839c9ac7e44206d4ae89af128bfd))
+
+## [1.0.1-dev.3](https://github.com/rlauuzo/bliola-patches/compare/v1.0.1-dev.2...v1.0.1-dev.3) (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* **Discord:** Send locked emoji and stickers that show no lock ([#73](https://github.com/rlauuzo/bliola-patches/issues/73)) ([a938d25](https://github.com/rlauuzo/bliola-patches/commit/a938d256516cca8be0f612816feec9adfd027c9e))
+
+## [1.0.1-dev.2](https://github.com/rlauuzo/bliola-patches/compare/v1.0.1-dev.1...v1.0.1-dev.2) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* **Discord:** Match views with cheaper tests on every render ([#71](https://github.com/rlauuzo/bliola-patches/issues/71)) ([af3b1d8](https://github.com/rlauuzo/bliola-patches/commit/af3b1d84dbf97d4fcaff9d9185ee86a6b40ad239))
+
+## [1.0.1-dev.1](https://github.com/rlauuzo/bliola-patches/compare/v1.0.0...v1.0.1-dev.1) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* **Discord:** Show Moderator badges after a restart ([#68](https://github.com/rlauuzo/bliola-patches/issues/68)) ([227d800](https://github.com/rlauuzo/bliola-patches/commit/227d800d296f5db05be7d4d2d13b061108a5b46b))
+* **Discord:** Update Moderator badges when roles or the owner change ([#69](https://github.com/rlauuzo/bliola-patches/issues/69)) ([2dd08dc](https://github.com/rlauuzo/bliola-patches/commit/2dd08dc9a7df51c8cfb1bb4276f8ff50fc603073))
+
 ## 1.0.0 (2026-12-20)
 
 ### ✨ New Features

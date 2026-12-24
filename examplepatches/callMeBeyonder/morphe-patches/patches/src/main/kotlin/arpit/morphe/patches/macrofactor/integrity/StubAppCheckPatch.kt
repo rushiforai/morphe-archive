@@ -10,7 +10,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
-import arpit.morphe.patches.macrofactor.diet.shared.Constants.COMPATIBILITY_MACROFACTOR_DIET_5813
+import arpit.morphe.patches.macrofactor.diet.shared.Constants.COMPATIBILITY_MACROFACTOR_DIET
 import arpit.morphe.patches.macrofactor.shared.Constants.COMPATIBILITY_MACROFACTOR_WORKOUTS
 import arpit.morphe.util.replaceBlockAtLabel
 
@@ -86,9 +86,10 @@ private fun ClassDef.implementsTokenProviderInterface(all: Map<String, ClassDef>
  * (`deviceIntegrityStatusProvider` -> `appCheckTestResultProvider` -> pigeon
  * `FirebaseAppCheckHostApi.getToken`). On a patched (re-signed) install Play Integrity can never
  * return a verdict, so every token fetch fails and the app reports "Device integrity can't be
- * verified". Covers MacroFactor diet 5.8.13 and 5.8.15, and MacroFactor Workouts 1.5.0 and
- * 1.5.1; the Workouts 1.5.0 shapes (`nv4`/`ge`/`o62`/`hb1`) are documented in
- * `analysis/macrofactor-workouts/notes/targets-1.5.0.md` Target 4.
+ * verified". Covers MacroFactor diet 5.8.16 and MacroFactor Workouts 1.6.0 (1.5.x no longer
+ * targeted); the Workouts 1.6.0 shapes (`aw4` provider / `ge` interface / `c72` reply
+ * wrapper / `lb1` token class, `.registers 6`) are documented in
+ * `analysis/macrofactor-workouts/notes/update-1.6.0-targets.md` Target 3.
  *
  * The provider is a plain Java class in the dex (the Dart side is AOT and out of reach), so this
  * stubs its token task to succeed immediately with a throwaway token. That clears the client-side
@@ -112,7 +113,7 @@ val stubAppCheckPatch = bytecodePatch(
         "still rejects the token, so AI features keep failing there. Client-side check only.",
     default = false,
 ) {
-    compatibleWith(COMPATIBILITY_MACROFACTOR_DIET_5813, COMPATIBILITY_MACROFACTOR_WORKOUTS)
+    compatibleWith(COMPATIBILITY_MACROFACTOR_DIET, COMPATIBILITY_MACROFACTOR_WORKOUTS)
 
     execute {
         val allClasses = mutableMapOf<String, ClassDef>()

@@ -1,6 +1,6 @@
 # 🧩 Patches Reference
 
-> Automatically generated for **v1.15.0** from `patches-list.json`. Do not edit by hand.
+> Automatically generated for **v1.16.1** from `patches-list.json`. Do not edit by hand.
 
 ## Universal Patches <img src=".github/assets/universal-icon.svg" width="28" height="28" alt="universal" style="vertical-align: middle;">
 
@@ -193,6 +193,22 @@ Patches that apply to any package.
 
 - **Default**: `True`
 
+## Money Lover (`com.bookmark.money`) <img src="https://play-lh.googleusercontent.com/W76rhj8gFl_qkHXq8PVGTqIXzOyprtL1xg5yZ2qm-Jf2JdPDDnk3wQxVfY8ZNBR972uxS32OaZOnghiT9FcZh34=s96-rw" width="28" height="28" alt="com.bookmark.money" style="vertical-align: middle;">
+
+**Supported Versions**: `8.98.0.207`, `8.79.0.174`
+
+### Patches
+
+#### MicroG Support
+*Support login via MicroG RE*
+
+- **Default**: `False`
+
+#### Unlock Premium
+*Unlocks local Premium features (unlimited wallets &amp; budgets, CSV/Excel export, no ads). Online bank sync (Linked Wallet) requires server-side API.*
+
+- **Default**: `True`
+
 ## Muviz Edge (`com.sparkine.muvizedge`) <img src="https://play-lh.googleusercontent.com/JlMECY2mkbb_OHc8BJhK4jkkGEcAuvRTKcO7DG3lIAfCBpucicYnPdMkHIQnhD3TbMFBstVuXPOjU74X56gxcg=s96-rw" width="28" height="28" alt="com.sparkine.muvizedge" style="vertical-align: middle;">
 
 ### Patches
@@ -247,6 +263,22 @@ Patches that apply to any package.
 
 - **Default**: `True`
 
+## Payback 3 (`net.apex_designs.pb3`) <img src="https://play-lh.googleusercontent.com/pcsb/AEecphbHgDfJdrPIIgLoY5rOzSqES6KBUABsUMbew-82Fq0Ld9I9Tmx9JRS7UuCzFnEmuo50OXnS-t3kAs0qocCVOpee9vUWtg=s96-rw" width="28" height="28" alt="net.apex_designs.pb3" style="vertical-align: middle;">
+
+**Supported Versions**: `3.0.5`
+
+### Patches
+
+#### Full Money &amp; Unlocks
+*Unlocks all in-app purchases and grants 99,999,999 coins directly on game startup.*
+
+- **Default**: `True`
+
+#### Remove Ads
+*Completely removes and disables all interstitial, banner, and rewarded ads in Payback 3.*
+
+- **Default**: `True`
+
 ## Pitch Trainer (`com.eartraining.pitchtrainer`) <img src="https://play-lh.googleusercontent.com/nVet2k0kxF1WjZOSQ1scL6Fn9dHZqy_zBPeFoy97vsCVG4F5rtXDGKnnboKp4aaAwByTYWudFIScutMj4Dzwmw=s96-rw" width="28" height="28" alt="com.eartraining.pitchtrainer" style="vertical-align: middle;">
 
 **Supported Versions**: `6.7.2`
@@ -298,6 +330,20 @@ Patches that apply to any package.
 
 #### Unlock Premium
 *Unlocks VIP/Premium features, Manga mode, screen translation, removes ads, hides VIP icons, and purchase dialogs.*
+
+- **Default**: `True`
+
+## Tiimo (`com.tiimo.androidappreactnative`) <img src="https://play-lh.googleusercontent.com/MlCVeUos4xPBG6rBy4mcTJt4BuQ2ddTE9GVCbZJ6bq5-NlcHatujDaHOcaVkpDfK5CzJEkYnjE-4tuLK3biQ2g=s96-rw" width="28" height="28" alt="com.tiimo.androidappreactnative" style="vertical-align: middle;">
+
+### Patches
+
+#### MicroG Support
+*Support login via MicroG RE*
+
+- **Default**: `False`
+
+#### Unlock Premium
+*Unlocks premium subscription features and entitlements via RevenueCat.*
 
 - **Default**: `True`
 

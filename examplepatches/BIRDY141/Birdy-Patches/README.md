@@ -12,6 +12,9 @@
   <a href="https://github.com/BIRDY141/Birdy-Patches/releases/latest">
     <img src="https://img.shields.io/github/v/release/BIRDY141/Birdy-Patches?style=for-the-badge&color=ff4f4f&label=Release" alt="Latest Release">
   </a>
+  <a href="https://github.com/BIRDY141/Birdy-Patches/releases">
+    <img src="https://img.shields.io/github/downloads/BIRDY141/Birdy-Patches/total?style=for-the-badge&color=22c55e&label=Downloads" alt="Total Downloads">
+  </a>
   <img src="https://img.shields.io/badge/YouTube%20TV-7.32.300%20%7C%208.02.300%20%7C%208.03.302-202024?style=for-the-badge&logo=youtube&logoColor=ff4f4f" alt="Supported Versions">
   <img src="https://img.shields.io/badge/UI%20Languages-EN%20%C2%B7%20ES%20%C2%B7%20FR%20%C2%B7%20RU%20%C2%B7%20AR-2b2b30?style=for-the-badge" alt="Languages">
 </p>
@@ -150,6 +153,7 @@ All in-app features are configured from **Settings → BirdyTV Settings** inside
 - **Video Card Size** — Scale video cards across the app (`Extra small` 70%, `Small` 85%, `Default` 100%, `Large` 112%, `Extra large` 125%). Subscriptions automatically packs **4 videos per row** on Small / Extra small.
 - **Independent Card Title Size** — Scale video titles (`70%` – `150%`) independently of the card size.
 - **On-screen TV Clock & Video End-Time Clock** — Translucent top-right clock (`12h` / `24h`) plus an optional second hourglass clock showing what time the current video will finish, each with its own *Show in videos* toggle.
+- **Sidebar tab order** — Rearrange Search, Home, Subscriptions, Library, Shorts, and topic tabs in the left sidebar in any order you like.
 - **Hide topic tabs** — Show or hide individual sidebar tabs (Gaming, Music, News, Sports, Podcasts, Movies & TV).
 - **Auto-skip startup profile picker** — Jump straight into your last used profile on launch while keeping manual account switching intact.
 
@@ -200,7 +204,7 @@ Customize the app name, launcher icon, and Android TV banner directly inside **M
 ## 🩹 Patches
 
 <!-- PATCHES_START EXPANDED -->
-> **[v2.9.0](https://github.com/BIRDY141/Birdy-Patches/releases/tag/v2.9.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;8 patches total
+> **[v2.10.0](https://github.com/BIRDY141/Birdy-Patches/releases/tag/v2.10.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;8 patches total
 <details open>
 <summary>📦 YouTube for Android TV&nbsp;&nbsp;•&nbsp;&nbsp;7 patches</summary>
 <br>

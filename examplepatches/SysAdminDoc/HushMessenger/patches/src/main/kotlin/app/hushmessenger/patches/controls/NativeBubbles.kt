@@ -27,8 +27,8 @@ import org.w3c.dom.Document
 import org.w3c.dom.Element
 
 internal const val BUBBLE_SESSION = "Lcom/facebook/auth/usersession/FbUserSession;"
-/** The specifier of the bubble rollout read as 590 numbers it (589 read 36311955622989941, 588 36311959917957240). Each release renumbers it, and no other is accepted. */
-internal const val BUBBLE_ROLLOUT = 36311955622989878L
+/** The specifier of the bubble rollout read as 591 numbers it (590 read 36311955622989878). Each release renumbers it, and no other is accepted. */
+internal const val BUBBLE_ROLLOUT = 36311951328022613L
 internal const val BUBBLE_ACTIVITY = "com.facebook.messaging.msys.thread.bubbles.activity.StaxThreadViewBubblesActivity"
 internal const val NATIVE_BUBBLE_ROUTES = "$HOST_SCREENS->nativeBubbleRoutes()Z"
 internal const val NATIVE_BUBBLE_METADATA = "hush.native_bubble_routes"
@@ -46,27 +46,37 @@ private fun Instruction.calls(vararg registers: Int) = this is FiveRegisterInstr
     registerCount == registers.size && listOf(registerC, registerD, registerE, registerF, registerG).take(registerCount) == registers.toList()
 private fun bubbleChanged(): Nothing = throw PatchException("Messenger controls: the native bubble gate differs from the tested build")
 
-/** How 590 reads each of the gate's holders: one field, its value, then a null check on that value. */
+/** How the gate reads each of its holders: one field, its value, then a null check on that value. */
 private val HOLDER_FETCH = listOf(Opcode.IGET_OBJECT, Opcode.INVOKE_INTERFACE, Opcode.MOVE_RESULT_OBJECT, Opcode.INVOKE_STATIC)
 
-/** A00's SDK 30 and low-memory checks must remain stock whenever no verified native override is selected. */
+/** 591's names for the two device checks. The gate hands one back as the reason it said no, or null for yes. */
+private const val BUBBLE_OLD_ANDROID = "unsupported_android_version"
+private const val BUBBLE_LOW_RAM = "low_ram_device"
+
+/**
+ * A00's SDK 30 and low-memory checks must remain stock whenever no verified native override is selected. Through 590 it
+ * was an instance method answering yes or no; 591's is static and answers with the reason it said no.
+ */
 internal fun Method.validateBubbleEligibility() {
     val c = bubbleCode()
-    val opcodes = listOf(Opcode.SGET, Opcode.CONST_16, Opcode.IF_LT) + HOLDER_FETCH + listOf(Opcode.CHECK_CAST,
-        Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT, Opcode.IF_NEZ, Opcode.CONST_4, Opcode.RETURN, Opcode.CONST_4, Opcode.RETURN)
-    if (hookId() !in activeProfile.hooks.getValue("bubbles") || AccessFlags.STATIC.isSet(accessFlags) ||
-        bubbleParameters().isNotEmpty() || returnType != "Z" || implementation?.registerCount != 3 ||
-        implementation?.tryBlocks?.isNotEmpty() == true || c.map { it.opcode } != opcodes ||
+    val opcodes = listOf(Opcode.SGET, Opcode.CONST_16, Opcode.IF_GE, Opcode.CONST_STRING, Opcode.RETURN_OBJECT) + HOLDER_FETCH +
+        listOf(Opcode.CHECK_CAST, Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.CONST_STRING,
+            Opcode.RETURN_OBJECT, Opcode.CONST_4, Opcode.RETURN_OBJECT)
+    if (hookId() !in activeProfile.hooks.getValue("bubbles") || !AccessFlags.STATIC.isSet(accessFlags) ||
+        bubbleParameters() != listOf(definingClass) || returnType != "Ljava/lang/String;" || implementation?.registerCount != 3 ||
+        implementation?.tryBlocks?.isNotEmpty() == true ||
+        c.map { if (it.opcode == Opcode.CONST_STRING_JUMBO) Opcode.CONST_STRING else it.opcode } != opcodes ||
         c[0].bubbleRef() != "Landroid/os/Build\$VERSION;->SDK_INT:I" || c[0].bubbleRegister() != 1 ||
         (c[1] as? NarrowLiteralInstruction)?.narrowLiteral != 30 || c[1].bubbleRegister() != 0 ||
-        (c[2] as? TwoRegisterInstruction)?.let { it.registerA != 1 || it.registerB != 0 } != false ||
-        c[5].bubbleRegister() != 0 || !c[6].calls(0) ||
-        !c.jumpsTo(2, 13) || c[7].bubbleRef() != "Landroid/app/ActivityManager;" ||
-        c[8].bubbleRef() != "Landroid/app/ActivityManager;->isLowRamDevice()Z" || !c[8].calls(0) ||
-        c[9].bubbleRegister() != 0 || c[10].bubbleRegister() != 0 || !c.jumpsTo(10, 13) ||
-        (c[11] as? NarrowLiteralInstruction)?.narrowLiteral != 1 || c[11].bubbleRegister() != 0 ||
-        c[12].bubbleRegister() != 0 || (c[13] as? NarrowLiteralInstruction)?.narrowLiteral != 0 ||
-        c[13].bubbleRegister() != 0 || c[14].bubbleRegister() != 0) bubbleChanged()
+        (c[2] as? TwoRegisterInstruction)?.let { it.registerA != 1 || it.registerB != 0 } != false || !c.jumpsTo(2, 5) ||
+        c[3].bubbleRef() != BUBBLE_OLD_ANDROID || c[3].bubbleRegister() != 0 || c[4].bubbleRegister() != 0 ||
+        (c[5] as? TwoRegisterInstruction)?.registerB != 2 || c[7].bubbleRegister() != 0 || !c[8].calls(0) ||
+        c[9].bubbleRef() != "Landroid/app/ActivityManager;" || c[9].bubbleRegister() != 0 ||
+        c[10].bubbleRef() != "Landroid/app/ActivityManager;->isLowRamDevice()Z" || !c[10].calls(0) ||
+        c[11].bubbleRegister() != 0 || c[12].bubbleRegister() != 0 || !c.jumpsTo(12, 15) ||
+        c[13].bubbleRef() != BUBBLE_LOW_RAM || c[13].bubbleRegister() != 0 || c[14].bubbleRegister() != 0 ||
+        (c[15] as? NarrowLiteralInstruction)?.narrowLiteral != 0 || c[15].bubbleRegister() != 0 ||
+        c[16].bubbleRegister() != 0) bubbleChanged()
 }
 
 /** The mode gate's rollout answer, moved into v0 right before it's returned. */
@@ -75,13 +85,13 @@ private const val BUBBLE_ROLLOUT_ANSWER = 23
 private const val BUBBLE_MODE_FALSE = 25
 
 /**
- * Both false branches precede the rollout read. Never override the account capability or either return. Every 590 build
- * calls A00 here (586's family B copied its checks in and is gone).
+ * Both false branches precede the rollout read. Never override the account capability or either return. Every 591 build
+ * calls A00 here and goes on only when it gave no reason.
  */
 internal fun Method.validateNativeBubbleMode() {
     val c = bubbleCode()
     val last = BUBBLE_MODE_FALSE
-    val opcodes = listOf(Opcode.CONST_4, Opcode.INVOKE_STATIC, Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT, Opcode.IF_EQZ) +
+    val opcodes = listOf(Opcode.CONST_4, Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT, Opcode.IF_NEZ) +
         HOLDER_FETCH + listOf(Opcode.CHECK_CAST, Opcode.CONST_16, Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT, Opcode.IF_EQZ) +
         HOLDER_FETCH + listOf(Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT, Opcode.CONST_WIDE, Opcode.CHECK_CAST,
             Opcode.INVOKE_INTERFACE, Opcode.MOVE_RESULT, Opcode.RETURN, Opcode.RETURN)
@@ -130,7 +140,8 @@ internal fun injectNativeBubbles(eligibility: MutableMethod, mode: MutableMethod
     mode.validateNativeBubbleMode()
     capability.validateNativeBubbleRoutesStub()
     if (!routes) return
-    eligibility.injectSwitch("$SETTINGS->enableBubbles()Z", "0x1")
+    // No reason to say no: the switch answers null.
+    eligibility.injectSwitch("$SETTINGS->enableBubbles()Z", "0x0")
     mode.injectNativeBubbleMode()
     capability.replaceInstruction(0, "const/4 v${capability.bubbleCode()[0].bubbleRegister()}, 0x1")
 }

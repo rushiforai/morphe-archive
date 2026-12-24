@@ -27,7 +27,7 @@ private const val APK_BUNDLE = "assets://index.android.bundle"
 /**
  * hot-updater's `BundleFileStorageService.prepareLaunch`, which chooses the bundle to load and returns its
  * `LaunchSelection(bundleUrl, launchedBundleId, shouldRollbackOnCrash)`. `getJSBundleFile` of
- * `MainApplication` and hot-updater's reload both ask it. Obfuscated (`com.hotupdater.f` in 2.2.12), so
+ * `MainApplication` and hot-updater's reload both ask it. Obfuscated (`com.hotupdater.f` in 2.2.13), so
  * matched by its log line.
  */
 internal object PrepareLaunchFingerprint : Fingerprint(
@@ -42,7 +42,7 @@ private val Instruction.calledMethod
 @Suppress("unused")
 val disableHotUpdatePatch = patch(
     name = "Disable hot updates",
-    description = "Blocks over-the-air JS updates and runs the APK bundle (or the pinned one).",
+    description = "Blocks over-the-air JS updates and forced Google Play updates, and runs the APK bundle (or the pinned one).",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_CRACK)

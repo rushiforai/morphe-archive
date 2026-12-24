@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "2.7.1.0",
+  "version": "2.8.0.12",
   "patches": [
     {
       "name": "Bảng chọn cảm xúc",
@@ -212,7 +212,7 @@
     },
     {
       "name": "Dọn rác & tối ưu giao diện",
-      "description": "Ẩn chấm đỏ Khám phá, lời nhắc sinh nhật, gợi ý kết bạn, video ngắn, ZVideo, zCloud, lời mời đánh giá, zBusiness, zStyle, Business Box và Media Box. Tắt tự phát video. Vẫn hiển thị Stories.",
+      "description": "Ẩn chấm đỏ Khám phá, lời nhắc sinh nhật, gợi ý kết bạn, video ngắn, ZVideo, zCloud, lời mời đánh giá, zBusiness và zStyle. Tắt tự phát video. Vẫn hiển thị Stories.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -367,6 +367,32 @@
       "options": []
     },
     {
+      "name": "Gửi vị trí tuỳ chọn",
+      "description": "Thêm ô Gửi vị trí tuỳ chọn vào bảng chia sẻ vị trí trong khung chat để ghim hoặc nhập nơi cần gửi. Không thay đổi GPS.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "26.12.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Gửi ảnh chất lượng gốc",
       "description": "Gửi ảnh dưới dạng tệp gốc để giữ nguyên dữ liệu ảnh và tránh nén lại khi gửi.",
       "default": true,
@@ -456,6 +482,32 @@
           "description": null,
           "apkFileType": null,
           "appIconColor": null,
+          "signatures": null,
+          "targets": [
+            {
+              "version": "26.12.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Mốc thời gian tin nhắn tự xóa",
+      "description": "Thử nghiệm thời hạn cho tin gửi đi khi cuộc trò chuyện chưa có thời hạn.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
           "signatures": null,
           "targets": [
             {
@@ -1293,7 +1345,7 @@
     },
     {
       "name": "Ẩn & chặn tài khoản OA",
-      "description": "Hỗ trợ chặn lẻ từng OA khi nhấn giữ hội thoại, chặn thông báo đẩy của OA đã ẩn/chặn, hoặc ẩn toàn bộ OA nhưng giữ lại danh sách ngoại lệ (ngân hàng, điện lực, dịch vụ công).",
+      "description": "Một công tắc ẩn hội thoại OA, Business Box, Media Box và chặn thông báo OA, có danh sách miễn trừ (ngân hàng, điện lực, dịch vụ công). Vẫn chặn lẻ được từng OA khi nhấn giữ hội thoại.",
       "default": true,
       "category": null,
       "compatiblePackages": [

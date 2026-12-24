@@ -437,7 +437,7 @@ val unlockMoodsPatch = bytecodePatch(
             if-nez v0, :save_done
             invoke-static {}, Lcom/waze/MoodManager;->$MOOD_PREFS()Landroid/content/SharedPreferences;
             move-result-object v0
-            if-nez v0, :save_done
+            if-eqz v0, :save_done
             invoke-interface {v0}, Landroid/content/SharedPreferences;->edit()Landroid/content/SharedPreferences${'$'}Editor;
             move-result-object v0
             const-string v1, "saved"
@@ -459,7 +459,7 @@ val unlockMoodsPatch = bytecodePatch(
         savedMethod.addInstructions(0, """
             invoke-static {}, Lcom/waze/MoodManager;->$MOOD_PREFS()Landroid/content/SharedPreferences;
             move-result-object v0
-            if-nez v0, :saved_none
+            if-eqz v0, :saved_none
             const-string v1, "saved"
             const-string v2, ""
             invoke-interface {v0, v1, v2}, Landroid/content/SharedPreferences;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
@@ -483,10 +483,8 @@ val unlockMoodsPatch = bytecodePatch(
             invoke-virtual {v0, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
             move-result v1
             # Apply the saved mood only when native's own value differs; when they already match
-            # there is nothing to restore. (This branch used to be inverted, which made the whole
-            # memory a no-op: it re-applied the value Waze had just pushed and skipped the case it
-            # existed for.)
-            if-eqz v1, :res_done
+            # there is nothing to restore.
+            if-nez v1, :res_done
             sget-object v1, Lcom/waze/MoodManager;->uaMoodSelf:Lcom/waze/MoodManager;
             if-eqz v1, :res_done
             const/4 v2, 0x0

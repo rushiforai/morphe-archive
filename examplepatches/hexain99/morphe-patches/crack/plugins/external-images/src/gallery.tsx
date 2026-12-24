@@ -2,17 +2,17 @@
 // full size, on black, over a strip of its group's images that seeks through them. Every image is
 // drawn by Crack's own image component (image.ts) from its address, so Crack loads and caches it;
 // the lists mount only the images near what is on screen, and the full-size viewer mounts the ones
-// next to the one shown too, so a swipe finds them loading. A tile
-// that fails says so and loads again on request, by mounting its image anew. With "스포일러 방지" on
-// in the room's settings, every image the chat has not shown is drawn blurred (seen.ts), and so is
-// every image until the chat has been read. Crack's image component ignores `blurRadius` on the
-// phone, so a blurred image is React Native's own Image, as Crack's locked ending cards are, which
-// loads it apart from Crack's cache.
+// next to the one shown too, so a swipe finds them loading. An image whose host answers 404 is left
+// out of every screen (missing.ts); a tile that fails otherwise says so and loads again on request,
+// by mounting its image anew. With "스포일러 방지" on in the room's settings, every image is drawn
+// blurred until the chat has been read, and then those it has not shown; for a story
+// opened from its own page, those none of its chats has (seen.ts). Crack's image component ignores
+// `blurRadius` on the phone, so a blurred image is React Native's own Image, as Crack's locked
+// ending cards are, which loads it apart from Crack's cache.
 import { findCopy } from '../../usernote-ai/src/crack.ts';
 import type { RefObject } from 'react';
 import type { FlatList as NativeFlatList } from 'react-native';
 import { crack, crackIcon, keyboardScreenLayout, showToast, useInsets } from '../../lib/crack.ts';
-import type { ScreenChat } from '../../lib/chat-screen.ts';
 import { ButtonRow, Note } from '../../lib/kit.tsx';
 import { h, native, useEffect, useMemo, useRef, useState } from '../../lib/react.ts';
 import type { Component, Node } from '../../lib/react.ts';
@@ -21,8 +21,9 @@ import type { Navigation } from '../../lib/screen.tsx';
 import { errorMessage } from '../../lib/util.ts';
 import { useCrackImage } from './image.ts';
 import type { CrackImage } from './image.ts';
+import { isNotFound, markMissing, usePresent } from './missing.ts';
 import type { Seen, Shown } from './seen.ts';
-import type { Room, Store } from './store.ts';
+import type { GalleryRoom, Room, Store } from './store.ts';
 import { expand } from './template.ts';
 import type { Gallery, GalleryGroup, GalleryImage } from './template.ts';
 
@@ -42,6 +43,8 @@ const PLACEHOLDER_RATIO = 3 / 2;
 const MIN_RATIO = 0.5;
 const BANNER_RATIO = 2;
 const UNSUPPORTED = '이 버전의 크랙에서는 이미지를 표시할 수 없습니다.';
+const NONE_FOUND =
+  '표시할 이미지가 없습니다. 이미지 서버가 모든 주소에 404(찾을 수 없음)로 응답했습니다.';
 const SETTINGS = '설정';
 const COPY = '주소 복사';
 /** In dp, of the image as decoded at the view's size. */
@@ -146,14 +149,15 @@ interface Spoilers {
 }
 
 /** A hook: which images the gallery blurs, by the switch in the room's settings. */
-function useSpoilers(props: { room: ScreenChat; store: Store; seen: Seen }): Spoilers {
+function useSpoilers(props: { room: GalleryRoom; store: Store; seen: Seen }): Spoilers {
   const { Button } = crack();
   const [reads, setReads] = useState(0);
   const [shown, setShown] = useState<Shown | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const on = props.store.preventSpoilers();
+  const unplayed = 'played' in props.room && !props.room.played;
   useEffect(() => {
-    if (!on) {
+    if (!on || unplayed) {
       return undefined;
     }
     let showing = true;
@@ -169,7 +173,9 @@ function useSpoilers(props: { room: ScreenChat; store: Store; seen: Seen }): Spo
 
   return {
     hides: (url) => on && !shown?.(url),
-    header: !on ? null : failure != null ? (
+    header: !on ? null : unplayed ? (
+      <Note text="이 스토리로 시작한 채팅이 없어 모든 이미지를 흐리게 표시합니다." />
+    ) : failure != null ? (
       <ButtonRow>
         <Note
           text={`채팅 기록을 읽지 못해 모든 이미지를 흐리게 표시합니다. ${failure}`}
@@ -197,7 +203,8 @@ interface PictureProps {
 
 /**
  * One image, filling its box: whole, or cropped to it with `cover`. With `lingers`, a sharp image
- * stays until the one at the next address has loaded.
+ * stays until the one at the next address has loaded. An image that is not found is marked missing,
+ * except with `lingers`: its error may be of the address before, and names none.
  */
 function Drawing(
   props: PictureProps & { fit: 'contain' | 'cover'; lingers?: boolean; onError?(): void },
@@ -208,6 +215,13 @@ function Drawing(
       props.onRatio?.(width / height);
     }
   };
+  const onError = (error: unknown) => {
+    if (isNotFound(error) && !props.lingers) {
+      markMissing(props.uri);
+    } else {
+      props.onError?.();
+    }
+  };
   return props.blurred ? (
     <Image
       source={{ uri: props.uri }}
@@ -216,7 +230,7 @@ function Drawing(
       blurRadius={BLUR}
       style={{ width: '100%', height: '100%' }}
       onLoad={({ nativeEvent: { source } }) => onLoad(source)}
-      onError={() => props.onError?.()}
+      onError={({ nativeEvent }) => onError(nativeEvent.error)}
     />
   ) : (
     <props.Image
@@ -225,7 +239,7 @@ function Drawing(
       recyclingKey={props.lingers ? undefined : props.uri}
       style={{ width: '100%', height: '100%' }}
       onLoad={({ source }) => onLoad(source)}
-      onError={() => props.onError?.()}
+      onError={({ error }) => onError(error)}
     />
   );
 }
@@ -257,6 +271,8 @@ function Picture(props: PictureProps) {
 }
 
 interface TileItem {
+  /** Which tile it is, also when it shows another image, as a cover does whose first is missing. */
+  id: string;
   uri: string;
   label: string;
   blurred: boolean;
@@ -315,23 +331,47 @@ function rowsOf(
 const endOf = (row: TileRow) => row.start + row.items.length;
 
 interface Layout {
-  uris: string;
+  /** The items' ids, a line each. */
+  ids: string;
   rows: Array<TileRow>;
   /** The items on screen, from the first to before the last, once the user has scrolled. */
   onScreen?: { start: number; end: number };
 }
 
+const idsOf = (items: Array<TileItem>) => items.map((item) => item.id).join('\n');
+
 /**
- * A hook: the rows of a list's items, laid out again as images load. Once the user scrolls, the
- * rows on screen keep their layout, so nothing there moves: an image that loads into one shows
- * whole within the tile it has. Rows below take their images' shapes at once, and rows above when
+ * The layout without the items that are gone, whose rows keep the others, or an empty one when the
+ * items differ in any other way.
+ */
+function layoutFor(ids: string, items: Array<TileItem>, was: Layout): Layout {
+  const present = new Set(items.map((item) => item.id));
+  const left = (of: Array<TileItem>) => of.filter((item) => present.has(item.id));
+  const before = was.rows.flatMap((row) => row.items);
+  if (idsOf(left(before)) !== ids) {
+    return { ids, rows: [] };
+  }
+  const moved = (at: number) => left(before.slice(0, at)).length;
+  return {
+    ids,
+    rows: was.rows
+      .map((row) => ({ ...row, start: moved(row.start), items: left(row.items) }))
+      .filter((row) => row.items.length),
+    onScreen: was.onScreen && { start: moved(was.onScreen.start), end: moved(was.onScreen.end) },
+  };
+}
+
+/**
+ * A hook: the rows of a list's items, laid out again as images load or turn out missing. Once the
+ * user scrolls, the rows on screen keep their layout, so nothing there moves: an image that loads
+ * into one shows whole within the tile it has, and a missing one leaves its row to the other. Rows below take their images' shapes at once, and rows above when
  * the list rests, where maintainVisibleContentPosition makes up for the height they gain or lose.
  */
 function useRows(items: Array<TileItem>) {
   const [, setTick] = useState(0);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
-  const laid = useRef<Layout>({ uris: '', rows: [] });
+  const laid = useRef<Layout>({ ids: '', rows: [] });
   const moving = useRef(false);
   // React Native refuses a list whose onViewableItemsChanged changes.
   const { onRatio, listeners } = useMemo(
@@ -368,9 +408,9 @@ function useRows(items: Array<TileItem>) {
     }),
     [],
   );
-  const uris = useMemo(() => items.map((item) => item.uri).join('\n'), [items]);
-  if (laid.current.uris !== uris) {
-    laid.current = { uris, rows: [] };
+  const ids = useMemo(() => idsOf(items), [items]);
+  if (laid.current.ids !== ids) {
+    laid.current = layoutFor(ids, items, laid.current);
   }
   // Not a banner's shape, which would give every image a row of its own until it loads.
   const sample = items.find((item) => (shapes.get(item.uri) ?? Infinity) <= BANNER_RATIO);
@@ -415,6 +455,7 @@ function Tile(props: {
           onPress={() => item.onPress()}
         >
           <Picture
+            key={item.uri}
             Image={Image}
             uri={item.uri}
             blurred={item.blurred}
@@ -450,13 +491,16 @@ function Tiles(props: { header: Node; summary: string; items: Array<TileItem>; c
   if (!Image) {
     return <Message text={UNSUPPORTED} />;
   }
+  if (!props.items.length) {
+    return <Message text={NONE_FOUND} />;
+  }
   const cover = props.cover ?? false;
   return (
     <FlatList
       data={rows}
       initialNumToRender={INITIAL_ROWS}
       windowSize={5}
-      keyExtractor={(row) => row.items[0].uri}
+      keyExtractor={(row) => row.items[0].id}
       viewabilityConfig={SEEN}
       {...listeners}
       // Holds the rows on screen in place when what is above them changes height.
@@ -465,7 +509,7 @@ function Tiles(props: { header: Node; summary: string; items: Array<TileItem>; c
         <View row items="start" gap={cover ? 10 : 8} style={{ marginBottom: cover ? 16 : 12 }}>
           {items.map((item) => (
             <Tile
-              key={item.uri}
+              key={item.id}
               Image={Image}
               item={item}
               ratio={ratio}
@@ -496,15 +540,18 @@ function GroupTiles(props: {
   spoilers: Spoilers;
   onOpen(index: number): void;
 }) {
+  const { images } = props.group;
+  const present = images.filter(usePresent());
   return (
     <Tiles
       header={props.spoilers.header}
-      summary={`이미지 ${props.group.images.length.toLocaleString()}장`}
-      items={props.group.images.map((image, index) => ({
+      summary={`이미지 ${present.length.toLocaleString()}장`}
+      items={present.map((image) => ({
+        id: image.url,
         uri: image.url,
         label: image.label,
         blurred: props.spoilers.hides(image.url),
-        onPress: () => props.onOpen(index),
+        onPress: () => props.onOpen(images.indexOf(image)),
       }))}
     />
   );
@@ -515,7 +562,7 @@ function GroupTiles(props: {
  * button at the top right that opens the room's editor.
  */
 export function GalleryScreen(props: {
-  room: ScreenChat;
+  room: GalleryRoom;
   store: Store;
   seen: Seen;
   title: string;
@@ -529,6 +576,11 @@ export function GalleryScreen(props: {
   useVisits(props.navigation);
   const gallery = galleryOf(props.store, props.room);
   const spoilers = useSpoilers(props);
+  const isPresent = usePresent();
+  const covered = (gallery?.groups ?? [])
+    .map((group, at) => ({ group, at, images: group.images.filter(isPresent) }))
+    .filter(({ images }) => images.length);
+  const count = covered.reduce((sum, { images }) => sum + images.length, 0);
   const settings = IconButton ? (
     <IconButton
       icon={SettingIcon}
@@ -552,20 +604,22 @@ export function GalleryScreen(props: {
       ) : (
         <Tiles
           header={spoilers.header}
-          summary={`그룹 ${gallery.groups.length.toLocaleString()}개 · 이미지 ${gallery.count.toLocaleString()}장`}
+          summary={`그룹 ${covered.length.toLocaleString()}개 · 이미지 ${count.toLocaleString()}장`}
           cover
-          items={gallery.groups.map((group, at) => {
+          items={covered.map(({ group, at, images }) => {
             // A group's cover is its first image the gallery does not blur, or else its first; a
             // group of one image opens that image.
-            const cover =
-              group.images.find((image) => !spoilers.hides(image.url)) ?? group.images[0];
+            const cover = images.find((image) => !spoilers.hides(image.url)) ?? images[0];
             return {
+              id: group.images[0].url,
               uri: cover.url,
               label: titleOf(group, props.title),
-              count: group.images.length,
+              count: images.length,
               blurred: spoilers.hides(cover.url),
               onPress: () =>
-                group.images.length === 1 ? props.openImage(at, 0) : props.openGroup(at),
+                images.length === 1
+                  ? props.openImage(at, group.images.indexOf(cover))
+                  : props.openGroup(at),
             };
           })}
         />
@@ -575,7 +629,7 @@ export function GalleryScreen(props: {
 }
 
 export function GroupScreen(props: {
-  room: ScreenChat;
+  room: GalleryRoom;
   group: number;
   store: Store;
   seen: Seen;
@@ -716,6 +770,8 @@ function SeekStrip(props: {
   const dragged = useRef(false);
   /** The image at the strip's center, or the one it is scrolling to. */
   const centered = useRef(props.index);
+  const { url } = props.images[props.index];
+  const shown = useRef(url);
   const latest = useRef(props);
   latest.current = props;
   const { onPress, seekTo } = useMemo(
@@ -727,9 +783,11 @@ function SeekStrip(props: {
       seekTo: (x: number) => {
         const last = latest.current.images.length - 1;
         const index = Math.max(0, Math.min(last, Math.round(x / THUMB_STEP)));
-        if (dragged.current && index !== centered.current) {
+        if (dragged.current) {
           centered.current = index;
-          latest.current.onSeek(index);
+          if (index !== latest.current.index) {
+            latest.current.onSeek(index);
+          }
         }
       },
     }),
@@ -738,9 +796,11 @@ function SeekStrip(props: {
   useEffect(() => {
     if (!dragged.current && centered.current !== props.index) {
       centered.current = props.index;
-      list.current?.scrollToIndex({ index: props.index, animated: true });
+      // The same image at another index has moved because one before it is missing.
+      list.current?.scrollToIndex({ index: props.index, animated: shown.current !== url });
     }
-  }, [props.index]);
+    shown.current = url;
+  }, [props.index, url]);
   return (
     <FlatList
       ref={list}
@@ -784,8 +844,9 @@ function SeekStrip(props: {
  * copy and a strip that seeks through the group.
  */
 export function ViewerScreen(props: {
-  room: ScreenChat;
+  room: GalleryRoom;
   group: number;
+  /** Among all the group's images, missing ones too. */
   index: number;
   store: Store;
   seen: Seen;
@@ -795,17 +856,33 @@ export function ViewerScreen(props: {
   const { Button, IconButton, Typo, View } = crack();
   const Image = useCrackImage();
   const pager = useRef<NativeFlatList<GalleryImage> | null>(null);
-  const [index, setIndex] = useState(props.index);
+  /** The image chosen, among all the group's, so that it stays when one before it turns out missing. */
+  const [chosen, setChosen] = useState(props.index);
   // Whether the strip chose the image, which then shows over the pager: a page is blank until its
   // image loads, so seeking through the pager alone would flicker.
   const [sought, setSought] = useState(false);
   const spoilers = useSpoilers(props);
   const group = galleryOf(props.store, props.room)?.groups[props.group];
-  const image = group?.images[index];
+  const isPresent = usePresent();
+  const all = group?.images ?? [];
+  const images = all.filter(isPresent);
+  // In place of a missing image, the next one shows, or the last.
+  const image = all.slice(chosen).find(isPresent) ?? images.slice(-1).pop();
+  const index = image ? images.indexOf(image) : -1;
+  /** The page the pager is at, or is scrolling to. */
+  const page = useRef(index);
+  useEffect(() => {
+    if (index >= 0 && page.current !== index) {
+      page.current = index;
+      pager.current?.scrollToIndex({ index, animated: false });
+    }
+  }, [index]);
   if (!group || !image || !Image) {
     return (
       <Page title={props.title} navigation={props.navigation}>
-        <Message text={Image ? '저장된 템플릿이 없습니다.' : UNSUPPORTED} />
+        <Message
+          text={!Image ? UNSUPPORTED : all.length ? NONE_FOUND : '저장된 템플릿이 없습니다.'}
+        />
       </Page>
     );
   }
@@ -819,20 +896,21 @@ export function ViewerScreen(props: {
   };
   return (
     <DarkPage
-      title={`${name ? `${name} · ` : ''}${index + 1} / ${group.images.length}`}
+      title={`${name ? `${name} · ` : ''}${index + 1} / ${images.length}`}
       navigation={props.navigation}
     >
       <View flex>
         <Pager
           listRef={pager}
           Image={Image}
-          images={group.images}
-          index={props.index}
+          images={images}
+          index={index}
           hides={(url) => spoilers.hides(url)}
           onDrag={() => setSought(false)}
           onSettle={(at) => {
-            if (group.images[at]) {
-              setIndex(at);
+            if (images[at]) {
+              page.current = at;
+              setChosen(all.indexOf(images[at]));
             }
           }}
         />
@@ -854,7 +932,7 @@ export function ViewerScreen(props: {
             blurred={spoilers.hides(image.url)}
             fit="contain"
             lingers
-            // The page under it says so, and offers to load it again.
+            // The page under it says so and offers to load it again, or leaves a missing one out.
             onError={() => setSought(false)}
           />
         </View>
@@ -876,17 +954,16 @@ export function ViewerScreen(props: {
           <Button label={COPY} variant="outline" size="small" onPress={copyAddress} />
         )}
       </View>
-      {group.images.length > 1 ? (
+      {images.length > 1 ? (
         <View pb={16}>
           <SeekStrip
             Image={Image}
-            images={group.images}
+            images={images}
             index={index}
             hides={(url) => spoilers.hides(url)}
             onSeek={(at) => {
-              setIndex(at);
+              setChosen(all.indexOf(images[at]));
               setSought(true);
-              pager.current?.scrollToIndex({ index: at, animated: false });
             }}
           />
         </View>

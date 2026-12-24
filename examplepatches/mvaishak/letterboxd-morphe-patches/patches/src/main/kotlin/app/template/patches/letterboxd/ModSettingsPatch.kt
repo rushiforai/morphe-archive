@@ -4,6 +4,10 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.patch.ApkFileType
+import app.morphe.patcher.patch.AppTarget
+import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.patch.stringOption
@@ -11,6 +15,7 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.template.patches.shared.Constants.COMPATIBILITY_LETTERBOXD
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction35c
 import org.w3c.dom.Element
 
 /** First index in [this] of an `invoke-*` whose target method is named [methodName]. */
@@ -63,6 +68,7 @@ internal val modSettingsResourcePatch = resourcePatch {
                 document.createElement("activity").apply {
                     setAttribute("android:name", SETTINGS_ACTIVITY)
                     setAttribute("android:exported", "false")
+                    setAttribute("android:enableOnBackInvokedCallback", "true")
                     setAttribute("android:label", "@string/$LABEL_STRING")
                     // A platform theme: framework android.preference.* needs the
                     // ?android:attr/preference*Style chain that Theme.Material defines.
@@ -153,6 +159,29 @@ internal object WhereToWatchOnViewCreatedFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC),
     returnType = "V",
     parameters = listOf("Landroid/view/View;", "Landroid/os/Bundle;"),
+)
+
+internal object FilmPageOnViewCreatedFingerprint : Fingerprint(
+    definingClass = "Lcom/letterboxd/letterboxd/ui/fragments/film/FilmFragment;",
+    name = "onViewCreated",
+    returnType = "V",
+    parameters = listOf("Landroid/view/View;", "Landroid/os/Bundle;"),
+)
+
+internal object FilmDetailsOnViewCreatedFingerprint : Fingerprint(
+    definingClass = "Lcom/letterboxd/letterboxd/ui/fragments/film/FilmExtraDetailsFragment;",
+    name = "onViewCreated",
+    returnType = "V",
+    parameters = listOf("Landroid/view/View;", "Landroid/os/Bundle;"),
+)
+
+private const val FILM_DETAIL_TAB = "Lcom/google/android/material/tabs/TabLayout\$Tab;"
+
+private val filmDetailsSelectTabFingerprint = Fingerprint(
+    definingClass = "Lcom/letterboxd/letterboxd/ui/fragments/film/FilmExtraDetailsFragment;",
+    name = "selectTab",
+    returnType = "V",
+    parameters = listOf(FILM_DETAIL_TAB),
 )
 
 /** For "Open in player" — adds the Stremio/Nuvio button beside `trailer_button`. */
@@ -279,17 +308,19 @@ internal object PopularConfigureTabsLambdaFingerprint : Fingerprint(
 
 @Suppress("unused")
 val modSettingsPatch = bytecodePatch(
-    name = "Mod settings",
-    description = "HOW TO OPEN: long-press the settings gear on your profile tab. — This adds a \"Letterboxd Mods\" " +
-        "screen that collects the other patches' options (theme, accent, hide ratings, hide video " +
-        "store, hide where to watch, open in player, match bottom nav, etc.) so you can change them " +
-        "inside the app instead of re-patching. Some changes apply immediately, others after a " +
-        "restart, and you'll be prompted either way.",
+    name = "Letterboxd Mods",
+    description = "Open your Profile tab, then press and hold the settings gear at the top. " +
+        "Includes list copying, app icons, smoother credits, and adjustable stars and rating haptics.",
     default = true,
 ) {
-    compatibleWith(COMPATIBILITY_LETTERBOXD)
+    compatibleWith(Compatibility(
+        name = "Letterboxd", packageName = "com.letterboxd.letterboxd", apkFileType = ApkFileType.APK,
+        targets = listOf(AppTarget(version = "3.6.7"), AppTarget(version = "3.6.9"),
+            AppTarget(version = "3.6.14"), AppTarget(version = "3.6.15")),
+    ))
 
-    dependsOn(modSettingsResourcePatch)
+    dependsOn(modSettingsResourcePatch, brighterWatchedByStarsPatch, smoothFilmCreditsTabsPatch,
+        ratingHapticsPatch, copyListsPatch, changeAppIconPatch)
 
     extendWith("extensions/extension.mpe")
 
@@ -303,13 +334,7 @@ val modSettingsPatch = bytecodePatch(
             "Tap to burst" to "burst",
         ),
         title = "Cover",
-        description = "How the hidden rating is covered, before you've changed it from the Mods " +
-            "screen. 'Frosted panel' is an opaque panel with an eye glyph; 'Tap-to-show link' is a " +
-            "plain text link under the section title; 'Shimmer' is a continuously animating " +
-            "particle field; 'Tap to burst' is a static particle field that scatters when tapped. " +
-            "The Mods screen also has a separate \"Reveal animation\" (default / crumble / " +
-            "confetti) that changes how tapping any of the three opaque covers disappears, " +
-            "independent of which one you pick here.",
+        description = "Initial rating cover. You can change the cover and reveal animation later in Letterboxd Mods.",
     )
 
     execute {
@@ -356,6 +381,26 @@ val modSettingsPatch = bytecodePatch(
                 "invoke-static { p0 }, Lapp/template/extension/settings/HideSections;->enforceWhereToWatch(Landroidx/fragment/app/Fragment;)V",
             )
         }
+
+        FilmPageOnViewCreatedFingerprint.method.addInstruction(
+            0,
+            "invoke-static { p1 }, Lapp/template/extension/settings/FilmSections;->bindPage(Landroid/view/View;)V",
+        )
+        FilmDetailsOnViewCreatedFingerprint.method.addInstruction(
+            0,
+            "invoke-static { p1 }, Lapp/template/extension/settings/FilmSections;->bindTabs(Landroid/view/View;)V",
+        )
+
+        // Store the native enum ordinal used when restoring tabs, independent of visual order.
+        val selectDetailTab = filmDetailsSelectTabFingerprint.method
+        val positionIndex = selectDetailTab.implementation!!.instructions.indexOfFirst {
+            (it as? ReferenceInstruction)?.reference?.toString() == "$FILM_DETAIL_TAB->getPosition()I"
+        }
+        check(positionIndex >= 0)
+        val positionCall = selectDetailTab.implementation!!.instructions.elementAt(positionIndex) as Instruction35c
+        selectDetailTab.replaceInstruction(positionIndex,
+            "invoke-static { v${positionCall.registerC} }, Lapp/template/extension/settings/FilmSections;->selectedTabPosition($FILM_DETAIL_TAB)I",
+        )
 
         // "Open in player" — off by default.
         runCatching {

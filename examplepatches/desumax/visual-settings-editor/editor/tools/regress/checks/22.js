@@ -7,19 +7,11 @@ module.exports = [{
   async run() {
     const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 395, height: 860 }, touch: true });
     try {
-      // the cards' previews and rows are laid out unseen while the menu rests, and nothing of it stays
-      await p.addInitScript(() => {
-        window.testWarm = { stage: 0, list: 0, seen: 0 };
-        new MutationObserver(rs => { for (const r of rs) for (const n of r.addedNodes) if (n.className === "warmcard") {
-          testWarm[r.target.id]++; if (n.style.visibility !== "hidden" || n.style.position !== "absolute") testWarm.seen++; } }).observe(document, { childList: true, subtree: true });
-      });
-      await p.reload();
-      await p.waitForFunction(() => window.nav && nav.is("menu") && window.morpheEnter);
+      // the cards' screens are drawn unseen while the menu rests (ready.js), and nothing of it stays
       await p.evaluate(() => morpheEnter());
-      const want = await p.evaluate(() => GROUPS.map(openingTab).filter(id => id && id !== section).length);
-      await p.waitForFunction(n => testWarm.list >= n, want, { timeout: 20000 });
-      const w = await p.evaluate(() => ({ ...testWarm, left: document.querySelectorAll(".warmcard").length }));
-      ok(want > 3 && w.stage >= want - 1 && !w.seen && !w.left, "preparing the cards: " + JSON.stringify({ want, ...w }));
+      const want = await p.evaluate(() => GROUPS.map(openingTab).filter(id => id && id !== section));
+      await p.waitForFunction(w => w.every(id => ready.has(id)), want, { timeout: 20000 });
+      ok(want.length > 3 && await p.evaluate(() => document.querySelectorAll("#list").length + document.querySelectorAll("#stage").length === 2), "preparing the cards left something behind");
 
       await p.evaluate(() => { setTheme("glass"); setGlassForce(2); applyTheme(); renderAll(); });
       // the Back arrow: the menu grows over a screen that was never hidden in between
@@ -213,6 +205,7 @@ module.exports = [{
       await p.evaluate(() => { setTheme("glass"); setGlassForce(2); applyTheme(); renderAll(); setPicker(true, null); });
       await p.waitForFunction(() => nav.is("menu")); await p.waitForTimeout(600);
       await p.evaluate(() => {
+        readyNext = () => false; ready.clear(); // (each drawn in its tap: one drawn ahead is the same, dec23-a-screen-drawn-ahead...)
         const draw = renderList;
         window.renderList = function () {
           const list = $("list"), limit = $("scroller").clientHeight, ct = $("content"), add = DOMTokenList.prototype.add, get = Element.prototype.getBoundingClientRect;

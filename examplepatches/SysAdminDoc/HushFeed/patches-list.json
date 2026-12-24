@@ -1,5 +1,5 @@
 {
-  "version": "v0.89.0",
+  "version": "v0.90.0",
   "appNames": {
     "com.zhiliaoapp.musically": "TikTok",
     "com.zhiliaoapp.musically.go": "TikTok Lite"
@@ -1401,7 +1401,7 @@
     },
     {
       "name": "Automatic video advance",
-      "description": "Moves on to the next video by itself when one ends, so you can watch hands-free. It can also turn on TikTok's auto scroll in search results, or only put TikTok's Auto scroll in the press-and-hold menu. Starts off. Turn it on in Hushfeed settings > Playback.",
+      "description": "Moves on to the next video by itself when one ends, so you can watch hands-free. It can also turn on TikTok's auto scroll in search results, or only put TikTok's Auto scroll in the press-and-hold menu, and it can slow down the slide to the next video after a swipe. Starts off. Turn it on in Hushfeed settings > Playback.",
       "category": "Playback",
       "use": true,
       "dependencies": [
@@ -1489,6 +1489,15 @@
           "required": false,
           "type": "kotlin.Boolean",
           "default": false,
+          "values": null
+        },
+        {
+          "key": "slower_feed_swipes",
+          "title": "Default: slower feed swipes",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "off",
           "values": null
         }
       ]
@@ -2744,6 +2753,15 @@
         {
           "key": "hide_comment_to_post_prompt",
           "title": "Default: hide comment to post prompt",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hide_first_comment_label",
+          "title": "Default: hide first comment label",
           "description": null,
           "required": false,
           "type": "kotlin.Boolean",
@@ -5802,6 +5820,33 @@
           "values": null
         },
         {
+          "key": "hold_home_refresh",
+          "title": "Default: hold home refresh",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hold_home_create",
+          "title": "Default: hold home create",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hold_home_image_search",
+          "title": "Default: hold home image search",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
           "key": "hold_home_settings",
           "title": "Default: hold home settings",
           "description": null,
@@ -6172,6 +6217,15 @@
         {
           "key": "keep_middle_video_to_screen",
           "title": "Default: keep middle video to screen",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "center_tall_videos",
+          "title": "Default: center tall videos",
           "description": null,
           "required": false,
           "type": "kotlin.Boolean",
@@ -6960,6 +7014,73 @@
       ]
     },
     {
+      "name": "Hide caption extras",
+      "description": "Turns the words TikTok marks for a search in a caption back into plain text, and can leave out the hashtags and the See translation link, on videos and photo posts. All three switches start off in Hushfeed settings > Feed screen.",
+      "category": "Interface",
+      "use": true,
+      "dependencies": [
+        "Patch",
+        "Settings"
+      ],
+      "compatiblePackages": {
+        "com.zhiliaoapp.musically": [
+          "48.3.3"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "TikTok",
+          "packageName": "com.zhiliaoapp.musically",
+          "description": null,
+          "appIconColor": 16657493,
+          "signatures": [
+            "9041803e91bcb814b4b4399fb5c85a91640b755e5e8ba76813814bf4cf2ab5ba"
+          ],
+          "targets": [
+            {
+              "version": "48.3.3",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 2024803030,
+                "ARMEABI_V7A": 2024803030,
+                "X86": 2024803030,
+                "X86_64": 2024803030
+              }
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "hide_caption_search_words",
+          "title": "Default: hide caption search words",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hide_caption_hashtags",
+          "title": "Default: hide caption hashtags",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hide_caption_translate_link",
+          "title": "Default: hide caption translate link",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        }
+      ]
+    },
+    {
       "name": "Hide comment popup ads",
       "description": "Stops the brand animation that pops up over the comments when someone types a word or emoji an advertiser paid for. Starts off. Turn it on in Hushfeed settings > Comments.",
       "category": "Comments",
@@ -7335,6 +7456,7 @@
       "category": "Inbox",
       "use": true,
       "dependencies": [
+        "Follow diagnostics",
         "Patch",
         "Settings"
       ],
@@ -8615,6 +8737,15 @@
           "values": null
         },
         {
+          "key": "hide_ai_label",
+          "title": "Default: hide ai label",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
           "key": "hide_detail_comment_bar",
           "title": "Default: hide detail comment bar",
           "description": null,
@@ -8759,6 +8890,15 @@
           "values": null
         },
         {
+          "key": "hide_bottom_bar_line",
+          "title": "Default: hide bottom bar line",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
           "key": "liquid_glass_bottom_bar",
           "title": "Default: liquid glass bottom bar",
           "description": null,
@@ -8792,6 +8932,15 @@
           "required": false,
           "type": "kotlin.Int",
           "default": 100,
+          "values": null
+        },
+        {
+          "key": "comment_sheet_blur",
+          "title": "Default: comment sheet blur",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Int",
+          "default": 0,
           "values": null
         },
         {
@@ -10115,6 +10264,55 @@
       ]
     },
     {
+      "name": "Keep your LIVE's quality up",
+      "description": "Keeps a LIVE you broadcast from your phone at the quality it started with. TikTok makes the picture smaller or rougher when your upload slows down or your phone works too hard. Needs a fast, steady upload. Starts off. Turn it on in Hushfeed settings > App.",
+      "category": "Interface",
+      "use": true,
+      "dependencies": [
+        "Patch",
+        "Settings"
+      ],
+      "compatiblePackages": {
+        "com.zhiliaoapp.musically": [
+          "48.3.3"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "TikTok",
+          "packageName": "com.zhiliaoapp.musically",
+          "description": null,
+          "appIconColor": 16657493,
+          "signatures": [
+            "9041803e91bcb814b4b4399fb5c85a91640b755e5e8ba76813814bf4cf2ab5ba"
+          ],
+          "targets": [
+            {
+              "version": "48.3.3",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 2024803030,
+                "ARMEABI_V7A": 2024803030,
+                "X86": 2024803030,
+                "X86_64": 2024803030
+              }
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "keep_live_quality_up",
+          "title": "Default: keep live quality up",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        }
+      ]
+    },
+    {
       "name": "LIVE controls",
       "description": "Stops a LIVE in the feed from opening by itself after a countdown. It can show a LIVE's exact viewer count and battle scores instead of rounded ones, offer a quality choice and clear screen in more LIVE rooms, hide the chat that scrolls over a LIVE, keep your quality pick after TikTok restarts, and line up the LIVEs you swipe to after one from the Following row in that row's order. Starts off. Turn it on in Hushfeed settings > Playback. It also keeps a LIVE in the feed from showing the Service+ row of the LIVE before it (or hides that row altogether), can hide the AI summary on LIVE previews, can have a LIVE preview play the stream instead of a highlight from earlier in it, and can add a Record button to a LIVE room that saves what you watch from when you tap it.",
       "category": "Playback",
@@ -10326,6 +10524,15 @@
         {
           "key": "hide_live_chat",
           "title": "Default: hide live chat",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "keep_deleted_live_comments",
+          "title": "Default: keep deleted live comments",
           "description": null,
           "required": false,
           "type": "kotlin.Boolean",
@@ -12939,6 +13146,15 @@
           "values": null
         },
         {
+          "key": "keep_for_you_list_hours",
+          "title": "Default: keep for you list hours",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "48",
+          "values": null
+        },
+        {
           "key": "delay_video_covers",
           "title": "Default: delay video covers",
           "description": null,
@@ -14409,6 +14625,15 @@
         {
           "key": "hide_my_profile_photo",
           "title": "Default: hide my profile photo",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hide_profile_photo_plus",
+          "title": "Default: hide profile photo plus",
           "description": null,
           "required": false,
           "type": "kotlin.Boolean",

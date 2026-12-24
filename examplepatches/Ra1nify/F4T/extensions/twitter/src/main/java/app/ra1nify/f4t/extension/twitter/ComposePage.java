@@ -4000,62 +4000,6 @@ final class ComposePage implements HarpyPage, TweetCardView.Listener {
         return editBannerView;
     }
 
-    private LinearLayout buildOptionsRow() {
-        LinearLayout row = new LinearLayout(activity);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-
-        replyControlPill = makeOptionPill(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                openReplyControlDialog();
-            }
-        });
-        row.addView(replyControlPill);
-
-        locationPill = makeOptionPill(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                openLocationPicker();
-            }
-        });
-        LinearLayout.LayoutParams locLp = new LinearLayout.LayoutParams(-2, -2);
-        locLp.leftMargin = dp(8);
-        row.addView(locationPill, locLp);
-
-        noteTweetPill = makeOptionPill(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                onNoteTweetPillClicked();
-            }
-        });
-        LinearLayout.LayoutParams noteLp = new LinearLayout.LayoutParams(-2, -2);
-        noteLp.leftMargin = dp(8);
-        row.addView(noteTweetPill, noteLp);
-
-        addThreadPill = makeOptionPill(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                addThreadReplySlot();
-            }
-        });
-        LinearLayout.LayoutParams threadLp = new LinearLayout.LayoutParams(-2, -2);
-        threadLp.leftMargin = dp(8);
-        row.addView(addThreadPill, threadLp);
-
-        quotePill = makeOptionPill(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                openQuotePickerDialog();
-            }
-        });
-        LinearLayout.LayoutParams quoteLp = new LinearLayout.LayoutParams(-2, -2);
-        quoteLp.leftMargin = dp(8);
-        row.addView(quotePill, quoteLp);
-
-        return row;
-    }
-
     private TextView makeOptionPill(View.OnClickListener click) {
         TextView tv = new TextView(activity);
         tv.setTextSize(12);

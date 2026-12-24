@@ -1,0 +1,1497 @@
+{
+  "schemaVersion": 1,
+  "packageName": "com.sktelecom.ssm",
+  "versionName": "5.5.14.2648",
+  "db": {
+    "entry": "assets/db.dat",
+    "packerLibrary": "lib/arm64-v8a/libalib.so",
+    "blowfishOffset": 100232,
+    "blowfishLength": 4168,
+    "blockHeaderSize": 40,
+    "hmacAlgorithm": "HmacSHA1",
+    "maskHex": "23f5c89d3c8b1a0aa358d2339b1ef5d7",
+    "keySeedHex": "bdc983400e02183755cd2b526063c8c3",
+    "hmacMessageHex": "b9890ca25417b63c120d9f7ceba01c0100000001",
+    "innerDexNames": [
+      "classes.dex",
+      "classes2.dex"
+    ]
+  },
+  "dexPatches": {
+    "targetDex": "classes.dex",
+    "targets": [
+      {
+        "id": "usb_debug_knox",
+        "classDescriptor": "Lcom/sktelecom/ssm/policy/ss/util/SamsungInterface;",
+        "methodName": "F1",
+        "prototype": "(Z)Z",
+        "instructionsSize": 50,
+        "registersSize": 5,
+        "sites": [
+          {
+            "relativeOffset": 12,
+            "originalHex": "6300d06f",
+            "replacementHex": "1214280c"
+          }
+        ]
+      },
+      {
+        "id": "usb_debug_lg",
+        "classDescriptor": "Lcom/sktelecom/ssm/policy/n0/i/a;",
+        "methodName": "G0",
+        "prototype": "(Z)Z",
+        "instructionsSize": 48,
+        "registersSize": 6,
+        "sites": [
+          {
+            "relativeOffset": 18,
+            "originalHex": "38000b00",
+            "replacementHex": "280a0000"
+          }
+        ]
+      },
+      {
+        "id": "dev_mode_dpm",
+        "classDescriptor": "Lcom/sktelecom/ssm/policy/y/h/a;",
+        "methodName": "d0",
+        "prototype": "(Z)V",
+        "instructionsSize": 95,
+        "registersSize": 6,
+        "sites": [
+          {
+            "relativeOffset": 48,
+            "originalHex": "38000300",
+            "replacementHex": "00000000"
+          }
+        ]
+      },
+      {
+        "id": "usb_state_dpm",
+        "classDescriptor": "Lcom/sktelecom/ssm/policy/y/h/a;",
+        "methodName": "x0",
+        "prototype": "(Z)V",
+        "instructionsSize": 71,
+        "registersSize": 5,
+        "sites": [
+          {
+            "relativeOffset": 56,
+            "originalHex": "38000300",
+            "replacementHex": "00000000"
+          },
+          {
+            "relativeOffset": 106,
+            "originalHex": "38000300",
+            "replacementHex": "00000000"
+          }
+        ]
+      },
+      {
+        "id": "usb_package_check",
+        "classDescriptor": "Lcom/sktelecom/ssm/policy/h0/c;",
+        "methodName": "E",
+        "prototype": "(Ljava/lang/String;)Z",
+        "instructionsSize": 80,
+        "registersSize": 4,
+        "sites": [
+          {
+            "relativeOffset": 0,
+            "originalHex": "22002226",
+            "replacementHex": "12000f00"
+          }
+        ]
+      },
+      {
+        "id": "root_reason",
+        "classDescriptor": "Lcom/sktelecom/ssm/policy/util/w;",
+        "methodName": "b",
+        "prototype": "()Z",
+        "instructionsSize": 63,
+        "registersSize": 5,
+        "sites": [
+          {
+            "relativeOffset": 26,
+            "originalHex": "0a01",
+            "replacementHex": "1201"
+          }
+        ]
+      },
+      {
+        "id": "cert_signature",
+        "classDescriptor": "Lcom/sktelecom/ssm/policy/gid20/l/c;",
+        "methodName": "h",
+        "prototype": "(Landroid/content/Context;)Ljava/lang/String;",
+        "instructionsSize": 35,
+        "registersSize": 4,
+        "sites": [
+          {
+            "relativeOffset": 24,
+            "originalHex": "38021200",
+            "replacementHex": "00000000"
+          }
+        ]
+      },
+      {
+        "id": "apk_hash_init",
+        "classDescriptor": "Lcom/sktelecom/ssm/init/u1$c;",
+        "methodName": "b",
+        "prototype": "(Lretrofit2/d;Lretrofit2/r;)V",
+        "instructionsSize": 333,
+        "registersSize": 13,
+        "sites": [
+          {
+            "relativeOffset": 452,
+            "originalHex": "0a06",
+            "replacementHex": "1216"
+          }
+        ]
+      },
+      {
+        "id": "apk_hash_c1",
+        "classDescriptor": "Lcom/sktelecom/ssm/init/c1$e;",
+        "methodName": "b",
+        "prototype": "(Lretrofit2/d;Lretrofit2/r;)V",
+        "instructionsSize": 278,
+        "registersSize": 10,
+        "sites": [
+          {
+            "relativeOffset": 368,
+            "originalHex": "0a03",
+            "replacementHex": "1213"
+          },
+          {
+            "relativeOffset": 226,
+            "originalHex": "1201",
+            "replacementHex": "1211"
+          }
+        ]
+      },
+      {
+        "id": "apk_hash_d1",
+        "classDescriptor": "Lcom/sktelecom/ssm/init/d1$f;",
+        "methodName": "b",
+        "prototype": "(Lretrofit2/d;Lretrofit2/r;)V",
+        "instructionsSize": 278,
+        "registersSize": 10,
+        "sites": [
+          {
+            "relativeOffset": 368,
+            "originalHex": "0a03",
+            "replacementHex": "1213"
+          },
+          {
+            "relativeOffset": 226,
+            "originalHex": "1201",
+            "replacementHex": "1211"
+          }
+        ]
+      },
+      {
+        "id": "apk_hash_e1",
+        "classDescriptor": "Lcom/sktelecom/ssm/init/e1$d;",
+        "methodName": "b",
+        "prototype": "(Lretrofit2/d;Lretrofit2/r;)V",
+        "instructionsSize": 278,
+        "registersSize": 10,
+        "sites": [
+          {
+            "relativeOffset": 368,
+            "originalHex": "0a03",
+            "replacementHex": "1213"
+          },
+          {
+            "relativeOffset": 226,
+            "originalHex": "1201",
+            "replacementHex": "1211"
+          }
+        ]
+      },
+      {
+        "id": "apk_hash_f1",
+        "classDescriptor": "Lcom/sktelecom/ssm/init/f1$d;",
+        "methodName": "b",
+        "prototype": "(Lretrofit2/d;Lretrofit2/r;)V",
+        "instructionsSize": 278,
+        "registersSize": 10,
+        "sites": [
+          {
+            "relativeOffset": 368,
+            "originalHex": "0a03",
+            "replacementHex": "1213"
+          },
+          {
+            "relativeOffset": 226,
+            "originalHex": "1201",
+            "replacementHex": "1211"
+          }
+        ]
+      },
+      {
+        "id": "apk_hash_g1",
+        "classDescriptor": "Lcom/sktelecom/ssm/init/g1$e;",
+        "methodName": "b",
+        "prototype": "(Lretrofit2/d;Lretrofit2/r;)V",
+        "instructionsSize": 278,
+        "registersSize": 10,
+        "sites": [
+          {
+            "relativeOffset": 368,
+            "originalHex": "0a03",
+            "replacementHex": "1213"
+          },
+          {
+            "relativeOffset": 226,
+            "originalHex": "1201",
+            "replacementHex": "1211"
+          }
+        ]
+      },
+      {
+        "id": "hash_response_b",
+        "classDescriptor": "Lcom/sktelecom/ssm/policy/PolicyService$a;",
+        "methodName": "b",
+        "prototype": "(Lretrofit2/d;Lretrofit2/r;)V",
+        "instructionsSize": 300,
+        "registersSize": 8,
+        "sites": [
+          {
+            "relativeOffset": 280,
+            "originalHex": "0a04",
+            "replacementHex": "1214"
+          },
+          {
+            "relativeOffset": 102,
+            "originalHex": "1202",
+            "replacementHex": "1212"
+          }
+        ]
+      },
+      {
+        "id": "hash_response_c",
+        "classDescriptor": "Lcom/sktelecom/ssm/policy/PolicyService$b;",
+        "methodName": "b",
+        "prototype": "(Lretrofit2/d;Lretrofit2/r;)V",
+        "instructionsSize": 283,
+        "registersSize": 10,
+        "sites": [
+          {
+            "relativeOffset": 326,
+            "originalHex": "0a05",
+            "replacementHex": "1215"
+          },
+          {
+            "relativeOffset": 26,
+            "originalHex": "1202",
+            "replacementHex": "1212"
+          }
+        ]
+      },
+      {
+        "id": "samsung_camera_dpm",
+        "classDescriptor": "Lcom/sktelecom/ssm/policy/ss/util/SamsungInterface;",
+        "methodName": "Q0",
+        "prototype": "(ZLjava/lang/Class;)Z",
+        "instructionsSize": 88,
+        "registersSize": 8,
+        "sites": [
+          {
+            "relativeOffset": 0,
+            "originalHex": "62002872",
+            "replacementHex": "12100f00"
+          }
+        ]
+      },
+      {
+        "id": "samsung_camera_knox",
+        "classDescriptor": "Lcom/sktelecom/ssm/policy/ss/util/a;",
+        "methodName": "r",
+        "prototype": "(Z)Z",
+        "instructionsSize": 77,
+        "registersSize": 5,
+        "sites": [
+          {
+            "relativeOffset": 0,
+            "originalHex": "120054313472",
+            "replacementHex": "12100f000000"
+          }
+        ]
+      },
+      {
+        "id": "camera_control_init",
+        "classDescriptor": "Lcom/sktelecom/ssm/policy/h0/k/a;",
+        "methodName": "L",
+        "prototype": "(Landroid/content/Context;)V",
+        "instructionsSize": 133,
+        "registersSize": 6,
+        "sites": [
+          {
+            "relativeOffset": 224,
+            "originalHex": "6e30e60b2105",
+            "replacementHex": "000000000000"
+          }
+        ]
+      },
+      {
+        "id": "camera_control_enable",
+        "classDescriptor": "Lcom/sktelecom/ssm/policy/h0/k/a;",
+        "methodName": "n0",
+        "prototype": "(Landroid/content/Context;Z)V",
+        "instructionsSize": 61,
+        "registersSize": 6,
+        "sites": [
+          {
+            "relativeOffset": 48,
+            "originalHex": "1214",
+            "replacementHex": "1204"
+          }
+        ]
+      },
+      {
+        "id": "camera_control_policy",
+        "classDescriptor": "Lcom/sktelecom/ssm/policy/h0/k/a;",
+        "methodName": "T",
+        "prototype": "(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;Z)I",
+        "instructionsSize": 698,
+        "registersSize": 28,
+        "sites": [
+          {
+            "relativeOffset": 0,
+            "originalHex": "08061700",
+            "replacementHex": "12000f00"
+          }
+        ]
+      },
+      {
+        "id": "license_init",
+        "classDescriptor": "Lcom/sktelecom/ssm/init/r1;",
+        "methodName": "z",
+        "prototype": "(Landroid/content/Context;)Z",
+        "instructionsSize": 26,
+        "registersSize": 4,
+        "sites": [
+          {
+            "relativeOffset": 0,
+            "originalHex": "1b0019920000",
+            "replacementHex": "12100f000000"
+          }
+        ]
+      },
+      {
+        "id": "elm_activity",
+        "classDescriptor": "Lcom/sktelecom/ssm/SamsungELMActivity;",
+        "methodName": "O",
+        "prototype": "(Landroid/content/Context;)Z",
+        "instructionsSize": 44,
+        "registersSize": 4,
+        "sites": [
+          {
+            "relativeOffset": 0,
+            "originalHex": "7100bbeb00000c00",
+            "replacementHex": "12100f0000000000"
+          }
+        ]
+      },
+      {
+        "id": "bck_license",
+        "classDescriptor": "Lcom/sktelecom/ssm/lib/f;",
+        "methodName": "e0",
+        "prototype": "(Landroid/content/Context;)Z",
+        "instructionsSize": 45,
+        "registersSize": 4,
+        "sites": [
+          {
+            "relativeOffset": 0,
+            "originalHex": "1b0015920000",
+            "replacementHex": "12100f000000"
+          }
+        ]
+      },
+      {
+        "id": "knox_license",
+        "classDescriptor": "Lcom/sktelecom/ssm/lib/f;",
+        "methodName": "f0",
+        "prototype": "(Landroid/content/Context;)Z",
+        "instructionsSize": 45,
+        "registersSize": 4,
+        "sites": [
+          {
+            "relativeOffset": 0,
+            "originalHex": "1b0017920000",
+            "replacementHex": "12100f000000"
+          }
+        ]
+      },
+      {
+        "id": "samsung_screen_capture",
+        "classDescriptor": "Lcom/sktelecom/ssm/policy/ss/util/SamsungInterface;",
+        "methodName": "B1",
+        "prototype": "(Z)Z",
+        "instructionsSize": 35,
+        "registersSize": 5,
+        "sites": [
+          {
+            "relativeOffset": 0,
+            "originalHex": "62002872",
+            "replacementHex": "12100f00"
+          }
+        ]
+      },
+      {
+        "id": "knox_screen_capture",
+        "classDescriptor": "Lcom/sktelecom/ssm/policy/ss/util/a;",
+        "methodName": "L",
+        "prototype": "(Z)Z",
+        "instructionsSize": 77,
+        "registersSize": 5,
+        "sites": [
+          {
+            "relativeOffset": 0,
+            "originalHex": "120054313472",
+            "replacementHex": "12100f000000"
+          }
+        ]
+      },
+      {
+        "id": "lg_screen_capture",
+        "classDescriptor": "Lcom/sktelecom/ssm/policy/n0/i/a;",
+        "methodName": "E0",
+        "prototype": "(Z)Z",
+        "instructionsSize": 97,
+        "registersSize": 6,
+        "sites": [
+          {
+            "relativeOffset": 0,
+            "originalHex": "62005571",
+            "replacementHex": "12100f00"
+          }
+        ]
+      },
+      {
+        "id": "lg_screen_capture_blacklist",
+        "classDescriptor": "Lcom/sktelecom/ssm/policy/n0/i/a;",
+        "methodName": "i0",
+        "prototype": "(Ljava/util/List;)V",
+        "instructionsSize": 62,
+        "registersSize": 5,
+        "sites": [
+          {
+            "relativeOffset": 0,
+            "originalHex": "62005571",
+            "replacementHex": "0e000000"
+          }
+        ]
+      },
+      {
+        "id": "inout_dialog",
+        "classDescriptor": "Lcom/sktelecom/ssm/InoutActivity;",
+        "methodName": "c2",
+        "prototype": "(Landroid/content/DialogInterface;I)V",
+        "instructionsSize": 19,
+        "registersSize": 3,
+        "sites": [
+          {
+            "relativeOffset": 26,
+            "originalHex": "13020020",
+            "replacementHex": "13020000"
+          }
+        ]
+      },
+      {
+        "id": "inout_create",
+        "classDescriptor": "Lcom/sktelecom/ssm/InoutActivity;",
+        "methodName": "onCreate",
+        "prototype": "(Landroid/os/Bundle;)V",
+        "instructionsSize": 684,
+        "registersSize": 7,
+        "sites": [
+          {
+            "relativeOffset": 22,
+            "originalHex": "13000020",
+            "replacementHex": "13000000"
+          }
+        ]
+      },
+      {
+        "id": "privacy_create",
+        "classDescriptor": "Lcom/sktelecom/ssm/PrivacyActivity;",
+        "methodName": "onCreate",
+        "prototype": "(Landroid/os/Bundle;)V",
+        "instructionsSize": 147,
+        "registersSize": 7,
+        "sites": [
+          {
+            "relativeOffset": 22,
+            "originalHex": "13000020",
+            "replacementHex": "13000000"
+          }
+        ]
+      },
+      {
+        "id": "qrcode_create",
+        "classDescriptor": "Lcom/sktelecom/ssm/QrcodeActivity;",
+        "methodName": "onCreate",
+        "prototype": "(Landroid/os/Bundle;)V",
+        "instructionsSize": 210,
+        "registersSize": 4,
+        "sites": [
+          {
+            "relativeOffset": 22,
+            "originalHex": "13000020",
+            "replacementHex": "13000000"
+          }
+        ]
+      },
+      {
+        "id": "elm_create",
+        "classDescriptor": "Lcom/sktelecom/ssm/SamsungELMActivity;",
+        "methodName": "onCreate",
+        "prototype": "(Landroid/os/Bundle;)V",
+        "instructionsSize": 46,
+        "registersSize": 3,
+        "sites": [
+          {
+            "relativeOffset": 22,
+            "originalHex": "13000020",
+            "replacementHex": "13000000"
+          }
+        ]
+      },
+      {
+        "id": "screen_capture_dpm",
+        "classDescriptor": "Lcom/sktelecom/ssm/policy/y/h/a;",
+        "methodName": "u0",
+        "prototype": "(Z)V",
+        "instructionsSize": 111,
+        "registersSize": 6,
+        "sites": [
+          {
+            "relativeOffset": 60,
+            "originalHex": "32505000",
+            "replacementHex": "00000000"
+          },
+          {
+            "relativeOffset": 72,
+            "originalHex": "b715",
+            "replacementHex": "1205"
+          },
+          {
+            "relativeOffset": 100,
+            "originalHex": "32503c00",
+            "replacementHex": "00000000"
+          },
+          {
+            "relativeOffset": 108,
+            "originalHex": "38051600",
+            "replacementHex": "00000000"
+          },
+          {
+            "relativeOffset": 128,
+            "originalHex": "6005c307",
+            "replacementHex": "282e0000"
+          }
+        ]
+      },
+      {
+        "id": "camera_dpm",
+        "classDescriptor": "Lcom/sktelecom/ssm/policy/y/h/a;",
+        "methodName": "Z",
+        "prototype": "(Z)V",
+        "instructionsSize": 62,
+        "registersSize": 4,
+        "sites": [
+          {
+            "relativeOffset": 58,
+            "originalHex": "32302000",
+            "replacementHex": "00000000"
+          },
+          {
+            "relativeOffset": 70,
+            "originalHex": "df030301",
+            "replacementHex": "12030000"
+          },
+          {
+            "relativeOffset": 100,
+            "originalHex": "32300b00",
+            "replacementHex": "00000000"
+          },
+          {
+            "relativeOffset": 112,
+            "originalHex": "df030301",
+            "replacementHex": "12030000"
+          }
+        ]
+      },
+      {
+        "id": "lib_camera_dpm",
+        "classDescriptor": "Lcom/sktelecom/ssm/lib/a;",
+        "methodName": "F",
+        "prototype": "(Z)V",
+        "instructionsSize": 38,
+        "registersSize": 6,
+        "sites": [
+          {
+            "relativeOffset": 44,
+            "originalHex": "1215",
+            "replacementHex": "1205"
+          }
+        ]
+      },
+      {
+        "id": "lg_camera_dpm",
+        "classDescriptor": "Lcom/sktelecom/ssm/policy/n0/i/a;",
+        "methodName": "g0",
+        "prototype": "(Z)V",
+        "instructionsSize": 105,
+        "registersSize": 6,
+        "sites": [
+          {
+            "relativeOffset": 50,
+            "originalHex": "b725",
+            "replacementHex": "1205"
+          },
+          {
+            "relativeOffset": 110,
+            "originalHex": "39051e00",
+            "replacementHex": "281e0000"
+          }
+        ]
+      },
+      {
+        "id": "media_scan_k0",
+        "classDescriptor": "Lcom/sktelecom/ssm/policy/h0/k/a;",
+        "methodName": "k0",
+        "prototype": "(Landroid/content/Context;)V",
+        "instructionsSize": 196,
+        "registersSize": 9,
+        "sites": [
+          {
+            "relativeOffset": 0,
+            "originalHex": "7100abe50000",
+            "replacementHex": "0e0000000000"
+          }
+        ]
+      },
+      {
+        "id": "media_delete_l0",
+        "classDescriptor": "Lcom/sktelecom/ssm/policy/h0/k/a;",
+        "methodName": "l0",
+        "prototype": "(Landroid/content/Context;Landroid/net/Uri;)V",
+        "instructionsSize": 127,
+        "registersSize": 11,
+        "sites": [
+          {
+            "relativeOffset": 0,
+            "originalHex": "1b0039690000",
+            "replacementHex": "0e0000000000"
+          }
+        ]
+      },
+      {
+        "id": "capture_policy_broadcast",
+        "classDescriptor": "Lcom/sktelecom/ssm/policy/h0/k/a;",
+        "methodName": "N",
+        "prototype": "(Landroid/content/Context;I)V",
+        "instructionsSize": 153,
+        "registersSize": 10,
+        "sites": [
+          {
+            "relativeOffset": 0,
+            "originalHex": "22002226",
+            "replacementHex": "0e000000"
+          }
+        ]
+      },
+      {
+        "id": "security_bomb_policy",
+        "classDescriptor": "Lcom/sktelecom/ssm/policy/PolicyService;",
+        "methodName": "P",
+        "prototype": "(Landroid/content/Context;)V",
+        "instructionsSize": 25,
+        "registersSize": 4,
+        "sites": [
+          {
+            "relativeOffset": 30,
+            "originalHex": "6e3066eb3001",
+            "replacementHex": "000000000000"
+          },
+          {
+            "relativeOffset": 36,
+            "originalHex": "0a00",
+            "replacementHex": "1200"
+          }
+        ]
+      },
+      {
+        "id": "elm_watching_check",
+        "classDescriptor": "Lcom/sktelecom/ssm/watcher/WatchingService;",
+        "methodName": "T",
+        "prototype": "(Landroid/content/Context;)Z",
+        "instructionsSize": 65,
+        "registersSize": 4,
+        "sites": [
+          {
+            "relativeOffset": 0,
+            "originalHex": "7100bbeb00000c00",
+            "replacementHex": "12100f0000000000"
+          }
+        ]
+      },
+      {
+        "id": "camera_watching",
+        "classDescriptor": "Lcom/sktelecom/ssm/watcher/WatchingService$i;",
+        "methodName": "s",
+        "prototype": "(Landroid/content/Context;Ljava/util/List;)Z",
+        "instructionsSize": 226,
+        "registersSize": 11,
+        "sites": [
+          {
+            "relativeOffset": 0,
+            "originalHex": "7100abe500000c00",
+            "replacementHex": "12000f0000000000"
+          }
+        ]
+      },
+      {
+        "id": "db_integrity",
+        "classDescriptor": "Lcom/sktelecom/ssm/policy/db/u;",
+        "methodName": "a",
+        "prototype": "(Landroid/content/Context;)Z",
+        "instructionsSize": 223,
+        "registersSize": 8,
+        "sites": [
+          {
+            "relativeOffset": 6,
+            "originalHex": "39000300",
+            "replacementHex": "00000000"
+          }
+        ]
+      },
+      {
+        "id": "malware_report",
+        "classDescriptor": "Lcom/sktelecom/ssm/policy/gid20/h;",
+        "methodName": "i",
+        "prototype": "(Lorg/json/JSONObject;)Lorg/json/JSONObject;",
+        "instructionsSize": 124,
+        "registersSize": 7,
+        "sites": [
+          {
+            "relativeOffset": 66,
+            "originalHex": "0a06",
+            "replacementHex": "1206"
+          }
+        ]
+      },
+      {
+        "id": "gid20_install_report",
+        "classDescriptor": "Lcom/sktelecom/ssm/policy/gid20/h;",
+        "methodName": "s",
+        "prototype": "(Landroid/content/Context;)V",
+        "instructionsSize": 91,
+        "registersSize": 11,
+        "sites": [
+          {
+            "relativeOffset": 0,
+            "originalHex": "390a0300",
+            "replacementHex": "0e000000"
+          }
+        ]
+      },
+      {
+        "id": "policy_broadcast",
+        "classDescriptor": "Lcom/sktelecom/ssm/policy/receiver/PolicyBroadcastReceiver$a;",
+        "methodName": "run",
+        "prototype": "()V",
+        "instructionsSize": 1102,
+        "registersSize": 9,
+        "sites": [
+          {
+            "relativeOffset": 870,
+            "originalHex": "0a04",
+            "replacementHex": "1214"
+          }
+        ]
+      },
+      {
+        "id": "gid20_hash_verify",
+        "classDescriptor": "Lcom/sktelecom/ssm/policy/gid20/l/a;",
+        "methodName": "u",
+        "prototype": "(Ljava/lang/String;)I",
+        "instructionsSize": 232,
+        "registersSize": 10,
+        "sites": [
+          {
+            "relativeOffset": 258,
+            "originalHex": "0a04",
+            "replacementHex": "1214"
+          }
+        ]
+      },
+      {
+        "id": "background_service",
+        "classDescriptor": "Lcom/sktelecom/ssm/BackgroundService;",
+        "methodName": "onStartCommand",
+        "prototype": "(Landroid/content/Intent;II)I",
+        "instructionsSize": 716,
+        "registersSize": 26,
+        "sites": [
+          {
+            "relativeOffset": 78,
+            "originalHex": "0a00",
+            "replacementHex": "1200"
+          }
+        ]
+      },
+      {
+        "id": "essential_permissions",
+        "classDescriptor": "Lcom/sktelecom/ssm/policy/config/Preset;",
+        "methodName": "o",
+        "prototype": "()Ljava/util/List;",
+        "instructionsSize": 204,
+        "registersSize": 6,
+        "sites": [
+          {
+            "relativeOffset": 140,
+            "originalHex": "6202c56f",
+            "replacementHex": "11010000"
+          },
+          {
+            "relativeOffset": 0,
+            "originalHex": "1b00837f0000",
+            "replacementHex": "284100000000"
+          }
+        ]
+      },
+      {
+        "id": "optional_permissions",
+        "classDescriptor": "Lcom/sktelecom/ssm/policy/config/Preset;",
+        "methodName": "J",
+        "prototype": "()Ljava/util/List;",
+        "instructionsSize": 153,
+        "registersSize": 5,
+        "sites": [
+          {
+            "relativeOffset": 94,
+            "originalHex": "6e1029e104000a02",
+            "replacementHex": "1101000000000000"
+          },
+          {
+            "relativeOffset": 0,
+            "originalHex": "1b0007a50000",
+            "replacementHex": "282a00000000"
+          }
+        ]
+      },
+      {
+        "id": "metastore_gate_z",
+        "classDescriptor": "Lcom/sktelecom/ssm/policy/util/c0;",
+        "methodName": "z",
+        "prototype": "(Landroid/content/Context;)Z",
+        "instructionsSize": 5,
+        "registersSize": 1,
+        "sites": [
+          {
+            "relativeOffset": 0,
+            "originalHex": "7110cdeb00000a00",
+            "replacementHex": "1210000000000000"
+          }
+        ]
+      },
+      {
+        "id": "overlay_gate",
+        "classDescriptor": "Lcom/sktelecom/ssm/policy/util/c0;",
+        "methodName": "K",
+        "prototype": "(Landroid/content/Context;)Z",
+        "instructionsSize": 93,
+        "registersSize": 6,
+        "sites": [
+          {
+            "relativeOffset": 0,
+            "originalHex": "6000c307",
+            "replacementHex": "12100f00"
+          }
+        ]
+      },
+      {
+        "id": "overlay_init",
+        "classDescriptor": "Lcom/sktelecom/ssm/init/p1;",
+        "methodName": "k",
+        "prototype": "(Landroid/content/Context;)Z",
+        "instructionsSize": 54,
+        "registersSize": 4,
+        "sites": [
+          {
+            "relativeOffset": 36,
+            "originalHex": "7110661703000a03",
+            "replacementHex": "1213000000000000"
+          }
+        ]
+      },
+      {
+        "id": "consent_gate",
+        "classDescriptor": "Lcom/sktelecom/ssm/init/k1;",
+        "methodName": "k",
+        "prototype": "(Landroid/content/Context;)Z",
+        "instructionsSize": 61,
+        "registersSize": 9,
+        "sites": [
+          {
+            "relativeOffset": 74,
+            "originalHex": "37650a00",
+            "replacementHex": "00000000"
+          }
+        ]
+      },
+      {
+        "id": "init_optional_gate",
+        "classDescriptor": "Lcom/sktelecom/ssm/init/o1;",
+        "methodName": "u",
+        "prototype": "(Landroid/content/Context;)Z",
+        "instructionsSize": 28,
+        "registersSize": 3,
+        "sites": [
+          {
+            "relativeOffset": 0,
+            "originalHex": "5410e96c",
+            "replacementHex": "12000f00"
+          }
+        ]
+      },
+      {
+        "id": "permissions_present",
+        "classDescriptor": "Lcom/sktelecom/ssm/util/b;",
+        "methodName": "c",
+        "prototype": "(Landroid/content/Context;)Ljava/util/List;",
+        "instructionsSize": 105,
+        "registersSize": 8,
+        "sites": [
+          {
+            "relativeOffset": 10,
+            "originalHex": "711028e107000c01",
+            "replacementHex": "1100000000000000"
+          }
+        ]
+      },
+      {
+        "id": "essential_permissions_state",
+        "classDescriptor": "Lcom/sktelecom/ssm/util/b;",
+        "methodName": "d",
+        "prototype": "(Landroid/content/Context;)Z",
+        "instructionsSize": 45,
+        "registersSize": 3,
+        "sites": [
+          {
+            "relativeOffset": 0,
+            "originalHex": "6000c307",
+            "replacementHex": "12100f00"
+          }
+        ]
+      },
+      {
+        "id": "optional_permissions_state",
+        "classDescriptor": "Lcom/sktelecom/ssm/util/b;",
+        "methodName": "e",
+        "prototype": "(Landroid/content/Context;)Z",
+        "instructionsSize": 49,
+        "registersSize": 3,
+        "sites": [
+          {
+            "relativeOffset": 0,
+            "originalHex": "6000c307",
+            "replacementHex": "12100f00"
+          }
+        ]
+      },
+      {
+        "id": "call_state_gate",
+        "classDescriptor": "Lcom/sktelecom/ssm/util/h;",
+        "methodName": "r",
+        "prototype": "(Landroid/content/Context;)Z",
+        "instructionsSize": 19,
+        "registersSize": 2,
+        "sites": [
+          {
+            "relativeOffset": 0,
+            "originalHex": "1b0081a60000",
+            "replacementHex": "12100f000000"
+          }
+        ]
+      },
+      {
+        "id": "device_id",
+        "classDescriptor": "Lcom/sktelecom/ssm/policy/util/l;",
+        "methodName": "k",
+        "prototype": "(Landroid/content/Context;)Ljava/lang/String;",
+        "instructionsSize": 244,
+        "registersSize": 7,
+        "sites": [
+          {
+            "relativeOffset": 0,
+            "originalHex": "620065721b0100000000",
+            "replacementHex": "1a000000110000000000"
+          }
+        ]
+      },
+      {
+        "id": "capture_gate",
+        "classDescriptor": "Lcom/sktelecom/ssm/settings/policy/b/z/w;",
+        "methodName": "j",
+        "prototype": "(II)Ljava/lang/String;",
+        "instructionsSize": 75,
+        "registersSize": 5,
+        "sites": [
+          {
+            "relativeOffset": 0,
+            "originalHex": "1210320442001220140188000f7f32042f0012333234270012433234200012533234190012733234120013032f0032340a0013034a00323406001b0300000000282a140318010f7f2822140319010f7f281e140343000f7f281a14031a010f7f28166e206af112000c03281513046f003243f9ff130470003343030028f31403d1020f7f2804140341000f7f6e206af132000c031103",
+            "replacementHex": "13006d0033030b00542059747110beeb00000a00121132102c00dd0004fb12113210220012203204160012303204210012403204210012703204210013002f003204200013004a0032041c001a0000001100d8030391e103030138030a001300d1022811e2040401d8000441280c13008800280913001a0128061300190128031300180115010f7fb6106e206af102000c0000001100"
+          }
+        ]
+      },
+      {
+        "id": "downloads_dir",
+        "classDescriptor": "Lcom/sktelecom/ssm/policy/util/c0;",
+        "methodName": "q",
+        "prototype": "()Ljava/lang/String;",
+        "instructionsSize": 37,
+        "registersSize": 3,
+        "sites": [
+          {
+            "relativeOffset": 40,
+            "originalHex": "1b00837d0000",
+            "replacementHex": "6200d1070000"
+          }
+        ]
+      },
+      {
+        "id": "package_replaced",
+        "classDescriptor": "Lcom/sktelecom/ssm/policy/receiver/MyPackageReplacedReceiver;",
+        "methodName": "onReceive",
+        "prototype": "(Landroid/content/Context;Landroid/content/Intent;)V",
+        "instructionsSize": 1728,
+        "registersSize": 24,
+        "sites": [
+          {
+            "relativeOffset": 3376,
+            "originalHex": "7110a3eb0000",
+            "replacementHex": "000000000000"
+          }
+        ]
+      },
+      {
+        "id": "delete_suppress",
+        "classDescriptor": "Lcom/sktelecom/ssm/policy/util/h;",
+        "methodName": "d",
+        "prototype": "(Ljava/lang/String;)V",
+        "instructionsSize": 14,
+        "registersSize": 3,
+        "sites": [
+          {
+            "relativeOffset": 20,
+            "originalHex": "7020d7eb2100",
+            "replacementHex": "000000000000"
+          }
+        ]
+      },
+      {
+        "id": "download_dir_helper",
+        "classDescriptor": "Lcom/sktelecom/ssm/util/a;",
+        "methodName": "g",
+        "prototype": "()Ljava/lang/String;",
+        "instructionsSize": 70,
+        "registersSize": 5,
+        "sites": [
+          {
+            "relativeOffset": 60,
+            "originalHex": "220122267010c1f701001b03e9a500006e20cdf731006e20cdf701006e10def701000c01711023ec01002201ce257020c3f501006e10cdf501000a03390309006e10dcf501000a013901030011021100",
+            "replacementHex": "2201ce257020c3f501006e10cdf501000a0339031e006e10dcf501000a01390118006001c30713031e003531120011020000000000000000000000000000000000000000000000000000000000001100"
+          }
+        ]
+      },
+      {
+        "id": "http_download",
+        "classDescriptor": "Lcom/sktelecom/ssm/util/a$a;",
+        "methodName": "b",
+        "prototype": "(Lokhttp3/b0;Ljava/lang/String;Ljava/lang/String;)[Ljava/lang/String;",
+        "instructionsSize": 794,
+        "registersSize": 27,
+        "sites": [
+          {
+            "relativeOffset": 160,
+            "originalHex": "220f22267010c1f70f001b0d4fbc00006e20cdf7df006e10cdf506000a0d6e20cff7df001b0d240600006e20cdf7df006e10d7f506000b0d6e30c9f7df0e1b0ded0600006e20cdf7df006e30c9f77f086e10def70f000c0d711023ec0d00",
+            "replacementHex": "282f1a0df75771107ef60d000c0d6e108cf60d000c0d460d0d0c122e23eef429541fae7471103df20f000c0f4d0f0e0c4d060e0b120f6e3046f8fd0e0c0f1f0fdd2529006f00000000000000000000000000000000000000000000000000"
+          },
+          {
+            "relativeOffset": 428,
+            "originalHex": "74016dfc18000c04",
+            "replacementHex": "120429007aff0000"
+          },
+          {
+            "relativeOffset": 448,
+            "originalHex": "6e10e1f506000c0523cd032a7120d6f8d5000c05280e",
+            "replacementHex": "74016dfc18000c0407f5281300000000000000000000"
+          },
+          {
+            "relativeOffset": 1020,
+            "originalHex": "1312eefd",
+            "replacementHex": "28050000"
+          }
+        ]
+      },
+      {
+        "id": "install_retry_once",
+        "classDescriptor": "Lcom/sktelecom/ssm/InstallApplicationService;",
+        "methodName": "onStartCommand",
+        "prototype": "(Landroid/content/Intent;II)I",
+        "instructionsSize": 113,
+        "registersSize": 10,
+        "sites": [
+          {
+            "relativeOffset": 36,
+            "originalHex": "220222267010c1f702001b03e20900006e20cdf732006e20cdf702001b03ff0600006e20cdf732006e20cdf712006e10def702000c02711023ec0200",
+            "replacementHex": "54620a6a6e1018fa02000a023902180012020f0200000000000000000000000000000000000000000000000000000000000000000000000000000000"
+          }
+        ]
+      }
+    ],
+    "certificateReference": {
+      "targetId": "cert_signature",
+      "relativeOffset": 28,
+      "originalHex": "1b0179770000712077fd13000c01",
+      "shortOpcodeHex": "1a01",
+      "longOpcodeHex": "1b01",
+      "defaultCertificateSha1": "7477ca27bf39d4a8bde8e8c95ac706418b6e5b24"
+    }
+  },
+  "addonDex": {
+    "resource": "ssm/classes3.dex",
+    "outputName": "classes3.dex"
+  },
+  "nativePatches": [
+    {
+      "entry": "lib/arm64-v8a/libnative-lib.so",
+      "sites": [
+        {
+          "symbol": "b0",
+          "offset": 183876,
+          "originalHex": "681c0012e10302aa",
+          "replacementHex": "00008052c0035fd6"
+        },
+        {
+          "symbol": "c0",
+          "offset": 183896,
+          "originalHex": "ffc300d1fd7b01a9",
+          "replacementHex": "00008052c0035fd6"
+        },
+        {
+          "symbol": "checkSecurityStatus_body",
+          "offset": 184764,
+          "originalHex": "e923b96dfd7b01a9",
+          "replacementHex": "00008052c0035fd6"
+        },
+        {
+          "symbol": "delayedKillThread",
+          "offset": 195188,
+          "originalHex": "fd7bbfa9",
+          "replacementHex": "c0035fd6"
+        }
+      ]
+    },
+    {
+      "entry": "lib/armeabi-v7a/libnative-lib.so",
+      "sites": [
+        {
+          "symbol": "b0",
+          "offset": 101428,
+          "originalHex": "11465a1e",
+          "replacementHex": "00207047"
+        },
+        {
+          "symbol": "c0",
+          "offset": 101444,
+          "originalHex": "d0b502af",
+          "replacementHex": "00207047"
+        },
+        {
+          "symbol": "checkSecurityStatus_body",
+          "offset": 102064,
+          "originalHex": "f0b503af",
+          "replacementHex": "00207047"
+        },
+        {
+          "symbol": "delayedKillThread",
+          "offset": 109520,
+          "originalHex": "80b5",
+          "replacementHex": "7047"
+        }
+      ]
+    },
+    {
+      "entry": "lib/x86/libnative-lib.so",
+      "sites": [
+        {
+          "symbol": "b0",
+          "offset": 163248,
+          "originalHex": "5589e5",
+          "replacementHex": "31c0c3"
+        },
+        {
+          "symbol": "c0",
+          "offset": 163312,
+          "originalHex": "5589e5",
+          "replacementHex": "31c0c3"
+        },
+        {
+          "symbol": "checkSecurityStatus_body",
+          "offset": 164480,
+          "originalHex": "5589e5",
+          "replacementHex": "31c0c3"
+        },
+        {
+          "symbol": "delayedKillThread",
+          "offset": 184496,
+          "originalHex": "55",
+          "replacementHex": "c3"
+        }
+      ]
+    },
+    {
+      "entry": "lib/x86_64/libnative-lib.so",
+      "sites": [
+        {
+          "symbol": "b0",
+          "offset": 179456,
+          "originalHex": "31c080",
+          "replacementHex": "31c0c3"
+        },
+        {
+          "symbol": "c0",
+          "offset": 179488,
+          "originalHex": "534883",
+          "replacementHex": "31c0c3"
+        },
+        {
+          "symbol": "checkSecurityStatus_body",
+          "offset": 180480,
+          "originalHex": "554157",
+          "replacementHex": "31c0c3"
+        },
+        {
+          "symbol": "delayedKillThread",
+          "offset": 201200,
+          "originalHex": "50",
+          "replacementHex": "c3"
+        }
+      ]
+    },
+    {
+      "entry": "lib/arm64-v8a/libgps-lib.so",
+      "sites": [
+        {
+          "symbol": "a0",
+          "offset": 105264,
+          "originalHex": "e80f19fcfd7b01a9",
+          "replacementHex": "00008052c0035fd6"
+        },
+        {
+          "symbol": "delayKillThread",
+          "offset": 107176,
+          "originalHex": "fd7bbfa9",
+          "replacementHex": "c0035fd6"
+        }
+      ]
+    },
+    {
+      "entry": "lib/armeabi-v7a/libgps-lib.so",
+      "sites": [
+        {
+          "symbol": "a0",
+          "offset": 50528,
+          "originalHex": "f0b503af",
+          "replacementHex": "00207047"
+        },
+        {
+          "symbol": "delayKillThread",
+          "offset": 52144,
+          "originalHex": "80b5",
+          "replacementHex": "7047"
+        }
+      ]
+    },
+    {
+      "entry": "lib/x86/libgps-lib.so",
+      "sites": [
+        {
+          "symbol": "a0",
+          "offset": 90736,
+          "originalHex": "5589e5",
+          "replacementHex": "31c0c3"
+        },
+        {
+          "symbol": "delayKillThread",
+          "offset": 93056,
+          "originalHex": "55",
+          "replacementHex": "c3"
+        }
+      ]
+    },
+    {
+      "entry": "lib/x86_64/libgps-lib.so",
+      "sites": [
+        {
+          "symbol": "a0",
+          "offset": 102032,
+          "originalHex": "554157",
+          "replacementHex": "31c0c3"
+        },
+        {
+          "symbol": "delayKillThread",
+          "offset": 104112,
+          "originalHex": "50",
+          "replacementHex": "c3"
+        }
+      ]
+    },
+    {
+      "entry": "lib/arm64-v8a/libnet-lib.so",
+      "sites": [
+        {
+          "symbol": "a0",
+          "offset": 104736,
+          "originalHex": "ff0303d1fd7b07a9",
+          "replacementHex": "00008052c0035fd6"
+        },
+        {
+          "symbol": "delayKillThread",
+          "offset": 105880,
+          "originalHex": "fd7bbfa9",
+          "replacementHex": "c0035fd6"
+        }
+      ]
+    },
+    {
+      "entry": "lib/armeabi-v7a/libnet-lib.so",
+      "sites": [
+        {
+          "symbol": "a0",
+          "offset": 50160,
+          "originalHex": "f0b503af",
+          "replacementHex": "00207047"
+        },
+        {
+          "symbol": "delayKillThread",
+          "offset": 51228,
+          "originalHex": "80b5",
+          "replacementHex": "7047"
+        }
+      ]
+    },
+    {
+      "entry": "lib/x86/libnet-lib.so",
+      "sites": [
+        {
+          "symbol": "a0",
+          "offset": 90560,
+          "originalHex": "5589e5",
+          "replacementHex": "31c0c3"
+        },
+        {
+          "symbol": "delayKillThread",
+          "offset": 91712,
+          "originalHex": "55",
+          "replacementHex": "c3"
+        }
+      ]
+    },
+    {
+      "entry": "lib/x86_64/libnet-lib.so",
+      "sites": [
+        {
+          "symbol": "a0",
+          "offset": 101584,
+          "originalHex": "554157",
+          "replacementHex": "31c0c3"
+        },
+        {
+          "symbol": "delayKillThread",
+          "offset": 102640,
+          "originalHex": "50",
+          "replacementHex": "c3"
+        }
+      ]
+    }
+  ],
+  "manifest": {
+    "applicationClassName": {
+      "from": "com.app.luncher.LuncherApplication",
+      "to": "com.sktelecom.ssm.MainApplication"
+    },
+    "decoyAttribute": {
+      "name": "android:name",
+      "lookupKey": ":android:name"
+    },
+    "removedPermissions": [
+      "android.permission.ACCESS_BACKGROUND_LOCATION",
+      "android.permission.CALL_PHONE",
+      "android.permission.DISABLE_KEYGUARD",
+      "android.permission.GET_ACCOUNTS",
+      "android.permission.LAUNCH_ACTIVITY_FROM_FOREGROUND_SERVICE",
+      "android.permission.MANAGE_DEVICE_POLICY_LOCK_TASK",
+      "android.permission.PROCESS_OUTGOING_CALLS",
+      "android.permission.READ_CALL_LOG",
+      "android.permission.READ_CONTACTS",
+      "android.permission.READ_OWNER_DATA",
+      "android.permission.READ_PHONE_STATE",
+      "android.permission.READ_PRIVILEGED_PHONE_STATE",
+      "android.permission.RECORD_AUDIO",
+      "android.permission.SYSTEM_ALERT_WINDOW",
+      "android.permission.WRITE_CALL_LOG",
+      "android.permission.WRITE_CONTACTS",
+      "android.permission.WRITE_SECURE_SETTINGS",
+      "com.sec.android.provider.logsprovider.permission.READ_LOGS",
+      "com.sec.android.provider.logsprovider.permission.WRITE_LOGS"
+    ],
+    "removedServices": [
+      "com.sktelecom.ssm.accessibility.SSMAccessibilityService"
+    ],
+    "scrubStrings": [
+      "android.accessibilityservice",
+      "android.accessibilityservice.AccessibilityService",
+      "android.permission.ACCESS_BACKGROUND_LOCATION",
+      "android.permission.BIND_ACCESSIBILITY_SERVICE",
+      "android.permission.CALL_PHONE",
+      "android.permission.DISABLE_KEYGUARD",
+      "android.permission.GET_ACCOUNTS",
+      "android.permission.LAUNCH_ACTIVITY_FROM_FOREGROUND_SERVICE",
+      "android.permission.MANAGE_DEVICE_POLICY_LOCK_TASK",
+      "android.permission.PROCESS_OUTGOING_CALLS",
+      "android.permission.READ_CALL_LOG",
+      "android.permission.READ_CONTACTS",
+      "android.permission.READ_OWNER_DATA",
+      "android.permission.READ_PHONE_STATE",
+      "android.permission.READ_PRIVILEGED_PHONE_STATE",
+      "android.permission.RECORD_AUDIO",
+      "android.permission.SYSTEM_ALERT_WINDOW",
+      "android.permission.WRITE_CALL_LOG",
+      "android.permission.WRITE_CONTACTS",
+      "android.permission.WRITE_SECURE_SETTINGS",
+      "com.sec.android.provider.logsprovider.permission.READ_LOGS",
+      "com.sec.android.provider.logsprovider.permission.WRITE_LOGS",
+      "com.sktelecom.ssm.accessibility.SSMAccessibilityService"
+    ],
+    "compileSdkVersion": 30,
+    "compileSdkVersionCodename": "R",
+    "platformBuildVersionCode": 30,
+    "platformBuildVersionName": 11,
+    "targetSdkVersion": 30,
+    "inPlaceVersionCode": 9102648
+  },
+  "deletedEntries": [
+    "assets/7a8ca6b327174458aaca47be09ac62ab",
+    "lib/arm64-v8a/libalib.so",
+    "lib/armeabi-v7a/libalib.so",
+    "lib/x86/libalib.so",
+    "lib/x86_64/libalib.so"
+  ],
+  "counts": {
+    "dexSites": 91,
+    "nativeSites": 32
+  }
+}

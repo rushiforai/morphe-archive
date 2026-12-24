@@ -55,6 +55,18 @@ private object PhoenixCrashDsnFingerprint : Fingerprint(
     )
 )
 
+// The SDK's own class, whose public names AppsFlyer keeps. Its other start methods end in this one.
+private object StartAppsFlyerFingerprint : Fingerprint(
+    superclass = "Lcom/appsflyer/AppsFlyerLib;",
+    name = "start",
+    returnType = "V",
+    parameters = listOf(
+        "Landroid/content/Context;",
+        "Ljava/lang/String;",
+        "Lcom/appsflyer/attribution/AppsFlyerRequestListener;"
+    )
+)
+
 internal fun filterCrashDsnCall(register: Int): String {
     val invoke = if (register > 15) {
         "invoke-static/range { v$register .. v$register }"
@@ -131,6 +143,18 @@ val privacyPatch = phoenixFeaturePatch(
         """
             invoke-static { p1 }, $PRIVACY->filterCrashDsn(Ljava/lang/String;)Ljava/lang/String;
             move-result-object p1
+        """
+    )
+
+    StartAppsFlyerFingerprint.method.addInstructions(
+        0,
+        """
+            invoke-static { }, $PRIVACY->blocksAnalytics()Z
+            move-result v0
+            if-eqz v0, :start
+            return-void
+            :start
+            nop
         """
     )
 

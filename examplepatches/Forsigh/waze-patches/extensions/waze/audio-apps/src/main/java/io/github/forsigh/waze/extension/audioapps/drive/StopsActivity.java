@@ -68,15 +68,26 @@ public final class StopsActivity extends DriveScreen {
         else buildPlan();
     }
 
-    /** During a drive: Waze's stop, the stops coming after it, the destination. */
+    /** During a drive: Waze's stop (removable), the stops coming after it, the destination. */
     private void buildLive() {
         section(T.t("Stops"));
         Stops.Stop now = Stops.current();
-        if (now != null) infoRow(T.t("Current stop"), now.name);
+        if (now != null) {
+            String sub = now.kind == Stops.KIND_FUEL && !now.meta.isEmpty()
+                    ? "⛽ " + now.meta : T.t("Current stop");
+            LinearLayout row = shell((now.kind == Stops.KIND_FUEL ? "⛽ " : "") + "1. " + now.name, sub);
+            row.addView(button("✕", new Runnable() {
+                @Override
+                public void run() {
+                    Stops.removeCurrentStop();
+                    rebuild();
+                }
+            }));
+        }
         for (int i = 0; i < stops.size(); i++) stopRow(i);
-        String dest = DriveNav.currentDestinationName();
+        String dest = Stops.destinationName();
         if (!dest.isEmpty()) infoRow(T.t("Destination"), dest);
-        note(T.t("Waze guides to one stop at a time: the next one is added to the route as soon as the current stop is done."));
+        note(T.t("Manage stops directly from Waze's ETA drawer while driving."));
         linkRow(T.t("Add a stop"), T.t("Address, place or \"lat, lon\""), new Runnable() {
             @Override
             public void run() {
@@ -87,14 +98,7 @@ public final class StopsActivity extends DriveScreen {
             linkRow(T.t("Shortest order"), T.t("Reorders the stops for the shortest drive from here."), new Runnable() {
                 @Override
                 public void run() {
-                    Location f = Drive.fix;
-                    Stops.Stop from = Stops.current();
-                    double la = from != null && !Double.isNaN(from.lat) ? from.lat : f != null ? f.getLatitude() : stops.get(0).lat;
-                    double lo = from != null && !Double.isNaN(from.lon) ? from.lon : f != null ? f.getLongitude() : stops.get(0).lon;
-                    double[] dest = Stops.destination();
-                    store(dest != null
-                            ? Stops.optimiseWithDestination(stops, la, lo, dest[0], dest[1])
-                            : Stops.optimise(stops, la, lo, false));
+                    Stops.optimiseLiveOrder();
                     rebuild();
                 }
             });
@@ -178,17 +182,26 @@ public final class StopsActivity extends DriveScreen {
         else Stops.savePlan(stops);
     }
 
-    /** True while the live queue is still the list on screen (same stops, same order). */
+    /** True while the live queue still matches the list on screen by name and coordinates. */
     private boolean onScreenIsCurrent() {
         List<Stops.Stop> q = Stops.queue();
         if (q.size() != stops.size()) return false;
-        for (int i = 0; i < q.size(); i++) if (q.get(i) != stops.get(i)) return false;
+        for (int i = 0; i < q.size(); i++) {
+            Stops.Stop a = q.get(i), b = stops.get(i);
+            if (a == null || b == null) return false;
+            if (!a.name.equals(b.name)) return false;
+            if (Math.abs(a.lat - b.lat) > 1e-5 || Math.abs(a.lon - b.lon) > 1e-5) return false;
+        }
         return true;
     }
 
     private void stopRow(final int i) {
         Stops.Stop s = stops.get(i);
-        LinearLayout row = shell((i + 1) + ". " + s.name, String.format(Locale.ROOT, "%.5f, %.5f", s.lat, s.lon));
+        int displayNum = live && Stops.current() != null ? i + 2 : i + 1;
+        String title = (s.kind == Stops.KIND_FUEL ? "⛽ " : "") + displayNum + ". " + s.name;
+        String sub = s.kind == Stops.KIND_FUEL && !s.meta.isEmpty()
+                ? s.meta : String.format(Locale.ROOT, "%.5f, %.5f", s.lat, s.lon);
+        LinearLayout row = shell(title, sub);
         row.addView(button("↑", new Runnable() {
             @Override
             public void run() {

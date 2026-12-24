@@ -3,6 +3,7 @@
  * https://github.com/MorpheApp/morphe-patches/pull/3384
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.patches.youtube.layout.originaltitles
@@ -10,6 +11,7 @@ package app.morphe.patches.youtube.layout.originaltitles
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.findFreeRegister
 import app.morphe.patcher.util.getReference
@@ -37,6 +39,65 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 
 private const val EXTENSION_CLASS =
     "Lapp/morphe/extension/youtube/patches/originaltitles/RestoreOriginalTitlesPatch;"
+
+context(context: BytecodePatchContext)
+internal fun hookNativeVideoTitles(callback: String) {
+    // The playlist panel on the watch page does not use Litho.
+    PlaylistPanelVideoBindFingerprint.clearMatch()
+    PlaylistPanelVideoBindFingerprint.matchAll().forEach {
+        it.method.apply {
+            val titleViewField = it.instructionMatches.first().fieldReference
+            // Video id is stored in a field of the view holder.
+            val videoIdIndex = it.instructionMatches.last().index
+            val insertIndex = videoIdIndex + 1
+            val videoIdInstruction = getInstruction<TwoRegisterInstruction>(videoIdIndex)
+            val videoIdRegister = videoIdInstruction.registerA
+            val viewHolderRegister = videoIdInstruction.registerB
+            val titleViewRegister = findFreeRegister(insertIndex, videoIdRegister, viewHolderRegister)
+
+            addInstructions(
+                insertIndex,
+                """
+                    iget-object v$titleViewRegister, v$viewHolderRegister, $titleViewField
+                    invoke-static { v$titleViewRegister, v$videoIdRegister }, $callback
+                """
+            )
+        }
+    }
+
+    // Compact videos do not use Litho, such as the videos of the watch history.
+    CompactVideoBindFingerprint.clearMatch()
+    CompactVideoBindFingerprint.let {
+        it.method.apply {
+            val rendererMatch = it.instructionMatches.first()
+            val rendererRegister = rendererMatch.getInstruction<OneRegisterInstruction>().registerA
+            val rendererType = rendererMatch.instruction.getReference<TypeReference>()!!.type
+            // Video id is the only string of the renderer.
+            val videoIdField = context.classDefBy(rendererType).instanceFields.single { field ->
+                field.type == "Ljava/lang/String;"
+            }
+
+            val titleSetterMatch = it.instructionMatches.last()
+            val titleSetter = titleSetterMatch.getMethodCalled()
+            val titleViewField = compactVideoTitleSetterFingerprint(titleSetter.definingClass, titleSetter.name)
+                .instructionMatches.first().fieldReference
+
+            val insertIndex = titleSetterMatch.index + 1
+            val presenterRegister = titleSetterMatch.getInstruction<FiveRegisterInstruction>().registerC
+            val titleViewRegister = findFreeRegister(insertIndex, rendererRegister, presenterRegister)
+            val videoIdRegister = findFreeRegister(insertIndex, rendererRegister, presenterRegister, titleViewRegister)
+
+            addInstructions(
+                insertIndex,
+                """
+                    iget-object v$titleViewRegister, v$presenterRegister, $titleViewField
+                    iget-object v$videoIdRegister, v$rendererRegister, $videoIdField
+                    invoke-static { v$titleViewRegister, v$videoIdRegister }, $callback
+                """
+            )
+        }
+    }
+}
 
 @Suppress("unused")
 val restoreOriginalTitlesPatch = bytecodePatch(
@@ -94,59 +155,7 @@ val restoreOriginalTitlesPatch = bytecodePatch(
             }
         }
 
-        // The playlist panel on the watch page does not use Litho.
-        PlaylistPanelVideoBindFingerprint.matchAll().forEach {
-            it.method.apply {
-                val titleViewField = it.instructionMatches.first().fieldReference
-                // Video id is stored in a field of the view holder.
-                val videoIdIndex = it.instructionMatches.last().index
-                val insertIndex = videoIdIndex + 1
-                val videoIdInstruction = getInstruction<TwoRegisterInstruction>(videoIdIndex)
-                val videoIdRegister = videoIdInstruction.registerA
-                val viewHolderRegister = videoIdInstruction.registerB
-                val titleViewRegister = findFreeRegister(insertIndex, videoIdRegister, viewHolderRegister)
-
-                addInstructions(
-                    insertIndex,
-                    """
-                        iget-object v$titleViewRegister, v$viewHolderRegister, $titleViewField
-                        invoke-static { v$titleViewRegister, v$videoIdRegister }, $EXTENSION_CLASS->restoreOriginalTitle(Landroid/widget/TextView;Ljava/lang/String;)V
-                    """
-                )
-            }
-        }
-
-        // Compact videos do not use Litho, such as the videos of the watch history.
-        CompactVideoBindFingerprint.let {
-            it.method.apply {
-                val rendererMatch = it.instructionMatches.first()
-                val rendererRegister = rendererMatch.getInstruction<OneRegisterInstruction>().registerA
-                val rendererType = rendererMatch.instruction.getReference<TypeReference>()!!.type
-                // Video id is the only string of the renderer.
-                val videoIdField = classDefBy(rendererType).instanceFields.single { field ->
-                    field.type == "Ljava/lang/String;"
-                }
-
-                val titleSetterMatch = it.instructionMatches.last()
-                val titleSetter = titleSetterMatch.getMethodCalled()
-                val titleViewField = compactVideoTitleSetterFingerprint(titleSetter.definingClass, titleSetter.name)
-                    .instructionMatches.first().fieldReference
-
-                val insertIndex = titleSetterMatch.index + 1
-                val presenterRegister = titleSetterMatch.getInstruction<FiveRegisterInstruction>().registerC
-                val titleViewRegister = findFreeRegister(insertIndex, rendererRegister, presenterRegister)
-                val videoIdRegister = findFreeRegister(insertIndex, rendererRegister, presenterRegister, titleViewRegister)
-
-                addInstructions(
-                    insertIndex,
-                    """
-                        iget-object v$titleViewRegister, v$presenterRegister, $titleViewField
-                        iget-object v$videoIdRegister, v$rendererRegister, $videoIdField
-                        invoke-static { v$titleViewRegister, v$videoIdRegister }, $EXTENSION_CLASS->restoreOriginalTitle(Landroid/widget/TextView;Ljava/lang/String;)V
-                    """
-                )
-            }
-        }
+        hookNativeVideoTitles("$EXTENSION_CLASS->restoreOriginalTitle(Landroid/widget/TextView;Ljava/lang/String;)V")
 
         // The suggested video at the end of a video in fullscreen does not use Litho.
         SuggestedVideoEndScreenBindFingerprint.let {

@@ -1,3 +1,95 @@
+## [1.4.2](https://github.com/semicoloncolonel/mobile-enhancement-patches/compare/v1.4.1...v1.4.2) (2026-12-23)
+
+
+### Bug Fixes
+
+* Support both Apple TV 3.2.0 builds, and leave its closing credits alone ([2c1a19a](https://github.com/semicoloncolonel/mobile-enhancement-patches/commit/2c1a19af3d336d9904f931bde1f285a7665fb3a0))
+
+## [1.4.1](https://github.com/semicoloncolonel/mobile-enhancement-patches/compare/v1.4.0...v1.4.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* Mark every app version in the stable release as stable ([4e17524](https://github.com/semicoloncolonel/mobile-enhancement-patches/commit/4e175240647bca4895c789410f87332f05a25347))
+
+# [1.4.0](https://github.com/semicoloncolonel/mobile-enhancement-patches/compare/v1.3.1...v1.4.0) (2026-12-23)
+
+This release adds 10 apps, for 125 in total. It also turns on the privacy patches by default in most apps, adds quality patches to four streaming apps, and updates 63 apps to newer versions.
+
+Patches marked *off by default* must be turned on in Morphe Manager. *Experimental* means not yet confirmed on every device.
+
+### Highlights
+
+- **10 new apps:** 7-Eleven, Amazon Alexa, Bookclubs, CARROT Weather, Fetch Rewards, Groupon, iHeartRadio, Krazy Coupon Lady, Newsweek, and Xbox.
+- **Privacy on by default:** Block analytics & tracking no longer has to be turned on by hand in 75 apps.
+- **Force highest quality** comes to Disney+, ESPN, and Peacock. HBO Max has it as a replacement for two older patches.
+- **Walmart** gains shopping list tools, in-store tools, and price history.
+- **Three new patches for any app:** Hide device identifiers, Hide marketing pop-ups, and Reject cookie consent.
+
+### New apps
+
+- **7-Eleven** (experimental): Allow screenshots, Disable Mobile Protect, Suppress rating prompt. Off by default: Disable forced update, Disable session replay, Disable tracking, Enable API debug logging
+- **Amazon Alexa:** Block analytics & tracking, Disable Bugsnag, Rename shared permissions
+- **Bookclubs:** Block analytics & tracking. Off by default: GmsCore support
+- **CARROT Weather:** Hide ads. Off by default: Block analytics & tracking
+- **Fetch Rewards:** Block analytics & tracking, Disable Pairip license check
+- **Groupon:** Block ads, Hide sponsored deals, Strip affiliate links, Hide prompts and pop-ups, Block analytics & tracking. Off by default: Disable auto-updates
+- **iHeartRadio:** Block analytics & tracking. Off by default: Mute ads
+- **Krazy Coupon Lady:** Strip affiliate links, Hide rating prompt, Block analytics & tracking. Off by default: GmsCore support, Disable auto-updates
+- **Newsweek:** Hide prompts and pop-ups. Off by default: Block analytics & tracking, Route traffic through a proxy
+- **Xbox:** Block analytics & tracking
+
+### New patches for supported apps
+
+### Streaming
+
+- **Disney+:** Force highest quality, Keep playing in the background (experimental). Both are off by default. Force highest quality signs in to Disney+ as an Android TV, because Disney+ limits phones to 720p.
+- **ESPN** and **Peacock:** Force highest quality (off by default)
+- **HBO Max:** Hide upsell messages (experimental). Force highest quality (off by default) replaces Video quality and Force decode capability.
+- **Netflix:** Hide pause ads, Hide content advisory, Remove bitrate cap. All are off by default.
+- **Paramount+:** Hide upgrade prompts (experimental). Off by default: Hide premium upsells
+
+### Shopping
+
+- **Walmart:** Shopping list tools, In-store tools. Off by default: Price history, which stays on your phone
+
+### Dating
+
+- **Bumble:** Hide typing and read status (off by default)
+- **Hinge:** Hide premium upsells (off by default)
+
+### Patches for any app
+
+All three are off by default.
+
+- **Hide device identifiers** hides details about your phone from an app. It replaces the separate patch that some apps had.
+- **Hide marketing pop-ups** hides the pop-ups that apps show through Braze or Airship. Push notifications still arrive.
+- **Reject cookie consent** answers OneTrust and Sourcepoint banners with "Reject all" before they are shown.
+
+### Improvements
+
+- **Block analytics & tracking** is now named after each app, such as "Block CNN analytics & tracking". If you saved a patch selection, check it before you patch.
+- **On by default now:** Dark mode in Checkout 51, CNBC, DealSeek, and RetailMeNot, and the patches that hide promotions in CNBC, The Straits Times, White House, and YouTube TV.
+- **Apple TV:** Auto-skip intro and recap now recognizes over 30 languages.
+- **HBO Max:** Skip ads keeps full quality, and Auto-skip also skips the promos before a title.
+- **Hide rating prompt** also stops the prompts and surveys of the Apptentive feedback service.
+- **Yahoo News:** Hide pop-ups also stops the app announcements at launch.
+- **Fox News:** Hide prediction markets takes effect again.
+- **Walmart** and **Sam's Club:** Search results show when Disable AI is on.
+
+### Paused apps
+
+FreeDrama and Zedge are not in this release.
+
+### Newer app versions
+
+<details>
+<summary>63 apps now have patches for a newer version</summary>
+
+ABC News 8.103.0 · Al Jazeera 12.4.0 · Amazon Shopping 32.21.0.100 · AP News 6.34 · Apple TV 3.2.0 · The Athletic 13.163.0 · BBC 2026.12.0 · BJ's Wholesale Club 15.16.0 · Bumble 5.496.0 · CNA 4.5.3 · CNN 26.25.0 · Consumer Reports 5.26.0-1348 · The Daily Wire 3.6.0 · DealSeek 1.69.1 · Disney+ 26.23.1+rc1-2026.12.17 · DrawNames 1.81.37 · The Economist 4.118.0 · ESPN 8.32.1 · Flipp 117.0.0 · Fox News 5.55.0 · Fox One 1.29.0 · GoWish 9.3.11 · HBO Max 22.2.1.2 · The Home Depot 8.2.13 · JustWatch 26.51.2 · Lowe's 26.12.4 · Mint Mobile 2.3.44 · Moviebase 7.8.1 · NBA 1.6.0 · NBC News 15.1.1 · Netflix 9.96.1 · The New York Times 12.4.0 · NewsBreak 26.51.1 · NFL 61.0.25 · NYT Games 6.53.0 · Paramount+ 17.6.0 · PBS 5.28.0 · Plex 2026.24.1 · Prime Video 3.0.485.4147 · RetailMeNot 10.2.1 · Reuters 8.2.1 · Sam's Club 26.12.20 · Settings Home 1.7.0 · SiriusXM 2612.3.0 · Slickdeals 6.39.0 · South China Morning Post 7.2.11 · Starz 6.12.4 · Substack 3.19.1 · Target 2026.44.1 · Truth Social 1.29.1 · Tubi 10.50.1 · Visible 3.0.10 · Walgreens 119.1 · The Wall Street Journal 15.15.0.46456 · Walmart 26.49 · Watch Duty 2026.12.17 · The Weather Channel 16.33.0 · WebMD 11.38.0.17448597 · White House 47.8.1 · Xfinity 6.17.0-3 · Yahoo Finance 26.25.1 · Yahoo News 103.0.0 · YouTube TV 10.50.3
+
+</details>
+
 ## [1.3.1](https://github.com/semicoloncolonel/mobile-enhancement-patches/compare/v1.3.0...v1.3.1) (2026-12-12)
 
 

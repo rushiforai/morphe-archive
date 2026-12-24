@@ -343,5 +343,12 @@
   "subs.search.empty": "No matching channels found",
   "subs.search.no_channels": "Scroll Subscriptions to load your channels",
   "subs.search.setting_title": "Subscriptions channel search",
-  "subs.search.setting_summary": "Add a Search channels button in the Subscriptions channels list to quickly find subscribed channels"
+  "subs.search.setting_summary": "Add a Search channels button in the Subscriptions channels list to quickly find subscribed channels",
+  "appearance.sidebar_order.title": "Sidebar tab order",
+  "appearance.sidebar_order.summary": "Rearrange Search, Home, Subscriptions, Library, Shorts, and topic tabs in the left menu",
+  "appearance.sidebar_order.default": "Default",
+  "appearance.sidebar_order.custom": "Custom",
+  "appearance.sidebar_order.hint": "Press OK to pick up a tab, Up/Down to move it, and OK to drop",
+  "appearance.sidebar_order.save": "Save",
+  "appearance.sidebar_order.reset": "Reset to default"
 }

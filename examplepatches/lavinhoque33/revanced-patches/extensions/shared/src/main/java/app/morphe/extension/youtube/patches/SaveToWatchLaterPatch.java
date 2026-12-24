@@ -54,12 +54,14 @@ public final class SaveToWatchLaterPatch {
         }
         try {
             Utils.runOnBackgroundThread(() -> {
+                var account = AuthUtils.getAccountSnapshot();
                 saveToWatchLaterRequest = SaveToWatchLaterRequest.fetchRequest(
                         videoId,
-                        AuthUtils.getRequestHeader()
+                        account.getRequestHeader()
                 );
                 Boolean result = saveToWatchLaterRequest.getResult();
                 if (result != null) {
+                    Utils.runOnMainThread(() -> FeedVideoActionsPatch.updateSaved(account.getEpoch(), videoId, true));
                     Utils.showToastShort(str(result
                             ? "morphe_save_to_watch_later_success_toast"
                             : "morphe_save_to_watch_later_already_exists_toast"));

@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-21T07:30:39",
-  "description": "## [0.7.2](https://github.com/zimza1abim/blue-morphe-patches/compare/v0.7.1...v0.7.2) (2026-12-21)\n\n### ✨ New Features\n\n* Brave external downloader picker and handoff rework\n\n\n",
-  "download_url": "https://github.com/zimza1abim/blue-morphe-patches/releases/download/v0.7.2/patches-0.7.2.mpp",
+  "created_at": "2026-12-23T07:33:27",
+  "description": "## [0.7.3](https://github.com/zimza1abim/blue-morphe-patches/compare/v0.7.2...v0.7.3) (2026-12-23)\n\n### 🚀 Updated App Support\n\n* support Orca 0.0.82 and OpenBot 1.4.18\n\n\n",
+  "download_url": "https://github.com/zimza1abim/blue-morphe-patches/releases/download/v0.7.3/patches-0.7.3.mpp",
   "signature_download_url": "",
-  "version": "0.7.2",
+  "version": "0.7.3",
   "public_key": "9Yt2+vsECbAZcF9+N7nm446RsMM40WTDQq0kg4RiK30="
 }

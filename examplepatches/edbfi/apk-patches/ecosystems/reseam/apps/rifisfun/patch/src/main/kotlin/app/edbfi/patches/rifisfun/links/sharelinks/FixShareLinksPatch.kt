@@ -2,7 +2,7 @@
 
 package app.edbfi.patches.rifisfun.links.sharelinks
 
-import app.edbfi.extension.rifisfun.sharelinks.bindings.ShareLinks
+import app.edbfi.extension.rifisfun.bindings.ShareLinks
 import app.edbfi.patches.rifisfun.RifPatchStrings
 import app.edbfi.patches.rifisfun.api.spoofclient.userAgent
 import app.edbfi.patches.rifisfun.links.medialinks.openLink
@@ -35,26 +35,20 @@ private fun onCreate(activity: String): MethodTarget = method("$activity.onCreat
     returns(Type.Void)
 }
 
-// The activity that takes /u/ and /user/ links from other apps; it opens them once super.onCreate has run.
-private val startUserPath = onCreate("UserPathDummyActivity").points("launch stock profile or post activity") {
-    invokeVirtual { owner("android.content.Context"); name("startActivity"); params("android.content.Intent") }
-}.single()
-
-// The invisible activity that routes a Reddit URL to the activity for its type.
-private val routerCreated = onCreate("RedditMailClickDummyActivity").points("router super.onCreate") {
+private fun created(activity: String) = onCreate(activity).points("$activity's super.onCreate") {
     invoke(Opcode.INVOKE_SUPER) { name("onCreate"); params("android.os.Bundle") }
 }.single()
+
+// The activity that takes /u/ and /user/ links from other apps.
+private val userPathCreated = created("UserPathDummyActivity")
+
+// The invisible activity that routes a Reddit URL to the activity for its type.
+private val routerCreated = created("RedditMailClickDummyActivity")
 
 val fixShareLinks = patch(RifPatchStrings.fixShareLinks) {
     description(RifPatchStrings.fixShareLinksDescription)
     compatibleWith(rifIsFun)
     execute {
-        openLink.method
-        dispatchIncoming.method
-        startUserPath.instruction
-        routerCreated.instruction
-        userAgent.method
-
         // The link is the opener's first parameter, and its context the ninth.
         openLink.before {
             whenTrue(ShareLinks.open(param(0), param(8))) { returnVoid() }
@@ -62,7 +56,7 @@ val fixShareLinks = patch(RifPatchStrings.fixShareLinks) {
         dispatchIncoming.before {
             whenTrue(ShareLinks.forward(thisObject)) { returnVoid() }
         }
-        startUserPath.before {
+        userPathCreated.after {
             whenTrue(ShareLinks.forward(thisObject)) { returnVoid() }
         }
         routerCreated.after {

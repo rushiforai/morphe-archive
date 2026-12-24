@@ -27,7 +27,11 @@ import android.widget.ImageView;
 final class ChatAvatarView extends ImageView {
     static final int ROW_WIDTH_DP = 48;
     static final int ROW_HEIGHT_DP = 58;
-    /** Native Medium dimensions. Media uses one half of the same frame. */
+    /** The community icon under a picture in Reddit's own search. */
+    static final int SMALL_DP = 16;
+    /** In a small circle the artwork is a little wider than it, so the face fills it. */
+    private static final float SMALL_ART = 1.2f;
+    /** Native Medium dimensions. */
     private static final float PEEK_ART = 48f, PEEK_CIRCLE = 36f;
     /** The circle only cuts the lowest part, so arms and hair beside it stay visible. */
     private static final float PEEK_CUT = 0.3f;
@@ -45,6 +49,7 @@ final class ChatAvatarView extends ImageView {
     private final int metaColor;
     private final boolean light;
     private Mode mode = Mode.CIRCLE;
+    private boolean small;
     private Drawable placeholderDrawable;
 
     ChatAvatarView(Context context) {
@@ -61,6 +66,9 @@ final class ChatAvatarView extends ImageView {
         setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         setClickable(false);
     }
+
+    /** Fills its slot with one plain circle. At this size a hat reaching out of it would touch the picture above. */
+    void setSmall() { small = true; }
 
     void setPeekingSnoovatarMode() {
         mode = Mode.PEEKING_SNOOVATAR;
@@ -117,18 +125,19 @@ final class ChatAvatarView extends ImageView {
             Drawable art = getDrawable();
             float ratio = art == null || art.getIntrinsicWidth() <= 0 || art.getIntrinsicHeight() <= 0
                     ? 1f : (float) art.getIntrinsicHeight() / art.getIntrinsicWidth();
-            float artWidth = PEEK_ART * unit;
-            float height = Math.min(h, artWidth * (ratio > 1f ? ratio - 0.35f : ratio));
-            float radius = PEEK_CIRCLE * unit / 2f;
-            float bottom = Math.min(h, Math.max(height, center + radius));
+            float artWidth = small ? w * SMALL_ART : PEEK_ART * unit;
+            float height = artWidth * (ratio > 1f ? ratio - 0.35f : ratio);
+            if (!small) height = Math.min(h, height);
+            float radius = small ? w / 2f : PEEK_CIRCLE * unit / 2f;
+            float bottom = small ? h : Math.min(h, Math.max(height, center + radius));
             circleRect.set(cx - radius, bottom - 2 * radius, cx + radius, bottom);
             imageFrame.set(cx - artWidth / 2f, bottom - height, cx + artWidth / 2f, bottom);
             circlePaint.setShader(new android.graphics.LinearGradient(cx, bottom, cx, bottom - radius * 1.5f,
                     light ? 0xffd6d6d6 : 0xff434343, light ? 0xffffffff : 0xff131313,
                     android.graphics.Shader.TileMode.CLAMP));
             // Cut only at the waist. The full artwork width stays visible, as in Reddit's own rows.
-            clipPath.addRect(imageFrame.left, imageFrame.top, imageFrame.right, bottom - PEEK_CUT * 2 * radius,
-                    Path.Direction.CW);
+            if (!small) clipPath.addRect(imageFrame.left, imageFrame.top, imageFrame.right,
+                    bottom - PEEK_CUT * 2 * radius, Path.Direction.CW);
             circlePath.reset();
             circlePath.addOval(circleRect, Path.Direction.CW);
             clipPath.op(circlePath, Path.Op.UNION);

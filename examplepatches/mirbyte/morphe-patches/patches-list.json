@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "patches": [
     {
       "name": "Clone Bloomberg",
@@ -47,6 +47,13 @@
             },
             {
               "version": "6.73.0.5755393.393419c64",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "6.73.0.5765603.63ad99ac1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -241,6 +248,13 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "6.73.0.5765603.63ad99ac1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -319,6 +333,13 @@
             },
             {
               "version": "6.73.0.5755393.393419c64",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "6.73.0.5765603.63ad99ac1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -486,6 +507,13 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "6.73.0.5765603.63ad99ac1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -649,6 +677,13 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "6.73.0.5765603.63ad99ac1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -700,6 +735,13 @@
             },
             {
               "version": "6.73.0.5755393.393419c64",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "6.73.0.5765603.63ad99ac1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -769,6 +811,13 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "6.73.0.5765603.63ad99ac1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -820,6 +869,13 @@
             },
             {
               "version": "6.73.0.5755393.393419c64",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "6.73.0.5765603.63ad99ac1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

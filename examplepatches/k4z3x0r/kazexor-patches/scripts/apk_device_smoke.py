@@ -109,6 +109,16 @@ def acquire_lease(args: argparse.Namespace, owner: str, artifact_sha256: str) ->
     raise RuntimeError(f"Could not acquire device FIFO lease: {last_reason}")
 
 
+def check_launch(package: str, launch: str, activities: str) -> None:
+    if not re.search(r"^Status:\s*ok\s*$", launch, re.MULTILINE):
+        raise RuntimeError("Activity manager did not confirm launch")
+    # A native process can exit without leaving an AndroidRuntime exception.
+    component = re.compile(rf"(?<![\w.]){re.escape(package)}/")
+    if not any(component.search(line) and re.search(r"(?:ResumedActivity|mResumed|topResumed)", line)
+               for line in activities.splitlines()):
+        raise RuntimeError("Target has no resumed activity after launch")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--adb", default="adb")
@@ -181,7 +191,7 @@ def main() -> int:
             if int(result["api"]) >= 33:
                 coordinated("shell", "cmd", "locale", "set-app-locales",
                             args.package, "--user", "0", "--locales", locale)
-            coordinated("shell", "am", "start", "-W", "-n", component, timeout=60)
+            launch = coordinated("shell", "am", "start", "-W", "-n", component, timeout=60)
             time.sleep(max(1, min(args.launch_seconds, 30)))
             if args.screenshots:
                 args.screenshots.mkdir(parents=True, exist_ok=True)
@@ -195,6 +205,7 @@ def main() -> int:
             if re.search(
                     rf"FATAL EXCEPTION.*?Process:\s*{re.escape(args.package)}(?:,|\s)", new_logs, re.S):
                 raise RuntimeError(f"Fatal AndroidRuntime crash after launch at locale {locale}")
+            check_launch(args.package, launch, coordinated("shell", "dumpsys", "activity", "activities"))
             log_before_launch = args_log
             result["locales"].append({"locale": locale, "launched": True,
                                        "screenshot": f"{re.sub(r'[^A-Za-z0-9_-]', '_', locale)}.png" if args.screenshots else None})

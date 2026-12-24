@@ -11,7 +11,7 @@ import java.util.Arrays;
 import org.junit.Test;
 
 /**
- * Spotify's bass band (editor.md §3 "The bass band", the extension's 9834354 and bb7cefe): the knob to
+ * Spotify's bass band (editor.md §3 "The bass band", the extension's 9834354 and 8064a30): the knob to
  * dB, the three filters' gains, the presets' bass, drawings, the import, and the decks playing it.
  */
 public class BassBandTest {
@@ -133,7 +133,7 @@ public class BassBandTest {
         assertArrayEquals(new double[]{16, 6.021}, b[b.length - 1], 0);
     }
 
-    /** bb7cefe: a segment with start == end is an instant jump, kept as two points at one x (Feel This Moment -> Domino). */
+    /** 8064a30: a segment with start == end is an instant jump, kept as two points at one x (Feel This Moment -> Domino). */
     @Test
     @SuppressWarnings("unchecked")
     public void anInstantJumpStaysAJump() {

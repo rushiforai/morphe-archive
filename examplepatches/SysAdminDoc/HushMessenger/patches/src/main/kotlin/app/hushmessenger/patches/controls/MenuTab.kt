@@ -20,7 +20,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
  * reads it.
  */
 internal const val TAB_MENU_FLAG = "tab_menu_flag"
-internal const val MENU_TAB_FLAG = 0x101010d000015ecL
+internal const val MENU_TAB_FLAG = 0x101010d000015f1L
 internal const val MENU_TAB_HELPER = "$SETTINGS->menuTab(I)Z"
 
 private fun menuTabChanged(detail: String): Nothing =

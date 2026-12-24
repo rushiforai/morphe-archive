@@ -214,6 +214,26 @@ def is_translatable_english(s: str) -> bool:
     return True
 
 
+PHOTOS_I18N_T_CALL_RE = re.compile(r'PhotosI18n\.t\(\s*"((?:[^"\\]|\\.)*)"\s*,', re.S)
+
+
+def extract_photos_i18n_labels(ext_dir: pathlib.Path) -> Set[str]:
+    """Collect literal English labels passed to PhotosI18n.t(...) across the extension."""
+    labels: Set[str] = set()
+    src_root = ext_dir / "src" / "main" / "java"
+    if not src_root.is_dir():
+        return labels
+    for jf in sorted(src_root.rglob("*.java")):
+        text = jf.read_text(encoding="utf-8", errors="ignore")
+        clean = re.sub(r"//[^\n]*", "", text)
+        clean = re.sub(r"/\*.*?\*/", "", clean, flags=re.S)
+        for m in PHOTOS_I18N_T_CALL_RE.finditer(clean):
+            raw = unescape_java(m.group(1)).strip()
+            if raw:
+                labels.add(raw)
+    return labels
+
+
 def extract_app_strings(ext_dir: pathlib.Path) -> List[str]:
     """Extract all translatable English UI strings for a given extension."""
     if ext_dir.name == "locket":
@@ -252,6 +272,12 @@ def extract_app_strings(ext_dir: pathlib.Path) -> List[str]:
             raw = unescape_java(m.group(1)).strip()
             if is_translatable_english(raw):
                 found.add(raw)
+
+    if ext_dir.name == "photos":
+        # PhotosI18n.t("English", "Vietnamese") carries the explicit Hub UI labels.
+        # The heuristic PatchFeature scan intentionally skips lowercase labels and
+        # multiline instruction blocks, so include the literal first arguments too.
+        found.update(extract_photos_i18n_labels(ext_dir))
 
     return sorted(found)
 
@@ -390,9 +416,22 @@ def translate_language(code: str, tl: str, all_strings: List[str]) -> Tuple[str,
 def emit_app_java(ext_dir: pathlib.Path, app_keys: List[str], lang_caches: Dict[str, Dict[str, str]]) -> Tuple[pathlib.Path, int]:
     """Generate per-app AuroraAppL10nGenerated.java with GZIP+Base64 exact translations."""
     lines: List[str] = []
+    optional_keys = extract_photos_i18n_labels(ext_dir) if ext_dir.name == "photos" else set()
     for code, _ in TARGET_LANGS:
         c = lang_caches.get(code, {})
-        vals = [c.get(k, k).replace("\t", " ").replace("\n", " ") for k in app_keys]
+        vals: List[str] = []
+        for k in app_keys:
+            if k in optional_keys:
+                # PhotosI18n.t labels are collected across locales; until a
+                # locale has them in its cache, leave the exact-pack cell empty
+                # so AuroraMultiLangDictionary falls back to the shared pack and
+                # phrase rules instead of returning the English placeholder.
+                v = c.get(k, "")
+                if v == k:
+                    v = ""
+            else:
+                v = c.get(k, k)
+            vals.append(v.replace("\t", " ").replace("\n", " "))
         lines.append(code + "\t" + "\t".join(vals))
     raw_bytes = ("\n".join(lines) + "\n").encode("utf-8")
     gz_bytes = gzip.compress(raw_bytes, compresslevel=9, mtime=0)

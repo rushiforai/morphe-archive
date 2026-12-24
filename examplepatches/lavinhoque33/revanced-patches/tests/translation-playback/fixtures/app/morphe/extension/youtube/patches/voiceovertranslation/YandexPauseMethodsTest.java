@@ -23,7 +23,8 @@ public class YandexPauseMethodsTest {
         Utils.drain();
         VideoInformation.setPlayerPlaying(true);
         TranslationPlaybackController.select(YANDEX, "a");
-        YandexPauseMethods.pendingVideoId = "a";
+        YandexPauseMethods.pendingVideoId = YandexPauseMethods.pendingMetadataVideoId = "a";
+        YandexPauseMethods.pendingVideoTitle = "title";
         YandexPauseMethods.translationRequestGeneration.set(1);
         YandexPauseMethods.playbackRecoveryRequestId = -1;
         YandexPauseMethods.currentTranslatedVideoId.set("a");
@@ -627,5 +628,80 @@ public class YandexPauseMethodsTest {
         assertEquals("example", YandexPauseMethods.requestedTitle);
         assertEquals("en", YandexPauseMethods.requestedSource);
         assertEquals("ru", YandexPauseMethods.requestedTarget);
+    }
+
+    private void switchToB(boolean automatic) {
+        Settings.VOT_AUTO_TRANSLATE.value = automatic;
+        VoiceOverTranslationPatch.useProductionMethods = true;
+        YandexPauseMethods.requestedId = YandexPauseMethods.requestedTitle = null;
+        VideoInformation.id = "b";
+    }
+
+    @Test
+    public void videoIdChangeStopsPreviousTranslationWithoutMetadata() {
+        switchToB(false);
+        YandexPauseMethods.mediaPlayer.set(new YandexPauseMethods.MediaPlayer());
+        YandexPauseMethods.active = true;
+        TranslationPlaybackController.newVideoLoaded("b");
+        Utils.drain();
+        assertNull(YandexPauseMethods.mediaPlayer.get());
+        assertFalse(YandexPauseMethods.isTranslationRequested());
+
+        YandexPauseMethods.toggleTranslation();
+        Utils.background.remove().run();
+        assertEquals("b", YandexPauseMethods.requestedId);
+        assertEquals("", YandexPauseMethods.requestedTitle);
+        assertEquals(0, YandexPauseMethods.requestedDuration, 0);
+    }
+
+    @Test
+    public void automaticTranslationWaitsForNewVideoMetadata() throws Exception {
+        long[] previousLengths = {100000, 0, 5 * 60 * 60 * 1000L};
+        for (long previousLength : previousLengths) {
+            before();
+            switchToB(true);
+            YandexPauseMethods.pendingVideoLength = previousLength;
+            YandexPauseMethods.pendingIsLive = previousLength == 0;
+            TranslationPlaybackController.newVideoLoaded("b");
+            Utils.drain();
+            assertFalse(YandexPauseMethods.isTranslating.get());
+            assertNull(YandexPauseMethods.toast);
+
+            VoiceOverTranslationPatch.newVideoStarted("c", "n", "b", "new", 200000, false);
+            Utils.drain();
+            Utils.background.remove().run();
+            assertEquals("b", YandexPauseMethods.requestedId);
+            assertEquals("new", YandexPauseMethods.requestedTitle);
+            assertEquals(200, YandexPauseMethods.requestedDuration, 0);
+        }
+    }
+
+    @Test
+    public void metadataBeforeVideoIdKeepsStartupHoldAndResumes() {
+        switchToB(true);
+        VideoInformation.playing = false;
+        TranslationPlaybackController.initialize(new Object());
+        VideoInformation.setPlayerPlaying(true);
+        // The same order as nativeVideoLoaded.
+        VoiceOverTranslationPatch.newVideoStarted("c", "n", "b", "new", 200000, false);
+        TranslationPlaybackController.newVideoLoaded("b");
+        assertTrue(TranslationPlaybackController.isWaiting(YANDEX, "b"));
+        Utils.drain();
+        assertTrue(YandexPauseMethods.isTranslating.get());
+        assertTrue(TranslationPlaybackController.ready(YANDEX, "b"));
+        assertTrue(VideoInformation.playing);
+    }
+
+    @Test
+    public void returningToVideoAlsoWaitsForItsMetadata() {
+        switchToB(true);
+        TranslationPlaybackController.newVideoLoaded("b");
+        VideoInformation.id = "a";
+        TranslationPlaybackController.newVideoLoaded("a");
+        Utils.drain();
+        assertFalse(YandexPauseMethods.isTranslating.get());
+        VoiceOverTranslationPatch.newVideoStarted("c", "n", "a", "title", 100000, false);
+        Utils.drain();
+        assertTrue(YandexPauseMethods.isTranslating.get());
     }
 }

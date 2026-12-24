@@ -6,7 +6,7 @@ public final class GoComposeReminders {
     private static Object preferenceState;
     private static java.lang.reflect.Method readState, writeState;
 
-    private static synchronized Object preferenceRevision() throws ReflectiveOperationException {
+    private static synchronized void subscribe() throws ReflectiveOperationException {
         if (preferenceState == null) {
             ClassLoader loader = GoComposeReminders.class.getClassLoader();
             Class<?> state = Class.forName("es6", false, loader);
@@ -16,7 +16,7 @@ public final class GoComposeReminders {
                     .getMethod("g", Object.class).invoke(null, Integer.valueOf(0));
         }
         // Read during the host composable so Compose subscribes its GO render scope.
-        return readState.invoke(preferenceState);
+        readState.invoke(preferenceState);
     }
 
     static synchronized void refresh() {
@@ -24,9 +24,8 @@ public final class GoComposeReminders {
         try {
             int revision = ((Number) readState.invoke(preferenceState)).intValue() + 1;
             writeState.invoke(preferenceState, Integer.valueOf(revision));
-            GoModelDiagnostics.trace("reminder_preference_refresh", "surface=in_app revision=" + revision);
-        } catch (ReflectiveOperationException | RuntimeException error) {
-            android.util.Log.w("TransitMorphe", "GO reminder preference refresh unavailable", error);
+        } catch (ReflectiveOperationException | LinkageError | RuntimeException error) {
+            Failures.report("GO card refresh", error);
         }
     }
 
@@ -51,19 +50,21 @@ public final class GoComposeReminders {
     public static Object instruction(Object smart) {
         if (smart == null) return null;
         try {
-            preferenceRevision(); // Subscribe even while Bike mode is off.
+            subscribe(); // Even while Bike mode is off.
+        } catch (ReflectiveOperationException | LinkageError | RuntimeException error) {
+            // Only the immediate redraw after a preference change is lost.
+            Failures.report("GO card subscription", error);
+        }
+        try {
             String raw = (String) smart.getClass().getMethod("getValue").invoke(smart);
             String original = GoInstruction.plain(raw);
             // text() retains the existing feature, preference and GO-identity checks.
             String rendered = TransitHooks.text(smart, original);
             if (java.util.Objects.equals(original, rendered)) return smart;
             String styled = styledReplacement(raw, rendered);
-            Object replacement = smart.getClass().getConstructor(String.class).newInstance(styled);
-            GoModelDiagnostics.trace("reminder_style", "surface=in_app leading_color_preserved=" + !styled.equals(rendered));
-            LiveReminders.output("in_app_compose_input", "go_main_instruction", original, rendered);
-            return replacement;
-        } catch (ReflectiveOperationException | RuntimeException error) {
-            android.util.Log.w("TransitMorphe", "GO rich-text reminder replacement unavailable", error);
+            return smart.getClass().getConstructor(String.class).newInstance(styled);
+        } catch (ReflectiveOperationException | LinkageError | RuntimeException error) {
+            Failures.report("GO card reminder", error);
             return smart;
         }
     }

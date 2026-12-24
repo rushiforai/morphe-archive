@@ -11,13 +11,18 @@ import semicoloncolonel.mobilestream.patches.wsj.shared.Constants
 // WSJ shows Polymarket odds in story cards behind a server feature flag,
 // "PolymarketTopStories". The story card mappers already drop every
 // Polymarket link when that flag is off, so its getter now always says off.
+// The getter is on StoryCard in 15.14.0 and earlier, and on the
+// StoryCardsFeatureFlags model from 15.15.0.
 // ─────────────────────────────────────────────────────────────────────────────
 
 internal object PolymarketTopStoriesEnabledFingerprint : Fingerprint(
-    definingClass = "Lcom/dowjones/storycard/StoryCard;",
     name = "isPolymarketTopStoriesEnabled",
     parameters = listOf(),
     returnType = "Z",
+    custom = { _, classDef ->
+        classDef.type == "Lcom/dowjones/storycard/StoryCard;" ||
+            classDef.type == "Lcom/dowjones/storycard/models/StoryCardsFeatureFlags;"
+    },
 )
 
 @Suppress("unused")

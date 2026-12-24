@@ -12,10 +12,8 @@ internal object MoreMenuStateToStringFingerprint : Fingerprint(
 
 /** The More screen's tap handler: a Compose function reference. */
 internal object HomeMoreMenuClickFingerprint : Fingerprint(
+    definingClass = "Lcom/chess/home/more/HomeMoreScreen",
+    superclass = "Lkotlin/jvm/internal/FunctionReferenceImpl;",
     returnType = "V",
     parameters = listOf("Lcom/chess/home/more/MoreMenuItemKey;"),
-    custom = { _, classDef ->
-        classDef.superclass == "Lkotlin/jvm/internal/FunctionReferenceImpl;" &&
-            classDef.type.startsWith("Lcom/chess/home/more/HomeMoreScreen")
-    },
 )

@@ -80,8 +80,8 @@ private val locketMultiWindowManifestPatch = resourcePatch {
 
 @Suppress("unused")
 val locketMultiWindowModePatch = bytecodePatch(
-    name = "Locket Multi-Window & Foldable Mode",
-    description = "Enables Android split-screen, freeform windows, and compact foldable layouts across all Locket activities.",
+    name = "Locket Multi-Window Support",
+    description = "Requests resizable activities and removes the maximum aspect ratio constraint.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)

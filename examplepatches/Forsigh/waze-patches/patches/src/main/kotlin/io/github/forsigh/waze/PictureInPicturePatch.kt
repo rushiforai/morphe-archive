@@ -62,6 +62,7 @@ val pictureInPicturePatch = bytecodePatch(
 
     dependsOn(pipManifestPatch)
     dependsOn(configOverridesPatch)
+    dependsOn(forsighSettingsPatch)
 
     execute {
     markPresent("picture-in-picture")
@@ -117,6 +118,69 @@ val pictureInPicturePatch = bytecodePatch(
         val mainResume = MainActivityResumeFingerprint.method
         val alreadyPrimed = mainResume.implementation?.toString()?.contains(PIP_HELPER_NAME) == true
         if (!alreadyPrimed) mainResume.addInstructions(0, call)
+
+        // Hook MainActivity directly (the actual map host on 5.29/5.30) for PiP entry and UI compaction.
+        // Do NOT add dispatchTouchEvent here: com.waze.ifs.ui.a declares it public final.
+        val mainClass = mutableClassDefBy("Lcom/waze/MainActivity;")
+        val mainSuper = mainClass.superclass
+            ?: throw PatchException("pictureInPicturePatch: MainActivity has no superclass")
+        val mainHasLeaveHint = mainClass.methods.any { it.name == "onUserLeaveHint" && it.parameterTypes.isEmpty() }
+        if (!mainHasLeaveHint) {
+            val leaveHint = MutableMethod(
+                ImmutableMethod(
+                    "Lcom/waze/MainActivity;",
+                    "onUserLeaveHint",
+                    emptyList(),
+                    "V",
+                    AccessFlags.PROTECTED.value,
+                    emptySet(),
+                    emptySet(),
+                    ImmutableMethodImplementation(1, emptyList(), emptyList(), emptyList()),
+                ),
+            )
+            leaveHint.addInstructions(
+                0,
+                """
+                invoke-super {p0}, $mainSuper->onUserLeaveHint()V
+                $call
+                return-void
+                """.trimIndent(),
+            )
+            mainClass.methods.add(leaveHint)
+        }
+        val pipCall = "invoke-static {p0, p1}, Lio/github/forsigh/waze/extension/audioapps/settings/PipUi;->onPipChanged(Landroid/app/Activity;Z)V"
+        val existingPipChanged = mainClass.methods.firstOrNull {
+            it.name == "onPictureInPictureModeChanged" &&
+                it.parameterTypes.map(CharSequence::toString) == listOf("Z", "Landroid/content/res/Configuration;")
+        }
+        if (existingPipChanged != null) {
+            existingPipChanged.addInstructions(0, pipCall)
+        } else {
+            val pipChanged = MutableMethod(
+                ImmutableMethod(
+                    "Lcom/waze/MainActivity;",
+                    "onPictureInPictureModeChanged",
+                    listOf(
+                        ImmutableMethodParameter("Z", null, null),
+                        ImmutableMethodParameter("Landroid/content/res/Configuration;", null, null),
+                    ),
+                    "V",
+                    AccessFlags.PUBLIC.value,
+                    emptySet(),
+                    emptySet(),
+                    ImmutableMethodImplementation(3, emptyList(), emptyList(), emptyList()),
+                ),
+            )
+            pipChanged.addInstructions(
+                0,
+                """
+                invoke-super {p0, p1, p2}, $mainSuper->onPictureInPictureModeChanged(ZLandroid/content/res/Configuration;)V
+                $pipCall
+                return-void
+                """.trimIndent(),
+            )
+            mainClass.methods.add(pipChanged)
+        }
 
         // FreeMapAppActivity can be the first activity when Waze opens straight into the map. It has
         // no onResume of its own in 5.26.0.0, so one is added that defers to the superclass first.

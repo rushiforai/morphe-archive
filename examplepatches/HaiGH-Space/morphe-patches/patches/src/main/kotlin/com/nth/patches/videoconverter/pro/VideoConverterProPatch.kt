@@ -2,7 +2,7 @@ package com.nth.patches.videoconverter.pro
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.patch
-import com.nth.patches.shared.misc.pairip.removePairipProtectionPatch
+import com.nth.patches.shared.misc.pairip.licensecheck.removePairipProtectionPatch
 import com.nth.patches.videoconverter.shared.VideoConverterConstants.COMPATIBILITY_VIDEO_CONVERTER
 
 @Suppress("unused")

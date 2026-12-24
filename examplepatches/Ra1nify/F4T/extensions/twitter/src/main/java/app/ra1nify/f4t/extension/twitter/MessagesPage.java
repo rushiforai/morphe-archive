@@ -905,6 +905,7 @@ final class MessagesPage implements HarpyPage {
 
     private void blockConversationRequest(final MessagesModel.Conversation conv) {
         if (conv == null || conv.conversationId == null) return;
+        HarpyBackend.get().dm().blockMessageRequest(conv.conversationId, null);
         if (conv.peerUserId != null && !conv.peerUserId.isEmpty()) {
             HarpyBackend.get().users().setBlocking(conv.peerUserId, true, null);
         }
@@ -942,7 +943,8 @@ final class MessagesPage implements HarpyPage {
                     @Override
                     public void onClick(View v) {
                         if (holder[0] != null) holder[0].dismiss();
-                        DmLocalPrefs.toggleConversationMuted(activity, conv.conversationId);
+                        boolean next = DmLocalPrefs.toggleConversationMuted(activity, conv.conversationId);
+                        HarpyBackend.get().dm().setConversationMuted(conv.conversationId, next, null);
                         applyState();
                     }
                 }));
@@ -955,6 +957,19 @@ final class MessagesPage implements HarpyPage {
                         public void onClick(View v) {
                             if (holder[0] != null) holder[0].dismiss();
                             DmLocalPrefs.markRequestAccepted(activity, conv.conversationId);
+                            HarpyBackend.get().dm().acceptMessageRequest(conv.conversationId, null);
+                            applyState();
+                        }
+                    }));
+            list.addView(dmMenuRow(
+                    HarpyI18n.t("common.delete", "delete"),
+                    theme.error,
+                    new View.OnClickListener() {
+                        @Override
+                        public void onClick(View v) {
+                            if (holder[0] != null) holder[0].dismiss();
+                            DmLocalPrefs.markRequestBlocked(activity, conv.conversationId);
+                            HarpyBackend.get().dm().deleteMessageRequest(conv.conversationId, null);
                             applyState();
                         }
                     }));

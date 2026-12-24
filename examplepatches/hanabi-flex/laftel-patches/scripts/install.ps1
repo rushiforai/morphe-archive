@@ -12,7 +12,7 @@
     - -UninstallFirst 는 ConfirmImpact High 라 확인을 묻는다 (-Confirm:$false 로 생략 가능, -WhatIf 로 미리 보기).
 
 .PARAMETER Apk
-    설치할 APK. 기본: work\out\laftel-3.124.0-patched.apk, 없으면 work\out 의 가장 최근 *.apk.
+    설치할 APK. 기본: work\out\laftel-3.126.0-patched.apk, 없으면 work\out 의 가장 최근 *.apk.
 
 .PARAMETER Serial
     adb 기기 serial (adb devices 첫 열).

@@ -8,6 +8,7 @@
 
 package app.morphe.extension.music.patches.lyrics.requests;
 
+import android.os.SystemClock;
 import android.util.Base64;
 
 import androidx.annotation.Nullable;
@@ -29,6 +30,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Random;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -70,12 +72,13 @@ public final class NetEaseProvider implements LyricsProvider {
     private static final String clientSign = generateClientSign();
     private static final String osver = "Microsoft-Windows-10--build-" + (20000 + RANDOM.nextInt(10000)) + "-64bit";
     private static final String mode = MOTHERBOARD_MODES[RANDOM.nextInt(MOTHERBOARD_MODES.length)];
-    private static final Map<String, String> cookieJar = new HashMap<>();
+    private static final Map<String, String> cookieJar = new ConcurrentHashMap<>();
     private static final Pattern YRC_LINE = Pattern.compile("^\\[(\\d+),(\\d+)](.*)");
     private static final Pattern YRC_WORD = Pattern.compile("\\((\\d+),(\\d+),\\d+\\)([^()]*)");
     private static final Pattern LRC_TIME = Pattern.compile("\\[(\\d+):(\\d{2})(?:[.:](\\d{1,3}))?]");
     private static final Pattern RICH_JSON = Pattern.compile("^\\s*\\{\"");
     private static boolean initialized;
+    private static long nextLoginTime;
 
     /** YRC files carry the credits as JSON lines mixed in with the timed lines. */
     private static List<String> parseYrcCredits(String yrc) {
@@ -140,18 +143,19 @@ public final class NetEaseProvider implements LyricsProvider {
     }
 
     private static List<JSONObject> searchCandidates(String keyword) {
-        List<JSONObject> candidates = new ArrayList<>();
-        try {
-            candidates.addAll(searchByEapi(keyword));
-        } catch (Exception ex) {
-            Logger.printDebug(() -> "Could not search NetEase by EAPI", ex);
+        if (ensureInit()) {
             try {
-                candidates.addAll(searchByCloudSearch(keyword));
-            } catch (Exception ex2) {
-                Logger.printDebug(() -> "Could not search NetEase by CloudSearch", ex2);
+                return searchByEapi(keyword);
+            } catch (IOException | JSONException ex) {
+                Logger.printDebug(() -> "Could not search NetEase by EAPI", ex);
             }
         }
-        return candidates;
+        try {
+            return searchByCloudSearch(keyword);
+        } catch (IOException | JSONException ex) {
+            Logger.printDebug(() -> "Could not search NetEase by CloudSearch", ex);
+            return java.util.Collections.emptyList();
+        }
     }
 
     private static List<JSONObject> searchAll(String keyword, TrackInfo track) {
@@ -208,6 +212,7 @@ public final class NetEaseProvider implements LyricsProvider {
                 .put("keyword", keyword)
                 .put("scene", "NORMAL")
                 .put("needCorrect", "true"));
+        if (root.optInt("code") != 200) throw new IOException("NetEase search failed: " + root.optInt("code"));
 
         JSONObject data = root.optJSONObject("data");
         JSONArray resources = data == null ? null : data.optJSONArray("resources");
@@ -305,25 +310,33 @@ public final class NetEaseProvider implements LyricsProvider {
         return builder.toString();
     }
 
-    private static void ensureInit() {
-        if (initialized) {
-            return;
-        }
+    private static synchronized boolean ensureInit() {
+        if (initialized) return true;
+        if (SystemClock.elapsedRealtime() < nextLoginTime) return false;
         resetPreCookies();
         try {
-            String username = getAnonimousUsername();
-            JSONObject root = registerAnonimous(
-                    new JSONObject().put("username", username).put("e_r", true));
-            if (!"200".equals(String.valueOf(root.opt("code")))) {
-                throw new IOException("NetEase anonymous login failed: " + root);
+            JSONObject root = registerAnonimous(new JSONObject()
+                    .put("username", getAnonimousUsername()).put("e_r", true));
+            if (root.optInt("code") != 200) {
+                // Do not submit another anonymous login for each track after the service refuses one.
+                nextLoginTime = SystemClock.elapsedRealtime() + 30 * 60_000L;
+                return false;
             }
             if (!cookieJar.containsKey("WNMCID")) {
-                cookieJar.put("WNMCID", randomChars(6, "abcdefghijklmnopqrstuvwxyz") + "." + System.currentTimeMillis() + ".01.0");
+                cookieJar.put("WNMCID", randomChars(6, "abcdefghijklmnopqrstuvwxyz")
+                        + "." + System.currentTimeMillis() + ".01.0");
             }
             initialized = true;
-        } catch (Exception ex) {
+            return true;
+        } catch (IOException | JSONException ex) {
             Logger.printInfo(() -> "NetEase anonymous login error", ex);
+            return false;
         }
+    }
+
+    private static synchronized void endSession() {
+        initialized = false;
+        resetPreCookies();
     }
 
     private static void resetPreCookies() {
@@ -338,14 +351,7 @@ public final class NetEaseProvider implements LyricsProvider {
     }
 
     private static JSONObject eapiRequest(String path, JSONObject params) throws IOException, JSONException {
-        try {
-            ensureInit();
-        } catch (Exception ex) {
-            Logger.printDebug(() -> "Ensure NetEase init failed", ex);
-            if (cookieJar.isEmpty()) {
-                resetPreCookies();
-            }
-        }
+        ensureInit();
 
         String body = "params=" + buildEapiParams(path, params);
         Map<String, String> headers = new HashMap<>();
@@ -374,9 +380,8 @@ public final class NetEaseProvider implements LyricsProvider {
         JSONObject root = new JSONObject(decrypted);
         String code = String.valueOf(root.opt("code"));
         if ("301".equals(code) || "401".equals(code)) {
-            initialized = false;
-            cookieJar.clear();
-            throw new IOException("NetEase session invalid: " + decrypted);
+            endSession();
+            throw new IOException("NetEase session invalid: " + code);
         }
         return root;
     }

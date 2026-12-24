@@ -18,3 +18,4 @@ Follow the [repository rules](../../../AGENTS.md) and the [verification guide](.
 5. **Commit gate (once L1–L3 pass):**
    - Update the feature spec (`docs/specs/<app>-<feature>.md`) and `docs/TODO.md` (plus `docs/apps/<app>/README.md` only if adding a new patch/app file).
    - Run `npm run verify` and, for app changes, `npm run verify:behavior`. Report any unrun level as **not verified (reason)**.
+6. **Test, push or release:** follow [Release testing](../../../docs/guides/release-testing.md) without waiting to be told each step.

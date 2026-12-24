@@ -12,7 +12,7 @@ import java.util.Map;
 import org.junit.Test;
 
 /**
- * The extension's dd10463 (thebigbasel reels, 2026-12-14) on the phone: B's cue jumps (mix-file.md
+ * The extension's 262468f (thebigbasel reels, 2026-12-14) on the phone: B's cue jumps (mix-file.md
  * rule 2, override cues.in, plan cuesIn), a looped A to the window's end (editor.md §13 rule 4), the
  * saved bars at A's playlist speed (spotify-mixes.md rule 10) and the missed takeover's line. The
  * cases of test_automix_plan.mjs and automix_engine_audit_tests.mjs the phone has the logic for.

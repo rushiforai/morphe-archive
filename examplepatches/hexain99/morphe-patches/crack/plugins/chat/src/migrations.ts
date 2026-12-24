@@ -10,5 +10,13 @@ export const migrations: Migration[] = [
     ],
     "folderMillis": 1797950311418,
     "hash": "d021fddb757eb488d36036136a536dc4e061ae41ae287c53c958ca4c0459584c"
+  },
+  {
+    "sql": [
+      "DROP INDEX `message_message_id_unique`;",
+      "\nCREATE UNIQUE INDEX `message_kind_chat_id_message_id_unique` ON `message` (`kind`,`chat_id`,`message_id`);"
+    ],
+    "folderMillis": 1798022854933,
+    "hash": "81022fe872af059f3bb80346d55e08ab5d1694720b09d88ce9ab8e225fd78fff"
   }
 ];

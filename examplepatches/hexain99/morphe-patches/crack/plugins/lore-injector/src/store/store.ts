@@ -8,6 +8,8 @@ import { sql } from 'drizzle-orm/sql';
 import { migrations } from '../migrations.ts';
 import { createDatabase, nextIdKey, TABLE_NAMES } from './db.ts';
 import type { Database } from './db.ts';
+import { packHistory } from './history.ts';
+import type { HistoryBinary } from './history.ts';
 import { commit, sqlTable, writer } from './sql.ts';
 import type { SqlTableName } from './sql.ts';
 import { createSettings, createValues, SETTINGS_KEY } from './state.ts';
@@ -28,7 +30,11 @@ export interface Store {
 
 const SAVE_DELAY_MS = 250;
 
-export function createStore(db: PalaceDatabase, onError: (message: string) => void): Store {
+export function createStore(
+  db: PalaceDatabase,
+  binary: HistoryBinary,
+  onError: (message: string) => void,
+): Store {
   const orm = palaceOrm(db);
   const write = writer(orm);
   let timer: ReturnType<typeof setTimeout> | null = null;
@@ -57,7 +63,14 @@ export function createStore(db: PalaceDatabase, onError: (message: string) => vo
       );
       return;
     }
-    writing = writing.then(() => {
+    writing = writing.then(async () => {
+      try {
+        await packHistory(tables, binary);
+      } catch (error) {
+        onError(
+          `Cannot compress the lore history, so it is saved as it is: ${errorMessage(error)}`,
+        );
+      }
       // Collected when the save starts, so it holds every change made while it waited.
       return commit(
         orm,

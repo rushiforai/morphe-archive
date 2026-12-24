@@ -1,12 +1,11 @@
 package app.hushmessenger.patches.controls
 
+import app.hushmessenger.patches.stockApksByProfile
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.DexFileFactory
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -16,9 +15,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.immutable.ImmutableField
-import java.nio.file.Files
-import java.nio.file.Path
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -26,6 +22,8 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
+import app.hushmessenger.patches.StockFixtureCache
 
 private const val PARAMS_BUILDER = "LX/Rpb;"
 private const val ITEM_BUILDER = "LX/MFj;"
@@ -176,6 +174,18 @@ private val CASTER_BODY = """
     invoke-static {v9, v0}, LX/Zkv;->A0n($OBJECT${'L'}java/lang/String;)V
     move-object v8, v9
     check-cast v8, $AUDIO_MESSAGE
+    return-void
+""".trimIndent()
+
+// One 591 armeabi-v7a build merges a callback that was handed the model earlier into a body with others, cast and all.
+private const val MERGED_TAKE = "LX/PZZ;"
+private val MERGED_TAKE_BODY = """
+    const/4 v4, 0x0
+    iget-object v5, v8, $MERGED_TAKE->A01:$OBJECT
+    check-cast v5, $ROW_MODEL
+    const-string v0, "$AUDIO_MESSAGE_CAST"
+    invoke-static {v5, v0}, LX/Zkv;->A0n($OBJECT${'L'}java/lang/String;)V
+    check-cast v5, LX/PYl;
     return-void
 """.trimIndent()
 
@@ -431,6 +441,33 @@ class SaveVoiceMenuTest {
         assertEquals(emptySet(), found(saveVoiceMenuFixture() + second))
     }
 
+    private fun mergedTake(body: String = MERGED_TAKE_BODY, parameters: String = "${MERGED_TAKE}I", flags: Int = PUBLIC_STATIC) = fixtureClass(MERGED_TAKE,
+        listOf(fixtureMethod("$MERGED_TAKE->A04($parameters)V", body, 10, flags)), extraFields = listOf(field(MERGED_TAKE, "A01", OBJECT)))
+
+    @Test fun anArmv7MergedCallbackThatAlsoNamesTheCastDoesntHideTheRealOne() {
+        val classes = saveVoiceMenuFixture() + mergedTake()
+        assertEquals(setOf(MENU_ROWS_CTOR, MENU_TAP, MENU_SHEET, MENU_SHEET_TAP), found(classes))
+        validateControls(mirroredControls(classes), setOf(SAVE_VOICE_MENU))
+        // The menu's pieces still come from the method that asks the held message, not from the merged one's own cast.
+        val recipe = assertNotNull(saveVoiceMenuRecipe)
+        assertEquals(listOf(MODEL_GETTER, HOLD_TYPE, AUDIO_MESSAGE), listOf(recipe.rowModel, recipe.holdClass, recipe.audioMessage))
+        val other = "LX/COr;"
+        val cases = mapOf(
+            "a second place that asks the held message" to classes + fixtureClass(other, listOf(fixtureMethod("$other->A00($HOLD_TYPE)V", CASTER_BODY, 11, PUBLIC_STATIC))),
+            "a merged callback alone" to classes.filter { it.type != CASTER },
+            "a callback that isn't merged" to saveVoiceMenuFixture() + mergedTake(parameters = MERGED_TAKE),
+            "a callback of its own" to saveVoiceMenuFixture() + mergedTake(parameters = "I", flags = PUBLIC),
+            "a merged callback handed another type" to saveVoiceMenuFixture() + mergedTake(changed(MERGED_TAKE_BODY, "check-cast v5, $ROW_MODEL\n", "check-cast v5, $ROW\n")),
+            "a merged callback that casts something else" to saveVoiceMenuFixture() + mergedTake(changed(MERGED_TAKE_BODY, "check-cast v5, $ROW_MODEL\n", "check-cast v4, $ROW_MODEL\n")),
+            "a merged callback that reads another class" to saveVoiceMenuFixture() + mergedTake(changed(MERGED_TAKE_BODY, "$MERGED_TAKE->A01:$OBJECT", "$HOLD_TYPE->A01:$OBJECT")),
+            "a merged callback that names the cast twice" to saveVoiceMenuFixture() + mergedTake(changed(MERGED_TAKE_BODY, "return-void", "const-string v0, \"$AUDIO_MESSAGE_CAST\"\nreturn-void")),
+        )
+        for ((case, refused) in cases) {
+            assertEquals(emptySet(), found(refused), case)
+            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(refused), setOf(SAVE_VOICE_MENU)) }
+        }
+    }
+
     @Test fun twoTapsAreTooManyToTrust() {
         val other = "LX/9qS;"
         val second = fixtureClass(other, listOf(tapMethod(MENU_TAP.replace(TAP_OWNER, other), TAP_BODY.replace(TAP_OWNER, other))),
@@ -557,6 +594,49 @@ class SaveVoiceMenuTest {
         for ((case, classes) in cases) {
             assertEquals(emptySet(), found(classes), case)
             assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(SAVE_VOICE_MENU)) }
+        }
+    }
+
+    /** 591's string table the voice message cast reads its message from, cut down to two under 0x32b and 0x32c. */
+    private val castPool = "LX/000;->A00(I)Ljava/lang/String;"
+    private fun castPoolClass() = fixtureClass("LX/000;", listOf(fixtureMethod(castPool, """
+        packed-switch p0, :keys
+        const-string v0, ""
+        return-object v0
+        :photo
+        const-string v0, "null cannot be cast to non-null type com.facebook.xapp.messaging.threadview.model.photo.PhotoMessage"
+        return-object v0
+        :audio
+        const-string v0, "$AUDIO_MESSAGE_CAST"
+        return-object v0
+        :keys
+        .packed-switch 0x32b
+            :photo
+            :audio
+        .end packed-switch
+    """.trimIndent(), 1, PUBLIC_STATIC)))
+
+    private fun pooledCaster(key: Int = 0x32c) = casterClass(changed(CASTER_BODY, "const-string v0, \"$AUDIO_MESSAGE_CAST\"",
+        "const/16 v0, $key\ninvoke-static {v0}, $castPool\nmove-result-object v0"))
+
+    @Test fun a591CastWhoseMessageComesFromAStringTableIsFoundByAWholeScan() {
+        val classes = saveVoiceMenuFixture(pooledCaster()) + castPoolClass()
+        assertEquals(setOf(MENU_ROWS_CTOR, MENU_TAP, MENU_SHEET, MENU_SHEET_TAP), found(classes))
+        validateControls(mirroredControls(classes), setOf(SAVE_VOICE_MENU))
+        val recipe = assertNotNull(saveVoiceMenuRecipe)
+        assertEquals(listOf(MODEL_GETTER, HOLD_TYPE, AUDIO_MESSAGE), listOf(recipe.rowModel, recipe.holdClass, recipe.audioMessage))
+        val other = "LX/COr;"
+        val cases = mapOf(
+            "a key for another cast" to saveVoiceMenuFixture(pooledCaster(0x32b)) + castPoolClass(),
+            "no table" to saveVoiceMenuFixture(pooledCaster()),
+            "a second place that names the cast itself" to classes + fixtureClass(other, listOf(fixtureMethod("$other->A00($HOLD_TYPE)V", CASTER_BODY, 11, PUBLIC_STATIC))),
+            "no row model before the lookup" to saveVoiceMenuFixture(casterClass(changed(
+                changed(CASTER_BODY, "const-string v0, \"$AUDIO_MESSAGE_CAST\"", "const/16 v0, 0x32c\ninvoke-static {v0}, $castPool\nmove-result-object v0"),
+                "invoke-interface {v10}, $MODEL_GETTER\nmove-result-object v9", "move-object v9, v10"))) + castPoolClass(),
+        )
+        for ((case, refused) in cases) {
+            assertEquals(emptySet(), found(refused), case)
+            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(refused), setOf(SAVE_VOICE_MENU)) }
         }
     }
 
@@ -735,16 +815,12 @@ class SaveVoiceMenuTest {
         assertNull(saveVoiceMenuRecipe, "A build it can't read leaves no recipe behind from an earlier one")
     }
 
-    @Test fun everySupportedBuildReadsItsOwnPieces() {
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        assertEquals(controlProfiles.size, apks.size)
+    @Tag("native") @Test fun everySupportedBuildReadsItsOwnPieces() {
+        val apks = stockApksByProfile()
         for (apk in apks) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
             activeProfile = controlProfileFor(code)
-            val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val classes = dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes }
+            val classes = StockFixtureCache.classes(apk)
             // 590 looks Save video's tag up in a Redex string table, which findControls reads before the finders run.
             activeStringTables = redexStringTables(classes)
             val sites = findSaveVoiceMenu(classes)

@@ -79,7 +79,8 @@ import io.github.jordanwoodson.extension.shared.Strings;
 final class SettingsScreen {
     static final int REQUEST_EXPORT = 0x4c01;
     static final int REQUEST_IMPORT = 0x4c02;
-    static final int REQUEST_FONT = 0x4c03;
+    /** For the first setting that takes a font file; the next one has the next number, and so on. */
+    static final int REQUEST_FONT = 0x4c10;
     static final String STATE_QUERY = "query";
     /** The key of the choice or text whose dialog is open, the text typed into it and where its cursor is. */
     private static final String STATE_EDITING = "editing";
@@ -615,6 +616,15 @@ final class SettingsScreen {
                     + "Pause %1$s off. Your settings are kept and come back then.", registry.name) + keptNote();
             rows.add(notice);
         }
+        Registry.Entry off = Settings.turnedOff();
+        if (off != null) {
+            Row notice = new Row(NOTICE);
+            notice.warning = true;
+            notice.title = Strings.format("%1$s turned off “%2$s”.", registry.name, Strings.t(off.title));
+            notice.summary = Strings.format("%s stopped twice in a row within a minute of using it. You can turn it "
+                    + "on again, and report a problem if it keeps happening.", registry.app);
+            rows.add(notice);
+        }
         if (Settings.hasNews(registry)) {
             Row notice = new Row(NOTICE);
             notice.icon = Icons.STAR;
@@ -1143,7 +1153,7 @@ final class SettingsScreen {
                     String value = entry.choiceValues[which];
                     // Also when it is chosen already: that is how another file is picked.
                     if (value.equals(entry.font)) {
-                        pickFont();
+                        pickFont(entry);
                         return;
                     }
                     Settings.putString(entry.key, value);
@@ -1238,8 +1248,7 @@ final class SettingsScreen {
                 .setNegativeButton(Strings.t("Cancel"), null)
                 .setPositiveButton(Strings.t("Reset"), (dialog, which) -> {
                     Settings.reset();
-                    Registry.Entry font = fontEntry();
-                    if (font != null) FontFile.delete(context, font.key);
+                    for (Registry.Entry font : fontEntries()) FontFile.delete(context, font.key);
                     rebuild();
                 }));
     }
@@ -1264,27 +1273,27 @@ final class SettingsScreen {
         launch(intent, REQUEST_IMPORT);
     }
 
-    /** The setting that takes a font file, or null. No app has two. */
-    private Registry.Entry fontEntry() {
+    /** The settings that take a font file. */
+    private List<Registry.Entry> fontEntries() {
+        List<Registry.Entry> fonts = new ArrayList<>();
         for (Registry.Entry entry : registry.entries) {
-            if (entry.font != null) return entry;
+            if (entry.font != null) fonts.add(entry);
         }
-        return null;
+        return fonts;
     }
 
-    private void pickFont() {
+    private void pickFont(Registry.Entry entry) {
         // Any type: file apps know fonts under many type names, or none.
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
         try {
-            if (!host.pick(intent, REQUEST_FONT)) toast(Strings.t("A file can't be picked in a root mount install."));
+            // The request says which setting it is for, so it still does after the screen was made again.
+            if (!host.pick(intent, REQUEST_FONT + fontEntries().indexOf(entry))) toast(Strings.t("A file can't be picked in a root mount install."));
         } catch (ActivityNotFoundException e) {
             toast(Strings.t("No file picker on this device."));
         }
     }
 
-    private void readFont(Uri uri) {
-        Registry.Entry entry = fontEntry();
-        if (entry == null) return;
+    private void readFont(Uri uri, Registry.Entry entry) {
         background.execute(() -> {
             boolean saved = false;
             try (InputStream input = context.getContentResolver().openInputStream(uri)) {
@@ -1295,7 +1304,8 @@ final class SettingsScreen {
             boolean done = saved;
             MAIN.post(() -> {
                 if (done) Settings.putString(entry.key, entry.font);
-                toast(done ? Strings.t("Font saved.") : Strings.t("Couldn't use that file. Pick a TTF, OTF or WOFF font of up to 16 MB."));
+                if (!done) toast(Strings.t(FontFile.wanted(entry.key)));
+                else toast(entry.restart ? Strings.t("Font saved. Restart the app to use it.") : Strings.t("Font saved."));
                 if (!gone) rebuild();
             });
         });
@@ -1340,7 +1350,9 @@ final class SettingsScreen {
         if (resultCode != Activity.RESULT_OK || uri == null) return;
         if (request == REQUEST_EXPORT) writeExport(uri);
         else if (request == REQUEST_IMPORT) readImport(uri);
-        else if (request == REQUEST_FONT) readFont(uri);
+        else if (request >= REQUEST_FONT && request - REQUEST_FONT < fontEntries().size()) {
+            readFont(uri, fontEntries().get(request - REQUEST_FONT));
+        }
     }
 
     private void writeExport(Uri uri) {

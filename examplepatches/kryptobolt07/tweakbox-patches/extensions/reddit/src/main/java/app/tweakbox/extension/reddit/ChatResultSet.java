@@ -159,7 +159,7 @@ final class ChatResultSet {
             case MEDIA: {
                 int cap = Math.min(mediaMatches.size(), renderedLimit);
                 out.addAll(ChatSearchRows.Item.media(mediaMatches.subList(0, cap),
-                        ChatPreferences.media(activity, ChatPreferences.MEDIA_LABELS)));
+                        ChatPreferences.media(activity, ChatPreferences.MEDIA_LABELS), cache.index::mediaText));
                 if (cap < mediaMatches.size()) {
                     out.add(ChatSearchRows.Item.action(
                             activity.getString(string(activity, "load_more")), "load_more"));

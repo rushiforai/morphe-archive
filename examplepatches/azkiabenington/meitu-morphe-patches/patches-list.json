@@ -1,0 +1,37 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
+  "version": "1.0.1",
+  "patches": [
+    {
+      "name": "Clone Meitu",
+      "description": "Install Meitu Clone alongside Meitu with separate app data. Sign-in may still fail.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.mt.mtxx.mtxx",
+          "name": "Meitu",
+          "description": null,
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": null,
+          "signatures": [
+            "fbf80b9d1e44cc257b3ff3e51abece20d911fe76c0210b21ff58602c734c0153"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "12.5.0",
+              "versionCodes": {
+                "ARM64_V8A": 120500
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    }
+  ]
+}

@@ -13,6 +13,7 @@
  * See the included NOTICE file for GPLv3 §7(b) and §7(c) terms that apply to Morphe contributions.
  *
  * Modified by lavinhoque33, 2026-12-04, 2026-12-08, 2026-12-11.
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.patches.youtube.feed.components
@@ -37,6 +38,10 @@ import app.morphe.patches.shared.litho.addLithoFilter
 import app.morphe.patches.shared.litho.hookElementDecode
 import app.morphe.patches.shared.mainactivity.onCreateMethod
 import app.morphe.patches.shared.mapping.ResourceType
+import app.morphe.patches.shared.textcomponent.hookSpannableStringResult
+import app.morphe.patches.shared.textcomponent.hookTextComponent
+import app.morphe.patches.shared.textcomponent.textComponentPatch
+import app.morphe.patches.youtube.layout.originaltitles.hookNativeVideoTitles
 import app.morphe.patches.shared.mapping.hasResourceId
 import app.morphe.patches.youtube.utils.compatibility.Constants.COMPATIBILITY_YOUTUBE
 import app.morphe.patches.youtube.utils.engagement.engagementPanelHookPatch
@@ -102,6 +107,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
@@ -472,6 +478,60 @@ private fun addUnwatchedVideosToggle() {
 private fun skipSubscriptionsRail(reason: String) =
     printWarn("Subscriptions rail: $reason The rail keeps the stock width.")
 
+private const val FEED_TITLE_CLASS = "Lapp/morphe/extension/youtube/patches/components/FeedTitlePatch;"
+
+context(context: BytecodePatchContext)
+private fun hookFeedTitles() {
+    val layout = LithoTextLayoutFingerprint.matchOrNull() ?: return printWarn("Feed title layout not found")
+    val obtain = layout.instructionMatches.first()
+    val text = when (val call = obtain.instruction) {
+        is RegisterRangeInstruction -> call.startRegister
+        is FiveRegisterInstruction -> call.registerC
+        else -> return
+    }
+    val lines = layout.instructionMatches[1].getInstruction<FiveRegisterInstruction>().registerD
+    val maxLines = "$FEED_TITLE_CLASS->getMaxLines(Ljava/lang/CharSequence;I)I"
+    if (text > 15 || lines > 15) return printWarn("Feed title layout registers out of range")
+    layout.method.addInstructionsAtControlFlowLabel(
+        obtain.index,
+        """
+            invoke-static { v$text, v$lines }, $maxLines
+            move-result v$lines
+        """
+    )
+    hookElement("$FEED_TITLE_CLASS->onElementLoaded([B)[B")
+    hookSpannableStringResult(FEED_TITLE_CLASS)
+    hookTextComponent(FEED_TITLE_CLASS)
+    hookNativeVideoTitles("$FEED_TITLE_CLASS->onVideoTitleBound(Landroid/widget/TextView;Ljava/lang/String;)V")
+    if (is_21_13_or_greater) {
+        val truncate = "Landroid/text/TextUtils\$TruncateAt;"
+        val ellipsize = "$FEED_TITLE_CLASS->getEllipsize(Ljava/lang/CharSequence;$truncate)$truncate"
+        // Earlier targets only have the Litho layout builder.
+        RenderNextParagraphLayoutFingerprint.matchAllOrNull()?.forEach { match ->
+            match.method.apply {
+                // Use locals for the high parameter registers of the paragraph layout method.
+                val locals = implementation!!.registerCount - parameterTypes.size
+                if (locals < 2) return@apply
+                addInstructions(
+                    0,
+                    """
+                        move-object/from16 v0, p0
+                        move-object/from16 v1, p7
+                        invoke-static { v0, v1 }, $ellipsize
+                        move-result-object v1
+                        move-object/16 p7, v1
+                        move/from16 v1, p8
+                        invoke-static { v0, v1 }, $maxLines
+                        move-result v1
+                        move/16 p8, v1
+                    """
+                )
+            }
+        }
+    }
+    addPreference(arrayOf("SETTINGS: SHOW_FULL_FEED_TITLES"))
+}
+
 @Suppress("unused")
 val feedComponentsPatch = bytecodePatch(
     HIDE_FEED_COMPONENTS.title,
@@ -487,6 +547,7 @@ val feedComponentsPatch = bytecodePatch(
         sharedResourceIdPatch,
         settingsPatch,
         elementProtoParserHookPatch,
+        textComponentPatch,
         engagementPanelHookPatch,
         sectionListHookPatch,
         toolBarHookPatch,
@@ -502,6 +563,7 @@ val feedComponentsPatch = bytecodePatch(
         },
     )
     execute {
+        hookFeedTitles()
         hookElement("$FEED_COMPONENTS_FILTER_CLASS_DESCRIPTOR->hidePageHeaderButtons([B)[B")
         hookElement("$FEED_COMPONENTS_FILTER_CLASS_DESCRIPTOR->hideMembersOnlyChip([B)[B")
         addChannelGridReflow()

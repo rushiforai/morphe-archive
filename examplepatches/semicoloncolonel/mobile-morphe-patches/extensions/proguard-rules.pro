@@ -46,9 +46,15 @@
     public static void setAviaPlayer(java.lang.Object);
 }
 
-# HBO Max — "Skip ads". guard() is called only from injected smali.
+# HBO Max — "Skip ads". Its hooks are called only from injected smali.
+-keep class semicoloncolonel.mobilestream.extension.hbomax.ads.HboManifestFilter {
+    public static void captureStreams(java.lang.Object);
+    public static java.lang.Object timelineStreamInfo(java.lang.Object);
+    public static java.io.InputStream filter(java.lang.Object, java.io.InputStream);
+}
 -keep class semicoloncolonel.mobilestream.extension.hbomax.ads.HboAdOriginFilter {
     public static void guard(java.lang.Object);
+    public static boolean useBackupStream();
 }
 
 # MGM+ — "Skip pre-roll promo". Called only from injected smali.
@@ -141,6 +147,11 @@
 # Shopping apps — "Hide sponsored listings". Called only from injected smali
 # via invoke-static.
 -keep class semicoloncolonel.mobilestream.extension.shared.misc.ShoppingAdsFilter {
+    public static *;
+}
+# Walmart — Shopping list tools, In-store tools, and Price history. Their entry
+# points are called only from injected smali via invoke-static.
+-keep class semicoloncolonel.mobilestream.extension.walmart.** {
     public static *;
 }
 -keep class semicoloncolonel.mobilestream.extension.justwatch.SponsoredFilter { public static *; }
@@ -279,7 +290,6 @@
 
 # CNN — "Faster launch". start() replaces Optimizely's asynchronous initialize
 # call in OptimizelyClientFactory.
--keep class semicoloncolonel.mobilestream.extension.cnn.OptimizelyQuickStart { public static *; }
 
 # ESPN — "Hide betting". pref(), featuresOff() and sections() are called only
 # from injected smali.
@@ -386,7 +396,7 @@
 # Netflix — "Bypass tamper protection". load() is called only from injected
 # smali at the top of the Application's attachBaseContext.
 -keep class semicoloncolonel.mobilestream.extension.netflix.bypass.NetflixBypassLoader {
-    public static void load();
+    public static void load(android.content.Context);
 }
 
 # Netflix — "Browse hidden categories" / "Surprise me". The activities are
@@ -514,7 +524,12 @@
 -keep class semicoloncolonel.mobilestream.extension.disney.misc.DisneyAutoSkip { public static *; }
 -keep class semicoloncolonel.mobilestream.extension.hbomax.misc.HboMaxAutoSkip { public static *; }
 -keep class semicoloncolonel.mobilestream.extension.peacock.misc.PeacockAutoSkip { public static *; }
+-keep class semicoloncolonel.mobilestream.extension.peacock.misc.PeacockQuality { public static *; }
 -keep class semicoloncolonel.mobilestream.extension.paramount.misc.ParamountAutoSkip { public static *; }
+-keep class semicoloncolonel.mobilestream.extension.paramount.misc.ParamountServerQuality { public static *; }
+
+# HBO Max "Hide upsell messages". Called from injected smali.
+-keep class semicoloncolonel.mobilestream.extension.hbomax.misc.HboUpsellMessageFilter { public static *; }
 
 # Shared "Auto-skip" (Tubi, Starz, Viki, Fawesome, MGM+, AMC+, and Shudder).
 # Called only from injected smali, and skipIntros() / skipRecaps() /
@@ -530,6 +545,23 @@
 # method the patch adds to VideoActivity.
 -keep class semicoloncolonel.mobilestream.extension.viki.misc.VikiPictureInPicture { public static *; }
 
+# Universal "Reject cookie consent" (OneTrust). Called only from injected
+# smali in OTPublishersHeadlessSDK.
+-keep class semicoloncolonel.mobilestream.extension.shared.privacy.OneTrustConsent { public static *; }
+
+# Universal "Reject cookie consent" (Sourcepoint). rejectQueuedMessages /
+# rejectQueuedCampaigns are called only from injected smali in the Sourcepoint
+# SDK's message queue.
+-keep class semicoloncolonel.mobilestream.extension.shared.privacy.SourcepointConsent { public static *; }
+
 # Bumble — "Hide upsells". filter is called only from injected smali in the
 # promo block type lookup.
 -keep class semicoloncolonel.mobilestream.extension.bumble.misc.PromoBlockFilter { public static *; }
+
+# Universal "Hide marketing pop-ups" (Braze). Called only from injected smali in
+# BrazeInAppMessageManager.
+-keep class semicoloncolonel.mobilestream.extension.shared.misc.BrazeInAppMessages { public static *; }
+
+# Disney+ — "Force highest quality". reshape is called only from injected
+# smali in the GlobalNav constructor via invoke-static.
+-keep class semicoloncolonel.mobilestream.extension.disney.misc.DisneyPhoneNav { public static *; }

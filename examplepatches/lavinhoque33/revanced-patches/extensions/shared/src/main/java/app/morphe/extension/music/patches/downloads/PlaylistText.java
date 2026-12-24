@@ -48,6 +48,15 @@ final class PlaylistText {
         return words.text(tracksKey(count), count);
     }
 
+    /** Music counts unavailable positions in the online total, but only playable ones can be saved. */
+    static String libraryCount(int ready, int available, int positions, boolean pending, String songs,
+                               StreamDownloads.Words words) {
+        if (positions > available) {
+            return words.text("morphe_music_playlist_saved_with_unavailable", ready, positions, positions - available);
+        }
+        return pending ? words.text("morphe_music_playlist_ready", ready, available) : songs;
+    }
+
     /** The number of downloaded playlists or albums as words, such as "1 downloaded playlist or album". */
     static String listsText(int count, StreamDownloads.Words words) {
         return words.text(listsKey(count), count);
@@ -82,7 +91,8 @@ final class PlaylistText {
             done = words.text(deviceFilesCompleteKey(total), total);
         } else {
             String key = VideoCopyLogic.completionKey(downloaded, videos.saved(), videos.videos());
-            String tracks = tracksText(total, words);
+            String tracks = skipped == 0 ? tracksText(total, words)
+                    : words.text("morphe_music_playlist_saved_tracks", total, total + skipped);
             done = videos.videos() > 0
                     ? words.text(key, tracks, StreamDownloads.videosText(videos.videos(), words))
                     : words.text(key, tracks);

@@ -4,6 +4,8 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.tweakbox.patches.reddit.signedout.replaceSignedOutBridge
+import app.tweakbox.patches.shared.body
+import app.tweakbox.patches.shared.executeNamed
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
@@ -13,7 +15,7 @@ internal const val NETWORK = "Lapp/tweakbox/extension/reddit/TweakboxNetwork;"
 
 internal val redditSessionPatch = bytecodePatch {
     extendWith("extensions/reddit.mpe")
-    execute { installSession() }
+    executeNamed("Session tracking") { installSession() }
 }
 
 /**
@@ -26,7 +28,7 @@ internal val redditNetworkPatch = bytecodePatch(
     extendWith("extensions/reddit.mpe")
 
     dependsOn(redditSessionPatch)
-    execute {
+    executeNamed("Network interceptors") {
         installCachePolicy()
         val mainCronetType = CronetProviderInterceptorFingerprint.match().classDef.type
         val matrixCronetType = (
@@ -155,7 +157,7 @@ private fun installCachePolicy() {
     val policyPutMatch = control.instructionMatches.first()
     val policyPut = policyPutMatch.instruction as com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
     val policyReg = policyPut.registerA
-    val opPut = control.method.implementation!!.instructions.first { insn ->
+    val opPut = control.method.body.instructions.first { insn ->
         insn.opcode == com.android.tools.smali.dexlib2.Opcode.IPUT_OBJECT &&
             ((insn as ReferenceInstruction).reference as com.android.tools.smali.dexlib2.iface.reference.FieldReference).type == operation.toString()
     } as com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction

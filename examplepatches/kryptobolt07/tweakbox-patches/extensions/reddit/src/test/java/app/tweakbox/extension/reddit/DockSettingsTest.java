@@ -135,4 +135,14 @@ public class DockSettingsTest {
         System.gc();
         assertEquals("History", DockTabs.shortcutName(liveCopy));
     }
+
+    private enum Tab { Home, Chat, UnifiedInbox }
+
+    @Test public void theChatListMovesToTheChatTab() {
+        assertSame(Tab.Chat, Dock.named(Tab.UnifiedInbox, "Chat"));
+        assertSame(Tab.UnifiedInbox, Dock.named(Tab.UnifiedInbox, "Missing"));
+        // Without our Chat tab Reddit's own answer stays.
+        assertSame(Tab.UnifiedInbox, Dock.chatTab(Tab.UnifiedInbox));
+        assertSame(Tab.UnifiedInbox, Dock.nestedChatTab(Tab.UnifiedInbox));
+    }
 }

@@ -186,6 +186,7 @@ public final class OfficialAccounts {
      * server force-notify messages that bypass the native mute. Any failure shows the notification.
      */
     public static boolean shouldSuppressNotification(Object profile, Object message) {
+        if (app.zaxor.extension.zalo.settings.DeviceTools.blockAlert(profile, message) || app.zaxor.extension.zalo.settings.Studio.muted(profile, message)) return true;
         try {
             if (message == null) return false;
             Context context = ZaloEnv.appContext(Patch.HIDE_OA_ACCOUNTS_IN_MESSAGES);
@@ -226,6 +227,7 @@ public final class OfficialAccounts {
     }
 
     public static List filterOfficialAccounts(List items) {
+        items = app.zaxor.extension.zalo.settings.DeviceTools.restrict(items);
         Context context = ZaloEnv.appContext(Patch.HIDE_OA_ACCOUNTS_IN_MESSAGES);
         if (context == null || items == null) return items;
         // Let the user peek at OA chats when they explicitly tapped the "OA" inbox filter chip.

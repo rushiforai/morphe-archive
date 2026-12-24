@@ -1,11 +1,10 @@
 package app.hushmessenger.patches.controls
 
+import app.hushmessenger.patches.stockApksByProfile
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.DexFileFactory
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -15,18 +14,20 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import java.nio.file.Files
 import java.nio.file.Path
 import java.security.MessageDigest
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
+import app.hushmessenger.patches.StockFixtureCache
 
 /**
- * Every 590 build names the supplier's static subscribe call A0C, and like 589's it carries the Function0 its observer
+ * 591 names the supplier's static subscribe call A0C or A0D by family (590: A0C), and like 589's it carries the Function0 its observer
  * runs once rows arrive (588: A0B with no Function0, 587: A0A).
  */
-private val STOCK_590_INBOX_ROUTE = InboxRefreshRoute("$INBOX_SUPPLIER->A0C(${INBOX_SUPPLIER}Lkotlin/jvm/functions/Function0;Z)V", "$INBOX_SUPPLIER->A00:I")
+private val STOCK_591_INBOX_ROUTES = setOf("A0C", "A0D").map {
+    InboxRefreshRoute("$INBOX_SUPPLIER->$it(${INBOX_SUPPLIER}Lkotlin/jvm/functions/Function0;Z)V", "$INBOX_SUPPLIER->A00:I") }
 
 class InboxRefreshTest {
     @AfterTest fun reset() {
@@ -172,11 +173,8 @@ class InboxRefreshTest {
         }
     }
 
-    @Test fun exactStockInputsResolveTheSameRouteAndKeepTheItemsRead() {
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        assertEquals(controlProfiles.size, apks.size)
+    @Tag("native") @Test fun exactStockInputsResolveTheSameRouteAndKeepTheItemsRead() {
+        val apks = stockApksByProfile()
         for (apk in apks) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
             activeProfile = controlProfileFor(code)
@@ -184,13 +182,13 @@ class InboxRefreshTest {
             val digest = MessageDigest.getInstance("SHA-256")
             Files.newInputStream(apk).use { input -> val buffer = ByteArray(1024 * 1024); while (true) { val n = input.read(buffer); if (n < 0) break; digest.update(buffer, 0, n) } }
             assertEquals(expectedHash, digest.digest().joinToString("") { "%02x".format(it) })
-            val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val byType = dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes }.associateBy { it.type }
+            val byType = StockFixtureCache.classesByType(apk)
             // Discovery of this hook reads only the supplier's own class. The route resolves against the whole app.
             val discovered = mirroredControls(listOf(byType.getValue(INBOX_SUPPLIER)))
             validateControls(discovered, setOf(INBOX_REFRESH_HOOK))
             val native = discovered.getValue(INBOX_REFRESH_HOOK).single()
-            assertEquals(STOCK_590_INBOX_ROUTE, resolveInboxRefresh(native) { byType[it] }, code)
+            val route = resolveInboxRefresh(native) { byType[it] }
+            assertTrue(route in STOCK_591_INBOX_ROUTES, "$code $route")
             val items = MutableMethod(native)
             val before = items.implementation!!.instructions.toList()
             val tries = items.implementation!!.tryBlocks.map { it.startCodeAddress to it.codeUnitCount }

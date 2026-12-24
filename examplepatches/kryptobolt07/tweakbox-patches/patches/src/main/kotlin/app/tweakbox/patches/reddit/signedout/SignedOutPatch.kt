@@ -10,18 +10,23 @@ import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.readXml
 import app.morphe.patcher.patch.resourceXml
+import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.findFreeRegister
 import app.tweakbox.patches.reddit.network.enableInterceptor
 import app.tweakbox.patches.reddit.network.redditNetworkPatch
 import app.tweakbox.patches.reddit.settings.tweakboxSettingsPatch
 import app.tweakbox.patches.shared.Constants.COMPATIBILITY_REDDIT
+import app.tweakbox.patches.shared.executeNamed
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 
@@ -43,7 +48,7 @@ val signedOutViewPatch = patch(
     extendWith("extensions/reddit.mpe")
     dependsOn(tweakboxSettingsPatch, redditNetworkPatch)
 
-    execute {
+    executeNamed("View posts signed out") {
         checkNotNull(SignedOutResources::class.java.getResourceAsStream("/reddit/signedout/values/strings.xml")).use { source ->
             readXml(source).use { strings ->
                 resourceXml("res/values/strings.xml").use { destination ->
@@ -60,6 +65,8 @@ val signedOutViewPatch = patch(
         )
         wireSessionAndLinks()
         wireMatureBanner()
+        wirePostVisitNotice()
+        wireReplyBarChoice()
         wireReplyBar()
     }
 }
@@ -67,6 +74,16 @@ val signedOutViewPatch = patch(
 private fun wireNetworkAndCache() {
     // 1. The shared network patch installs the interceptor on every client. This switches it on.
     enableInterceptor("signedOutInstalled")
+    val reasonQueryId = CommunityReasonQueryFingerprint.match().classDef.methods
+        .flatMap { method -> method.implementation?.instructions.orEmpty() }
+        .mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }
+        .single { it.matches(Regex("[0-9a-f]{64}")) }
+    replaceSignedOutBridge("Lapp/tweakbox/extension/reddit/SignedOutInterceptor;", "reasonQueryId", locals = 1) {
+        """
+            const-string v0, "$reasonQueryId"
+            return-object v0
+        """
+    }
 
     // 3. Skip the Room cache write for a post shown signed out, so the signed-in feed stays untouched.
     val updateCacheMatch = UpdateCachedLinkFingerprint.match()
@@ -162,6 +179,76 @@ private fun wireMatureBanner() {
     )
 }
 
+/** Adds "shown signed out" to the flag that already skips the first-visit notice and reveals the post. */
+private fun wirePostVisitNotice() {
+    val match = PostVisitNoticeFingerprint.match()
+    val skip = match.instructionMatches[1]
+    val flag = skip.instruction as TwoRegisterInstruction
+    val scratch = match.method.findFreeRegister(skip.index, flag.registerA, flag.registerB)
+    val community = match.classDef.fields.single { it.type == "Ljava/lang/String;" }
+    match.method.addInstruction(skip.index + 1, "or-int/2addr v${flag.registerA}, v$scratch")
+    match.method.addInstructions(
+        skip.index,
+        """
+            iget-object v$scratch, p0, $community
+            invoke-static {v${flag.registerB}, v$scratch}, $SESSION_EXT->skipsPostNotice(Ljava/lang/Object;Ljava/lang/String;)Z
+            move-result v$scratch
+        """.trimIndent(),
+    )
+}
+
+/**
+ * Gives a post shown signed out the classic reply bar, which [wireReplyBar] can disable. The newer reply box expands
+ * into an editor and has no disabled state. Reddit asks one parameterless method which of the two to show.
+ */
+private fun wireReplyBarChoice() {
+    val props = ReplyBarPropsFingerprint.match().classDef.type
+    val screen = Fingerprint(filters = listOf(methodCall(definingClass = props, name = "<init>"))).match()
+    val type = screen.classDef.type
+    val choice = screen.method.instructions
+        .mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+        .filter { it.definingClass == type && it.parameterTypes.isEmpty() && it.returnType == "Z" }
+        .distinct().single()
+    val original = screen.classDef.methods.single {
+        it.name == choice.name && it.parameterTypes.isEmpty() && it.returnType == "Z"
+    }
+    // The method keeps no spare register, so its short body is written again after the check.
+    val body = original.instructions.joinToString("\n") { instruction ->
+        val reference = (instruction as? ReferenceInstruction)?.reference
+        when (instruction.opcode) {
+            Opcode.IGET_OBJECT -> "iget-object v0, p0, $reference"
+            Opcode.CHECK_CAST -> "check-cast v0, $reference"
+            Opcode.INVOKE_VIRTUAL -> "invoke-virtual {v0}, $reference"
+            Opcode.INVOKE_INTERFACE -> "invoke-interface {v0}, $reference"
+            Opcode.MOVE_RESULT -> "move-result v0"
+            Opcode.RETURN -> "return v0"
+            else -> error("Unexpected ${instruction.opcode} in the reply box choice")
+        }
+    }
+    // One local and `this`.
+    screen.classDef.rewrite(original, registers = 2) {
+        """
+            invoke-static {p0}, $SESSION_EXT->usesClassicReplyBar(Ljava/lang/Object;)Z
+            move-result v0
+            if-eqz v0, :tweakbox_host_choice
+            const/4 v0, 0x0
+            return v0
+            :tweakbox_host_choice
+            $body
+        """
+    }
+
+    val params = screen.classDef.fields.single { it.type == COMMENTS_PARAMS }
+    check(AccessFlags.PUBLIC.isSet(params.accessFlags)) { "$params is not public" }
+    replaceSignedOutBridge(SESSION_EXT, "commentsParams", locals = 1) {
+        """
+            check-cast p0, $type
+            iget-object v0, p0, $params
+            return-object v0
+        """
+    }
+}
+
 /** Disables the reply bar of a post shown signed out, through the state Reddit uses for promoted posts. */
 private fun wireReplyBar() {
     val uiState = CommentComposerUiStateFingerprint.match().classDef.type
@@ -214,20 +301,24 @@ internal fun replaceSignedOutBridge(
     smali: () -> String,
 ) {
     val match = Fingerprint(definingClass = owner, name = name).match()
-    val original = match.method
+    val parameters = match.method.parameters.sumOf { if (it.type == "J" || it.type == "D") 2 else 1 }
+    match.classDef.rewrite(match.method, locals + parameters, smali)
+}
+
+private fun MutableClass.rewrite(original: MutableMethod, registers: Int, smali: () -> String) {
     val replacement = MutableMethod(
         ImmutableMethod(
-            owner,
-            name,
+            type,
+            original.name,
             original.parameters,
             original.returnType,
             original.accessFlags,
             original.annotations,
             original.hiddenApiRestrictions,
-            MutableMethodImplementation(locals + original.parameters.sumOf { if (it.type == "J" || it.type == "D") 2 else 1 }),
+            MutableMethodImplementation(registers),
         ),
     )
-    replacement.addInstructions(0, smali())
-    match.classDef.methods.remove(original)
-    match.classDef.methods.add(replacement)
+    replacement.addInstructions(0, smali().trimIndent())
+    methods.remove(original)
+    methods.add(replacement)
 }

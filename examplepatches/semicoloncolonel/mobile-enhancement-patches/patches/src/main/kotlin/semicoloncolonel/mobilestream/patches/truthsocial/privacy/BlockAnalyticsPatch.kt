@@ -13,9 +13,8 @@ import semicoloncolonel.mobilestream.patches.truthsocial.shared.Constants
 // Not touched: the feeds, sign-in, push notifications, or video.
 @Suppress("unused")
 val blockAnalyticsPatch = bytecodePatch(
-    name = "Block analytics & tracking",
+    name = "Block Truth Social analytics & tracking",
     description = "Stops Mixpanel, Adjust, and Firebase/Google Analytics.",
-    default = false,
 ) {
     category("Privacy")
     compatibleWith(Constants.COMPATIBILITY)

@@ -11,6 +11,6 @@ object Constants {
         description = "The English edition of the Yonhap News app.",
         apkFileType = ApkFileType.APK,
         appIconColor = 0x005BAC,
-        targets = listOf(AppTarget("1.1.01", versionCode = 14, isExperimental = true))
+        targets = listOf(AppTarget("1.1.01", versionCode = 14))
     )
 }

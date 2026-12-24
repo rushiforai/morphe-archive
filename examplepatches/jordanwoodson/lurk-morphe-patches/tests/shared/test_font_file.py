@@ -14,11 +14,13 @@ EXTRA = {
     'android/content/Context.java': '''package android.content; public class Context {
         public static java.io.File files; public java.io.File getFilesDir(){return files;}
         public android.content.res.Resources getResources(){return null;}}''',
+    PACKAGE + 'AppFont.java': '''package io.github.jordanwoodson.extension.shared; public class AppFont {
+        public static final String TEXT="app_font",EMOJI="emoji_font";}''',
     PACKAGE + 'Logger.java': '''package io.github.jordanwoodson.extension.shared; public class Logger {
         public static void w(String s){}}''',
 }
 FONTS = {f'{kind}{form}': font(text, form=form) for form in (0, 4, 6) for kind, text in (('text', 'AB1'), ('symbols', '19'))}
-FONTS |= {'text12': font('A1\U0001F600', form=12), 'symbols12': font('1\U0001F600', form=12), 'symbols4b': font('9Z')}
+FONTS |= {'textVariable': font('A1', weights=(100, 900)), 'text12': font('A1\U0001F600', form=12), 'symbols12': font('1\U0001F600', form=12), 'symbols4b': font('9Z')}
 
 PROBE = r'''
 import io.github.jordanwoodson.extension.shared.FontFile;
@@ -31,6 +33,10 @@ public class FontFileProbe {
   static final Context CONTEXT=new Context();
   static void check(boolean ok,String what){if(!ok)throw new AssertionError(what);}
   static boolean save(byte[] font)throws Exception{return FontFile.save(CONTEXT,"chat_font",new ByteArrayInputStream(font));}
+  static boolean saveFor(String key,byte[] font)throws Exception{return FontFile.save(CONTEXT,key,new ByteArrayInputStream(font));}
+  static int[] weights(byte[] font)throws Exception{File file=File.createTempFile("lurk",".ttf");Files.write(file.toPath(),font);
+    var read=FontFile.class.getDeclaredMethod("weights",File.class);read.setAccessible(true);
+    try{return font.length==0?null:(int[])read.invoke(null,file);}finally{file.delete();}}
   static String kept(){return FontFile.kept(CONTEXT,"chat_font");}
   public static void main(String[] args)throws Exception{
     Context.files=Files.createTempDirectory("lurk-font").toFile();
@@ -53,6 +59,20 @@ public class FontFileProbe {
     for(int i=0;i<3000;i++){byte[] broken=last.clone();for(int j=0;j<6;j++)broken[random.nextInt(broken.length)]=(byte)random.nextInt();save(broken);}
     check(save(last)&&!save(text)&&kind.equals(kept())&&Arrays.equals(last,FontFile.read(CONTEXT,"chat_font")),"a file that is no font replaced the one kept");
     check(save("wOF2 and compressed bytes".getBytes())&&"text".equals(kept()),"a web font not taken");
+    // App font: Android can't load web fonts, and the text font needs letters. Other settings' files stay.
+    byte[] letters=null,symbols=null,variable=null,web="wOF2 and compressed bytes".getBytes();
+    for(String line:FONTS.split("\n")){String[] parts=line.split(" ");byte[] font=Base64.getDecoder().decode(parts[1]);
+      if(parts[0].equals("text4"))letters=font;if(parts[0].equals("symbols12"))symbols=font;if(parts[0].equals("textVariable"))variable=font;}
+    check(saveFor("app_font",letters)&&"text".equals(FontFile.kept(CONTEXT,"app_font")),"the app's font not taken");
+    check(!saveFor("app_font",symbols)&&!saveFor("app_font",web)&&Arrays.equals(letters,FontFile.read(CONTEXT,"app_font")),"a font of emojis or a web font became the app's");
+    check(!saveFor("emoji_font",web)&&saveFor("emoji_font",symbols)&&"symbols".equals(FontFile.kept(CONTEXT,"emoji_font")),"the emoji font");
+    check(FontFile.fitsPage(CONTEXT,"emoji_font")&&!FontFile.fitsPage(CONTEXT,"none"),"what a page can get");
+    byte[] large=Arrays.copyOf(symbols,FontFile.MAX_BYTES+1);
+    check(!save(large)&&saveFor("emoji_font",large)&&!FontFile.fitsPage(CONTEXT,"emoji_font"),"a large emoji font");
+    check(!saveFor("emoji_font",Arrays.copyOf(symbols,FontFile.MAX_APP_BYTES+1))&&"text".equals(kept()),"a font over the app's limit taken");
+    check(weights(letters)==null&&weights(symbols)==null&&Arrays.equals(new int[]{100,900},weights(variable)),"weights");
+    for(int i=0;i<variable.length;i+=3)weights(Arrays.copyOf(variable,i));
+    FontFile.delete(CONTEXT,"app_font");FontFile.delete(CONTEXT,"emoji_font");
     FontFile.delete(CONTEXT,"chat_font");
     check(kept()==null&&new File(Context.files,"lurk").list().length==0,"files left after deleting");
     System.out.println("PASS font file");

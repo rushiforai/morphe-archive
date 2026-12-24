@@ -140,6 +140,34 @@ public sealed class PatchesSettings(AndroidDriver driver)
                 shown.FirstOrDefault(found => found.row!.GetAttribute("checked") == "true").choice);
         });
 
+    /// <summary>Waits until the choices of a setting show <paramref name="choice"/>.</summary>
+    public Task WaitUntilChoiceShownAsync(ChristmasThemeChoice choice) =>
+        Waiting.UntilShownAsync(driver, Titled(choice.ToShownText()), TimeSpan.FromSeconds(10), $"The choice \"{choice.ToShownText()}\"");
+
+    /// <summary>Selects <paramref name="choice"/> among the setting's choices, which closes them.</summary>
+    public Task SelectAsync(ChristmasThemeChoice choice) => OnScreen.PressAsync(driver, Titled(choice.ToShownText()));
+
+    /// <summary>The choices "Christmas theme"'s dialog offers, top to bottom.</summary>
+    public Task<ChristmasThemeChoicesSnapshot> ReadChristmasThemeChoicesAsync() =>
+        OnScreen.ReadAsync(driver, () => new ChristmasThemeChoicesSnapshot(
+        [
+            .. ChristmasThemeChoiceShowing.Listed
+                .Select(choice => (choice, text: driver.FindElements(Titled(choice.ToShownText())).FirstOrDefault(found => found.Displayed)))
+                .Where(found => found.text is not null)
+                .OrderBy(found => found.text!.Location.Y)
+                .Select(found => found.choice),
+        ]));
+
+    /// <summary>
+    /// Waits until "Christmas theme"'s choices closed, back on the screen, where at most the one picked still shows, with
+    /// the setting's summary.
+    /// </summary>
+    public Task WaitUntilChristmasThemeChoicesClosedAsync() =>
+        Waiting.UntilAsync(
+            () => ChristmasThemeChoiceShowing.Listed.Count(choice => driver.FindElements(Titled(choice.ToShownText())).Count > 0) < 2,
+            TimeSpan.FromSeconds(10),
+            "The choices of \"Christmas theme\" closing");
+
     /// <summary>Waits until the setting's dialog closed, back on the screen: <paramref name="setting"/>'s title shows alone.</summary>
     public Task WaitUntilDialogClosedAsync(PatchSetting setting) =>
         Waiting.UntilAsync(
@@ -169,6 +197,13 @@ public sealed class PatchesSettings(AndroidDriver driver)
     /// first title of that name below the section's own, as "Account colors"' setting has its section's title.
     /// </summary>
     public Task TickAsync(PatchSetting setting, PatchesSection section) =>
+        OnScreen.PressAsync(driver, () => SettingIn(setting, section)!);
+
+    /// <summary>
+    /// Taps <paramref name="setting"/> in <paramref name="section"/>, on the screen itself, which opens its choices: the
+    /// first title of that name below the section's own, as "Christmas theme"'s setting has its section's title.
+    /// </summary>
+    public Task ClickAsync(PatchSetting setting, PatchesSection section) =>
         OnScreen.PressAsync(driver, () => SettingIn(setting, section)!);
 
     /// <summary>
@@ -291,6 +326,9 @@ public sealed record PatchesSettingsSnapshot(ImmutableArray<PatchSetting> Settin
 
 /// <summary>The choices "Imgur proxy" offers, top to bottom, and the one selected (null when none shows selected).</summary>
 public sealed record ImgurProxyChoicesSnapshot(ImmutableArray<ImgurProxyChoice> Choices, ImgurProxyChoice? Selected);
+
+/// <summary>The choices "Christmas theme" offers, top to bottom.</summary>
+public sealed record ChristmasThemeChoicesSnapshot(ImmutableArray<ChristmasThemeChoice> Choices);
 
 /// <summary>Whether the patches' settings screen shows.</summary>
 public sealed record PatchesSettingsScreenSnapshot(bool Shown);

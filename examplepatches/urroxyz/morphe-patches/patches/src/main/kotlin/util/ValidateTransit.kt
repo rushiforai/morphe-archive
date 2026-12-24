@@ -48,6 +48,9 @@ fun main(args:Array<String>)=runBlocking {
   val definitions=mutableSetOf<String>()
   val parents=mutableMapOf<String,String?>()
   val references=mutableSetOf<String>()
+  // Every class our code or hooks name, and every outside class our Transit code touches.
+  val ownTypes=mutableSetOf<String>();val used=mutableSetOf<String>()
+  val ownType=Regex("Lxyz/urro/(?:transit|activityspoof)/[^;]+;")
   for(file in dir.listFiles()!!.filter{it.extension=="dex"}){
    val dex=DexFileFactory.loadDexFile(file,Opcodes.forApi(37))
    for(c in dex.classes){
@@ -56,13 +59,18 @@ fun main(args:Array<String>)=runBlocking {
     for(m in c.methods){
     definitions.add(c.type+"->"+m.name+"("+m.parameterTypes.joinToString("")+")"+m.returnType)
     m.implementation?.instructions?.forEach{instruction ->
-     val ref=(instruction as? ReferenceInstruction)?.reference as? MethodReference
+     val any=(instruction as? ReferenceInstruction)?.reference
+     if(any!=null){
+      ownTypes.addAll(ownType.findAll(any.toString()).map{it.value})
+      if(c.type.startsWith("Lxyz/urro/transit/"))used.add(any.toString())
+     }
+     val ref=any as? MethodReference
      if(ref!=null && ref.definingClass.startsWith("Lxyz/urro/transit/"))references.add(ref.definingClass+"->"+ref.name+"("+ref.parameterTypes.joinToString("")+")"+ref.returnType)
     }
     val key=c.type+"->"+m.name; val wanted=expected[key]?:continue
     check(m.implementation?.instructions?.any{
      val ref=(it as? ReferenceInstruction)?.reference as? MethodReference
-     ref?.definingClass==(when(wanted){"notification"->"Lxyz/urro/transit/LiveReminders;";"serviceCommand","serviceDestroyed"->"Lxyz/urro/transit/GoActivityTransmitter;";"onModel"->"Lxyz/urro/transit/GoModelDiagnostics;";else->"Lxyz/urro/transit/TransitHooks;"}) && ref.name==wanted
+     ref?.definingClass==(when(wanted){"notification"->"Lxyz/urro/transit/LiveReminders;";"serviceCommand","serviceDestroyed","onModel"->"Lxyz/urro/transit/GoActivityTransmitter;";else->"Lxyz/urro/transit/TransitHooks;"}) && ref.name==wanted
     }==true){"Independent DEX read: missing hook $key -> $wanted"}
     // Regression: an injected hook must read the parameter it was written for, not a register
     // the original method already reused (the dev.1/dev.2 settings hook received its own list).
@@ -89,6 +97,11 @@ fun main(args:Array<String>)=runBlocking {
    }
    }
   }
+  check((ownTypes-classes).isEmpty()){"References to classes that aren't in the app: ${ownTypes-classes}"}
+  // The Transit runtime keeps its settings in SharedPreferences and must never write files.
+  val storage=listOf("Ljava/io/","Ljava/nio/file/","Landroid/provider/MediaStore","Landroid/content/ContentResolver;","Landroid/content/ClipboardManager;","->getExternalFilesDir(","->getFilesDir(","->openFileOutput(")
+  val writes=used.filter{u->storage.any{it in u}}
+  check(writes.isEmpty()){"Transit runtime touches storage: $writes"}
   val androidJar=File(System.getenv("ANDROID_HOME"),"platforms/android-34/android.jar")
   check(androidJar.isFile){"SDK API definitions are required for inherited-method checks"}
   java.net.URLClassLoader(arrayOf(androidJar.toURI().toURL()),ClassLoader.getSystemClassLoader()).use { loader ->
@@ -124,6 +137,8 @@ fun main(args:Array<String>)=runBlocking {
   java.util.zip.ZipFile(resApk).use{z->
    val manifest=z.getInputStream(z.getEntry("AndroidManifest.xml")).readBytes()
    val rebuilt=keysIn(manifest)
+   for(charset in listOf(Charsets.UTF_8,Charsets.UTF_16LE))for(gone in listOf("xyz.urro.transit.","PACKAGE_USAGE_STATS","BIND_NOTIFICATION_LISTENER_SERVICE"))
+    check(!String(manifest,charset).contains(gone)&&!String(manifest.copyOfRange(1,manifest.size),charset).contains(gone)){"Unexpected manifest entry: $gone"}
    check(testKey in rebuilt){"Personal Maps API key not present in rebuilt manifest"}
    check(rebuilt.intersect(originalKeys).isEmpty()){"Original Maps key still present"}
   }

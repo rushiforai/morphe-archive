@@ -205,6 +205,23 @@ val androidAutoPatch = bytecodePatch(
         patchDeviceFileArtworkUri()
         // endregion
 
+        // A Bluetooth client's browse error must not replace the shared Android Auto player.
+        val message = SessionErrorMessageFingerprint.matchOrNull()?.originalMethod
+        val error = message?.let { setSessionErrorFingerprint(it).matchOrNull() }
+            ?.instructionMatches?.last()?.getMethodCalled()
+        if (error == null || AccessFlags.STATIC.isSet(error.accessFlags) ||
+            (error.implementation?.registerCount ?: 0) !in 4..16) {
+            printWarn("Android Auto: Bluetooth session error hook unavailable on this version.")
+        } else {
+            // PlaybackStateCompat.ERROR_CODE_PREMIUM_ACCOUNT_REQUIRED. Preserve every other session error.
+            error.addInstructionsWithLabels(0, """
+                const/4 v0, 0x4
+                if-ne p1, v0, :set_error
+                return-void
+                :set_error
+                nop
+            """)
+        }
         hookPlaylistsTitleMediaIds()
         patchPlaylistAccount()
         patchPhoneBrowseClient()

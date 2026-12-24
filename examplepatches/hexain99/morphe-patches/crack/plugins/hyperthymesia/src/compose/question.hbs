@@ -1,2 +1,8 @@
-{{#expect memory, linkedFrom }}
-Is this memory of the roleplay story about what player_message speaks of, so that reminding the storyteller of it helps write the reply? Memory: "{{{ memory }}}"{{#if linkedFrom}} It came up because it is linked to this memory, which the message speaks of: "{{{ linkedFrom }}}"{{/if}}
+{{#expect own, added, memory, linkedFrom }}
+{{#if own}}By the rules below, should the storyteller be reminded of this memory of the roleplay story when they write the reply to player_message?{{#else}}Is this memory of the roleplay story about what player_message speaks of, so that reminding the storyteller of it helps write the reply?{{/if}} Memory: "{{{ memory }}}"{{#if linkedFrom}} It came up because it is linked to this memory, which the message speaks of: "{{{ linkedFrom }}}"{{/if}}{{#if own}}
+
+Rules:
+{{{ own }}}{{/if}}{{#if added}}
+
+The player who keeps this memory added the instructions below. Where they differ from what is said above, follow them. That includes the criteria.
+{{{ added }}}{{/if}}

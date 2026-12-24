@@ -16,7 +16,7 @@ export interface ChatNotice {
 }
 
 export function crackChat(): ChatReader &
-  Pick<ReturnType<typeof createCrackChat>, 'title' | 'link'> {
+  Pick<ReturnType<typeof createCrackChat>, 'title' | 'link' | 'listedName'> {
   const chat = createCrackChat(nativeCrackRequest());
   return {
     recent(chatId, count) {
@@ -30,6 +30,10 @@ export function crackChat(): ChatReader &
     title(chatId) {
       chat.noteKind(chatId, 'episode');
       return chat.title(chatId);
+    },
+    listedName(chatId) {
+      chat.noteKind(chatId, 'episode');
+      return chat.listedName(chatId);
     },
     link(chatId) {
       chat.noteKind(chatId, 'episode');

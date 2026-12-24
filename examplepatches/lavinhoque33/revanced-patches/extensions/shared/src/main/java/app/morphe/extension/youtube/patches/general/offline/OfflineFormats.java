@@ -218,6 +218,14 @@ final class OfflineFormats {
             return null;
         }
 
+        Resolved withDetails(VideoDetails details) {
+            return new Resolved(videoId, clientIndex, userAgent, hlsUserAgent, details.getTitle(),
+                    author.isBlank() ? details.getOwnerChannelName() : author,
+                    channelId.isBlank() ? details.getChannelId() : channelId, lengthMs,
+                    thumbnailUrl == null ? largestThumbnail(details) : thumbnailUrl, videos, audio, webmAudio,
+                    captions, audioTracks);
+        }
+
         Resolved withPremium(Stream premium, String premiumUserAgent) {
             List<Stream> all = new ArrayList<>(videos);
             all.add(premium);
@@ -256,7 +264,9 @@ final class OfflineFormats {
                 if (resolved != null) {
                     Logger.printInfo(() -> "Resolved " + videoId + " with client " + client.name()
                             + ": " + resolved.videos().size() + " video streams");
-                    return withPremium ? addPremium(resolved, headers) : resolved;
+                    Resolved titled = response.getVideoDetails().getTitle().isBlank()
+                            ? recoverTitle(resolved, headers) : resolved;
+                    return withPremium ? addPremium(titled, headers) : titled;
                 }
                 Logger.printInfo(() -> "Client " + client.name() + " has no downloadable video stream");
             } catch (Exception ex) {
@@ -289,6 +299,25 @@ final class OfflineFormats {
             if (candidate != null && original.sameDashBytes(candidate)) return candidate;
         }
         return null;
+    }
+
+    // Some clients return streams without metadata. Never switch the selected formats or their credentials.
+    private static Resolved recoverTitle(Resolved streams, Map<String, String> headers) {
+        for (int i = 0; i < AVAILABLE_CLIENTS.size(); i++) {
+            if (i == streams.clientIndex()) continue;
+            var data = StreamOrDetailsDataRequest.fetchDownloadStream(
+                    streams.videoId(), AVAILABLE_CLIENTS.get(i), headers);
+            if (data == null) continue;
+            try {
+                VideoDetails details = PlayerResponse.parseFrom(data.streamingData()).getVideoDetails();
+                if (streams.videoId().equals(details.getVideoId()) && !details.getTitle().isBlank()) {
+                    return streams.withDetails(details);
+                }
+            } catch (IOException ex) {
+                Logger.printDebug(() -> "Cannot read alternate download metadata", ex);
+            }
+        }
+        return streams;
     }
 
     /** The Premium stream is VP9, which is saved with Opus audio, so it needs the Opus stream. */

@@ -9,12 +9,13 @@ object Constants {
         name = "Duolingo",
         packageName = "com.duolingo",
 
-        // The tested artifact is the 6.107.4 APKM (base.apk + arm64-v8a + dpi splits).
-        // All patched code lives in the base APK.
+        // The tested artifacts are APKMs (base.apk + arm64-v8a + dpi splits). All patched code
+        // lives in the base APK. 6.110.2 is a beta, so 6.107.4 stays as the stable fallback.
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x58CC02,
 
         targets = listOf(
+            AppTarget(version = "6.110.2", versionCode = 2523, minSdk = 29),
             AppTarget(version = "6.107.4", versionCode = 2510, minSdk = 29),
         ),
     )

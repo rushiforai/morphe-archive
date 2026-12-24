@@ -15,7 +15,7 @@
                                         that run: the official patch is universal, so the
                                         patcher can never default-select it and Manager's
                                         Simple mode never applies it at all
-      3. adb install -r
+      3. adb install -g -r  (-g grants the Accounts permission sign-in needs; see README)
 
     It verifies the *effective* patch options from the patch result file, so a silently
     dropped option cannot produce a build that looks fine but is not what was asked for.
@@ -651,7 +651,9 @@ if ($NoInstall) {
     exit 0
 }Write-Host "`n[3/3] installing $final" -ForegroundColor Cyan
 $adbPath = Resolve-Adb
-& $adbPath install -r $final
+# -g grants the runtime Accounts permission (GET_ACCOUNTS) the microG sign-in bridge needs: on
+# Android XR nothing prompts for it, so without it the app installs signed-out (see README).
+& $adbPath install -g -r $final
 if ($LASTEXITCODE -ne 0) { Fail 'adb install failed' }
 $target = if ($NoClone) { 'com.google.android.apps.youtube.vr.oculus' } else { $PackageName }
 & $adbPath shell am force-stop $target | Out-Null

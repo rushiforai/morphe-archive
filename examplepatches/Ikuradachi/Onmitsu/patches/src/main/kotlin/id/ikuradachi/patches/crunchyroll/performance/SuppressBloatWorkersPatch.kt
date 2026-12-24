@@ -27,7 +27,14 @@ val suppressBloatWorkersPatch = bytecodePatch(
         check(returnType.startsWith("Landroidx/work/") && returnType.endsWith(";")) {
             "Unexpected WorkManager Result return type: $returnType"
         }
-        val returnSuccess = returnSuccessInstructions("${returnType.removeSuffix(";")}\$c;")
+        val successClass = WorkManagerResultSuccessFingerprint.matchAll(1..1).single().originalClassDef
+        check(successClass.superclass == returnType) {
+            "WorkManager Result.Success (${successClass.type}) does not extend $returnType (super=${successClass.superclass})"
+        }
+        check(successClass.methods.any { it.name == "<init>" && it.parameterTypes.isEmpty() && it.returnType == "V" }) {
+            "WorkManager Result.Success (${successClass.type}) is missing zero-arg <init>()V"
+        }
+        val returnSuccess = returnSuccessInstructions(successClass.type)
 
         datadogUploadMethod.addInstructions(0, returnSuccess)
 

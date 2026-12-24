@@ -2177,7 +2177,7 @@ public final class GboardPatchesSettingsActivity extends Activity
 
         contentColumn = new LinearLayout(this);
         contentColumn.setOrientation(LinearLayout.VERTICAL);
-        contentColumn.setPadding(dp(16), 0, dp(16), dp(16));
+        contentColumn.setPadding(dp(16), 0, dp(16), dp(96));
         contentColumn.setLayoutParams(new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -3689,7 +3689,7 @@ public final class GboardPatchesSettingsActivity extends Activity
         if (isSearching()) {
             toolbarTitleView.setText(screen.getToolbarTitle());
             applyToolbarActions(screen.getToolbarActions());
-            contentColumn.setPadding(dp(16), 0, dp(16), dp(16));
+            contentColumn.setPadding(dp(16), 0, dp(16), dp(96));
             searchResults.apply(screen);
             toolbarTitleForced = false;
             finishScreenApply();
@@ -3706,7 +3706,7 @@ public final class GboardPatchesSettingsActivity extends Activity
                 fullBleed ? 0 : dp(16),
                 0,
                 fullBleed ? 0 : dp(16),
-                fullBleed ? 0 : dp(16));
+                fullBleed ? 0 : dp(96));
         applyLargeTitleText(headerTitleView,
                 TextUtils.isEmpty(screen.getHeaderTitle())
                         ? screen.getToolbarTitle()
@@ -3793,7 +3793,9 @@ public final class GboardPatchesSettingsActivity extends Activity
                 : String.valueOf(screen.getToolbarTitle());
         boolean skipAuto = currentFeature instanceof GboardMoreSettingsGroupFeature
                 || (currentFeature != null && currentFeature.getClass().getName().endsWith(
-                        ".GboardTypingStatsSettingsFeature"));
+                        ".GboardTypingStatsSettingsFeature"))
+                || (currentFeature != null && currentFeature.getClass().getName().endsWith(
+                        ".GboardDiagnosticsLogSettingsFeature"));
         List<GboardPatchesSettingsContract.Section> sections = screen.getSections();
         for (int sIdx = 0; sIdx < sections.size(); sIdx++) {
             List<GboardPatchesSettingsContract.Row> items = sections.get(sIdx).getItems();
@@ -4341,7 +4343,7 @@ public final class GboardPatchesSettingsActivity extends Activity
                     .setDecoration(new GboardPatchesSettingsContract.RowDecoration()
                             .leadingIcon(GboardPatchesIcons.TAG, "slate")
                             .highlightDot(GboardNewSettingsHighlight.isItemHighlighted(
-                                    context, GboardNewSettingsHighlight.ITEM_ABOUT_V426))));
+                                    context, GboardNewSettingsHighlight.ITEM_ABOUT_V427))));
             infoCards.add(new GboardPatchesSettingsContract.CommandRow(
                     String.format(ui.whats_new_row_title_fmt, GboardWhatsNewSheet.CURRENT_PATCHES_VERSION),
                     ui.whats_new_row_subtitle,
@@ -4355,7 +4357,7 @@ public final class GboardPatchesSettingsActivity extends Activity
                     .setDecoration(new GboardPatchesSettingsContract.RowDecoration()
                             .leadingIcon(GboardPatchesIcons.CODE, "slate")
                             .highlightDot(GboardNewSettingsHighlight.isItemHighlighted(
-                                    context, GboardNewSettingsHighlight.ITEM_WHATS_NEW_V426))));
+                                    context, GboardNewSettingsHighlight.ITEM_WHATS_NEW_V427))));
             infoCards.add(new GboardPatchesSettingsContract.CommandRow(
                     ui.history_row_title,
                     ui.history_row_subtitle,
@@ -4369,7 +4371,7 @@ public final class GboardPatchesSettingsActivity extends Activity
                     .setDecoration(new GboardPatchesSettingsContract.RowDecoration()
                             .leadingIcon(GboardPatchesIcons.SEARCH, "slate")
                             .highlightDot(GboardNewSettingsHighlight.isItemHighlighted(
-                                    context, GboardNewSettingsHighlight.ITEM_HISTORY_V426))));
+                                    context, GboardNewSettingsHighlight.ITEM_HISTORY_V427))));
             sections.add(new GboardPatchesSettingsContract.Section(
                     GboardSettingsText.get(context, R.string.gboard_patches_section_about),
                     infoCards));

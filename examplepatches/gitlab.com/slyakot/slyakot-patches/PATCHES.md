@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.6.0** (`main`) · **31 patches** across **10 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.7.0** (`main`) · **34 patches** across **11 apps** · back to [README](README.md)
 
 ---
 
@@ -13,6 +13,18 @@
 | **MicroG sign-in support** | Routes Google Play services and Credential Manager Google sign-in to MicroG RE (app.revanced.android.gms). Install MicroG RE 7.6.1+ and open it once before signing in. Keep the Clone app patch enabled if you want to keep the original app installed. |
 | **True black OLED** | Uses pure black (#000000) for dark-theme backgrounds, surfaces, containers, top and bottom bars, and the dark splash screen instead of dark blue-grey. |
 | **Unlock paid features** | Unlocks Ad-Free, Premium, Premium+ and Unlimited (all growth curves, PDF reports, cloud limits and no ads), marks every tier as owned, hides the Play Billing upgrade catalog, and bypasses the app's Play license check. |
+
+---
+
+## Codewords (net.lrstudios.codewords)
+
+**Supported versions:** `4.12`
+
+| Patch | Details |
+|---|---|
+| **Remove ads** | Removes all ads in Codewords 4.12: the main-screen and puzzle-list banners, full-screen interstitials between games and app-open ads. Makes the app report the "remove_all_ads" purchase as owned, which is the state its ad manager checks before loading or showing any ad. |
+| **True black OLED** | Adds a "True Black OLED" theme to Settings → Theme: the app's dark Nightlife theme with pure black (#000000) window, main-screen, puzzle and letter-pad backgrounds and light text instead of dark purple/white, for OLED screens. Select it in Settings → Theme; it applies immediately like the built-in themes. |
+| **Unlock all puzzles** | Unlocks all 7,100 puzzles in Codewords 4.12 (Volumes 1-4, including every extension pack). The first pack of each volume is free and bundled with the app; the remaining packs are in-app purchases whose puzzle data is downloaded from the developer's public pack server when first opened, so this makes the app treat every pack as purchased and the downloads proceed as normal. |
 
 ---
 

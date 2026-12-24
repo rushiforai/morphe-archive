@@ -302,6 +302,15 @@ try {
         'The fixture of the installed build should be patched, not the newest one.'
     Assert-WalkApp ((Split-Path -Leaf (Select-WalkFixtureApk -Directory $fixtureDir -InstalledCode '')) -ceq 'messenger-585.0-347015065.apk') `
         'With Messenger not installed, the newest fixture should be patched.'
+    # 591's highest code is a 32-bit build, so the newest 64-bit one is taken over it.
+    $abiDir = Join-Path $work 'fixtures-abi'
+    [void][IO.Directory]::CreateDirectory($abiDir)
+    foreach ($abiApk in @(@('messenger-591.1-348119575.apk', 'arm64-v8a'), @('messenger-591.1-348119580.apk', 'armeabi-v7a'))) {
+        $abiZip = [IO.Compression.ZipFile]::Open((Join-Path $abiDir $abiApk[0]), 'Create')
+        [void]$abiZip.CreateEntry("lib/$($abiApk[1])/libcontract.so"); $abiZip.Dispose()
+    }
+    Assert-WalkApp ((Split-Path -Leaf (Select-WalkFixtureApk -Directory $abiDir -InstalledCode '')) -ceq 'messenger-591.1-348119575.apk') `
+        'The newest 64-bit build should be patched over a newer 32-bit one.'
     $noMatch = try { Select-WalkFixtureApk -Directory $fixtureDir -InstalledCode '346817024'; '' } catch { $_.Exception.Message }
     Assert-WalkApp ($noMatch -like '*build 346817024*' -and $noMatch -like '*347014974, 347015062, 347015065*' -and $noMatch -like '*-Apk*') `
         "A device build no fixture matches should be refused, naming the fixtures and -Apk: $noMatch"

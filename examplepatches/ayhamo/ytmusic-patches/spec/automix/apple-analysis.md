@@ -2,23 +2,20 @@
 
 Apple Music keeps its own audio analysis for every catalog song: a beat and bar grid, the key, the
 tempo, loudness, energy and vocal activity. An app may read it in place of its two models (the beat
-model and the vocal model) and skip them. Asked for 2026-11-28 (master relaying the user's plan):
-"Apple analysis shortcut".
+model and the vocal model) and skip them.
 
-The models are most of an analysis's time. On the PC one bench song took 23.6 s with them and 5.3 s
-without (the rest: the decode, the low end, the key, the energy curve). The song's audio is still
+The models are most of an analysis's time. The song's audio is still
 downloaded: it is what plays, and rule 3 checks Apple's times on it.
 
 Our own analysis stays the fallback for every song Apple doesn't have or rule 4 refuses.
 
-Functions on the PC: `onsetEnvelope`, `checkOffset`, `toAnalysis` in `src/automix/apple-analysis.js`
-(pure, no DOM); the lookup in `src/automix/bg-apple-analysis.js`; the wiring in `src/automix/host.js`
-`analyzeSong`. Test: `node scripts/apple_analysis_tests.mjs` (the cases in `apple-cases.json`).
+Reference code: `src/automix/apple-analysis.js` in the extension (pure, no DOM). Test:
+`node scripts/apple_analysis_tests.mjs` (the cases in `apple-cases.json`).
 
 ## Rules
 
 1. **[all] The setting.** "Use Apple Music's analysis", on by default, under Automix. Off: every song
-   is analysed by the app's own models, as before. Turning it either way redoes no saved analysis; a
+   is analysed by the app's own models. Turning it either way redoes no saved analysis; a
    song analysed one way keeps it until the analysis is redone for another reason (rule 6).
 
 2. **[all] Finding the song on Apple.**
@@ -72,9 +69,6 @@ Functions on the PC: `onsetEnvelope`, `checkOffset`, `toAnalysis` in `src/automi
         times);
      4. else refused: Apple's beats are not on our copy.
    - YouTube time = Apple time + offset. A refused song is analysed by the app's own models.
-   - On the bench (rule 8) this takes 285 of 315 songs; 6 of them come out more than 25 ms from
-     Spotify's beats (2%, half of them by about half a beat), and 12 of the 14 copies that really are
-     shifted (by 80–285 ms) are found.
 
 5. **[all] Into our analysis** (analysis.schema.json). Apple's beats and bars, moved by the offset,
    kept within 0 … the song's length:
@@ -94,23 +88,20 @@ Functions on the PC: `onsetEnvelope`, `checkOffset`, `toAnalysis` in `src/automi
       59 s (the beat model's two windows; no `tailBeats` for a song of 59 s or less), each bar moved
       onto its nearest beat for `downbeats` when that beat is within half a beat of it (a bar outside
       the window is not moved onto its edge); `bpm` 60 over the median gap; `confidence` 0.35 + 0.6 ×
-      the share of gaps within 10% of it, at most 0.95 (Orchard `apple.rs`).
+      the share of gaps within 10% of it, at most 0.95.
    3. **Half or double tempo:** kept as Apple counts it, as analysis-cases.md "Half or full tempo"
-      says for a beat model. (Apple counts 63 of the bench's songs at half Spotify's tempo, the PC's
-      own analysis 34; where both agree with Spotify's tempo, Apple's beats and bars score the same as
-      the PC's: beats F 0.998 both, bar lines 0.990 and 0.991.)
+      says for a beat model.
    4. **The key:** `key.main` as `keyName` with the spellings C, C#, D, Eb, E, F, F#, G, Ab, A, Bb, B
-      and `major`/`minor`; `camelot` from it; `keyConfidence` 0.8 (Apple gives none; the bench's
-      keys: Apple right on 224 of 315, the PC on 230 of 323). No usable `key.main`: no key (null).
+      and `major`/`minor`; `camelot` from it; `keyConfidence` 0.8 (Apple gives none). No usable `key.main`: no key (null).
    5. **The vocal mask** (`vocals`): the app's own vocal windows (where its vocal model would have
       run), at 10 values a second; each value the strongest span covering that moment: none 0,
       very-low 0.05, low 0.3, medium 0.4, high 0.7, very-high 0.9. So `low` and over are sung (0.25,
-      the planner's VOCAL_SUNG). (Bench vocal IoU with Spotify: median 0.796; the PC's model 0.765.)
-   6. **The rest** comes from our copy as before, without the models: the music's end, the bass and
+      the planner's VOCAL_SUNG).
+   6. **The rest** comes from our copy, without the models: the music's end, the bass and
       sub-bass, the chroma, the loudness curve, the energy curve and intro/outro.
    7. `appleAnalysis`: `{ id, offsetSec, why }`, the Apple song id, the offset of rule 4 and its step
       ("on Apple's times", "moved", "Apple's own times"). Absent: the app's own models made it.
-   8. **A field Apple doesn't give keeps ours** (the user, 2026-11-28). Where 1-5 give none (null or
+   8. **A field Apple doesn't give keeps ours**. Where 1-5 give none (null or
       missing: no usable key, too few beats for `tailGrid` or a beat track, no `vocalActivity`), the
       field is our model's: the key is always measured; the beat model runs on the song's beat windows
       when `headBeats`, or (a song over 59 s) `tailGrid` or `tailBeats`, is none; the vocal model on
@@ -119,22 +110,20 @@ Functions on the PC: `onsetEnvelope`, `checkOffset`, `toAnalysis` in `src/automi
       59 s or less). `appleAnalysis` is kept: the grid is Apple's.
 
 6. **[all] Saved like any analysis.** Under the song's video id, with the app's analysis version
-   plus `+apple3` (extension `bc8.v1+apple3`; `+apple1` before rule 5.8, `+apple2` before the 0.6
-   floor of rule 5.1). A later change to rule 3, 4 or 5 raises that number, which redoes only the
-   songs Apple's analysis made; an `+apple2` analysis whose grids are both 0.6 or more is kept, as
-   the floor changes nothing in it.
+   plus `+apple3` (extension `8.v1+apple3`). A later change to rule 3, 4 or 5 raises that number,
+   which redoes only the songs Apple's analysis made. An `+apple2` analysis whose grids are both 0.6
+   or more is kept, as the 0.6 floor of rule 5.1 changes nothing in it.
 
 7. **[all] Failures are quiet.** No token, no network, a song not found, no analysis, a refused
    offset: the app's own analysis, and one log line saying why. A song is never left without an
    analysis because Apple failed. When Apple answers "too many requests" (429), no Apple request is
    made for 5 minutes, doubling up to an hour while the 429s go on (its Retry-After when it sends
    one), and back to normal at the first good answer; a lookup in that time is a failed one, not
-   "not on Apple Music", so it is tried again later. (Seen 2026-12-02 after about 800 lookups in 20
-   minutes of Best Mix tests.)
+   "not on Apple Music", so it is tried again later.
 
 8. **[all] The bench.** Checked on the Spotify benchmark's songs (spotify-benchmark.md, its key
    file as the answer): Apple's analysis is fetched by each song's ISRC and run through rules 3–5 as
-   the app "apple". The numbers above are from 2026-11-28 (315 of the bench's songs on Apple).
+   the app "apple".
    Like the Spotify key, Apple's data for the bench is never committed to an app's repo.
 
 9. **[all] Live checks** use Vaina Loca → SI NO ES CONTIGO only (both on Apple: 1433976958 and

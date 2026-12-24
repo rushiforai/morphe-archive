@@ -1,7 +1,7 @@
 {
-  "version": "1.6.0",
-  "created_at": "2026-12-18T13:00:00",
-  "description": "### Panta-Morphe (v1.6.0)\n\n* **打ち間違いの自動修正（実験的機能）**: QWERTY のローマ字入力で、打つ手が止まると打ち間違いを自動で直します（dekirkoto → できること）。Backspace で元に戻せます（Gboard の設定に従います）。既定はオフで、設定の「修正と候補」>「自動修正」>「日本語」でオンにできます。オンにするとメモリの使用量が約 100 MB 増えます。\n* **必要なモデルの状態を表示**: 修正には Gboard が自動でダウンロードするモデルを使います（Panta には含まれません）。ダウンロード済みかどうかを同じ画面で確かめられます。\n* **初回の案内画面にアプリ名を表示**: 「デフォルトの入力方法として [] を選択」とアプリ名が空になっていたのを直しました。\n",
+  "version": "1.7.1",
+  "created_at": "2026-12-24T01:53:47",
+  "description": "### Panta-Morphe (v1.7.1)\n\n* **短い入力での Zenz の補正を控えめに**: 1文節だけの変換は Zenz の補正で置き換えず、補正の結果を候補に出します。前に文があるときは、同音異義語などの直しだけを行います。設定の Zenz の「短い入力は控えめに補正する」でオフにできます。\n",
   "download_url": "https://github.com/nanbeimerco/Panta-Morphe/releases/latest/download/Panta-Morphe.mpp",
   "signature_download_url": ""
 }

@@ -60,8 +60,15 @@ def _write_minimal_valid_repo(root: Path) -> None:
         encoding="utf-8",
     )
 
+    declaration = 'val example = patch(name = "Sample Patch") {'
+    implementation = 'applyExample()'
+    orig.write_text(orig.read_text(encoding="utf8") + declaration + "\n" + implementation + "\n}\n", encoding="utf8")
+    site = {"path": orig.relative_to(root).as_posix(), "commit": "a" * 40, "originalLine": 1}
     registry = {
-        "schemaVersion": 1,
+        "schemaVersion": 2,
+        "patches": [{"packageName": "com.zing.zalo", "name": "Sample Patch", "classification": "ORIGINAL",
+                     "declaration": dict(site, line=6, anchor=declaration),
+                     "implementation": [dict(site, line=7, anchor=implementation)]}],
         "applications": [
             {
                 "slug": "zalo",
@@ -99,6 +106,24 @@ def _write_minimal_valid_repo(root: Path) -> None:
 
 
 class ProvenanceAttributionGateTest(unittest.TestCase):
+    def test_per_patch_evidence_cannot_be_dropped_or_relabelled(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            _write_minimal_valid_repo(root)
+            path = root / "docs/provenance-registry.json"
+            data = json.loads(path.read_text(encoding="utf8"))
+            row, = data["patches"]
+            link = "https://github.com/example/project/blob/" + "b" * 40 + "/Example.kt"
+            for records in [[], [row, row], [dict(row, classification="UNVERIFIED")],
+                            [dict(row, name="Wrong patch")], [dict(row, implementation=[])],
+                            [dict(row, declaration=dict(row["declaration"], line=2))],
+                            [dict(row, classification="UPSTREAM_PERMITTED", upstream=[link])],
+                            [dict(row, classification="UPSTREAM_SUBSTANTIALLY_MODIFIED", upstream=[link])],
+                            [dict(row, classification="UPSTREAM_PERMITTED", permission="GPL", upstream=["main"])]]:
+                with self.subTest(records=records):
+                    path.write_text(json.dumps(dict(data, patches=records)), encoding="utf8")
+                    self.assertEqual(gate.audit_repository(root)["status"], "FAIL")
+
     def test_registry_and_source_must_agree(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

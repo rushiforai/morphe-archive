@@ -1,6 +1,6 @@
 // Crack's own design system, which plugins draw their settings UI with so it looks and behaves like
 // the rest of the app and follows its light and dark theme. The types say what each component takes
-// as far as the plugins use it; they were read from Crack 2.2.12's bundle (module 2523), which has
+// as far as the plugins use it; they were read from Crack's bundle (module 2523), which has
 // no types of its own. Components fall back to the light theme without Crack's theme provider.
 import type { ResolvedIcon } from '@master/icons/runtime';
 import { createContext, h, native, useContext } from './react.ts';
@@ -117,7 +117,8 @@ interface BadgeProps {
 }
 
 interface PressableProps extends ViewProps {
-  onPress(): void;
+  /** Not needed inside a trigger that takes the tap itself. */
+  onPress?(): void;
   disabled?: boolean;
   hitSlop?: number;
   /** Dims the row while it is pressed. */
@@ -333,6 +334,24 @@ interface Select {
   ItemIndicator: Component<object>;
 }
 
+/**
+ * A menu that a tap on its trigger opens, in a window of its own. The trigger takes the tap with a
+ * gesture of its own, so what it wraps needs no onPress.
+ */
+interface ContextMenu {
+  Root: Component<{ children?: Node }>;
+  Trigger: Component<{ children?: Node }>;
+  Content: Component<{
+    /** Default "right". */
+    side?: 'left' | 'right' | 'top' | 'bottom';
+    /** Default "start". */
+    align?: 'start' | 'center' | 'end';
+    children?: Node;
+  }>;
+  /** Closes the menu, then calls `onPress`. */
+  Row: Component<{ onPress(): void; children?: Node }>;
+}
+
 interface DialogOptions {
   title?: string;
   description?: string;
@@ -389,6 +408,7 @@ interface DesignSystem {
   /** An icon in a color of the theme. `size` is 24 unless given. */
   ThemedIcon?: Component<{ icon: Component<IconProps>; color?: Color; size?: number }>;
   InputBar?: Component<InputBarProps>;
+  ContextMenu?: ContextMenu;
   /** Never drawn: reading it loads the parts of Crack's slider, which its zoom uses (findStepSlider). */
   ImageCropperModal?: unknown;
   /** A 6 high track in `secondary` whose bar, in `brand`, animates to `value`, from 0 to 100. */
@@ -515,8 +535,8 @@ export function findStepSlider(): StepSlider | undefined {
 }
 
 /**
- * Crack's bottom sheet: @gorhom/bottom-sheet with Crack's `ThemedBottomSheetModal` (module 5125
- * in Crack 2.2.12), a sheet in the `card` color over a backdrop. A sheet draws into the nearest
+ * Crack's bottom sheet: @gorhom/bottom-sheet with Crack's `ThemedBottomSheetModal` (module 5125),
+ * a sheet in the `card` color over a backdrop. A sheet draws into the nearest
  * `BottomSheetModalProvider`.
  */
 export interface BottomSheet {

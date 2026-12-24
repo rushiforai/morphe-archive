@@ -91,302 +91,302 @@
     "ru": [
       "Что нового в SBrowserX",
       "Главное",
-      "Более быстрый и стабильный переводчик, обновленный выбор стиля подложки ярлыков в стиле One UI, улучшенный AMOLED-режим, исправление автоматического переключения темной темы и полный перевод интерфейса на 20 языков.",
+      "Полная переработка онлайн-обоев (Bing Daily, Windows Spotlight 4K, NASA Космос и Микс), исправление перетаскивания списков (#81), обновленная иконка OneGlass Graphite (Eatos) и аккуратная покраска Material You.",
       "Новые функции",
-      "• Добавлен скругленный диалог выбора стиля подложки ярлыков в стиле One UI с акцентом Material You: Классический (аккуратная полупрозрачная темная подложка) и Гибрид (One UI) (адаптивная подложка для светлой и темной тем).\n\n[[img:v164_tile_row]]\n\n[[img:v164_tile_dialog]]",
+      "• Онлайн-обои теперь поддерживают 3 источника (Bing Daily, Windows Spotlight 4K, NASA Космос) и режим Микс с приоритетом свежих обоев за сегодня.\n\n• Добавлено 5 интервалов смены (раз в сутки, каждые 6 ч, каждые 12 ч, при каждом перезапуске браузера, только вручную) и расширенная история без автоповторов (до 500 обоев).\n\n[[img:v165_wp_settings]]\n\n• Обновлена галерея онлайн-обоев: вкладки источников, центрированный заголовок, кнопка закрытия внизу и кнопка применения в акценте Material You с откатом на фирменный синий.\n\n[[img:v165_wp_gallery]]",
       "Улучшения и исправления",
-      "• Ускорена и стабилизирована работа переводчика: быстрый переход на Google Chrome NMT без долгих зависаний, сохраняются все кликабельные ссылки (включая короткие ссылки в подвале сайта) и иконки, переводятся метки времени и динамически подгружаемые блоки, названия крупных СМИ остаются в оригинале, а скрытые дубликаты текста пропускаются.\n\n• Исправлен сброс AMOLED-черной темы в серый цвет при динамической подгрузке контента. Переключатель AMOLED теперь всегда виден в разделе «Темный режим», даже в светлой теме и при переходе из поиска.\n\n• Исправлено автоматическое переключение темного режима сайтов после ручной смены темы в браузере.\n\n• Улучшена обработка иконок на стартовой странице, убраны лишние промо-баннеры и предложение Samsung Cloud в шапке настроек.\n\n• Завершен перевод окон «Что нового», «История версий» и поиска по настройкам на все 20 языков с автоматическим откатом на английский.\n\n• Улучшена плавность работы и оптимизировано использование памяти на стартовой странице.",
+      "• Обои на стартовой странице обновляются сразу после загрузки и корректно заходят с размытием под нижнюю панель во всех трех макетах без лишних нажатий.\n\n• Обновлена иконка OneGlass Graphite (Eatos): полноразмерная адаптивная иконка с новой планетой и темно-серым графитовым стеклянным фоном без серой подложки (для полной прозрачности под обои используйте иконпак Eatos через Theme Park).\n\n• Всплывающее окно дополнений снова открывается из бокового меню, а кнопка настроек внутри него ведет в менеджер дополнений.\n\n• Настройка кнопок нижней панели в компактном режиме теперь сохраняет выбранные кнопки без их скрытия.\n\n• Исправлено перетаскивание и сохранение порядка элементов в настройке бокового меню и списке поисковых систем, а также нижний отступ над панелью навигации.\n\n• Иконки поисковых систем, стрелки перетаскивания и значок «Перевести» в настройке бокового меню больше не окрашиваются в акцент Material You (в самом боковом меню цвет не затронут).",
       "От автора",
       "Проект разрабатывается и поддерживается полностью бесплатно, своими силами и в свободное время. Буду очень благодарен за понимание и терпение, если на исправления или новые идеи уходит чуть больше времени.\n\nЕсли вы нашли ошибку или хотите предложить новую функцию, лучше всего писать в Issues на GitHub: в соцсетях и чатах приходит слишком много уведомлений, поэтому там легко что-то упустить. Спасибо, что пользуетесь SBrowserX и помогаете делать его лучше! 😊",
       "Спасибо, всё понятно",
       "↓ Пролистайте список до конца",
       "Закрытые issues",
-      "• #68: сброс AMOLED-черной темы в серый цвет при динамической подгрузке контента."
+      "• #81: сброс порядка элементов при перетаскивании в настройке бокового меню и списке поисковых систем."
     ],
     "uk": [
       "Що нового в SBrowserX",
       "Головне",
-      "Швидший і стабільніший перекладач, оновлений вибір стилю підкладки ярликів у стилі One UI, покращений AMOLED-режим, виправлення автоматичного перемикання темної теми та повний переклад на 20 мов.",
+      "Повне оновлення онлайн-шпалер (Bing Daily, Windows Spotlight 4K, NASA Космос та Мікс), виправлення перетягування списків (#81), оновлена адаптивна іконка OneGlass (Eatos) і точне фарбування Material You.",
       "Нові функції",
-      "• Додано заокруглений діалог вибору стилю підкладки ярликів у стилі One UI з акцентом Material You: Класичний та Гібрид (One UI).\n\n[[img:v164_tile_row]]\n\n[[img:v164_tile_dialog]]",
+      "• Онлайн-шпалери тепер підтримують 3 джерела (Bing Daily, Windows Spotlight 4K, NASA Космос) і режим Мікс із пріоритетом свіжих шпалер за сьогодні.\n\n• Додано 5 інтервалів зміни (раз на добу, кожні 6 год, кожні 12 год, під час кожного перезапуску браузера, лише вручну) та історію без автоповторів (до 500 шпалер).\n\n[[img:v165_wp_settings]]\n\n• Оновлено галерею онлайн-шпалер: вкладки джерел, центрований заголовок, кнопка закриття внизу та кнопка застосування з акцентом Material You і відкатом на синій.\n\n[[img:v165_wp_gallery]]",
       "Покращення та виправлення",
-      "• Прискорено та стабілізовано роботу перекладача: швидкий перехід на Google Chrome NMT без тривалих зависань, збереження всіх посилань та іконок, переклад міток часу і динамічних блоків, збереження назв провідних ЗМІ.\n\n• Виправлено скидання AMOLED-чорної теми на сірий колір під час динамічного завантаження контенту. Перемикач AMOLED тепер завжди видимий у налаштуваннях темного режиму.\n\n• Виправлено автоматичне перемикання темного режиму сайтів після ручної зміни теми в браузері.\n\n• Покращено обробку іконок на стартовій сторінці та прибрано зайві промо-банери Samsung Cloud.\n\n• Завершено переклад усіх 20 мов із резервним переходом на англійську.",
+      "• Шпалери на стартовій сторінці оновлюються одразу після завантаження та коректно розмиваються під нижньою панеллю у всіх трьох макетах без зайвих натискань.\n\n• Оновлено іконку OneGlass Graphite (Eatos): повнорозмірна адаптивна іконка з новою планетою та темно-сірим графітовим скляним фоном без старої сірої підкладки (для повної прозорості під шпалери застосуйте іконпак Eatos через Theme Park).\n\n• Спливаюче вікно розширень знову відкривається з бокового меню, а кнопка налаштувань у ньому веде до менеджера розширень.\n\n• Налаштування кнопок нижньої панелі в компактному режимі тепер зберігає вибрані кнопки без їх приховування.\n\n• Виправлено перетягування і збереження порядку елементів у боковому меню та списку пошукових систем, а також нижній відступ.\n\n• Іконки пошукових систем, маркери перетягування та значок «Перекласти» більше не фарбуються в акцент Material You.",
       "Від автора",
       "Проєкт розробляється та підтримується повністю безкоштовно, власними силами й у вільний час. Буду дуже вдячний за розуміння і терпіння, якщо на виправлення чи нові ідеї йде трохи більше часу.\n\nЯкщо ви знайшли помилку або хочете запропонувати нову функцію, найкраще писати в Issues на GitHub: у соцмережах і чатах занадто багато сповіщень, тому там легко щось пропустити. Дякую, що користуєтеся SBrowserX і допомагаєте робити його кращим! 😊",
       "Дякую, все зрозуміло",
       "↓ Прогорніть список до кінця",
       "Закриті issues",
-      "• #68: скидання AMOLED-чорної теми на сірий колір під час динамічного завантаження."
+      "• #81: скидання порядку елементів під час перетягування в налаштуванні бокового меню та списку пошукових систем."
     ],
     "es": [
       "Novedades en SBrowserX",
       "Lo principal",
-      "Traducción más rápida y estable, nuevo selector de estilo de iconos en One UI, modo AMOLED mejorado, corrección del cambio automático de tema oscuro y cobertura completa en 20 idiomas.",
+      "Fondos de pantalla en línea renovados con Bing Daily, Windows Spotlight (4K), NASA Space y modo Mix, además de correcciones al reordenar listas (#81), icono adaptativo OneGlass (Eatos) actualizado y tintado Material You más limpio.",
       "Nuevas funciones",
-      "• Nuevo diálogo redondeado One UI para elegir el estilo de fondo de los accesos directos con acento Material You: Clásico e Híbrido (One UI).\n\n[[img:v164_tile_row]]\n\n[[img:v164_tile_dialog]]",
+      "• Los fondos en línea ahora admiten 3 fuentes (Bing Daily, Windows Spotlight 4K, NASA Space) y un modo Mix que prioriza la foto nueva del día.\n\n• Se añadieron 5 intervalos de cambio (diario, cada 6 h, cada 12 h, en cada reinicio del navegador, solo manual) e historial sin repeticiones hasta 500 fondos.\n\n[[img:v165_wp_settings]]\n\n• Galería de fondos rediseñada con pestañas de fuentes, título centrado, botón cerrar abajo y botón Aplicar con acento Material You o azul Samsung.\n\n[[img:v165_wp_gallery]]",
       "Mejoras y correcciones",
-      "• Traductor más rápido y fiable: cambio rápido a Google Chrome NMT sin esperas largas, conservación de enlaces cortos e iconos, traducción de fechas y bloques dinámicos y protección de nombres de medios.\n\n• Corregido el modo negro AMOLED que volvía a gris al cargar contenido dinámico. El interruptor ahora siempre está visible en los ajustes de modo oscuro.\n\n• Corregido el cambio automático de modo oscuro en sitios web tras alternar manualmente el tema.\n\n• Mejoras en iconos de la página de inicio, eliminación de avisos de Samsung Cloud y cobertura completa en 20 idiomas.",
+      "• Los fondos de la página de inicio se actualizan al instante tras la descarga y se desenfocan bajo la barra inferior en los tres diseños sin toques extra.\n\n• Icono OneGlass Graphite (Eatos) actualizado como icono adaptativo con el nuevo planeta y fondo de cristal grafito gris oscuro sin el marco gris antiguo (para transparencia total, usa el paquete de iconos Eatos en Theme Park).\n\n• El menú emergente de extensiones vuelve a abrirse desde el menú Más y su botón de ajustes lleva al gestor de extensiones.\n\n• La barra inferior compacta guarda correctamente los botones elegidos sin ocultarlos.\n\n• Se corrigió el arrastre y guardado en la personalización del menú y buscadores, junto con el espacio inferior.\n\n• Los iconos de buscadores, controles de arrastre y el icono Traducir ya no heredan el acento Material You.",
       "Del autor",
       "Este proyecto se desarrolla y mantiene de forma totalmente gratuita, por mi cuenta y en mi tiempo libre. Agradezco mucho tu comprensión y paciencia cuando las correcciones o nuevas ideas tardan un poco más.\n\nSi encuentras un error o quieres sugerir una función, GitHub Issues es el mejor lugar. ¡Gracias por usar SBrowserX y ayudar a mejorarlo! 😊",
       "Entendido, gracias",
       "↓ Desplázate hasta el final",
       "Issues cerrados",
-      "• #68: el modo negro AMOLED volvía a gris al cargar contenido dinámico."
+      "• #81: los elementos volvían a su sitio al reordenar el menú Más y la lista de buscadores."
     ],
     "pt": [
       "Novidades no SBrowserX",
       "Destaques",
-      "Tradução mais rápida e estável, novo seletor de estilo de ícones no estilo One UI, modo AMOLED aprimorado, correção na troca automática de tema escuro e cobertura completa em 20 idiomas.",
+      "Papéis de parede online reformulados com Bing Daily, Windows Spotlight (4K), NASA Space e modo Mix, correção ao reordenar listas (#81), ícone adaptativo OneGlass (Eatos) atualizado e coloração Material You mais limpa.",
       "Novos recursos",
-      "• Novo diálogo arredondado One UI para escolher o estilo de fundo dos atalhos com destaque Material You: Clássico e Híbrido (One UI).\n\n[[img:v164_tile_row]]\n\n[[img:v164_tile_dialog]]",
+      "• Os papéis de parede online agora suportam 3 fontes (Bing Daily, Windows Spotlight 4K, NASA Space) e modo Mix com prioridade para a foto nova do dia.\n\n• Adicionados 5 intervalos de troca (diário, a cada 6 h, a cada 12 h, a cada reinício do navegador, apenas manual) e histórico sem repetições de até 500 imagens.\n\n[[img:v165_wp_settings]]\n\n• Galeria redimensionada com abas de fontes, título centralizado, botão fechar embaixo e botão Aplicar com destaque Material You ou azul Samsung.\n\n[[img:v165_wp_gallery]]",
       "Melhorias e correções",
-      "• Tradutor mais rápido e confiável: mudança imediata para o Google Chrome NMT, preservação de links curtos e ícones, tradução de datas e seções dinâmicas e proteção de nomes de veículos de imprensa.\n\n• Corrigido o modo preto AMOLED que voltava a cinza ao carregar conteúdo dinâmico. A opção agora fica sempre visível.\n\n• Corrigida a troca automática do modo escuro em sites após alternar manualmente o tema.\n\n• Melhorias nos ícones da página inicial, remoção de banners Samsung Cloud e cobertura completa em 20 idiomas.",
+      "• Os papéis de parede da página inicial atualizam imediatamente após o download e ficam desfocados sob a barra inferior nos três layouts sem toques extras.\n\n• Ícone OneGlass Graphite (Eatos) atualizado como ícone adaptativo com o novo planeta e fundo de vidro grafite cinza escuro sem a moldura cinza antiga (para transparência total, use o pacote Eatos no Theme Park).\n\n• O popup de extensões volta a abrir pelo menu Mais e o botão de ajustes abre o gerenciador de extensões.\n\n• A barra inferior compacta salva corretamente os botões escolhidos sem ocultá-los.\n\n• Corrigido o arrastar e salvar na personalização do menu e buscadores, além do espaçamento inferior.\n\n• Ícones de buscadores, alças de arrasto e o ícone Traduzir não herdam mais a cor de destaque Material You.",
       "Do autor",
       "Este projeto é desenvolvido e mantido de forma totalmente gratuita, por conta própria e no meu tempo livre. Agradeço muito sua compreensão e paciência quando correções ou novas ideias levam um pouco mais de tempo.\n\nSe encontrar um erro ou quiser sugerir um recurso, o GitHub Issues é o melhor lugar. Obrigado por usar o SBrowserX e ajudar a melhorá-lo! 😊",
       "Entendi, obrigado",
       "↓ Role até o final",
       "Issues fechados",
-      "• #68: modo preto AMOLED voltando a cinza ao carregar conteúdo dinâmico."
+      "• #81: itens voltavam ao lugar ao reordenar no menu Mais e na lista de buscadores."
     ],
     "de": [
       "Neu in SBrowserX",
       "Highlights",
-      "Schnellere und stabilere Übersetzung, neuer One-UI-Dialog für den Kachelstil, verbesserter AMOLED-Modus, Fix für den automatischen Dunkelmodus-Wechsel und vollständige Unterstützung für 20 Sprachen.",
+      "Online-Hintergrundbilder komplett überarbeitet mit Bing Daily, Windows Spotlight (4K), NASA Space und Mix-Modus, dazu Drag-and-Drop-Fixes (#81), ein aktualisiertes OneGlass (Eatos)-Icon und sauberere Material You-Färbung.",
       "Neue Funktionen",
-      "• Abgerundeter One-UI-Auswahldialog für den Kachelstil der Verknüpfungen mit Material-You-Akzent: Klassisch und Hybrid (One UI).\n\n[[img:v164_tile_row]]\n\n[[img:v164_tile_dialog]]",
+      "• Online-Hintergrundbilder unterstützen jetzt 3 Quellen (Bing Daily, Windows Spotlight 4K, NASA Space) sowie einen Mix-Modus mit Vorrang für das neue Bild des Tages.\n\n• 5 Wechselintervalle (täglich, alle 6 Std., alle 12 Std., bei jedem Browser-Neustart, nur manuell) und erweiterter Verlauf ohne Wiederholungen für bis zu 500 Bilder.\n\n[[img:v165_wp_settings]]\n\n• Neu gestaltete Galerie mit Quellen-Tabs, zentriertem Titel, Schließen-Button unten und Übernehmen-Button in Material You oder Samsung-Blau.\n\n[[img:v165_wp_gallery]]",
       "Verbesserungen & Korrekturen",
-      "• Schnellerer und zuverlässigerer Übersetzer: direkter Wechsel zu Google Chrome NMT ohne lange Wartezeiten, Erhalt kurzer Links und Symbole, Übersetzung von Zeitangaben und dynamischen Bereichen sowie Schutz bekannter Mediennamen.\n\n• Fehler behoben, bei dem der AMOLED-Modus beim Nachladen von Inhalten auf Grau zurücksprang. Der Schalter ist jetzt immer sichtbar.\n\n• Automatischen Wechsel des Dunkelmodus für Websites nach manuellem Themenwechsel behoben.\n\n• Verbesserte Startseiten-Icons, bereinigte Samsung-Cloud-Hinweise und vollständige 20-Sprachen-Abdeckung.",
+      "• Startseiten-Hintergründe aktualisieren sich sofort nach dem Download und werden in allen drei Layouts ohne zusätzliche Tipps unter der unteren Leiste unscharf dargestellt.\n\n• OneGlass Graphite (Eatos)-Icon auf ein vollflächiges adaptives Icon mit neuem Planeten und dunkelgrauem Graphit-Glas-Hintergrund ohne alten grauen Rahmen aktualisiert (für volle Transparenz das Eatos-Iconpack per Theme Park nutzen).\n\n• Das Erweiterungen-Popup öffnet sich wieder über das Mehr-Menü, und sein Einstellungs-Button führt zum Erweiterungs-Manager.\n\n• Die kompakte untere Leiste speichert gewählte Buttons zuverlässig ohne sie auszublenden.\n\n• Drag-and-Drop-Sortierung und Speichern in Menü-Anpassung und Suchmaschinenliste sowie der untere Abstand wurden korrigiert.\n\n• Suchmaschinen-Icons, Ziehpunkte und das Übersetzen-Icon übernehmen keinen Material You-Akzent mehr.",
       "Vom Autor",
       "Dieses Projekt wird komplett kostenlos, allein und in meiner Freizeit entwickelt und gepflegt. Vielen Dank für euer Verständnis und eure Geduld, wenn Korrekturen oder neue Ideen etwas länger dauern.\n\nWenn du einen Fehler findest oder eine Funktion vorschlagen möchtest, ist GitHub Issues der beste Ort. Danke, dass du SBrowserX nutzt und besser machst! 😊",
       "Verstanden, danke",
       "↓ Bis nach unten scrollen",
       "Geschlossene issues",
-      "• #68: AMOLED-Schwarzmodus sprang beim dynamischen Laden auf Grau zurück."
+      "• #81: Einträge sprangen beim Umsortieren im Mehr-Menü und in der Suchmaschinenliste zurück."
     ],
     "fr": [
       "Nouveautés de SBrowserX",
       "Points forts",
-      "Traduction plus rapide et plus fiable, nouveau sélecteur One UI pour le style des tuiles, mode AMOLED amélioré, correction du basculement automatique en mode sombre et prise en charge complète de 20 langues.",
+      "Fonds d'écran en ligne entièrement revus avec Bing Daily, Windows Spotlight (4K), NASA Space et mode Mix, corrections du glisser-déposer (#81), icône adaptative OneGlass (Eatos) mise à jour et teinte Material You affinée.",
       "Nouvelles fonctionnalités",
-      "• Nouvelle boîte de dialogue arrondie One UI pour le style des tuiles de raccourcis avec accent Material You : Classique et Hybride (One UI).\n\n[[img:v164_tile_row]]\n\n[[img:v164_tile_dialog]]",
+      "• Les fonds d'écran en ligne prennent désormais en charge 3 sources (Bing Daily, Windows Spotlight 4K, NASA Space) et un mode Mix donnant la priorité à la nouvelle image du jour.\n\n• Ajout de 5 intervalles de rotation (quotidien, toutes les 6 h, toutes les 12 h, à chaque redémarrage, manuel uniquement) et historique sans répétition jusqu'à 500 fonds.\n\n[[img:v165_wp_settings]]\n\n• Galerie repensée avec onglets de sources, titre centré, bouton fermer en bas et bouton Appliquer teinté Material You ou bleu Samsung.\n\n[[img:v165_wp_gallery]]",
       "Améliorations et correctifs",
-      "• Traducteur plus rapide et fiable : bascule immédiate vers Google Chrome NMT, préservation des liens courts et des icônes, traduction des dates et blocs dynamiques et conservation des noms de médias.\n\n• Correction du mode noir AMOLED qui revenait au gris lors du chargement dynamique. Le commutateur est désormais toujours visible.\n\n• Correction du passage automatique en mode sombre des sites après un changement manuel de thème.\n\n• Amélioration des icônes de la page d'accueil, suppression des bannières Samsung Cloud et couverture complète des 20 langues.",
+      "• Les fonds de la page d'accueil se mettent à jour dès le téléchargement et sont floutés sous la barre inférieure dans les trois dispositions sans appui supplémentaire.\n\n• Icône OneGlass Graphite (Eatos) mise à jour en icône adaptative plein cadre avec la nouvelle planète et fond verre graphite gris foncé sans ancien cadre gris (pour une transparence totale, utilisez le pack Eatos via Theme Park).\n\n• La fenêtre des extensions s'ouvre de nouveau depuis le menu Plus et son bouton réglages mène au gestionnaire d'extensions.\n\n• La personnalisation de la barre inférieure compacte enregistre désormais vos boutons sans les masquer.\n\n• Correction du glisser-déposer et de la sauvegarde dans la personnalisation du menu et les moteurs de recherche, plus la marge inférieure.\n\n• Les icônes de moteurs, poignées de glissement et l'icône Traduire ne prennent plus l'accent Material You.",
       "De l'auteur",
       "Ce projet est développé et maintenu entièrement gratuitement, seul et sur mon temps libre. Merci beaucoup pour votre compréhension et votre patience si les correctifs ou nouvelles idées prennent un peu plus de temps.\n\nSi vous trouvez un bug ou souhaitez suggérer une fonction, GitHub Issues est le meilleur endroit. Merci d'utiliser SBrowserX ! 😊",
       "Compris, merci",
       "↓ Faites défiler jusqu'en bas",
       "Issues fermés",
-      "• #68 : le mode noir AMOLED revenait au gris lors du chargement dynamique."
+      "• #81 : les éléments revenaient à leur place lors du réordonnancement dans le menu Plus et les moteurs de recherche."
     ],
     "it": [
       "Novità in SBrowserX",
       "In evidenza",
-      "Traduzione più veloce e stabile, nuovo selettore One UI per lo stile dei riquadri, modalità AMOLED migliorata, correzione del passaggio automatico al tema scuro e supporto completo per 20 lingue.",
+      "Sfondi online completamente rinnovati con Bing Daily, Windows Spotlight (4K), NASA Space e modalità Mix, correzioni al trascinamento delle liste (#81), icona adattiva OneGlass (Eatos) aggiornata e colori Material You più puliti.",
       "Nuove funzioni",
-      "• Nuova finestra arrotondata One UI per lo stile di sfondo delle scorciatoie con accento Material You: Classico e Ibrido (One UI).\n\n[[img:v164_tile_row]]\n\n[[img:v164_tile_dialog]]",
+      "• Gli sfondi online ora supportano 3 fonti (Bing Daily, Windows Spotlight 4K, NASA Space) e la modalità Mix con priorità alla nuova foto del giorno.\n\n• Aggiunti 5 intervalli di cambio (giornaliero, ogni 6 h, ogni 12 h, a ogni riavvio, solo manuale) e cronologia senza ripetizioni fino a 500 sfondi.\n\n[[img:v165_wp_settings]]\n\n• Galleria ridisegnata con schede delle fonti, titolo centrato, pulsante chiudi in basso e pulsante Applica in Material You o blu Samsung.\n\n[[img:v165_wp_gallery]]",
       "Miglioramenti e correzioni",
-      "• Traduttore più veloce e affidabile: passaggio immediato a Google Chrome NMT, conservazione di link brevi e icone, traduzione di date e sezioni dinamiche e mantenimento dei nomi delle testate.\n\n• Corretta la modalità nera AMOLED che tornava grigia durante il caricamento dinamico. L'interruttore è ora sempre visibile.\n\n• Corretto il passaggio automatico alla modalità scura per i siti dopo il cambio manuale del tema.\n\n• Miglioramento delle icone della pagina iniziale, rimozione dei banner Samsung Cloud e copertura completa in 20 lingue.",
+      "• Gli sfondi della pagina iniziale si aggiornano subito dopo il download e si sfocano correttamente sotto la barra inferiore in tutti e tre i layout senza tocchi extra.\n\n• Icona OneGlass Graphite (Eatos) aggiornata come icona adattiva con il nuovo pianeta e sfondo in vetro grafite grigio scuro senza la vecchia cornice grigia (per la trasparenza totale usa il pacchetto Eatos via Theme Park).\n\n• Il popup delle estensioni si apre di nuovo dal menu Altro e il pulsante impostazioni porta al gestore estensioni.\n\n• La barra inferiore compatta salva ora correttamente i pulsanti scelti senza nasconderli.\n\n• Corretto il trascinamento e salvataggio nel menu Altro e nei motori di ricerca, più il margine inferiore.\n\n• Le icone dei motori, le maniglie di trascinamento e l'icona Traduci non ereditano più l'accento Material You.",
       "Dall'autore",
       "Questo progetto è sviluppato e mantenuto gratuitamente, da solo e nel mio tempo libero. Apprezzo molto la vostra comprensione e pazienza quando correzioni o nuove idee richiedono un po' più di tempo.\n\nPer segnalare bug o proporre funzioni, GitHub Issues è il posto migliore. Grazie per usare SBrowserX! 😊",
       "Ho capito, grazie",
       "↓ Scorri fino in fondo",
       "Issues chiusi",
-      "• #68: la modalità nera AMOLED tornava grigia durante il caricamento dinamico."
+      "• #81: gli elementi tornavano indietro durante il riordino nel menu Altro e nei motori di ricerca."
     ],
     "pl": [
       "Co nowego w SBrowserX",
       "Najważniejsze",
-      "Szybsze i stabilniejsze tłumaczenie, nowy wybór stylu kafelków w stylu One UI, ulepszony tryb AMOLED, poprawka automatycznego przełączania trybu ciemnego oraz pełna obsługa 20 języków.",
+      "Całkowicie przebudowane tapety online z Bing Daily, Windows Spotlight (4K), NASA Space i trybem Mix, poprawki przeciągania list (#81), odświeżona adaptacyjna ikona OneGlass (Eatos) i czystsze kolorowanie Material You.",
       "Nowe funkcje",
-      "• Nowe zaokrąglone okno wyboru stylu tła skrótów w stylu One UI z akcentem Material You: Klasyczny i Hybrydowy (One UI).\n\n[[img:v164_tile_row]]\n\n[[img:v164_tile_dialog]]",
+      "• Tapety online obsługują teraz 3 źródła (Bing Daily, Windows Spotlight 4K, NASA Space) oraz tryb Mix z priorytetem dla nowego zdjęcia dnia.\n\n• Dodano 5 interwałów zmiany (raz dziennie, co 6 godz., co 12 godz., przy każdym restarcie przeglądarki, tylko ręcznie) oraz historię bez powtórek do 500 tapet.\n\n[[img:v165_wp_settings]]\n\n• Odnowiona galeria tapet z kartami źródeł, wyśrodkowanym tytułem, przyciskiem zamknięcia na dole i przyciskiem Zastosuj w akcencie Material You lub niebieskim Samsung.\n\n[[img:v165_wp_gallery]]",
       "Ulepszenia i poprawki",
-      "• Szybszy i stabilniejszy tłumacz: błyskawiczne przełączanie na Google Chrome NMT, zachowanie krótkich linków i ikon, tłumaczenie znaczników czasu oraz dynamicznych bloków, ochrona nazw znanych mediów.\n\n• Naprawiono powrót trybu AMOLED do szarości podczas dynamicznego ładowania treści. Przełącznik AMOLED jest teraz zawsze widoczny.\n\n• Naprawiono automatyczne przełączanie trybu ciemnego stron po ręcznej zmianie motywu.\n\n• Ulepszono obsługę ikon na stronie startowej, usunięto banery Samsung Cloud i uzupełniono 20 języków.",
+      "• Tapety strony startowej odświeżają się natychmiast po pobraniu i poprawnie rozmywają pod dolnym paskiem we wszystkich trzech układach bez dodatkowych dotknięć.\n\n• Ikona OneGlass Graphite (Eatos) zaktualizowana do pełnej ikony adaptacyjnej z nową planetą i ciemnoszarym grafitowym szklanym tłem bez starej szarej ramki (dla pełnej przezroczystości użyj paczki Eatos w Theme Park).\n\n• Okno rozszerzeń znów otwiera się z menu Więcej, a jego przycisk ustawień prowadzi do menedżera rozszerzeń.\n\n• Konfiguracja kompaktowego dolnego paska poprawnie zapisuje wybrane przyciski bez ich ukrywania.\n\n• Poprawiono przeciąganie i zapisywanie kolejności w menu Więcej i liście wyszukiwarek oraz dolny odstęp.\n\n• Ikony wyszukiwarek, uchwyty przeciągania i ikona Tłumacz nie przejmują już akcentu Material You.",
       "Od autora",
       "Ten projekt tworzę i rozwijam całkowicie za darmo, samodzielnie i w wolnym czasie. Bardzo dziękuję za wyrozumiałość i cierpliwość, gdy poprawki lub nowe pomysły zajmują trochę więcej czasu.\n\nJeśli znajdziesz błąd lub masz pomysł na nową funkcję, najlepiej napisać w GitHub Issues. Dziękuję za korzystanie z SBrowserX! 😊",
       "Rozumiem, dzięki",
       "↓ Przewiń na sam dół",
       "Zamknięte issues",
-      "• #68: tryb czarny AMOLED wracał do szarości podczas dynamicznego ładowania."
+      "• #81: elementy wracały na poprzednie miejsce podczas zmiany kolejności w menu Więcej i liście wyszukiwarek."
     ],
     "tr": [
       "SBrowserX Yenilikler",
       "Öne çıkanlar",
-      "Daha hızlı ve kararlı çeviri, One UI tarzı yeni kısayol kutucuğu seçici, geliştirilmiş AMOLED modu, otomatik karanlık mod geçiş düzeltmesi ve 20 dilde tam destek.",
+      "Bing Daily, Windows Spotlight (4K), NASA Space ve Mix moduyla tamamen yenilenen çevrimiçi duvar kağıtları, sürükle bırak düzeltmeleri (#81), güncellenmiş OneGlass (Eatos) uyarlanabilir simgesi ve daha temiz Material You renklendirmesi.",
       "Yeni özellikler",
-      "• Material You vurgulu yeni yuvarlatılmış One UI kısayol kutucuğu stili penceresi: Klasik ve Hibrit (One UI).\n\n[[img:v164_tile_row]]\n\n[[img:v164_tile_dialog]]",
+      "• Çevrimiçi duvar kağıtları artık 3 kaynağı (Bing Daily, Windows Spotlight 4K, NASA Space) ve günün yeni fotoğrafına öncelik veren Mix modunu destekliyor.\n\n• 5 değişim aralığı (günlük, 6 saatte bir, 12 saatte bir, her yeniden başlatmada, yalnızca manuel) ve 500 duvar kağıdına kadar tekrarsız geçmiş eklendi.\n\n[[img:v165_wp_settings]]\n\n• Kaynak sekmeleri, ortalanmış başlık, altta kapat düğmesi ve Material You ya da Samsung mavisi Uygula düğmesiyle galeri yenilendi.\n\n[[img:v165_wp_gallery]]",
       "İyileştirmeler ve düzeltmeler",
-      "• Daha hızlı ve güvenilir çevirmen: uzun beklemeler olmadan Google Chrome NMT geçişi, kısa bağlantıların ve simgelerin korunması, tarih ve dinamik bölümlerin çevrilmesi ve haber kaynağı adlarının korunması.\n\n• Dinamik içerik yüklenirken AMOLED siyah modun griye dönmesi düzeltildi. AMOLED anahtarı artık her zaman görünür.\n\n• Tarayıcıda manuel tema değişiminden sonra sitelerde otomatik karanlık mod geçişi düzeltildi.\n\n• Başlangıç sayfası simge iyileştirmeleri, Samsung Cloud bannerlarının kaldırılması ve 20 dilin tamamlanması.",
+      "• Başlangıç sayfası duvar kağıtları indirildikten hemen sonra güncellenir ve üç düzende de ek dokunuş gerekmeden alt çubuk altında bulanıklaşır.\n\n• OneGlass Graphite (Eatos) simgesi, eski gri çerçeve olmadan yeni gezegen ve koyu gri grafit cam arka planla tam boyutlu uyarlanabilir simge olarak güncellendi (tam şeffaflık için Theme Park üzerinden Eatos simge paketini kullanın).\n\n• Uzantılar açılır penceresi Daha fazla menüsünden tekrar açılır ve ayarlar düğmesi uzantı yöneticisine gider.\n\n• Kompakt alt çubuk özelleştirmesi seçilen düğmeleri gizlemeden kaydeder.\n\n• Daha fazla menüsü ve arama motoru listelerinde sürükle bırak sıralaması, kaydetme ve alt boşluk düzeltildi.\n\n• Arama motoru simgeleri, sürükleme tutamaçları ve Çevir simgesi artık Material You vurgusunu almıyor.",
       "Geliştiriciden",
       "Bu proje tamamen ücretsiz olarak, tek başıma ve boş zamanlarımda geliştiriliyor. Düzeltmeler veya yeni fikirler biraz zaman aldığında gösterdiğiniz anlayış ve sabır için çok teşekkür ederim.\n\nHata bildirimi veya özellik önerisi için en iyi yer GitHub Issues. SBrowserX kullandığınız için teşekkürler! 😊",
       "Anladım, teşekkürler",
       "↓ En aşağı kaydırın",
       "Kapatılan issues",
-      "• #68: dinamik içerik yüklenirken AMOLED siyah modun griye dönmesi."
+      "• #81: Daha fazla menüsü ve arama motoru listelerinde öğeler sıralanırken geri dönüyordu."
     ],
     "ar": [
       "الجديد في SBrowserX",
       "أبرز الميزات",
-      "ترجمة أسرع وأكثر استقرارا، منتقي جديد بنمط One UI لشكل خلفيات الاختصارات، تحسين وضع AMOLED، إصلاح التبديل التلقائي للوضع الداكن ودعم كامل لـ 20 لغة.",
+      "تطوير كامل للخلفيات عبر الإنترنت مع Bing Daily وWindows Spotlight (4K) وNASA Space ووضع Mix، مع إصلاحات السحب والإفلات (#81) وأيقونة OneGlass (Eatos) متكيفة محدثة وتلوين Material You أدق.",
       "ميزات جديدة",
-      "• إضافة نافذة اختيار دائرية بنمط One UI لشكل خلفية الاختصارات مع لون Material You: كلاسيكي وهجين (One UI).\n\n[[img:v164_tile_row]]\n\n[[img:v164_tile_dialog]]",
+      "• تدعم الخلفيات الآن 3 مصادر (Bing Daily وWindows Spotlight 4K وNASA Space) ووضع Mix الذي يمنح الأولوية لصورة اليوم الجديدة.\n\n• تمت إضافة 5 فترات للتبديل (يومياً، كل 6 ساعات، كل 12 ساعة، عند كل إعادة تشغيل، يدوياً فقط) وسجل عدم تكرار حتى 500 خلفية.\n\n[[img:v165_wp_settings]]\n\n• إعادة تصميم المعرض بتبويبات للمصادر وعنوان في المنتصف وزر إغلاق بالأسفل وزر تطبيق بلون Material You أو أزرق Samsung.\n\n[[img:v165_wp_gallery]]",
       "تحسينات وإصلاحات",
-      "• تحسين سرعة واستقرار المترجم: انتقال سريع إلى Google Chrome NMT، الحفاظ على الروابط القصيرة والأيقونات، ترجمة التواريخ والأجزاء الديناميكية، وإبقاء أسماء المؤسسات الإخبارية كما هي.\n\n• إصلاح عودة وضع AMOLED الأسود إلى اللون الرمادي أثناء تحميل المحتوى الديناميكي. أصبح المفتاح ظاهرا دائما في الإعدادات.\n\n• إصلاح التبديل التلقائي للوضع الداكن للمواقع بعد تغيير السمة يدويا.\n\n• تحسين أيقونات صفحة البداية، إزالة إشعارات Samsung Cloud، واستكمال 20 لغة.",
+      "• تتحدث خلفيات صفحة البداية فوراً بعد التنزيل وتظهر بتمويه سليم أسفل الشريط السفلي في جميع التخطيطات الثلاثة دون نقرات إضافية.\n\n• تم تحديث أيقونة OneGlass Graphite (Eatos) كأيقونة متكيفة كاملة مع الكوكب الجديد وخلفية زجاج جرافيت رمادي داكن بدون الإطار الرمادي القديم (للشفافية الكاملة استخدم حزمة Eatos عبر Theme Park).\n\n• عادت نافذة الإضافات المنبثقة للعمل من قائمة المزيد، ويفتح زر الإعدادات فيها مدير الإضافات.\n\n• تخصيص الشريط السفلي المدمج يحفظ الأزرار المختارة دون إخفائها.\n\n• تم إصلاح السحب والإفلات والحفظ في تخصيص القائمة وقائمة محركات البحث مع إصلاح الهامش السفلي.\n\n• لم تعد أيقونات محركات البحث ومقابض السحب وأيقونة الترجمة ترث لون Material You.",
       "من المطور",
       "يتم تطوير هذا المشروع وصيانته مجانًا بالكامل، بمفردي وفي وقت فراغي. أقدّر تفهمكم وصبركم عندما تستغرق الإصلاحات أو الأفكار الجديدة وقتًا أطول قليلاً.\n\nللإبلاغ عن الأخطاء أو اقتراح ميزات، فإن GitHub Issues هو أفضل مكان. شكرًا لاستخدامكم SBrowserX! 😊",
       "حسنًا، شكرًا",
       "↓ مرر إلى الأسفل",
       "issues المغلقة",
-      "• #68: عودة وضع AMOLED الأسود إلى الرمادي عند تحميل المحتوى الديناميكي."
+      "• #81: عودة العناصر لمكانها عند إعادة الترتيب في تخصيص القائمة وقائمة محركات البحث."
     ],
     "fa": [
       "تغییرات جدید در SBrowserX",
       "نکات اصلی",
-      "ترجمه سریع‌تر و پایدارتر، انتخابگر جدید سبک One UI برای پس‌زمینه میان‌برها، بهبود حالت AMOLED، رفع مشکل تغییر خودکار تم تیره و پشتیبانی کامل از 20 زبان.",
+      "بازطراحی کامل تصاویر پس زمینه آنلاین با Bing Daily، Windows Spotlight (4K)، NASA Space و حالت Mix، اصلاح کشیدن و رها کردن فهرست ها (#81)، آیکون تطبیقی OneGlass (Eatos) جدید و رنگ بندی دقیق تر Material You.",
       "قابلیت‌های جدید",
-      "• افزودن پنجره انتخاب گرد به سبک One UI برای سبک پس‌زمینه میان‌برها با رنگ Material You: کلاسیک و هیبرید (One UI).\n\n[[img:v164_tile_row]]\n\n[[img:v164_tile_dialog]]",
+      "• تصاویر پس زمینه آنلاین اکنون از 3 منبع (Bing Daily، Windows Spotlight 4K و NASA Space) و حالت Mix با اولویت تصویر جدید امروز پشتیبانی می کنند.\n\n• 5 بازه تغییر (روزانه، هر 6 ساعت، هر 12 ساعت، با هر راه اندازی مجدد، فقط دستی) و تاریخچه بدون تکرار تا 500 تصویر اضافه شد.\n\n[[img:v165_wp_settings]]\n\n• گالری با زبانه های منابع، عنوان در مرکز، دکمه بستن در پایین و دکمه اعمال با رنگ Material You یا آبی سامسونگ بازطراحی شد.\n\n[[img:v165_wp_gallery]]",
       "بهبودها و رفع اشکالات",
-      "• مترجم سریع‌تر و پایدارتر: سوئیچ فوری به Google Chrome NMT، حفظ لینک‌های کوتاه و آیکون‌ها، ترجمه زمان‌ها و بخش‌های پویا و حفظ نام رسانه‌ها.\n\n• رفع مشکل برگشت حالت مشکی AMOLED به خاکستری هنگام بارگذاری محتوای پویا. کلید AMOLED اکنون همیشه نمایان است.\n\n• رفع مشکل تغییر خودکار حالت تیره سایت‌ها پس از تغییر دستی تم.\n\n• بهبود آیکون‌های صفحه شروع، حذف بنرهای Samsung Cloud و تکمیل 20 زبان.",
+      "• پس زمینه صفحه شروع بلافاصله پس از دانلود به روز می شود و در هر سه چیدمان بدون لمس اضافی زیر نوار پایین تار می شود.\n\n• آیکون OneGlass Graphite (Eatos) به آیکون تطبیقی کامل با سیاره جدید و پس زمینه شیشه گرافیتی خاکستری تیره بدون قاب خاکستری قدیمی به روز شد (برای شفافیت کامل از بسته آیکون Eatos در Theme Park استفاده کنید).\n\n• پنجره افزونه ها دوباره از منوی بیشتر باز می شود و دکمه تنظیمات آن به مدیریت افزونه ها می رود.\n\n• شخصی سازی نوار پایین فشرده دکمه های انتخابی را بدون پنهان کردن ذخیره می کند.\n\n• کشیدن و رها کردن و ذخیره ترتیب در شخصی سازی منو و فهرست موتورهای جستجو به همراه فاصله پایین اصلاح شد.\n\n• آیکون موتورهای جستجو، دسته های جابجایی و آیکون ترجمه دیگر رنگ Material You نمی گیرند.",
       "از طرف سازنده",
       "این پروژه کاملاً رایگان، به صورت انفرادی و در اوقات فراغت من توسعه و نگهداری می‌شود. از صبر و درک شما برای رفع اشکالات و پیاده‌سازی ایده‌های جدید سپاسگزارم.\n\nبرای گزارش باگ یا پیشنهاد ویژگی، GitHub Issues بهترین مکان است. از استفاده از SBrowserX متشکرم! 😊",
       "متوجه شدم، ممنون",
       "↓ تا انتها اسکرول کنید",
       "issues بسته شده",
-      "• #68: بازگشت حالت مشکی AMOLED به خاکستری هنگام بارگذاری محتوای پویا."
+      "• #81: بازگشت آیتم ها به جای قبلی هنگام مرتب سازی در منوی بیشتر و موتورهای جستجو."
     ],
     "hi": [
       "SBrowserX में नया क्या है",
       "मुख्य आकर्षण",
-      "तेज़ और अधिक स्थिर अनुवादक, One UI शैली में शॉर्टकट टाइल पिकर, बेहतर AMOLED मोड, स्वचालित डार्क मोड स्विच सुधार और सभी 20 भाषाओं का पूरा समर्थन।",
+      "Bing Daily, Windows Spotlight (4K), NASA Space और Mix मोड के साथ ऑनलाइन वॉलपेपर का पूरा नवीनीकरण, ड्रैग-एंड-ड्रॉप फिक्स (#81), अपडेटेड OneGlass (Eatos) अडैप्टिव आइकन और बेहतर Material You कलरिंग।",
       "नई सुविधाएँ",
-      "• Material You एक्सेंट के साथ शॉर्टकट टाइल शैली के लिए गोल One UI डायलॉग जोड़ा गया: क्लासिक और हाइब्रिड (One UI)।\n\n[[img:v164_tile_row]]\n\n[[img:v164_tile_dialog]]",
+      "• ऑनलाइन वॉलपेपर अब 3 स्रोतों (Bing Daily, Windows Spotlight 4K, NASA Space) और आज की नई फोटो को प्राथमिकता देने वाले Mix मोड का समर्थन करते हैं।\n\n• 5 रोटेशन अंतराल (रोजाना, हर 6 घंटे, हर 12 घंटे, हर रीस्टार्ट पर, केवल मैन्युअल) और 500 वॉलपेपर तक बिना दोहराव वाला इतिहास जोड़ा गया।\n\n[[img:v165_wp_settings]]\n\n• सोर्स टैब, बीच में शीर्षक, नीचे बंद बटन और Material You या Samsung नीले Apply बटन के साथ गैलरी को फिर से डिज़ाइन किया गया।\n\n[[img:v165_wp_gallery]]",
       "सुधार और बग फ़िक्स",
-      "• तेज़ और विश्वसनीय अनुवादक: बिना लंबे इंतजार के Google Chrome NMT पर स्विच, छोटे लिंक और आइकन सुरक्षित, समय लेबल और डायनामिक भागों का अनुवाद, और प्रमुख समाचार ब्रांड नाम सुरक्षित।\n\n• डायनामिक सामग्री लोड होते समय AMOLED ब्लैक मोड के ग्रे होने की समस्या ठीक की गई। टॉगल अब हमेशा दिखाई देता है।\n\n• मैन्युअल थीम बदलने के बाद वेबसाइटों पर स्वचालित डार्क मोड स्विचिंग ठीक की गई।\n\n• स्टार्ट पेज आइकन सुधार, Samsung Cloud बैनर हटाना और 20 भाषाओं का पूरा कवरेज।",
+      "• स्टार्ट पेज वॉलपेपर डाउनलोड के तुरंत बाद अपडेट होते हैं और तीनों लेआउट में बिना अतिरिक्त टैप के निचली बार के नीचे ब्लर होते हैं।\n\n• OneGlass Graphite (Eatos) आइकन को पुराने ग्रे फ्रेम के बिना नए ग्रह और गहरे ग्रे ग्रेफाइट ग्लास बैकग्राउंड के साथ फुल-ब्लीड अडैप्टिव आइकन में अपडेट किया गया (पूरी पारदर्शिता के लिए Theme Park से Eatos पैक लागू करें)।\n\n• एक्सटेंशन पॉपअप अब मोर मेन्यू से फिर खुलता है और उसका सेटिंग बटन एक्सटेंशन मैनेजर खोलता है।\n\n• कॉम्पैक्ट बॉटम बार कस्टमाइजेशन चुने हुए बटन छिपाए बिना सेव करता है।\n\n• मोर मेन्यू और सर्च इंजन सूचियों में ड्रैग-एंड-ड्रॉप क्रम बदलने, सेव करने और निचले पैडिंग को ठीक किया गया।\n\n• सर्च इंजन आइकन, ड्रैग हैंडल और ट्रांसलेट आइकन अब Material You रंग नहीं लेते।",
       "डेवलपर की ओर से",
       "यह प्रोजेक्ट पूरी तरह मुफ़्त, अकेले और मेरे खाली समय में विकसित किया जाता है। सुधारों या नए विचारों में थोड़ा समय लगने पर आपके धैर्य के लिए धन्यवाद।\n\nबग या सुझाव के लिए GitHub Issues सबसे अच्छी जगह है। SBrowserX उपयोग करने के लिए धन्यवाद! 😊",
       "समझ गया, धन्यवाद",
       "↓ नीचे तक स्क्रॉल करें",
       "बंद issues",
-      "• #68: डायनामिक सामग्री लोड होने पर AMOLED ब्लैक मोड का ग्रे हो जाना।"
+      "• #81: मोर मेन्यू और सर्च इंजन सूचियों में क्रम बदलते समय आइटम वापस खिसक जाते थे।"
     ],
     "zh": [
       "SBrowserX 更新内容",
       "主要亮点",
-      "更快速稳定的网页翻译、全新 One UI 风格快捷方式底色选择器、改进的 AMOLED 深色模式、修复自动切换深色模式问题，以及完整的 20 种语言支持。",
+      "全面重构在线壁纸，新增 Bing Daily、Windows Spotlight (4K)、NASA Space 和混合模式，修复列表拖动排序 (#81)，更新 OneGlass (Eatos) 自适应图标并优化 Material You 着色。",
       "新功能",
-      "• 新增带 Material You 强调色的圆角 One UI 快捷方式底色选择对话框：经典 与 混合 (One UI)。\n\n[[img:v164_tile_row]]\n\n[[img:v164_tile_dialog]]",
+      "• 在线壁纸现支持 3 个来源（Bing Daily、Windows Spotlight 4K、NASA Space）以及优先展示当日新图的混合模式。\n\n• 新增 5 种更换间隔（每天、每 6 小时、每 12 小时、每次重启浏览器、仅手动）和最多 500 张不重复历史记录。\n\n[[img:v165_wp_settings]]\n\n• 重设计壁纸图库：新增来源标签页、居中标题、底部关闭按钮，以及跟随 Material You（回退三星蓝）的应用按钮。\n\n[[img:v165_wp_gallery]]",
       "改进与修复",
-      "• 翻译更快更稳：立即回退至 Google Chrome NMT 避免长时间卡顿，保留所有短链接和图标，翻译时间戳与动态加载区域，保留主流新闻媒体原名，跳过隐藏重复文本。\n\n• 修复动态加载内容时 AMOLED 纯黑模式变灰的问题。AMOLED 开关现在在深色模式设置中始终可见。\n\n• 修复手动切换主题后网站自动切换深色模式失效的问题。\n\n• 优化起始页图标处理，移除多余的 Samsung Cloud 横幅提示，并完成 20 种语言覆盖。",
+      "• 起始页壁纸下载完成后立即刷新，并在三种布局下无需额外点击即可在底栏下方正确模糊显示。\n\n• OneGlass Graphite (Eatos) 图标更新为新行星与深灰石墨玻璃背景的完整自适应图标，去除旧灰色底座（如需完全透出壁纸，可通过 Theme Park 应用 Eatos 图标包）。\n\n• 扩展弹出窗口重新可从更多菜单打开，其设置按钮直接进入扩展管理器。\n\n• 精简底栏自定义现可正确保存所选按钮，不再将其隐藏。\n\n• 修复更多菜单自定义和搜索引擎列表的拖动排序与保存问题，以及导航栏上方底部间距。\n\n• 搜索引擎图标、拖动把手和翻译图标不再继承 Material You 强调色。",
       "开发者的话",
       "本项目完全免费，由我利用业余时间独立开发和维护。感谢大家在修复或新功能开发期间的理解与耐心。\n\n如果遇到问题或有功能建议，欢迎在 GitHub Issues 反馈。感谢使用 SBrowserX！😊",
       "知道了，谢谢",
       "↓ 请滚动到底部",
       "已关闭的 issues",
-      "• #68：动态加载内容时 AMOLED 纯黑模式恢复为灰色。"
+      "• #81：在更多菜单自定义和搜索引擎列表中拖动排序时项目会弹回。"
     ],
     "ja": [
       "SBrowserX の新機能",
       "主な変更点",
-      "より高速で安定したページ翻訳、One UI スタイルの新しいショートカットタイル選択ダイアログ、AMOLED ダークモード改善、自動ダークモード切替の修正、20言語への完全対応。",
+      "Bing Daily・Windows Spotlight (4K)・NASA Space・ミックスモード対応でオンライン壁紙を全面刷新。並べ替え修正 (#81)、OneGlass (Eatos) アダプティブアイコン更新、Material You 配色の改善を実施しました。",
       "新機能",
-      "• Material You アクセント対応の角丸 One UI ショートカットタイルスタイル選択ダイアログを追加：クラシック と ハイブリッド (One UI)。\n\n[[img:v164_tile_row]]\n\n[[img:v164_tile_dialog]]",
+      "• オンライン壁紙が 3 ソース（Bing Daily、Windows Spotlight 4K、NASA Space）と今日の新着を優先するミックスモードに対応しました。\n\n• 5 つの更新間隔（毎日、6時間ごと、12時間ごと、再起動ごと、手動のみ）と最大 500 枚の重複なし履歴を追加しました。\n\n[[img:v165_wp_settings]]\n\n• ソースタブ、中央タイトル、下部閉じるボタン、Material You（未有効時は Samsung ブルー）の適用ボタンを備えた新ギャラリー。\n\n[[img:v165_wp_gallery]]",
       "改善と修正",
-      "• 翻訳の高速化と安定化：長い待機なしで Google Chrome NMT に即時フォールバック、短いリンクとアイコンを保持、時刻表示や動的セクションも翻訳、主要メディア名は原文のまま維持。\n\n• 動的コンテンツ読み込み時に AMOLED ブラックモードがグレーに戻る問題を修正。スイッチは常に表示されます。\n\n• 手動でテーマを切り替えた後にサイトの自動ダークモードが効かなくなる問題を修正。\n\n• スタートページのアイコン処理改善、Samsung Cloud バナー削除、20言語の完全対応。",
+      "• スタートページの壁紙がダウンロード直後に更新され、3 つのレイアウトすべてで余分なタップなしに下部バー下で正しくぼかされます。\n\n• OneGlass Graphite (Eatos) アイコンを古い灰色枠なしの新惑星・ダークグレーのグラファイトガラス背景アダプティブアイコンに更新しました（完全透過には Theme Park で Eatos パックを適用してください）。\n\n• 拡張機能ポップアップがその他メニューから再び開き、設定ボタンから拡張機能マネージャーへ移動できます。\n\n• コンパクト下部バーのカスタマイズで選択したボタンが非表示にならず保存されます。\n\n• その他メニューと検索エンジン一覧のドラッグ並べ替え・保存と下部余白を修正しました。\n\n• 検索エンジンアイコン、ドラッグハンドル、翻訳アイコンに Material You カラーが適用されなくなりました。",
       "作者より",
       "このプロジェクトは完全に無料で、個人で空いた時間に開発・保守しています。修正や新機能にお時間をいただく際のご理解とご協力に感謝します。\n\n不具合や要望は GitHub Issues へお寄せください。SBrowserX を使っていただきありがとうございます！😊",
       "わかりました",
       "↓ 下までスクロールしてください",
       "解決済み issues",
-      "• #68：動的コンテンツ読み込み時に AMOLED ブラックモードがグレーに戻る問題。"
+      "• #81：その他メニューや検索エンジン一覧で並べ替えると項目が元に戻る問題。"
     ],
     "ko": [
       "SBrowserX 새로운 기능",
       "주요 내용",
-      "더 빠르고 안정적인 페이지 번역, One UI 스타일의 새 바로가기 타일 선택 창, 향상된 AMOLED 다크 모드, 자동 다크 모드 전환 수정 및 20개 언어 완벽 지원.",
+      "Bing Daily, Windows Spotlight (4K), NASA Space 및 믹스 모드로 온라인 배경화면을 전면 개편하고, 드래그 정렬 수정 (#81), OneGlass (Eatos) 적응형 아이콘 업데이트 및 Material You 색상 개선을 반영했습니다.",
       "새 기능",
-      "• Material You 강조 색상이 적용된 둥근 One UI 바로가기 타일 스타일 선택 창 추가: 클래식 및 하이브리드 (One UI).\n\n[[img:v164_tile_row]]\n\n[[img:v164_tile_dialog]]",
+      "• 온라인 배경화면이 3개 소스(Bing Daily, Windows Spotlight 4K, NASA Space)와 오늘의 새 사진을 우선 표시하는 믹스 모드를 지원합니다.\n\n• 5가지 변경 주기(매일, 6시간마다, 12시간마다, 브라우저 재시작마다, 수동만)와 최대 500장 중복 방지 기록을 추가했습니다.\n\n[[img:v165_wp_settings]]\n\n• 소스 탭, 가운데 제목, 하단 닫기 버튼, Material You(미사용 시 삼성 블루) 적용 버튼으로 갤러리를 개편했습니다.\n\n[[img:v165_wp_gallery]]",
       "개선 및 수정",
-      "• 더 빠르고 안정적인 번역기: 긴 대기 없이 Google Chrome NMT로 즉시 전환, 짧은 링크와 아이콘 유지, 시간 표시 및 동적 영역 번역, 주요 언론사 이름 유지.\n\n• 동적 콘텐츠 로드 시 AMOLED 블랙 모드가 회색으로 되돌아가는 문제 수정. 스위치가 이제 항상 표시됩니다.\n\n• 테마를 수동으로 전환한 뒤 웹사이트 자동 다크 모드가 작동하지 않는 문제 수정.\n\n• 시작 페이지 아이콘 개선, Samsung Cloud 배너 제거 및 20개 언어 완성.",
+      "• 시작 페이지 배경화면이 다운로드 직후 즉시 갱신되며 세 가지 레이아웃 모두 추가 탭 없이 하단 바 아래에 블러 처리됩니다.\n\n• OneGlass Graphite (Eatos) 아이콘을 기존 회색 프레임 없이 새 행성과 다크 그레이 그라파이트 유리 배경의 전체 크기 적응형 아이콘으로 업데이트했습니다 (완전 투명을 원하면 Theme Park에서 Eatos 팩을 적용하세요).\n\n• 확장 프로그램 팝업이 더보기 메뉴에서 다시 열리며 설정 버튼이 확장 관리자로 연결됩니다.\n\n• 간소화 하단 바 사용자 지정 시 선택한 버튼이 숨겨지지 않고 정상 저장됩니다.\n\n• 더보기 메뉴 및 검색 엔진 목록의 드래그 정렬/저장과 하단 여백을 수정했습니다.\n\n• 검색 엔진 아이콘, 드래그 핸들, 번역 아이콘에 Material You 색상이 입혀지지 않도록 수정했습니다.",
       "개발자 한마디",
       "이 프로젝트는 완전히 무료로, 혼자서 여가 시간에 개발하고 유지보수하고 있습니다. 수정이나 새 아이디어에 시간이 조금 더 걸릴 때 너그럽게 이해해 주셔서 감사합니다.\n\n버그나 기능 제안은 GitHub Issues에 남겨 주세요. SBrowserX를 이용해 주셔서 감사합니다! 😊",
       "알겠습니다",
       "↓ 끝까지 스크롤하세요",
       "해결된 issues",
-      "• #68: 동적 콘텐츠 로드 시 AMOLED 블랙 모드가 회색으로 되돌아가는 문제."
+      "• #81: 더보기 메뉴 및 검색 엔진 목록에서 순서를 바꾸면 항목이 원래대로 돌아가는 문제."
     ],
     "id": [
       "Yang baru di SBrowserX",
       "Sorotan",
-      "Terjemahan lebih cepat dan stabil, pemilih gaya ubin pintasan baru bergaya One UI, mode AMOLED lebih baik, perbaikan peralihan otomatis mode gelap, dan dukungan penuh 20 bahasa.",
+      "Wallpaper online diperbarui total dengan Bing Daily, Windows Spotlight (4K), NASA Space, dan mode Mix, perbaikan seret daftar (#81), ikon adaptif OneGlass (Eatos) baru, serta pewarnaan Material You yang lebih rapi.",
       "Fitur baru",
-      "• Dialog pilihan membulat One UI baru untuk gaya latar pintasan dengan aksen Material You: Klasik dan Hibrida (One UI).\n\n[[img:v164_tile_row]]\n\n[[img:v164_tile_dialog]]",
+      "• Wallpaper online kini mendukung 3 sumber (Bing Daily, Windows Spotlight 4K, NASA Space) dan mode Mix yang memprioritaskan foto baru hari ini.\n\n• Ditambahkan 5 interval rotasi (harian, tiap 6 jam, tiap 12 jam, tiap restart browser, manual saja) serta riwayat tanpa ulang hingga 500 wallpaper.\n\n[[img:v165_wp_settings]]\n\n• Galeri diperbarui dengan tab sumber, judul di tengah, tombol tutup di bawah, dan tombol Terapkan beraksen Material You atau biru Samsung.\n\n[[img:v165_wp_gallery]]",
       "Peningkatan & perbaikan",
-      "• Penerjemah lebih cepat dan andal: beralih cepat ke Google Chrome NMT tanpa menunggu lama, mempertahankan tautan pendek dan ikon, menerjemahkan waktu dan bagian dinamis, serta menjaga nama media berita besar.\n\n• Memperbaiki mode hitam AMOLED yang kembali abu-abu saat konten dinamis dimuat. Tombol kini selalu terlihat.\n\n• Memperbaiki peralihan otomatis mode gelap situs setelah mengubah tema secara manual.\n\n• Perbaikan ikon halaman awal, penghapusan banner Samsung Cloud, dan dukungan penuh 20 bahasa.",
+      "• Wallpaper halaman awal langsung diperbarui setelah diunduh dan ter-blur rapi di bawah bilah bawah pada ketiga tata letak tanpa ketukan tambahan.\n\n• Ikon OneGlass Graphite (Eatos) diperbarui menjadi ikon adaptif penuh dengan planet baru dan latar kaca grafit abu-abu gelap tanpa bingkai abu-abu lama (untuk transparansi penuh, gunakan paket Eatos via Theme Park).\n\n• Popup ekstensi kembali terbuka dari menu Lainnya dan tombol pengaturannya mengarah ke pengelola ekstensi.\n\n• Kustomisasi bilah bawah ringkas kini menyimpan tombol pilihan tanpa menyembunyikannya.\n\n• Memperbaiki seret dan simpan urutan di menu Lainnya dan daftar mesin pencari serta jarak bawah.\n\n• Ikon mesin pencari, pegangan seret, dan ikon Terjemahkan tidak lagi mewarisi aksen Material You.",
       "Dari pembuat",
       "Proyek ini dikembangkan dan dipelihara sepenuhnya gratis, sendirian di waktu luang saya. Terima kasih banyak atas pengertian dan kesabaran jika perbaikan atau ide baru memerlukan waktu lebih lama.\n\nJika menemukan bug atau punya saran fitur, GitHub Issues adalah tempat terbaik. Terima kasih telah menggunakan SBrowserX! 😊",
       "Mengerti, terima kasih",
       "↓ Gulir sampai ke bawah",
       "Issues ditutup",
-      "• #68: mode hitam AMOLED kembali abu-abu saat konten dinamis dimuat."
+      "• #81: item kembali ke posisi semula saat diurutkan ulang di menu Lainnya dan daftar mesin pencari."
     ],
     "vi": [
       "Có gì mới trong SBrowserX",
       "Điểm nổi bật",
-      "Dịch trang nhanh và ổn định hơn, hộp thoại chọn kiểu ô lối tắt phong cách One UI mới, cải thiện chế độ AMOLED, sửa lỗi tự động chuyển chế độ tối và hoàn thiện đủ 20 ngôn ngữ.",
+      "Làm mới hoàn toàn hình nền trực tuyến với Bing Daily, Windows Spotlight (4K), NASA Space và chế độ Mix, sửa lỗi kéo thả danh sách (#81), cập nhật biểu tượng thích ứng OneGlass (Eatos) và tinh chỉnh màu Material You.",
       "Tính năng mới",
-      "• Thêm hộp thoại chọn bo tròn phong cách One UI cho kiểu nền ô lối tắt với màu nhấn Material You: Cổ điển và Kết hợp (One UI).\n\n[[img:v164_tile_row]]\n\n[[img:v164_tile_dialog]]",
+      "• Hình nền trực tuyến nay hỗ trợ 3 nguồn (Bing Daily, Windows Spotlight 4K, NASA Space) và chế độ Mix ưu tiên ảnh mới trong ngày.\n\n• Thêm 5 chu kỳ đổi hình (hằng ngày, mỗi 6 giờ, mỗi 12 giờ, mỗi lần mở lại, chỉ thủ công) và lịch sử không lặp tới 500 hình.\n\n[[img:v165_wp_settings]]\n\n• Thư viện hình nền thiết kế lại với tab nguồn, tiêu đề căn giữa, nút đóng ở dưới và nút Áp dụng theo màu Material You hoặc xanh Samsung.\n\n[[img:v165_wp_gallery]]",
       "Cải tiến & sửa lỗi",
-      "• Trình dịch nhanh và ổn định hơn: chuyển ngay sang Google Chrome NMT không bị treo lâu, giữ nguyên liên kết ngắn và biểu tượng, dịch nhãn thời gian và phần tải động, giữ nguyên tên báo lớn.\n\n• Sửa lỗi chế độ đen AMOLED bị quay về màu xám khi tải nội dung động. Nút bật/tắt giờ luôn hiển thị.\n\n• Sửa lỗi tự động chuyển chế độ tối cho trang web sau khi chuyển chủ đề thủ công.\n\n• Cải thiện biểu tượng trang bắt đầu, bỏ biểu ngữ Samsung Cloud và hoàn thiện 20 ngôn ngữ.",
+      "• Hình nền trang bắt đầu cập nhật ngay sau khi tải và làm mờ gọn dưới thanh đáy ở cả ba bố cục mà không cần chạm thêm.\n\n• Biểu tượng OneGlass Graphite (Eatos) được cập nhật thành biểu tượng thích ứng tràn viền với hành tinh mới và nền kính than chì xám đậm không còn khung xám cũ (để trong suốt hoàn toàn, áp dụng gói Eatos qua Theme Park).\n\n• Cửa sổ tiện ích mở rộng hoạt động lại từ menu Thêm và nút cài đặt dẫn thẳng tới trình quản lý tiện ích.\n\n• Tùy chỉnh thanh đáy gọn giờ lưu đúng các nút đã chọn mà không bị ẩn.\n\n• Sửa lỗi kéo thả và lưu thứ tự trong tùy chỉnh menu và danh sách công cụ tìm kiếm cùng khoảng đệm dưới.\n\n• Biểu tượng công cụ tìm kiếm, tay cầm kéo và biểu tượng Dịch không còn bị nhuộm màu Material You.",
       "Từ tác giả",
       "Dự án này được phát triển và duy trì hoàn toàn miễn phí, bởi riêng tôi trong thời gian rảnh. Cảm ơn các bạn đã thông cảm và kiên nhẫn khi bản sửa lỗi hoặc ý tưởng mới cần thêm chút thời gian.\n\nNếu gặp lỗi hoặc muốn đề xuất tính năng, GitHub Issues là nơi tốt nhất. Cảm ơn bạn đã sử dụng SBrowserX! 😊",
       "Đã hiểu, cảm ơn",
       "↓ Cuộn xuống cuối danh sách",
       "Issues đã đóng",
-      "• #68: chế độ đen AMOLED bị quay về màu xám khi tải nội dung động."
+      "• #81: các mục bị bật lại khi sắp xếp trong tùy chỉnh menu Thêm và danh sách công cụ tìm kiếm."
     ],
     "nl": [
       "Nieuw in SBrowserX",
       "Hoogtepunten",
-      "Snellere en stabielere vertaling, nieuwe One UI-kiezer voor tegelstijl, verbeterde AMOLED-modus, fix voor automatisch schakelen naar de donkere modus en volledige ondersteuning voor 20 talen.",
+      "Online achtergronden volledig vernieuwd met Bing Daily, Windows Spotlight (4K), NASA Space en Mix-modus, fixes voor slepen en neerzetten (#81), een bijgewerkt OneGlass (Eatos)-icoon en nettere Material You-kleuring.",
       "Nieuwe functies",
-      "• Nieuw afgerond One UI-dialoogvenster voor de achtergrondstijl van snelkoppelingen met Material You-accent: Klassiek en Hybride (One UI).\n\n[[img:v164_tile_row]]\n\n[[img:v164_tile_dialog]]",
+      "• Online achtergronden ondersteunen nu 3 bronnen (Bing Daily, Windows Spotlight 4K, NASA Space) en een Mix-modus met voorrang voor de nieuwe foto van vandaag.\n\n• 5 wisselintervallen toegevoegd (dagelijks, elke 6 uur, elke 12 uur, bij elke herstart, alleen handmatig) en geschiedenis zonder herhaling tot 500 achtergronden.\n\n[[img:v165_wp_settings]]\n\n• Vernieuwde galerij met brontabbladen, gecentreerde titel, sluitknop onderaan en Toepassen-knop in Material You of Samsung-blauw.\n\n[[img:v165_wp_gallery]]",
       "Verbeteringen & fixes",
-      "• Snellere en betrouwbaardere vertaler: directe terugval naar Google Chrome NMT zonder lange wachttijd, behoud van korte links en pictogrammen, vertaling van tijdlabels en dynamische secties en behoud van bekende medianamen.\n\n• Opgelost dat de AMOLED-modus terugviel naar grijs bij dynamisch laden. De schakelaar is nu altijd zichtbaar.\n\n• Automatisch schakelen van de donkere modus voor websites na handmatig wisselen van thema opgelost.\n\n• Verbeterde startpaginapictogrammen, Samsung Cloud-banners verwijderd en 20 talen volledig ondersteund.",
+      "• Startpagina-achtergronden worden direct na het downloaden bijgewerkt en vervagen netjes onder de onderste balk in alle drie de indelingen zonder extra tikken.\n\n• OneGlass Graphite (Eatos)-icoon bijgewerkt naar een volledig adaptief icoon met de nieuwe planeet en donkergrijze grafietglasachtergrond zonder oud grijs kader (voor volledige transparantie gebruik je het Eatos-icoonpakket via Theme Park).\n\n• De extensies-pop-up opent weer via het Meer-menu en de instellingenknop opent de extensiebeheerder.\n\n• De compacte onderste balk slaat gekozen knoppen nu betrouwbaar op zonder ze te verbergen.\n\n• Slepen en opslaan in het Meer-menu en de zoekmachineslijst plus de onderste marge zijn hersteld.\n\n• Zoekmachine-iconen, sleepgrepen en het Vertaal-icoon krijgen geen Material You-accent meer.",
       "Van de auteur",
       "Dit project wordt volledig gratis, zelfstandig en in mijn vrije tijd ontwikkeld en onderhouden. Bedankt voor jullie begrip en geduld als fixes of nieuwe ideeën iets langer duren.\n\nVoor bugs of suggesties is GitHub Issues de beste plek. Bedankt voor het gebruiken van SBrowserX! 😊",
       "Begrepen, bedankt",
       "↓ Scroll helemaal naar beneden",
       "Gesloten issues",
-      "• #68: AMOLED-modus viel terug naar grijs bij dynamisch laden."
+      "• #81: items sprongen terug bij het herschikken in het Meer-menu en de zoekmachineslijst."
     ],
     "sw": [
       "Kilicho kipya katika SBrowserX",
       "Vivutio",
-      "Tafsiri ya haraka na thabiti zaidi, kichaguzi kipya cha One UI kwa mtindo wa vigae vya njia za mkato, hali bora ya AMOLED, marekebisho ya kubadilisha hali ya giza kiotomatiki na usaidizi kamili wa lugha 20.",
+      "Mandhari ya mtandaoni yameboreshwa kabisa kwa Bing Daily, Windows Spotlight (4K), NASA Space na hali ya Mix, marekebisho ya kuburuta orodha (#81), ikoni mpya ya OneGlass (Eatos) na rangi safi zaidi za Material You.",
       "Vipengele vipya",
-      "• Imeongezwa kisanduku cha mviringo cha One UI cha kuchagua mtindo wa mandharinyuma ya njia za mkato chenye rangi ya Material You: Klasiki na Mseto (One UI).\n\n[[img:v164_tile_row]]\n\n[[img:v164_tile_dialog]]",
+      "• Mandhari ya mtandaoni sasa yanatumia vyanzo 3 (Bing Daily, Windows Spotlight 4K, NASA Space) na hali ya Mix inayopa kipaumbele picha mpya ya leo.\n\n• Imeongezwa mizunguko 5 (kila siku, kila saa 6, kila saa 12, kila kuanza upya, kwa mkono pekee) na historia isiyorudia hadi mandhari 500.\n\n[[img:v165_wp_settings]]\n\n• Matunzio yameboreshwa kwa vichupo vya vyanzo, kichwa cha katikati, kitufe cha kufunga chini na kitufe cha Tumia cha Material You au bluu ya Samsung.\n\n[[img:v165_wp_gallery]]",
       "Maboresho na marekebisho",
-      "• Kitafsiri cha haraka na thabiti: kuhamia Google Chrome NMT mara moja bila kusubiri sana, kuhifadhi viungo vifupi na aikoni, kutafsiri muda na sehemu zinazopakiwa baadaye, na kuhifadhi majina ya vyombo vikubwa vya habari.\n\n• Imerekebishwa hali nyeusi ya AMOLED iliyorudi kuwa kijivu maudhui mapya yanapopakiwa. Swichi sasa inaonekana kila wakati.\n\n• Imerekebishwa hali ya giza ya kiotomatiki kwa tovuti baada ya kubadilisha mandhari kwa mkono.\n\n• Kuboreshwa kwa aikoni za ukurasa wa mwanzo, kuondoa mabango ya Samsung Cloud na kukamilisha lugha 20.",
+      "• Mandhari ya ukurasa wa mwanzo husasishwa mara tu baada ya kupakuliwa na kufifishwa vizuri chini ya upau wa chini katika mipangilio yote mitatu bila kubonyeza tena.\n\n• Ikoni ya OneGlass Graphite (Eatos) imesasishwa kuwa ikoni kamili yenye sayari mpya na mandhari ya kioo cha grafite ya kijivu iliyokolea bila fremu ya kijivu ya zamani (kwa uwazi kamili, tumia kifurushi cha Eatos kupitia Theme Park).\n\n• Dirisha la viendelezi hufunguka tena kutoka menyu ya Zaidi na kitufe chake cha mipangilio hufungua meneja wa viendelezi.\n\n• Upau mfupi wa chini sasa huhifadhi vitufe ulivyochagua bila kuvificha.\n\n• Kuburuta na kuhifadhi mpangilio kwenye menyu ya Zaidi na orodha ya injini za utafutaji pamoja na nafasi ya chini vimerekebishwa.\n\n• Ikoni za injini za utafutaji, vipini vya kuburuta na ikoni ya Tafsiri hazichukui tena rangi ya Material You.",
       "Kutoka kwa mwandishi",
       "Mradi huu unatengenezwa na kudumishwa bure kabisa, peke yangu katika muda wangu wa mapumziko. Asante sana kwa uelewa na subira yako.\n\nKwa hitilafu au mapendekezo, GitHub Issues ndio mahali bora. Asante kwa kutumia SBrowserX! 😊",
       "Nimeelewa, asante",
       "↓ Sogeza hadi mwisho",
       "Issues zilizofungwa",
-      "• #68: hali nyeusi ya AMOLED kurudi kuwa kijivu maudhui yanapopakiwa."
+      "• #81: vipengele vilirudi nyuma wakati wa kupanga upya kwenye menyu ya Zaidi na orodha ya injini za utafutaji."
     ],
     "en": [
       "What's new in SBrowserX",
       "Highlights",
-      "Faster and more reliable page translation, a refined One UI picker for Shortcut tile style, improved AMOLED dark mode, a fix for automatic dark mode switching, cleaner settings, and full 20-language coverage.",
+      "Online wallpapers completely overhauled with Bing Daily, Windows Spotlight (4K), NASA Space, and Mix mode, plus drag-and-drop fixes (#81), an updated OneGlass Graphite (Eatos) icon, and cleaner Material You tinting.",
       "New features",
-      "• Added a rounded One UI picker dialog for Shortcut tile style with Material You accent support. Choose between Classic (clean translucent dark tile) and Hybrid (One UI) (adaptive background tuned for both light and dark themes).\n\n[[img:v164_tile_row]]\n\n[[img:v164_tile_dialog]]",
+      "• Online wallpapers now support 3 sources (Bing Daily, Windows Spotlight 4K, NASA Space) and a Mix mode that prioritizes today's unseen photo.\n\n• Added 5 rotation intervals (Daily, Every 6 hours, Every 12 hours, Every browser restart, Manual only) and expanded no-repeat history up to 500 wallpapers.\n\n[[img:v165_wp_settings]]\n\n• Redesigned the online wallpaper gallery with source tabs, a centered title, a bottom close button, and a Material You Apply button with Samsung blue fallback.\n\n[[img:v165_wp_gallery]]",
       "Improvements & fixes",
-      "• Improved page translator speed and reliability: faster fallback to Google Chrome NMT without long stalls, all clickable links (including short footer links) keep their styling and behavior, inline icons and layout are preserved, relative time labels and late-loading sections are translated, major news outlet names stay unchanged, and hidden duplicate text is skipped.\n\n• Fixed AMOLED black mode reverting to grey as dynamic content loads. The AMOLED toggle is now always visible in Dark Mode settings, even in Light Mode and when opened from Settings Search.\n\n• Fixed automatic Dark Mode switching for websites after manually toggling between Light and Dark mode in the browser.\n\n• Refined Start Page favicon handling and removed redundant promotions and Samsung Cloud banner prompts in settings.\n\n• Completed 20-language coverage across What's New, Version History, and settings search with automatic English fallback.\n\n• Smoother overall performance and more efficient Start Page memory usage.",
+      "• Start Page wallpapers now update immediately after download and blur properly under the bottom bar across all three layouts without extra taps.\n\n• Updated the OneGlass Graphite (Eatos) launcher icon to a full-bleed adaptive icon with the new planet and a dark grey graphite glass background without the legacy grey tray (for full wallpaper transparency, apply Eatos icon pack via Theme Park).\n\n• The extensions popup opens from the More Menu again, and its settings button leads to the extensions manager.\n\n• Compact bottom bar customization now saves your chosen buttons without hiding them.\n\n• Fixed drag-and-drop reordering and saving in More Menu customization and search engine lists, plus the bottom padding above the navigation bar.\n\n• Search engine icons, drag handles, and the Translate icon in More Menu customization no longer inherit Material You accent tint (More Menu colors remain intact).",
       "From the author",
       "This project is developed and maintained completely free of charge, on my own and in my free time. I really appreciate your understanding and patience when fixes or new ideas take a bit longer.\n\nIf you find a bug or want to suggest a feature, GitHub Issues is the best place: social media and chats get too many notifications, so things can easily get missed. Thank you for using SBrowserX and helping make it better! 😊",
       "Got it, thanks",
       "↓ Scroll to the bottom",
       "Closed issues",
-      "• #68: AMOLED black mode reverting to grey on dynamic content load."
+      "• #81: Items snapped back when reordering in More Menu customization and search engine lists."
     ]
   },
   "welcome": {
@@ -654,6 +654,11 @@
   "history": {
     "en": [
       [
+        "v1.6.5",
+        "Online wallpaper sources, OneGlass icon & drag-and-drop fixes",
+        "• Added Bing Daily, Windows Spotlight (4K), NASA Space, and Mix wallpapers with 5 rotation intervals, fresh-first priority, gallery tabs, and instant bottom bar blur refresh.\n\n• Fixed reordering (#81), search engine padding, Translate and list icon tinting, extensions popup, compact toolbar saving, and updated the OneGlass adaptive icon."
+      ],
+      [
         "v1.6.4",
         "Translator polish, One UI tile picker & AMOLED fixes",
         "• Added a rounded One UI picker for Shortcut tile style (Classic and Hybrid (One UI)) with Material You accent.\n\n• Faster, more reliable page translation preserving short links, icons, timestamps, and news outlet names; fixed AMOLED black mode (#68) and automatic Dark Mode switching; completed 20-language coverage."
@@ -750,6 +755,11 @@
       ]
     ],
     "ru": [
+      [
+        "v1.6.5",
+        "Источники онлайн-обоев, иконка OneGlass и фикс перетаскивания",
+        "• Добавлены Bing Daily, Windows Spotlight (4K), NASA Космос и Микс с 5 интервалами смены, приоритетом свежих обоев, вкладками в галерее и мгновенным размытием под нижней панелью.\n\n• Исправлено перетаскивание (#81), отступ списка поисковиков, покраска иконок, окно дополнений, сохранение компактной панели и обновлена адаптивная иконка OneGlass."
+      ],
       [
         "v1.6.4",
         "Улучшение переводчика, выбор подложки ярлыков и фикс AMOLED",
@@ -848,6 +858,11 @@
     ],
     "uk": [
       [
+        "v1.6.5",
+        "Джерела онлайн-шпалер, іконка OneGlass і фікс перетягування",
+        "• Додано Bing Daily, Windows Spotlight (4K), NASA Космос і Мікс із 5 інтервалами, пріоритетом свіжих шпалер та вкладками в галереї.\n\n• Виправлено перетягування (#81), відступ, фарбування іконок, вікно розширень, компактну панель та оновлено іконку OneGlass."
+      ],
+      [
         "v1.6.4",
         "Покращення перекладача, стиль ярликів та фікс AMOLED",
         "• Додано діалог One UI для вибору стилю підкладки ярликів із акцентом Material You.\n\n• Прискорено перекладач, виправлено AMOLED (#68) та автоперемикання темної теми, завершено переклад на 20 мов."
@@ -944,6 +959,11 @@
       ]
     ],
     "es": [
+      [
+        "v1.6.5",
+        "Fuentes de fondos en línea, icono OneGlass y corrección de arrastre",
+        "• Se añadieron Bing Daily, Windows Spotlight (4K), NASA Space y Mix con 5 intervalos, prioridad a fotos nuevas y pestañas en la galería.\n\n• Corrección de arrastre (#81), margen inferior, tintado de iconos, ventana de extensiones, barra compacta e icono OneGlass actualizado."
+      ],
       [
         "v1.6.4",
         "Mejoras del traductor, selector One UI y corrección AMOLED",
@@ -1042,6 +1062,11 @@
     ],
     "pt": [
       [
+        "v1.6.5",
+        "Fontes de papéis de parede, ícone OneGlass e arraste corrigido",
+        "• Adicionados Bing Daily, Windows Spotlight (4K), NASA Space e Mix com 5 intervalos, prioridade para fotos novas e abas na galeria.\n\n• Corrigidos arraste (#81), margem inferior, cores de ícones, popup de extensões, barra compacta e ícone OneGlass."
+      ],
+      [
         "v1.6.4",
         "Melhorias no tradutor, seletor One UI e correção AMOLED",
         "• Novo seletor One UI para o estilo de fundo dos atalhos.\n\n• Tradutor mais rápido, correção AMOLED (#68) e da troca automática de tema escuro, e 20 idiomas completos."
@@ -1138,6 +1163,11 @@
       ]
     ],
     "de": [
+      [
+        "v1.6.5",
+        "Online-Hintergründe, OneGlass-Icon & Drag-and-Drop-Fixes",
+        "• Bing Daily, Windows Spotlight (4K), NASA Space und Mix mit 5 Intervallen, Neuheiten-Priorität und Galerie-Tabs hinzugefügt.\n\n• Sortierung (#81), unterer Abstand, Icon-Färbung, Erweiterungen-Popup, kompakte Leiste und OneGlass-Icon verbessert."
+      ],
       [
         "v1.6.4",
         "Übersetzer-Verbesserungen, One-UI-Dialog und AMOLED-Fix",
@@ -1236,6 +1266,11 @@
     ],
     "fr": [
       [
+        "v1.6.5",
+        "Sources de fonds en ligne, icône OneGlass et glisser-déposer",
+        "• Ajout de Bing Daily, Windows Spotlight (4K), NASA Space et Mix avec 5 intervalles, priorité aux nouveautés et onglets de galerie.\n\n• Corrections du glisser-déposer (#81), marge inférieure, teinte des icônes, popup des extensions, barre compacte et icône OneGlass."
+      ],
+      [
         "v1.6.4",
         "Améliorations du traducteur, sélecteur One UI et correctif AMOLED",
         "• Nouveau sélecteur One UI pour le style des tuiles de raccourcis.\n\n• Traducteur plus rapide, correctif AMOLED (#68) et du mode sombre automatique, 20 langues complètes."
@@ -1332,6 +1367,11 @@
       ]
     ],
     "it": [
+      [
+        "v1.6.5",
+        "Fonti sfondi online, icona OneGlass e fix trascinamento",
+        "• Aggiunti Bing Daily, Windows Spotlight (4K), NASA Space e Mix con 5 intervalli, priorità alle nuove foto e schede nella galleria.\n\n• Corretti trascinamento (#81), margine inferiore, colori icone, popup estensioni, barra compatta e icona OneGlass."
+      ],
       [
         "v1.6.4",
         "Miglioramenti al traduttore, selettore One UI e fix AMOLED",
@@ -1430,6 +1470,11 @@
     ],
     "pl": [
       [
+        "v1.6.5",
+        "Źródła tapet online, ikona OneGlass i poprawki przeciągania",
+        "• Dodano Bing Daily, Windows Spotlight (4K), NASA Space i Mix z 5 interwałami, priorytetem świeżych zdjęć i kartami galerii.\n\n• Poprawiono przeciąganie (#81), dolny odstęp, kolory ikon, okno rozszerzeń, kompaktowy pasek i ikonę OneGlass."
+      ],
+      [
         "v1.6.4",
         "Ulepszenia tłumacza, wybór stylu skrótów i poprawka AMOLED",
         "• Nowy wybór stylu tła skrótów w stylu One UI.\n\n• Szybszy tłumacz, poprawka AMOLED (#68) i automatycznego trybu ciemnego, pełne 20 języków."
@@ -1526,6 +1571,11 @@
       ]
     ],
     "tr": [
+      [
+        "v1.6.5",
+        "Çevrimiçi duvar kağıdı kaynakları, OneGlass simgesi ve sıralama düzeltmesi",
+        "• 5 aralıklı ve yeni fotoğraf öncelikli Bing Daily, Windows Spotlight (4K), NASA Space ve Mix modu ile galeri sekmeleri eklendi.\n\n• Sıralama (#81), alt boşluk, simge renkleri, uzantılar penceresi, kompakt çubuk ve OneGlass simgesi iyileştirildi."
+      ],
       [
         "v1.6.4",
         "Çevirmen iyileştirmeleri, One UI seçici ve AMOLED düzeltmesi",
@@ -1624,6 +1674,11 @@
     ],
     "ar": [
       [
+        "v1.6.5",
+        "مصادر خلفيات عبر الإنترنت وأيقونة OneGlass وإصلاح السحب",
+        "• إضافة Bing Daily وWindows Spotlight (4K) وNASA Space وMix مع 5 فترات تبديل وأولوية للصور الجديدة وتبويبات المعرض.\n\n• إصلاح السحب (#81) والهامش السفلي وألوان الأيقونات ونافذة الإضافات والشريط المدمج وتحديث أيقونة OneGlass."
+      ],
+      [
         "v1.6.4",
         "تحسين المترجم ومنتقي One UI وإصلاح AMOLED",
         "• منتقي جديد بنمط One UI لخلفية الاختصارات.\n\n• مترجم أسرع، إصلاح AMOLED (#68) والوضع الداكن التلقائي، و20 لغة كاملة."
@@ -1720,6 +1775,11 @@
       ]
     ],
     "fa": [
+      [
+        "v1.6.5",
+        "منابع پس زمینه آنلاین، آیکون OneGlass و اصلاح جابجایی",
+        "• افزودن Bing Daily، Windows Spotlight (4K)، NASA Space و Mix با 5 بازه تغییر، اولویت تصویر تازه و زبانه های گالری.\n\n• اصلاح کشیدن (#81)، فاصله پایین، رنگ آیکون ها، پنجره افزونه ها، نوار فشرده و آیکون OneGlass."
+      ],
       [
         "v1.6.4",
         "بهبود مترجم، انتخابگر One UI و رفع AMOLED",
@@ -1818,6 +1878,11 @@
     ],
     "hi": [
       [
+        "v1.6.5",
+        "ऑनलाइन वॉलपेपर स्रोत, OneGlass आइकन और ड्रैग फिक्स",
+        "• Bing Daily, Windows Spotlight (4K), NASA Space और Mix के साथ 5 अंतराल, नई फोटो प्राथमिकता और गैलरी टैब जोड़े गए।\n\n• ड्रैग-एंड-ड्रॉप (#81), पैडिंग, आइकन टिंट, एक्सटेंशन पॉपअप, कॉम्पैक्ट बार और OneGlass आइकन सुधारे गए।"
+      ],
+      [
         "v1.6.4",
         "अनुवादक सुधार, One UI पिकर और AMOLED फिक्स",
         "• शॉर्टकट टाइल शैली के लिए नया One UI पिकर।\n\n• तेज़ अनुवादक, AMOLED फिक्स (#68), स्वचालित डार्क मोड फिक्स और 20 भाषाएं।"
@@ -1914,6 +1979,11 @@
       ]
     ],
     "zh": [
+      [
+        "v1.6.5",
+        "在线壁纸多来源、OneGlass 图标与拖动修复",
+        "• 新增 Bing Daily、Windows Spotlight (4K)、NASA Space 与混合模式，支持 5 种间隔、新图优先与图库标签页。\n\n• 修复拖动排序 (#81)、底部间距、图标着色、扩展弹窗、精简底栏并更新 OneGlass 图标。"
+      ],
       [
         "v1.6.4",
         "翻译优化、One UI 图标选择器与 AMOLED 修复",
@@ -2012,6 +2082,11 @@
     ],
     "ja": [
       [
+        "v1.6.5",
+        "オンライン壁紙刷新、OneGlass アイコンと並べ替え修正",
+        "• Bing Daily、Windows Spotlight (4K)、NASA Space、ミックスモード、5 つの更新間隔、新着優先とギャラリータブを追加。\n\n• 並べ替え (#81)、余白、アイコン着色、拡張ポップアップ、コンパクトバー、OneGlass アイコンを改善。"
+      ],
+      [
         "v1.6.4",
         "翻訳改善、One UI タイル選択、AMOLED 修正",
         "• One UI スタイルのショートカットタイル選択ダイアログを追加。\n\n• 翻訳の高速化、AMOLED 修正 (#68)、自動ダークモード修正、20言語完全対応。"
@@ -2108,6 +2183,11 @@
       ]
     ],
     "ko": [
+      [
+        "v1.6.5",
+        "온라인 배경화면 소스, OneGlass 아이콘 및 정렬 수정",
+        "• Bing Daily, Windows Spotlight (4K), NASA Space, 믹스 모드와 5가지 주기, 신작 우선 및 갤러리 탭 추가.\n\n• 정렬 (#81), 하단 여백, 아이콘 색상, 확장 팝업, 간소화 바 및 OneGlass 아이콘 개선."
+      ],
       [
         "v1.6.4",
         "번역기 개선, One UI 타일 선택 및 AMOLED 수정",
@@ -2206,6 +2286,11 @@
     ],
     "id": [
       [
+        "v1.6.5",
+        "Sumber wallpaper online, ikon OneGlass & perbaikan seret",
+        "• Menambahkan Bing Daily, Windows Spotlight (4K), NASA Space, dan Mix dengan 5 interval, prioritas foto baru, dan tab galeri.\n\n• Perbaikan seret (#81), jarak bawah, warna ikon, popup ekstensi, bilah ringkas, dan ikon OneGlass."
+      ],
+      [
         "v1.6.4",
         "Peningkatan penerjemah, pemilih One UI & perbaikan AMOLED",
         "• Pemilih gaya latar pintasan baru bergaya One UI.\n\n• Penerjemah lebih cepat, perbaikan AMOLED (#68) dan mode gelap otomatis, serta 20 bahasa lengkap."
@@ -2302,6 +2387,11 @@
       ]
     ],
     "vi": [
+      [
+        "v1.6.5",
+        "Nguồn hình nền trực tuyến, biểu tượng OneGlass & sửa kéo thả",
+        "• Thêm Bing Daily, Windows Spotlight (4K), NASA Space và Mix với 5 chu kỳ, ưu tiên ảnh mới và tab thư viện.\n\n• Sửa kéo thả (#81), đệm dưới, màu biểu tượng, popup tiện ích, thanh gọn và biểu tượng OneGlass."
+      ],
       [
         "v1.6.4",
         "Cải thiện trình dịch, bộ chọn One UI và sửa AMOLED",
@@ -2400,6 +2490,11 @@
     ],
     "nl": [
       [
+        "v1.6.5",
+        "Online achtergronden, OneGlass-icoon & sleepfixes",
+        "• Bing Daily, Windows Spotlight (4K), NASA Space en Mix met 5 intervallen, voorrang voor nieuwe foto's en galerijtabs toegevoegd.\n\n• Slepen (#81), marge, icoonkleuren, extensies-pop-up, compacte balk en OneGlass-icoon verbeterd."
+      ],
+      [
         "v1.6.4",
         "Vertalerverbeteringen, One UI-kiezer en AMOLED-fix",
         "• Nieuwe One UI-kiezer voor tegelstijl van snelkoppelingen.\n\n• Snellere vertaler, AMOLED-fix (#68) en automatische donkere modus, 20 talen compleet."
@@ -2496,6 +2591,11 @@
       ]
     ],
     "sw": [
+      [
+        "v1.6.5",
+        "Vyanzo vya mandhari, ikoni ya OneGlass & marekebisho ya kuburuta",
+        "• Bing Daily, Windows Spotlight (4K), NASA Space na Mix zenye mizunguko 5, kipaumbele cha picha mpya na vichupo vya matunzio vimeongezwa.\n\n• Kuburuta (#81), nafasi ya chini, rangi za ikoni, dirisha la viendelezi, upau mfupi na ikoni ya OneGlass vimeboreshwa."
+      ],
       [
         "v1.6.4",
         "Maboresho ya kitafsiri, kichaguzi One UI na marekebisho AMOLED",

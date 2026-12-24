@@ -21,7 +21,7 @@ On the device, `src/check/candidates.ts` splits each finished reply into sentenc
 
 ## Decision request and flag
 
-The best three pairs go in one request (15 s timeout) to the shared decision connection ("판단 모델 연결", or the learning connection when left as "AI 학습 연결과 같음"), using the chosen "판단 모델" or the connection's default decision model. Each pair becomes one yes-or-no question accompanied by the player's last message and the surrounding sentences (two before, one after).
+The best three pairs go in one request (15 s timeout) to the shared decision connection ("판단 모델 연결", or the learning connection when left as "AI 학습 연결과 같음"), using the chosen "판단 모델" or the connection's default decision model. Each pair becomes one yes-or-no question accompanied by the player's last message and the surrounding sentences (two before, one after). The player may change its criteria ([Prompts](settings.md#prompts)).
 
 The surest answer of at least **0.9** (`CONTRADICTS`) places a **"연속성 확인 · 1"** pill under the reply (or under its bubble in the bubble layout, `src/ui/message.tsx`).
 

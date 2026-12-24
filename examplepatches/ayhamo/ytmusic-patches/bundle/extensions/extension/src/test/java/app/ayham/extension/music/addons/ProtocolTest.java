@@ -9,7 +9,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 import org.junit.Test;
@@ -23,14 +22,13 @@ public class ProtocolTest {
         assertEquals("application/json", r.headers.get("Accept"));
         assertEquals("Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:159.0) Gecko/20100101 Firefox/159.0", r.headers.get("User-Agent"));
         assertEquals(45000, r.timeoutMs);
-        assertFalse(Protocol.USER_AGENT.toLowerCase(Locale.ROOT).contains("bitchord"));
     }
 
     @Test
     public void audioFetchSendsTheStreamHeadersRangeAndOurAgent() {
         Map<String, String> h = new LinkedHashMap<>();
         h.put("X-Token", "abc");
-        h.put("user-agent", "BitChord/1.9");
+        h.put("user-agent", "OtherApp/1.9");
         h.put("Range", "bytes=5-");
         Protocol.Request r = Protocol.audio("https://cdn/x.flac", h, "bytes=100-");
         assertEquals(Arrays.asList("X-Token", "Range", "Accept-Encoding", "User-Agent"), new ArrayList<>(r.headers.keySet()));
@@ -102,7 +100,7 @@ public class ProtocolTest {
         assertFalse(Protocol.allowed("https://a.localhost/x", false));
         assertTrue(Protocol.allowed("https://localhost/x", true));
         assertTrue(Protocol.allowed("https://localhost.example/x", false));
-        // the same device written other ways (extension step 2, 6a1acb0)
+        // the same device written other ways (extension step 2, b3af19d)
         for (String h : new String[]{"127.0.0.2", "2130706433", "0x7f000001", "0177.0.0.1", "127.1", "0.0.0.0", "0",
                 "localhost.", "a.localhost.", "[::]", "[0:0:0:0:0:0:0:0]", "[::ffff:127.0.0.1]", "[::ffff:7f00:1]",
                 "[0:0:0:0:0:ffff:7f00:2]", "[::127.0.0.1]", "[::1%25lo]", "2130706433:8443"})
@@ -124,7 +122,7 @@ public class ProtocolTest {
         j.put("id", "x");
         j.put("resources", Arrays.<Object>asList("Search", "STREAM"));
         j.put("allowDownloads", 0.0);
-        j.put("bitchordAuth", "yes");
+        j.put("someAppAuth", "yes");
         Map<String, Object> lim = new LinkedHashMap<>();
         lim.put("streamsPerMinute", "30/min");
         lim.put("uncachedPerHour", 0.5);
@@ -141,6 +139,24 @@ public class ProtocolTest {
         assertFalse(Protocol.readManifest(j).usable);
         j.put("id", " ");
         assertNull(Protocol.readManifest(j));
+    }
+
+    @Test
+    public void anyKeyEndingInAuthNeedsItsOwnApp() {
+        for (Object on : new Object[]{true, 1.0, 2.0, "1", "true", "yes", "on", " Yes "}) assertTrue("" + on, needsOfficial("someAppAuth", on));
+        assertTrue(needsOfficial("Auth", true));
+        for (Object off : new Object[]{false, 0.0, "0", "", "no", "maybe", null, new LinkedHashMap<String, Object>()}) assertFalse("" + off, needsOfficial("someAppAuth", off));
+        for (String key : new String[]{"someAppauth", "auth", "AUTH", "someAppAUTH", "AuthKey", "authMode", "author"}) assertFalse(key, needsOfficial(key, true));
+        Map<String, Object> nested = new LinkedHashMap<>();
+        nested.put("someAppAuth", true);
+        assertFalse("only the top level counts", needsOfficial("behaviorHints", nested));
+    }
+
+    private static boolean needsOfficial(String key, Object value) {
+        Map<String, Object> j = new LinkedHashMap<>();
+        j.put("id", "x");
+        j.put(key, value);
+        return Protocol.readManifest(j).needsOfficial;
     }
 
     @Test

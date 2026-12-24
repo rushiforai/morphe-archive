@@ -64,7 +64,7 @@ public final class TrackerBlocker {
     private static final String[] BLOCKED_DOMAINS = {
             // Attribution
             "adjust.com", "adjust.io", "adjust.world", "adjust.net.in",
-            "branch.io",
+            // Branch is not blocked by host: see BRANCH_LINK_PATHS.
             // Marketing / engagement. Some apps also deliver push alerts
             // through Braze; see keepBraze().
             "braze.com", "braze.eu", "appboy.com",
@@ -179,6 +179,9 @@ public final class TrackerBlocker {
             "api-diagnostics.revenuecat.com", // RevenueCat SDK diagnostics, not purchases
             // NPS (2.15.0)
             "events.mapbox.com", // Mapbox map usage events
+            // Groupon (26.20.1)
+            "bloomreach.co", // Bloomreach Engagement (Exponea CDP) behavioral events: groupon-api / msdk hosts
+            "exponea.com", // Exponea / Bloomreach Engagement SDK default collection host
             // Google Analytics / Firebase Analytics upload
             "app-measurement.com", "google-analytics.com",
             // Google Ads conversion tracking (not ad serving)
@@ -203,6 +206,8 @@ public final class TrackerBlocker {
             "quantserve.com", "quantcount.com", // Quantcast measurement
             "tahoe-analytics.publishers.advertising.a2z.com", // Amazon publisher ad analytics
             "apcdp.apnews.com", // AP News BlueConic customer-data platform
+            // Amazon Alexa (2.2.739222.0)
+            "minerva.devices.a2z.com", // Amazon device metrics
             // SiriusXM (2610.4.0)
             "evergage.com", // Salesforce Personalization (Evergage)
             // The Weather Channel (16.31.0): event pipelines, marketing engagement,
@@ -252,6 +257,13 @@ public final class TrackerBlocker {
             "p55abnw2pnsz0bo.icu",
             "1y69gy2mdzaltz1.icu",
             "gm38duxoihbmy5o.icu",
+            // Xbox (2612.1.1). Microsoft's own telemetry pipes. Xbox Live
+            // services (xboxlive.com), sign-in (login.live.com, XAL), and
+            // Sentry crash reporting are left alone.
+            "events.data.microsoft.com", // 1DS / OneCollector (mobile.events.data.microsoft.com, browser.events.data.microsoft.com)
+            "in.appcenter.ms", // App Center analytics ingest, not Distribute (install.appcenter.ms)
+            "dc.services.visualstudio.com", "dc-int.services.visualstudio.com", // Application Insights ingest
+            "applicationinsights.io", // Application Insights (breeze.aimon.applicationinsights.io)
     };
 
     /**
@@ -308,6 +320,29 @@ public final class TrackerBlocker {
             // the reader's ID and their read list.
             {"data-ai.washingtonpost.com", "/collections/api/v1/articles"},
     };
+
+    /**
+     * Branch serves both shared links and tracking from branch.io. These calls
+     * open a shared link at the right item (install and open return the link's
+     * data) and create the links the app shares. Every other Branch call
+     * (events, page views, identity, cross-platform IDs) is blocked.
+     */
+    private static final String BRANCH_DOMAIN = "branch.io";
+    private static final String[] BRANCH_LINK_PATHS = {
+            "/v1/install", "/v1/open", "/v1/url", "/v1/qr-code", "/v1/app-link-settings",
+    };
+
+    private static boolean isBlockedBranchPath(String host, String path) {
+        if (!matches(host, BRANCH_DOMAIN)) {
+            return false;
+        }
+        for (String allowed : BRANCH_LINK_PATHS) {
+            if (path.startsWith(allowed)) {
+                return false;
+            }
+        }
+        return true;
+    }
 
     /** Overwritten to return true by a news app's Incognito reading patch. */
     public static boolean incognitoReading() {
@@ -398,6 +433,9 @@ public final class TrackerBlocker {
             return false;
         }
         String h = host.toLowerCase();
+        if (isBlockedBranchPath(h, path)) {
+            return true;
+        }
         for (String[] rule : BLOCKED_PATHS) {
             if (matches(h, rule[0]) && path.contains(rule[1])) {
                 return true;

@@ -181,11 +181,19 @@ public final class TwitchPlayback {
         }
     }
 
+    /** Injection point: Twitch read its switch "Automatically Pop-out Player". */
+    public static boolean autoPip(boolean original) {
+        return original && !Settings.isEnabled("no_auto_pip");
+    }
+
     /**
-     * Whether a live channel may open in the React Native theatre: Twitch's own answer ({@code live}),
-     * or false while the native player is chosen.
+     * Injection point: Twitch is about to open a live channel in the React Native theatre. False opens it in the
+     * native one, while that is chosen. Someone's phone crashed there and not in the other (issue 142), so the
+     * choice is on trial: when Twitch crashes twice in a row soon after this, the switch goes off.
      */
-    public static boolean routeLiveToReactNative(boolean live) {
-        return live && !Settings.isEnabled("native_player");
+    public static boolean routeToReactNative() {
+        if (!Settings.isEnabled("native_player")) return true;
+        Settings.onTrial("native_player");
+        return false;
     }
 }

@@ -1,0 +1,108 @@
+name: Pull request docs
+
+# Brings docs/apps.md, the issue forms' App dropdowns, and the README's app
+# counts in line with the patches on every pull request to dev, and commits the
+# changes to the pull request's branch. What it cannot fill in, such as the
+# section for a new app or a renamed patch, fails the run for a person to fix.
+#
+# Pull requests to main are left out: their branch is dev, and this workflow
+# does not push to dev.
+
+on:
+  pull_request:
+    branches:
+      - dev
+    types: [opened, synchronize, reopened]
+
+concurrency:
+  group: pr-docs-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  sync:
+    name: Sync docs with the patches
+    # A commit made with GITHUB_TOKEN does not start this workflow again.
+    if: github.actor != 'github-actions[bot]' && github.actor != 'dependabot[bot]'
+    permissions:
+      contents: write
+      packages: read
+    runs-on: ubuntu-24.04
+    env:
+      SAME_REPO: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name }}
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Cache Gradle
+        uses: burrunan/gradle-cache-action@v3
+        with:
+          job-id: morphe-build-v1
+
+      - name: Prefetch Gradle
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/prefetch_gradle.sh
+
+      # On a pull request GITHUB_REF_NAME is "<number>/merge", not "dev", so the
+      # bundle builds as it would on main: a devTarget version is listed without
+      # "(experimental)", as docs/apps.md lists it.
+      - name: List the patches
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          chmod +x ./gradlew
+          ./gradlew :patches:generatePatchesList -PpatchesList="$RUNNER_TEMP/patches-list.json"
+
+      - name: Fix the docs
+        id: fix
+        run: |
+          set +e
+          python .github/scripts/check_issue_forms.py --patches-list "$RUNNER_TEMP/patches-list.json" --fix \
+            | tee "$RUNNER_TEMP/docs-check.txt"
+          echo "status=${PIPESTATUS[0]}" >> "$GITHUB_OUTPUT"
+          git diff --quiet && echo "changed=false" >> "$GITHUB_OUTPUT" || echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Commit the changes
+        if: steps.fix.outputs.changed == 'true' && env.SAME_REPO == 'true'
+        env:
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -a -m "docs: Sync the supported apps with the patches"
+          git push origin "HEAD:refs/heads/$BRANCH"
+          {
+            echo "### Docs synced with the patches"
+            echo '```'
+            grep '^fixed: ' "$RUNNER_TEMP/docs-check.txt" | sed 's/^fixed: //'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Report
+        env:
+          STATUS: ${{ steps.fix.outputs.status }}
+          CHANGED: ${{ steps.fix.outputs.changed }}
+        run: |
+          if [ "$CHANGED" = "true" ] && [ "$SAME_REPO" != "true" ]; then
+            echo "::error::The docs are out of date. Run: python3 .github/scripts/check_issue_forms.py --patches-list patches-list.json --fix"
+            exit 1
+          fi
+          if [ "$STATUS" != "0" ]; then
+            echo "::error::docs/apps.md needs changes the script cannot make. See the Fix the docs step."
+            exit 1
+          fi

@@ -185,9 +185,9 @@ final class ModDialog {
                     }
                 });
             }
-            // Dismiss only via a button — no outside-touch, no back-button.
+            // Back can dismiss choices and confirmations with a passive cancel action.
             dialog.setCanceledOnTouchOutside(false);
-            dialog.setCancelable(labels != null);
+            dialog.setCancelable(labels != null || (negativeText != null && onNegative == null));
             dialog.show();
         } catch (Throwable ignored) {
         }

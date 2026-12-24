@@ -228,7 +228,7 @@ public class AnalyseQueueTest {
         run(s, Arrays.asList("a", "b", "c"), f);
         assertEquals(2, s.checked);
         assertTrue(s.stopped);
-        assertEquals("Analysis stopped: 2 / 3, 1 analysed now, 1 analysed before (Automix is off).", notes.get(notes.size() - 1));
+        assertEquals("Analysis stopped: 2 / 3, 1 analysed now, 1 analysed before (Automix v2 is off).", notes.get(notes.size() - 1));
     }
 
     @Test

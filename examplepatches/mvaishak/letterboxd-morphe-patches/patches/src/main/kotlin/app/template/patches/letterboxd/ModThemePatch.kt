@@ -128,12 +128,7 @@ internal val modThemeResourcePatch = resourcePatch {
 @Suppress("unused")
 val modThemePatch = bytecodePatch(
     name = "Appearance",
-    description = "In-app appearance controls, adjustable from the Letterboxd Mods screen without " +
-        "re-patching: a true-black OLED surface, a custom accent colour (presets or any hex), and " +
-        "the bottom-navigation selected style. Applied at runtime via resource overlays on " +
-        "Android 12 and later. Needs the \"Mod settings\" patch. If the separate \"Material You " +
-        "theme\" patch is also applied, its OLED and nav-bar-match switches are disabled here " +
-        "automatically — the two theming systems can't run at once.",
+    description = "Choose OLED black, accent colours, and navigation styles in Letterboxd Mods. Requires Android 12+.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LETTERBOXD)

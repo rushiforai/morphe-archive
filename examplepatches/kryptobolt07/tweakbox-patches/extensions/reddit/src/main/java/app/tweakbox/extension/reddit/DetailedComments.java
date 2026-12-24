@@ -484,6 +484,7 @@ public final class DetailedComments {
                     }
                     // This request does not pass the capture that keeps the local Saved list current.
                     if (!save) PersonalLists.unsaved(owner, model.commentId);
+                    else SavedPages.reset();
                 }
             } catch (Exception failure) {
                 Log.w(LOG_TAG, "Save mutation failed (" + failure.getClass().getSimpleName() + ")");
@@ -500,6 +501,14 @@ public final class DetailedComments {
                 Toast.makeText(activity, RecoveryInterceptor.label(key), Toast.LENGTH_SHORT).show();
             });
         });
+    }
+
+    /** The picture beside the title: the community's, or the account's for a post in a profile. */
+    private static String headerIcon(String community) {
+        String owner = ArchiveModel.profileOwner(community);
+        if (owner == null) return SubredditPicker.iconUrl(community);
+        String avatar = AuthorIcons.current().of(owner.toLowerCase(java.util.Locale.ROOT));
+        return avatar == null ? "" : avatar;
     }
 
     /**
@@ -529,10 +538,11 @@ public final class DetailedComments {
             String fallbackMedia = CommentProjection.asString(fields[9]);
 
             Entry enriched = cached(commentId);
-            String subreddit = CommentMarkdown.stripSubredditPrefix(
+            String named = CommentMarkdown.stripSubredditPrefix(
                     CommentProjection.firstNonEmpty(enriched == null ? null : enriched.subreddit, rawSubreddit));
+            String subreddit = named.startsWith("u/") ? "u_" + named.substring(2) : named;
             String subIcon = enriched != null && enriched.subredditIcon != null && !enriched.subredditIcon.isEmpty()
-                    ? enriched.subredditIcon : SubredditPicker.iconUrl(subreddit);
+                    ? enriched.subredditIcon : headerIcon(subreddit);
             String author = enriched == null ? null : enriched.author;
             boolean isOP = enriched != null && enriched.isOP;
             String parentAuthor = enriched == null ? null : enriched.parentAuthor;

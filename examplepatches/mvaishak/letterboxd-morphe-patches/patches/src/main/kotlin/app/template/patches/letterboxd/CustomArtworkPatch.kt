@@ -127,7 +127,7 @@ private object ArtworkResource
 @Suppress("unused")
 val customArtworkPatch = bytecodePatch(
     name = "Custom artwork",
-    description = "Choose local posters and backdrops from TMDB or an image URL, independently of your Letterboxd subscription.",
+    description = "Choose posters, backdrops, and title logos from TMDB or image URLs.",
     default = true,
 ) {
     compatibleWith(
@@ -136,7 +136,7 @@ val customArtworkPatch = bytecodePatch(
             packageName = "com.letterboxd.letterboxd",
             apkFileType = ApkFileType.APK,
             appIconColor = 0xFF8000,
-            targets = listOf(AppTarget(version = "3.5.4"), AppTarget(version = "3.5.6"), AppTarget(version = "3.6.7"), AppTarget(version = "3.6.9")),
+            targets = listOf(AppTarget(version = "3.5.4"), AppTarget(version = "3.5.6"), AppTarget(version = "3.6.7"), AppTarget(version = "3.6.9"), AppTarget(version = "3.6.14"), AppTarget(version = "3.6.15")),
         ),
     )
     dependsOn(modSettingsPatch, artworkResources)

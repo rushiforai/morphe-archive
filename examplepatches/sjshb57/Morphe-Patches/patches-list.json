@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.14.0",
+  "version": "1.15.0",
   "patches": [
     {
       "name": "Block Membership Web Pages",
@@ -119,12 +119,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1.3",
+              "version": "2.5.1.5",
               "versionCodes": {
-                "ARM64_V8A": 750,
-                "ARMEABI_V7A": 750,
-                "X86_64": 750,
-                "X86": 750
+                "ARM64_V8A": 752,
+                "ARMEABI_V7A": 752,
+                "X86_64": 752,
+                "X86": 752
               },
               "isExperimental": false,
               "minSdk": null,
@@ -454,12 +454,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1.3",
+              "version": "2.5.1.5",
               "versionCodes": {
-                "ARM64_V8A": 750,
-                "ARMEABI_V7A": 750,
-                "X86_64": 750,
-                "X86": 750
+                "ARM64_V8A": 752,
+                "ARMEABI_V7A": 752,
+                "X86_64": 752,
+                "X86": 752
               },
               "isExperimental": false,
               "minSdk": null,
@@ -624,12 +624,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1.3",
+              "version": "2.5.1.5",
               "versionCodes": {
-                "ARM64_V8A": 750,
-                "ARMEABI_V7A": 750,
-                "X86_64": 750,
-                "X86": 750
+                "ARM64_V8A": 752,
+                "ARMEABI_V7A": 752,
+                "X86_64": 752,
+                "X86": 752
               },
               "isExperimental": false,
               "minSdk": null,
@@ -656,12 +656,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1.3",
+              "version": "2.5.1.5",
               "versionCodes": {
-                "ARM64_V8A": 750,
-                "ARMEABI_V7A": 750,
-                "X86_64": 750,
-                "X86": 750
+                "ARM64_V8A": 752,
+                "ARMEABI_V7A": 752,
+                "X86_64": 752,
+                "X86": 752
               },
               "isExperimental": false,
               "minSdk": null,
@@ -752,12 +752,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1.3",
+              "version": "2.5.1.5",
               "versionCodes": {
-                "ARM64_V8A": 750,
-                "ARMEABI_V7A": 750,
-                "X86_64": 750,
-                "X86": 750
+                "ARM64_V8A": 752,
+                "ARMEABI_V7A": 752,
+                "X86_64": 752,
+                "X86": 752
               },
               "isExperimental": false,
               "minSdk": null,
@@ -880,12 +880,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1.3",
+              "version": "2.5.1.5",
               "versionCodes": {
-                "ARM64_V8A": 750,
-                "ARMEABI_V7A": 750,
-                "X86_64": 750,
-                "X86": 750
+                "ARM64_V8A": 752,
+                "ARMEABI_V7A": 752,
+                "X86_64": 752,
+                "X86": 752
               },
               "isExperimental": false,
               "minSdk": null,
@@ -912,12 +912,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1.3",
+              "version": "2.5.1.5",
               "versionCodes": {
-                "ARM64_V8A": 750,
-                "ARMEABI_V7A": 750,
-                "X86_64": 750,
-                "X86": 750
+                "ARM64_V8A": 752,
+                "ARMEABI_V7A": 752,
+                "X86_64": 752,
+                "X86": 752
               },
               "isExperimental": false,
               "minSdk": null,
@@ -1104,12 +1104,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1.3",
+              "version": "2.5.1.5",
               "versionCodes": {
-                "ARM64_V8A": 750,
-                "ARMEABI_V7A": 750,
-                "X86_64": 750,
-                "X86": 750
+                "ARM64_V8A": 752,
+                "ARMEABI_V7A": 752,
+                "X86_64": 752,
+                "X86": 752
               },
               "isExperimental": false,
               "minSdk": null,
@@ -3208,12 +3208,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1.3",
+              "version": "2.5.1.5",
               "versionCodes": {
-                "ARM64_V8A": 750,
-                "ARMEABI_V7A": 750,
-                "X86_64": 750,
-                "X86": 750
+                "ARM64_V8A": 752,
+                "ARMEABI_V7A": 752,
+                "X86_64": 752,
+                "X86": 752
               },
               "isExperimental": false,
               "minSdk": null,
@@ -4704,12 +4704,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1.3",
+              "version": "2.5.1.5",
               "versionCodes": {
-                "ARM64_V8A": 750,
-                "ARMEABI_V7A": 750,
-                "X86_64": 750,
-                "X86": 750
+                "ARM64_V8A": 752,
+                "ARMEABI_V7A": 752,
+                "X86_64": 752,
+                "X86": 752
               },
               "isExperimental": false,
               "minSdk": null,
@@ -5313,6 +5313,38 @@
       "options": []
     },
     {
+      "name": "Support Non-Xiaomi Devices",
+      "description": "Makes the Xiaomi Cloud system library optional to allow installation on non-Xiaomi devices.",
+      "default": true,
+      "category": "Misc",
+      "compatiblePackages": [
+        {
+          "packageName": "com.miui.player",
+          "name": "小米音乐",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.41.1.23-R",
+              "versionCodes": {
+                "ARM64_V8A": 4410123,
+                "ARMEABI_V7A": 4410123,
+                "X86_64": 4410123,
+                "X86": 4410123
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Unlock Icons",
       "description": "Unlocks locally available player icons and colors.",
       "default": true,
@@ -5429,12 +5461,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1.3",
+              "version": "2.5.1.5",
               "versionCodes": {
-                "ARM64_V8A": 750,
-                "ARMEABI_V7A": 750,
-                "X86_64": 750,
-                "X86": 750
+                "ARM64_V8A": 752,
+                "ARMEABI_V7A": 752,
+                "X86_64": 752,
+                "X86": 752
               },
               "isExperimental": false,
               "minSdk": null,

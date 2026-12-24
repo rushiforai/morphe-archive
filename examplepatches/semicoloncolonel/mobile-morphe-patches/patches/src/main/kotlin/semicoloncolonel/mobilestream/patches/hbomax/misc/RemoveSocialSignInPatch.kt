@@ -9,9 +9,7 @@ import semicoloncolonel.mobilestream.patches.hbomax.shared.Constants
 // In 7.14.0.530 it stayed off because the app set no Google client ID, so
 // this patch is a safeguard: it pins the screen's Google switch off in case a
 // later build or server config turns it on. Email and phone sign-in, and the
-// sign-in a subscription needs, are unchanged. The Android TV build does not
-// have this sign-in screen, so the patch is listed for the phone build only
-// and does nothing on the TV build.
+// sign-in a subscription needs, are unchanged.
 internal object EnableSignInWithGoogleFingerprint : Fingerprint(
     definingClass = "Lcom/discovery/gi/domain/unifiedauthentication/model/UnifiedAuthenticationScreenConfiguration;",
     name = "getEnableSignInWithGoogle",
@@ -20,15 +18,14 @@ internal object EnableSignInWithGoogleFingerprint : Fingerprint(
 
 @Suppress("unused")
 val removeSocialSignInPatch = bytecodePatch(
-    name = "Remove social sign-in (phone)",
-    description = "Keeps Sign in with Google turned off. The Android TV app has no such option, so this does nothing there.",
+    name = "Remove social sign-in",
+    description = "Keeps Sign in with Google turned off.",
 ) {
     category("Interface")
     compatibleWith(Constants.PHONE_COMPATIBILITY, Constants.STREAM_PHONE_COMPATIBILITY)
 
     execute {
-        // Morphe Manager offers this patch for every HBO Max build, including
-        // the Android TV build, which has no such screen. There it does nothing.
+        // A build without this sign-in screen is left unchanged.
         EnableSignInWithGoogleFingerprint.methodOrNull?.addInstructions(0, "const/4 v0, 0x0\nreturn v0")
     }
 }

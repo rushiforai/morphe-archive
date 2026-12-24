@@ -211,16 +211,17 @@ function Install-PinnedTool {
 
 function Test-HermescBinary {
     [CmdletBinding()]
-    param()
-    $exe = Get-ToolPath 'hermesc'
+    param([Parameter(Mandatory)][string]$Name)
+    $exe = Get-ToolPath $Name
+    $expected = [string](Get-ToolEntry -Name $Name).hbc
     if (-not $exe) { return }
     $r = Invoke-NativeCapture -FilePath $exe -ArgumentList @('-version') -TimeoutSec 60
     $text = $r.StdOut + $r.StdErr
     if ($text -match 'HBC bytecode version:\s*(\d+)') {
-        if ($Matches[1] -eq '98') { Write-Ok 'hermesc: HBC bytecode version 98' }
-        else { Write-Warning "hermesc 가 HBC $($Matches[1]) 을 보고합니다. Laftel 번들은 v98 입니다." }
+        if ($Matches[1] -eq $expected) { Write-Ok "${Name}: HBC bytecode version $expected" }
+        else { Write-Warning "$Name 이 HBC $($Matches[1]) 을 보고합니다. tools.lock.json 의 hbc 는 $expected 입니다." }
     }
-    else { Write-Warning "hermesc -version 출력을 해석하지 못했습니다 (exit $($r.ExitCode))." }
+    else { Write-Warning "$Name -version 출력을 해석하지 못했습니다 (exit $($r.ExitCode))." }
 }
 
 # ---------------------------------------------------------------------------
@@ -430,6 +431,7 @@ function Show-SetupStatus {
         @{ Name = 'morphe-desktop'; Optional = $false; Skipped = $false },
         @{ Name = 'jadx'; Optional = $false; Skipped = [bool]$SkipJadx },
         @{ Name = 'hermesc'; Optional = $false; Skipped = [bool]$SkipHermesc },
+        @{ Name = 'hermesc-98'; Optional = $false; Skipped = [bool]$SkipHermesc },
         @{ Name = 'apkeditor'; Optional = $true; Skipped = $false },
         @{ Name = 'hermes-dec'; Optional = $true; Skipped = $false }
     )
@@ -481,8 +483,10 @@ if ($InstallAndroidSdk) { Install-AndroidSdkPackage }
 Install-PinnedTool -Name 'morphe-desktop'
 if (-not $SkipJadx) { Install-PinnedTool -Name 'jadx' }
 if (-not $SkipHermesc) {
-    Install-PinnedTool -Name 'hermesc'
-    Test-HermescBinary
+    foreach ($name in 'hermesc', 'hermesc-98') {
+        Install-PinnedTool -Name $name
+        Test-HermescBinary -Name $name
+    }
 }
 if ($WithApkEditor) { Install-PinnedTool -Name 'apkeditor' }
 if ($WithHermesDec) { Install-HermesDec }

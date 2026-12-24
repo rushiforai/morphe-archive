@@ -6,7 +6,7 @@ import app.morphe.patcher.patch.Compatibility
 
 object Constants {
     /**
-     * Verified against the decompiled `apps/sigstick/5.28.1/5.28.1` (versionCode 249).
+     * Verified against the decompiled `apps/sigstick/smali` (5.33.1) and 5.28.1 (versionCode 249).
      * 5.28.1 is the first R8-obfuscated build, so 5.25.0 (unobfuscated, different SDK
      * signatures) is no longer matched.
      */
@@ -16,6 +16,7 @@ object Constants {
         apkFileType = ApkFileType.APK,
         appIconColor = 0x527AE9,
         targets = listOf(
+            AppTarget(version = "5.33.1"),
             AppTarget(version = "5.28.1"),
         ),
     )

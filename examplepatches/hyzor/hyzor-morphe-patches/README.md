@@ -21,26 +21,28 @@ Bundle index. The full description of every patch, its options and its supported
 is in [PATCHES.md](PATCHES.md).
 
 <!-- PATCHES_START -->
-> **[v1.23.0](https://github.com/hyzor/hyzor-morphe-patches/releases/tag/v1.23.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**63 patches** across **16 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.25.0](https://github.com/hyzor/hyzor-morphe-patches/releases/tag/v1.25.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**67 patches** across **18 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
 | 1 | <img src="https://publicmetadata.co.uk/com.handmark.expressweather" width="24" height="24" align="absmiddle" alt=""> [**1Weather**](PATCHES.md#1weather-comhandmarkexpressweather) | 4 | `13.2.0` | [`com.handmark.expressweather`](https://play.google.com/store/apps/details?id=com.handmark.expressweather) |
-| 2 | <img src="https://publicmetadata.co.uk/com.calm.android" width="24" height="24" align="absmiddle" alt=""> [**Calm**](PATCHES.md#calm-comcalmandroid) | 1 | `7.7.2` | [`com.calm.android`](https://play.google.com/store/apps/details?id=com.calm.android) |
-| 3 | <img src="https://publicmetadata.co.uk/com.chess" width="24" height="24" align="absmiddle" alt=""> [**Chess.com**](PATCHES.md#chesscom-comchess) | 20 | `4.10.36-googleplay` | [`com.chess`](https://play.google.com/store/apps/details?id=com.chess) |
-| 4 | <img src="https://publicmetadata.co.uk/com.duolingo" width="24" height="24" align="absmiddle" alt=""> [**Duolingo**](PATCHES.md#duolingo-comduolingo) | 6 | `6.107.4` | [`com.duolingo`](https://play.google.com/store/apps/details?id=com.duolingo) |
-| 5 | <img src="https://publicmetadata.co.uk/dk.tacit.android.foldersync.lite" width="24" height="24" align="absmiddle" alt=""> [**FolderSync**](PATCHES.md#foldersync-dktacitandroidfoldersynclite) | 2 | `4.17.0` | [`dk.tacit.android.foldersync.lite`](https://play.google.com/store/apps/details?id=dk.tacit.android.foldersync.lite) |
-| 6 | <img src="https://publicmetadata.co.uk/com.imdb.mobile" width="24" height="24" align="absmiddle" alt=""> [**IMDb**](PATCHES.md#imdb-comimdbmobile) | 6 | `9.3.8.109380300` | [`com.imdb.mobile`](https://play.google.com/store/apps/details?id=com.imdb.mobile) |
-| 7 | <img src="https://publicmetadata.co.uk/com.streetwriters.notesnook" width="24" height="24" align="absmiddle" alt=""> [**Notesnook**](PATCHES.md#notesnook-comstreetwritersnotesnook) | 2 | `3.4.18` | [`com.streetwriters.notesnook`](https://play.google.com/store/apps/details?id=com.streetwriters.notesnook) |
-| 8 | <img src="https://publicmetadata.co.uk/com.teslacoilsw.launcher" width="24" height="24" align="absmiddle" alt=""> [**Nova Launcher**](PATCHES.md#nova-launcher-comteslacoilswlauncher) | 3 | `90800 (9.0.8)` | [`com.teslacoilsw.launcher`](https://play.google.com/store/apps/details?id=com.teslacoilsw.launcher) |
-| 9 | <img src="https://publicmetadata.co.uk/com.nytimes.crossword" width="24" height="24" align="absmiddle" alt=""> [**NYT Games**](PATCHES.md#nyt-games-comnytimescrossword) | 3 | `6.52.0` | [`com.nytimes.crossword`](https://play.google.com/store/apps/details?id=com.nytimes.crossword) |
-| 10 | <img src="https://publicmetadata.co.uk/com.kevinforeman.nzb360" width="24" height="24" align="absmiddle" alt=""> [**nzb360**](PATCHES.md#nzb360-comkevinforemannzb360) | 2 | `25.5` | [`com.kevinforeman.nzb360`](https://play.google.com/store/apps/details?id=com.kevinforeman.nzb360) |
-| 11 | <img src="https://publicmetadata.co.uk/com.spocky.projengmenu" width="24" height="24" align="absmiddle" alt=""> [**Projectivy Launcher (Android TV)**](PATCHES.md#projectivy-launcher-android-tv-comspockyprojengmenu) | 2 | `4.74` | [`com.spocky.projengmenu`](https://play.google.com/store/apps/details?id=com.spocky.projengmenu) |
-| 12 | <img src="https://publicmetadata.co.uk/com.urbandroid.sleep" width="24" height="24" align="absmiddle" alt=""> [**Sleep as Android**](PATCHES.md#sleep-as-android-comurbandroidsleep) | 3 | `20261206` | [`com.urbandroid.sleep`](https://play.google.com/store/apps/details?id=com.urbandroid.sleep) |
-| 13 | <img src="https://publicmetadata.co.uk/com.snorelab.app" width="24" height="24" align="absmiddle" alt=""> [**SnoreLab**](PATCHES.md#snorelab-comsnorelabapp) | 2 | `2.34.0.8791` | [`com.snorelab.app`](https://play.google.com/store/apps/details?id=com.snorelab.app) |
-| 14 | <img src="https://publicmetadata.co.uk/pl.solidexplorer2" width="24" height="24" align="absmiddle" alt=""> [**Solid Explorer**](PATCHES.md#solid-explorer-plsolidexplorer2) | 2 | `3.7.2b` | [`pl.solidexplorer2`](https://play.google.com/store/apps/details?id=pl.solidexplorer2) |
-| 15 | <img src="https://publicmetadata.co.uk/se.hedekonsult.sparkle" width="24" height="24" align="absmiddle" alt=""> [**Sparkle TV (Android TV)**](PATCHES.md#sparkle-tv-android-tv-sehedekonsultsparkle) | 2 | `2.4.1` | [`se.hedekonsult.sparkle`](https://play.google.com/store/apps/details?id=se.hedekonsult.sparkle) |
-| 16 | <img src="https://publicmetadata.co.uk/tv.trakt.trakt" width="24" height="24" align="absmiddle" alt=""> [**Trakt**](PATCHES.md#trakt-tvtrakttrakt) | 3 | `3.32.0` | [`tv.trakt.trakt`](https://play.google.com/store/apps/details?id=tv.trakt.trakt) |
+| 2 | <img src="https://publicmetadata.co.uk/dev.vodik7.atvtools" width="24" height="24" align="absmiddle" alt=""> [**atvTools**](PATCHES.md#atvtools-devvodik7atvtools) | 2 | `2.0.0` | [`dev.vodik7.atvtools`](https://play.google.com/store/apps/details?id=dev.vodik7.atvtools) |
+| 3 | <img src="https://publicmetadata.co.uk/com.calm.android" width="24" height="24" align="absmiddle" alt=""> [**Calm**](PATCHES.md#calm-comcalmandroid) | 1 | `7.8` | [`com.calm.android`](https://play.google.com/store/apps/details?id=com.calm.android) |
+| 4 | <img src="https://publicmetadata.co.uk/com.chess" width="24" height="24" align="absmiddle" alt=""> [**Chess.com**](PATCHES.md#chesscom-comchess) | 21 | `4.10.38-googleplay` | [`com.chess`](https://play.google.com/store/apps/details?id=com.chess) |
+| 5 | <img src="https://publicmetadata.co.uk/com.duolingo" width="24" height="24" align="absmiddle" alt=""> [**Duolingo**](PATCHES.md#duolingo-comduolingo) | 6 | `6.110.2`, `6.107.4` | [`com.duolingo`](https://play.google.com/store/apps/details?id=com.duolingo) |
+| 6 | <img src="https://publicmetadata.co.uk/dk.tacit.android.foldersync.lite" width="24" height="24" align="absmiddle" alt=""> [**FolderSync**](PATCHES.md#foldersync-dktacitandroidfoldersynclite) | 2 | `4.17.0` | [`dk.tacit.android.foldersync.lite`](https://play.google.com/store/apps/details?id=dk.tacit.android.foldersync.lite) |
+| 7 | <img src="https://publicmetadata.co.uk/com.imdb.mobile" width="24" height="24" align="absmiddle" alt=""> [**IMDb**](PATCHES.md#imdb-comimdbmobile) | 6 | `9.3.8.109380300` | [`com.imdb.mobile`](https://play.google.com/store/apps/details?id=com.imdb.mobile) |
+| 8 | <img src="https://publicmetadata.co.uk/com.streetwriters.notesnook" width="24" height="24" align="absmiddle" alt=""> [**Notesnook**](PATCHES.md#notesnook-comstreetwritersnotesnook) | 2 | `3.4.18` | [`com.streetwriters.notesnook`](https://play.google.com/store/apps/details?id=com.streetwriters.notesnook) |
+| 9 | <img src="https://publicmetadata.co.uk/com.teslacoilsw.launcher" width="24" height="24" align="absmiddle" alt=""> [**Nova Launcher**](PATCHES.md#nova-launcher-comteslacoilswlauncher) | 3 | `90800 (9.0.8)` | [`com.teslacoilsw.launcher`](https://play.google.com/store/apps/details?id=com.teslacoilsw.launcher) |
+| 10 | <img src="https://publicmetadata.co.uk/com.nytimes.crossword" width="24" height="24" align="absmiddle" alt=""> [**NYT Games**](PATCHES.md#nyt-games-comnytimescrossword) | 3 | `6.53.0` | [`com.nytimes.crossword`](https://play.google.com/store/apps/details?id=com.nytimes.crossword) |
+| 11 | <img src="https://publicmetadata.co.uk/com.kevinforeman.nzb360" width="24" height="24" align="absmiddle" alt=""> [**nzb360**](PATCHES.md#nzb360-comkevinforemannzb360) | 2 | `25.5.1` | [`com.kevinforeman.nzb360`](https://play.google.com/store/apps/details?id=com.kevinforeman.nzb360) |
+| 12 | <img src="https://publicmetadata.co.uk/com.spocky.projengmenu" width="24" height="24" align="absmiddle" alt=""> [**Projectivy Launcher (Android TV)**](PATCHES.md#projectivy-launcher-android-tv-comspockyprojengmenu) | 2 | `4.74` | [`com.spocky.projengmenu`](https://play.google.com/store/apps/details?id=com.spocky.projengmenu) |
+| 13 | <img src="https://publicmetadata.co.uk/com.urbandroid.sleep" width="24" height="24" align="absmiddle" alt=""> [**Sleep as Android**](PATCHES.md#sleep-as-android-comurbandroidsleep) | 3 | `20261206` | [`com.urbandroid.sleep`](https://play.google.com/store/apps/details?id=com.urbandroid.sleep) |
+| 14 | <img src="https://publicmetadata.co.uk/com.snorelab.app" width="24" height="24" align="absmiddle" alt=""> [**SnoreLab**](PATCHES.md#snorelab-comsnorelabapp) | 2 | `2.34.0.8791` | [`com.snorelab.app`](https://play.google.com/store/apps/details?id=com.snorelab.app) |
+| 15 | <img src="https://publicmetadata.co.uk/pl.solidexplorer2" width="24" height="24" align="absmiddle" alt=""> [**Solid Explorer**](PATCHES.md#solid-explorer-plsolidexplorer2) | 2 | `3.7.2b` | [`pl.solidexplorer2`](https://play.google.com/store/apps/details?id=pl.solidexplorer2) |
+| 16 | <img src="https://publicmetadata.co.uk/se.hedekonsult.sparkle" width="24" height="24" align="absmiddle" alt=""> [**Sparkle TV (Android TV)**](PATCHES.md#sparkle-tv-android-tv-sehedekonsultsparkle) | 2 | `2.4.1` | [`se.hedekonsult.sparkle`](https://play.google.com/store/apps/details?id=se.hedekonsult.sparkle) |
+| 17 | <img src="https://publicmetadata.co.uk/app.symfonik.music.player" width="24" height="24" align="absmiddle" alt=""> [**Symfonium (Android TV)**](PATCHES.md#symfonium-android-tv-appsymfonikmusicplayer) | 1 | `16.0.0 TV` | [`app.symfonik.music.player`](https://play.google.com/store/apps/details?id=app.symfonik.music.player) |
+| 18 | <img src="https://publicmetadata.co.uk/tv.trakt.trakt" width="24" height="24" align="absmiddle" alt=""> [**Trakt**](PATCHES.md#trakt-tvtrakttrakt) | 3 | `3.34.1` | [`tv.trakt.trakt`](https://play.google.com/store/apps/details?id=tv.trakt.trakt) |
 <!-- PATCHES_END -->
 
 ## 📱 Apps
@@ -64,19 +66,31 @@ dialog).
 
 [Port notes, hook map and verification →](docs/apps/1weather.md)
 
+### atvTools
+
+Seeds the Play Billing helper's purchases `StateFlow` with a synthetic `Purchase`, closes the
+`PremiumActivity` upsell before it renders, disables the two native anti-tamper checks in
+`liba.so` for arm32/arm64/x86_64, and spoofs the stock certificate in the `X-Android-Cert`
+header so the re-signed build keeps looking like the original. Disable tracking also turns off
+the Firebase Analytics/Crashlytics/Sessions flags and upload components, removes the ad-ID and
+install-attribution permissions, no-ops Google UMP consent and AdMob initialisation, and hides
+the app-open and native ad slots. Plain APK.
+
+[Port notes, hook map and verification →](docs/apps/atvtools.md)
+
 ### Calm
 
 Forces the `Subscription.valid` flag and its repository helper, neutralises the free-session
 limit and the server-set content locks, and hides the Home/Sleep/Discover premium upsell cards
 while leaving the subscriber-only Bedtime Reminder. Server-side entitlements and CDN checks are
 unchanged, so some media (for example Daily Move) can still return HTTP 401. Targets the
-arm64 APKM.
+arm64 XAPK.
 
 [Port notes, hook map and verification →](docs/apps/calm.md)
 
 ### Chess.com
 
-Twenty patches on the bundle's Java extension: the **hyzor's Patches** row switches features
+Twenty-one patches on the bundle's Java extension: the **hyzor's Patches** row switches features
 on and off, Stockfish downloads its engine while patching (arm64-v8a and armeabi-v7a from
 upstream, x86_64 built from the same source for emulators and Windows Subsystem for Android),
 and Clone installs alongside the stock app as `com.chess.hyzor`. Only the current target is
@@ -211,6 +225,15 @@ and drops the advertising-ID permissions. Android TV, APK.
 
 [License model, hook map and verification →](docs/apps/sparkle.md)
 
+### Symfonium
+
+Forces the obfuscated license manager's persisted state to `42` (`0x2a`, licensed), makes its
+suspend native key check return `true`, hides the trial-expiry notice and no-ops the native
+verdict callback so the app's own premium gates open. Spoofs the stock signing certificate in
+the `X-Android-Cert` header for the re-signed build. Android TV APK; client-side features only.
+
+[Port notes, hook map and verification →](docs/apps/symfonium.md)
+
 ### Trakt
 
 Sets the VIP bit on both `User` constructors — the API mapping and the cached-session
@@ -242,7 +265,7 @@ device checklist is in [AGENTS.md](AGENTS.md#testing-on-a-device).
 Read [AGENTS.md](AGENTS.md) first: it covers the repository layout, how Morphe patches
 work, building, and testing on a phone.
 
-Requires JDK 21+. No GitHub token is needed to build: the
+Requires JDK 27. No GitHub token is needed to build: the
 `software.morphe.patches` Gradle plugin resolves from the Gradle Plugin Portal and
 Morphe Patcher from Maven Central.
 
@@ -302,6 +325,11 @@ attribution:
   [hxreborn/morphe-patches](https://github.com/hxreborn/morphe-patches)
   (GPL-3.0-only); the fingerprints resolved unchanged and the bundle targets the plain
   APK instead of upstream's APKS.
+- **atvTools:** port of the atvTools patches and shared signature/native-check helpers in
+  [hxreborn/morphe-patches](https://github.com/hxreborn/morphe-patches) (GPL-3.0-only),
+  re-resolved for 2.0.0 build 66 (the Java fingerprints resolved unchanged; the native
+  `liba.so` byte patterns were re-resolved for all three supported ABIs, and the bundle
+  targets the plain APK instead of upstream's XAPK).
 - **Calm:** port of the "Unlock Premium" patch in
   [rushiforai/morphe-patches](https://github.com/rushiforai/morphe-patches) (GPLv3);
   repositories moved to `data.repository`, the refresh DTO was removed and the pack-cell
@@ -354,6 +382,10 @@ attribution:
   [ineednotitle/Proteus-Patches](https://github.com/ineednotitle/Proteus-Patches) (GPLv3).
 - **Sparkle TV:** port of the "Unlock Plus" patch in
   [HSlightsteel/slight-patches](https://github.com/HSlightsteel/slight-patches) (GPLv3).
+- **Symfonium:** port of the "Unlock premium" patch in
+  [hxreborn/morphe-patches](https://github.com/hxreborn/morphe-patches) (GPL-3.0-only),
+  re-resolved for the Android TV build; the bundle targets the plain APK instead of upstream's
+  APKS.
 - **Notesnook:** port of the "Unlock pro" and "Material You theme" patches and their Java
   extension in [hxreborn/morphe-patches](https://github.com/hxreborn/morphe-patches)
   (GPL-3.0-only) (React Native moved the OkHttp callback out of
@@ -366,9 +398,9 @@ rushiranpise, Entree3k, PrathxmOp, arandomhooman, ineednotitle, HSlightsteel, ru
 contributors. New code in this repository is © hyzor.
 
 Not affiliated with Calm, Urbandroid, SnoreLab, The New York Times, Chess.com, Duolingo, Nova
-Launcher, TeslaCoil Software, Tacit Dynamics, OneLouder Apps (1Weather), IMDb, Amazon,
-Projectivy Launcher, Solid Explorer, nzb360, Trakt, Sparkle TV, Streetwriters (Notesnook), the
-Morphe project, or the above authors.
+Launcher, TeslaCoil Software, Tacit Dynamics, OneLouder Apps (1Weather), tvDev (atvTools),
+IMDb, Amazon, Projectivy Launcher, Solid Explorer, nzb360, Trakt, Sparkle TV, Symfonium,
+Tolriq, Streetwriters (Notesnook), the Morphe project, or the above authors.
 
 ## ⚠️ Disclaimer
 

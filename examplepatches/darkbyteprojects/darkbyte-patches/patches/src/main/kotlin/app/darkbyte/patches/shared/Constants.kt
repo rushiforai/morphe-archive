@@ -32,4 +32,45 @@ object Constants {
             )
         )
     )
+
+    val CREX_COMPATIBILITY = Compatibility(
+        name = "CREX",
+        packageName = "in.cricketexchange.app.cricketexchange",
+        apkFileType = ApkFileType.APKM,
+        appIconColor = 0xA8805C,
+        targets = listOf(
+            AppTarget(
+                version = "26.12.05"
+            )
+        )
+    )
+
+    val HABITKIT_COMPATIBILITY = Compatibility(
+        name = "HabitKit",
+        packageName = "com.roehl.habitkit",
+        apkFileType = ApkFileType.APKM,
+        appIconColor = 0x4CAF50,
+        targets = listOf(
+            AppTarget(
+                version = "1.19.5"
+            )
+        )
+    )
+
+    val HINDUCALENDAR_COMPATIBILITY = Compatibility(
+        name = "Hindu Calendar",
+        packageName = "com.alokmandavgane.hinducalendar",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0xF89532,
+        signatures = setOf(
+            "1dc3da6664982c69c3c7326282beaf0c6f153daa7da36bd7ec4cd4313e664651",
+        ),
+        targets = listOf(
+            AppTarget(
+                version = "9.4.0",
+                versionCode = 177,
+                minSdk = 28
+            )
+        )
+    )
 }

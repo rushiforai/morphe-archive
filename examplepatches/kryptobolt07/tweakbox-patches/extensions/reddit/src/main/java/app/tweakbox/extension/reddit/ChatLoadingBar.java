@@ -53,6 +53,11 @@ final class ChatLoadingBar extends Drawable {
         shown = next;
         fadeStart = SystemClock.uptimeMillis();
         if (next && !clock.isStarted()) clock.start();
+        if (!next && !host.isShown()) {
+            // Nothing is drawn while hidden, so the fade could never end the clock.
+            clock.cancel();
+            alpha = 0f;
+        }
         invalidateSelf();
     }
 

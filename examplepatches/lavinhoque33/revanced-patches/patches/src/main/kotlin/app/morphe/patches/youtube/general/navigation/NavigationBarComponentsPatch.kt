@@ -145,7 +145,12 @@ private val navigationBarComponentsResourcePatch = resourcePatch(
     dependsOn(versionCheckPatch)
 
     execute {
-        copyResources("youtube/navigationbuttons", ResourceGroup("drawable", "morphe_watch_later_selected.xml"))
+        copyResources("youtube/navigationbuttons", ResourceGroup(
+            "drawable",
+            "morphe_watch_later_selected.xml",
+            "morphe_downloads_selected.xml",
+            "morphe_history_selected.xml"
+        ))
 
         if (is_19_28_or_greater) {
             // Since I couldn't get the Cairo notification filled icon anywhere,

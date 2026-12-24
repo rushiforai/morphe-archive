@@ -55,6 +55,9 @@ android {
         }
     }
 
+    // Android's classes, such as Log, do nothing in unit tests instead of throwing.
+    testOptions.unitTests.isReturnDefaultValues = true
+
     packaging {
         // The app has these already. libpalace.so only links against them.
         jniLibs.excludes += listOf("**/libNitroModules.so", "**/libjsi.so", "**/libreactnative.so", "**/libfbjni.so", "**/libhermestooling.so", "**/libc++_shared.so")
@@ -142,4 +145,9 @@ dependencies {
     implementation(palaceLibs.androidx.sqlite.bundled)
     // scrypt and ChaCha20-Poly1305 (BinaryMethods.kt). R8 keeps only the classes those two use.
     implementation(palaceLibs.bouncycastle.provider)
+
+    testImplementation(palaceLibs.junit)
+    testImplementation(palaceLibs.mockito.core)
+    testImplementation(palaceLibs.android.json)
+    testImplementation(palaceLibs.react.android)
 }

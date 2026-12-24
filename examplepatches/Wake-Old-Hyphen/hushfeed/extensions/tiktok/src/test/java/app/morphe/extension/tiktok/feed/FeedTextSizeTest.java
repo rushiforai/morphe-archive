@@ -434,6 +434,42 @@ public class FeedTextSizeTest {
         }
     }
 
+    /** A caption already laid out keeps its marks, hashtags and link until it's laid out again (#777). */
+    @Test public void aCaptionSwitchRebuildsTheCaptionOnScreen() {
+        for (var setting : java.util.Arrays.asList(Settings.HIDE_CAPTION_SEARCH_WORDS, Settings.HIDE_CAPTION_HASHTAGS,
+                Settings.HIDE_CAPTION_TRANSLATE_LINK)) {
+            try (var activity = Robolectric.buildActivity(MainActivity.class).setup().visible()) {
+                Object owner = new Object();
+                View caption = text(activity.get(), 16, "My cat");
+                int[] refreshes = new int[1];
+                FeedTextSize.nativeForTests = new FeedTextSize.Native() {
+                    @Override public View descriptionViewOf(Object value) { return value == owner ? caption : null; }
+                    @Override public TextView authorViewOf(Object value) { return null; }
+                    @Override public void resizeDescriptionBuilder(Object builder, View value) { }
+                    @Override public void refreshDescription(Object value) { refreshes[0]++; }
+                    @Override public void refreshAuthor(Object value, Object item) { }
+                };
+                activity.get().setContentView(caption);
+                FeedTextSize.descriptionBuilder(owner, new Object());
+                FeedTextSize.applyTo(activity.get());
+                idle();
+                assertEquals(setting.key + ": nothing changed yet", 0, refreshes[0]);
+
+                setting.save(true);
+                FeedTextSize.onSettingChanged();
+                FeedTextSize.applyTo(activity.get());
+                idle();
+                assertEquals(setting.key + " waited for the next caption", 1, refreshes[0]);
+                FeedTextSize.applyTo(activity.get());
+                idle();
+                assertEquals(setting.key + ": one change, one rebuild", 1, refreshes[0]);
+            } finally {
+                setting.resetToDefault();
+                FeedTextSize.resetForTests();
+            }
+        }
+    }
+
     @Test public void aRecycledAuthorOwnerCannotBindItsOldItemIntoItsReplacementTitle() {
         try (var activity = Robolectric.buildActivity(MainActivity.class).setup().visible()) {
             final class Owner {
@@ -550,6 +586,59 @@ public class FeedTextSizeTest {
             FeedTextSize.applyTo(activity.get());
             assertEquals(View.INVISIBLE, row.name.getVisibility());
             assertEquals(View.VISIBLE, row.date.getVisibility());
+        }
+    }
+
+    /** #785: TikTok's own shift of the date to the name's baseline, once the date is laid out. */
+    private static void alignLikeTikTok(TextView name, TextView date) {
+        int[] nameAt = new int[2];
+        int[] dateAt = new int[2];
+        name.getLocationOnScreen(nameAt);
+        date.getLocationOnScreen(dateAt);
+        date.setTranslationY(nameAt[1] + name.getBaseline() - date.getBaseline() - dateAt[1] + date.getTranslationY());
+    }
+
+    private static int baselineOnScreen(TextView text) {
+        int[] at = new int[2];
+        text.getLocationOnScreen(at);
+        return at[1] + text.getBaseline();
+    }
+
+    @Test public void theDateStaysInItsRowWhileTheNameIsHiddenAndLinesUpWithItAgainAfter() {
+        Settings.HIDE_FEED_AUTHOR.save(true);
+        try (var activity = Robolectric.buildActivity(MainActivity.class).setup().visible()) {
+            AuthorRow row = new AuthorRow();
+            row.name = text(activity.get(), 17, "Before");
+            row.date = text(activity.get(), 17, "2d ago");
+            row.item = "@creator";
+            LinearLayout root = new LinearLayout(activity.get());
+            root.setOrientation(LinearLayout.VERTICAL);
+            root.setPadding(0, 40, 0, 0);
+            root.addView(row.date);
+            root.addView(row.name);
+            activity.get().setContentView(root);
+            FeedTextSize.nativeForTests = row.stand();
+            FeedTextSize.install(activity.get());
+            idle();
+            row.date.addOnLayoutChangeListener((view, left, top, right, bottom, a, b, c, d) ->
+                    alignLikeTikTok(row.name, row.date));
+            row.bind();
+            row.date.requestLayout();
+            idle();
+            assertEquals(View.GONE, row.name.getVisibility());
+            assertTrue("laid out", row.date.getHeight() > 0);
+            assertEquals("the date is moved out of its row", 0, row.date.getTranslationY(), 0);
+
+            Settings.HIDE_FEED_AUTHOR.save(false);
+            FeedTextSize.onSettingChanged();
+            idle();
+            assertEquals(View.VISIBLE, row.name.getVisibility());
+            assertEquals(baselineOnScreen(row.name), baselineOnScreen(row.date));
+
+            // A date TikTok never shifted is left where it is.
+            row.date.setTranslationY(3);
+            FeedTextSize.applyTo(activity.get());
+            assertEquals(3, row.date.getTranslationY(), 0);
         }
     }
 

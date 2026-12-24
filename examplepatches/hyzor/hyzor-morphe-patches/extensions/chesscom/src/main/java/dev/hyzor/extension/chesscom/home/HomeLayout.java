@@ -113,7 +113,7 @@ public final class HomeLayout {
                     arguments[i] = field.get(section);
                 }
             }
-            if (complete && (best == null || parameters.length > best.getParameterCount())) {
+            if (complete && (best == null || parameters.length > best.getParameterTypes().length)) {
                 best = constructor;
                 bestArguments = arguments;
             }

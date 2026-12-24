@@ -1,6 +1,6 @@
 """YouTube APKs for the follow-Morphe tests: download one from APKMirror and check it.
 
-python3 apk.py download VERSION OUT.apk
+python3 apk.py download VERSION OUT.apk   (prints available=true or available=false, a GITHUB_OUTPUT line)
 python3 apk.py verify APK VERSION SIGNATURES_JSON
 python3 apk.py names APK
 """
@@ -13,6 +13,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import zipfile
 from pathlib import Path
 
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
@@ -21,12 +22,15 @@ NAMES = Path(__file__).resolve().parent / "youtube-names.txt"
 YOUTUBE = "com.google.android.youtube"
 
 
-class FetchError(Exception):
+class Unavailable(Exception):
+    """APKMirror did not give the APK. That says nothing about Jimaku, so it fails no run."""
+
+
+class FetchError(Unavailable):
     def __init__(self, url, status, challenge=False):
         reason = f"HTTP {status}" if status else "curl failed"
         if challenge:
-            reason += (", a Cloudflare challenge (a bot check), which this workflow does not try to pass;"
-                       " the next run tries again")
+            reason += ", a Cloudflare challenge (a bot check), which this workflow does not try to pass"
         super().__init__(f"{url}: {reason}")
         self.status = status
         self.challenge = challenge
@@ -49,7 +53,7 @@ def with_retries(call, attempts, wait, sleep=time.sleep):
         except FetchError as error:
             if not error.retryable or attempt == attempts:
                 raise
-            print(f"{error}, trying again in {wait} s", flush=True)
+            print(f"{error}, trying again in {wait} s", file=sys.stderr, flush=True)
             sleep(wait)
 
 
@@ -66,10 +70,11 @@ class Session:
         command.append(url)
         run = subprocess.run(command, capture_output=True, encoding="utf-8", errors="replace")
         if run.returncode:
-            print(run.stderr.strip(), flush=True)
+            print(run.stderr.strip(), file=sys.stderr, flush=True)
             raise FetchError(url, None)
         body, _, code = run.stdout.rpartition("\n")
-        print(f"GET {url} -> {code} ({os.path.getsize(out) if out else len(body)} bytes)", flush=True)
+        print(f"GET {url} -> {code} ({os.path.getsize(out) if out else len(body)} bytes)",
+              file=sys.stderr, flush=True)
         if code != "200":
             status = int(code) if code.isdigit() else None
             raise FetchError(url, status, challenge=not out and is_challenge(status, body))
@@ -98,24 +103,44 @@ def _download_once(session, version, out):
         if link and " APK " in f" {text} " and "universal" in text and "nodpi" in text:
             variant = link.group(1)
     if not variant:
-        sys.exit(f"APKMirror lists no universal nodpi APK of YouTube {version}")
+        raise Unavailable(f"APKMirror lists no universal nodpi APK of YouTube {version}")
     page = session.get(BASE + variant, release)
     key = re.search(r'href="([^"]*/download/\?key=[^"]*)"', page)
     if not key:
-        sys.exit("No download key on the variant page")
+        raise Unavailable("No download key on the variant page")
     step = html.unescape(key.group(1))
     if "forcebaseapk" not in step:
         step += "&forcebaseapk=true"
     page = session.get(BASE + step, BASE + variant)
     final = re.search(r'href="([^"]*download\.php\?[^"]*)"', page)
     if not final:
-        sys.exit("No download.php link")
+        raise Unavailable("No download.php link")
     session.get(BASE + html.unescape(final.group(1)), BASE + step, out=out)
 
 
-def build_tool(name):
+def try_download(version, out, fetch=download):
+    """Download, or say why it isn't possible, so that one blocked site can't stop every release."""
+    try:
+        fetch(version, out)
+        if not zipfile.is_zipfile(out):
+            raise Unavailable(f"APKMirror's file for YouTube {version} is no APK")
+    except Unavailable as error:
+        print(f"::warning title=YouTube {version} not tested::{error}", file=sys.stderr, flush=True)
+        return False
+    return True
+
+
+def _newest(folder):
     sdk = Path(os.environ.get("ANDROID_HOME") or os.environ["ANDROID_SDK_ROOT"])
-    newest = max((sdk / "build-tools").iterdir(), key=lambda path: tuple(int(p) for p in re.findall(r"\d+", path.name)))
+    return max((sdk / folder).iterdir(), key=lambda path: tuple(int(p) for p in re.findall(r"\d+", path.name)))
+
+
+def android_jar():
+    return str(_newest("platforms") / "android.jar")
+
+
+def build_tool(name):
+    newest = _newest("build-tools")
     for candidate in (name, name + ".exe", name + ".bat"):
         if (newest / candidate).is_file():
             return str(newest / candidate)
@@ -156,7 +181,7 @@ def names(apk):
 def main():
     command, *args = sys.argv[1:]
     if command == "download":
-        download(*args)
+        print(f"available={'true' if try_download(*args) else 'false'}")
     elif command == "verify":
         verify(args[0], args[1], json.loads(args[2]))
     elif command == "names":

@@ -226,6 +226,8 @@ Hide creator commission posts,Ẩn bài đăng có hoa hồng của nhà sáng t
 Hide the search bar on opened videos,Ẩn thanh tìm kiếm trên các video đã mở
 Also replaces the saved region and country code TikTok sends with every request. Signing in still sends your real region. Your IP address and your account's own rules still apply.,Đồng thời thay thế mã vùng và mã quốc gia đã lưu mà TikTok gửi trong mọi yêu cầu. Đăng nhập vẫn sẽ gửi khu vực thực tế của bạn. Địa chỉ IP và các quy tắc riêng của tài khoản vẫn được áp dụng.
 Also turns on TikTok's own Auto scroll for videos opened from search. Restart TikTok to apply this.,Đồng thời bật tính năng Tự động cuộn của riêng TikTok cho các video mở từ kết quả tìm kiếm. Khởi động lại TikTok để áp dụng.
+Slower swipes in the feed,Vuốt chậm hơn trên bảng tin
+"After you swipe, the next video takes this much longer to slide in, with a softer stop. It still follows your finger, and you can swipe again while it moves. Off is TikTok's own speed.","Sau khi bạn vuốt, video tiếp theo trượt vào chậm hơn bấy nhiêu lần và dừng êm hơn. Video vẫn đi theo ngón tay bạn và bạn có thể vuốt tiếp khi nó đang chạy. Tắt là tốc độ của TikTok."
 Always show publish date,Luôn hiển thị ngày đăng
 Always show the publish date in video author information. Restart TikTok to apply this.,Luôn hiển thị ngày đăng trong thông tin tác giả video. Khởi động lại TikTok để áp dụng.
 Always upload in HD,Luôn tải lên ở độ phân giải HD
@@ -379,6 +381,9 @@ Keep clear screen in the next LIVE,Giữ xóa màn hình ở LIVE tiếp theo
 "A LIVE you swipe to comes back with its chat, gifts and buttons showing. This keeps clear screen on from room to room until you turn it off.","LIVE bạn vuốt tới sẽ hiện lại khung chat, quà tặng và các nút. Tùy chọn này giữ chế độ xóa màn hình từ phòng này sang phòng khác cho đến khi bạn tắt nó."
 Hide LIVE chat,Ẩn chat LIVE
 Hides the chat messages that scroll over a LIVE's video. The comment box and the room's buttons stay.,Ẩn các tin nhắn chat chạy trên video LIVE. Ô bình luận và các nút của phòng vẫn giữ nguyên.
+Keep comments moderators delete in LIVE,Giữ lại bình luận bị người kiểm duyệt xóa trong LIVE
+"When a moderator deletes a comment from a LIVE's chat, it stays in place, dimmed, with Deleted in front. Comments deleted before you joined can't come back.","Khi người kiểm duyệt xóa một bình luận khỏi khung chat LIVE, bình luận vẫn ở nguyên chỗ, mờ đi và có chữ Đã xóa ở phía trước. Bình luận bị xóa trước khi bạn vào không thể lấy lại."
+Deleted,Đã xóa
 Offer full screen in more LIVEs,Cung cấp toàn màn hình trong nhiều LIVE hơn
 TikTok shows its full screen button only in LIVEs streamed from a computer or a shared screen. This shows it in every other LIVE with a wide video.,TikTok chỉ hiện nút Toàn màn hình trong các LIVE phát từ máy tính hoặc màn hình được chia sẻ. Tùy chọn này hiện nút đó trong mọi LIVE khác có video ngang.
 Clear search,Xóa tìm kiếm
@@ -961,7 +966,7 @@ Show only the search bar on Discover,Chỉ hiện thanh tìm kiếm ở Khám ph
 "On the Discover tab, which TikTok shows in some regions, hide the trending hashtags, the banners and the tabs under the search box. The search box stays and works as before.","Ở tab Khám phá, mà TikTok hiển thị tại một số khu vực, ẩn các hashtag thịnh hành, biểu ngữ và các tab bên dưới ô tìm kiếm. Ô tìm kiếm vẫn còn và hoạt động như trước."
 Hide the profile views button at the top of your profile. Your profile view history setting doesn't change.,Ẩn nút lượt xem trang cá nhân ở đầu trang cá nhân của bạn. Cài đặt lịch sử xem trang cá nhân của bạn sẽ không thay đổi.
 Hide the purple rewards button beside Add friends on your profile.,Ẩn nút phần thưởng màu tím bên cạnh nút Thêm bạn bè trên trang cá nhân của bạn.
-"Hide the question cards TikTok slides over a video near its end, and the buttons that ask if you're interested in it.",Ẩn các thẻ câu hỏi mà TikTok trượt qua video khi gần kết thúc và các nút hỏi bạn có quan tâm hay không.
+"Hide the question cards TikTok slides over a video near its end, and the Not interested, Interested and Follow buttons it puts under some videos.","Ẩn các thẻ câu hỏi mà TikTok trượt qua video khi gần kết thúc và các nút Không quan tâm, Quan tâm và Theo dõi mà TikTok đặt dưới một số video."
 Hide the question cards TikTok sometimes puts in a comment list to ask what you think.,Ẩn các thẻ câu hỏi mà TikTok đôi khi đặt trong danh sách bình luận để hỏi ý kiến của bạn.
 Hide the quick emoji row and automatic sticker suggestions that appear while you type. The emoji and sticker buttons still work.,Ẩn hàng biểu tượng cảm xúc nhanh và gợi ý nhãn dán tự động xuất hiện khi bạn nhập văn bản. Các nút biểu tượng cảm xúc và nhãn dán vẫn hoạt động.
 "Hide the red counts and dots on every bottom tab, Inbox and Profile included, and the bubble over Inbox that counts new likes, followers, comments and who's LIVE. The inbox itself still shows what came in.","Ẩn các số đếm và chấm đỏ trên mọi thẻ dưới cùng (bao gồm Hộp thư đến và Trang cá nhân), cũng như bong bóng trên Hộp thư đến đếm lượt thích, người theo dõi, bình luận mới và ai đang LIVE. Bản thân hộp thư đến vẫn hiển thị nội dung gửi đến."
@@ -1640,7 +1645,15 @@ Restoring seen history,Đang khôi phục lịch sử đã xem
 Restoring your settings,Đang khôi phục cài đặt của bạn
 Resume videos after scrolling,Tiếp tục phát video sau khi cuộn
 Keep the For You list after a restart,Giữ danh sách Dành cho bạn sau khi khởi động lại
-"For You opens at the video you left, even after TikTok was closed. The videos around it come back too, and new ones follow below. Kept for two days.","Dành cho bạn mở lại đúng video bạn đang xem dở, kể cả sau khi đã đóng TikTok. Các video xung quanh cũng trở lại, và video mới nối tiếp bên dưới. Danh sách được giữ trong hai ngày."
+"For You opens at the video you left, even after TikTok was closed. The videos around it come back too, and new ones follow below.","Dành cho bạn mở lại đúng video bạn đang xem dở, kể cả sau khi đã đóng TikTok. Các video xung quanh cũng trở lại, và video mới nối tiếp bên dưới."
+12 hours,12 giờ
+2 days,2 ngày
+24 hours,24 giờ
+3 days,3 ngày
+6 hours,6 giờ
+"Counted from the last video you watched. After that, For You starts over.","Tính từ video cuối cùng bạn xem. Sau đó, Dành cho bạn bắt đầu lại từ đầu."
+How long the For You list is kept,Thời gian giữ danh sách Dành cho bạn
+Refresh For You,Làm mới Dành cho bạn
 Retry,Thử lại
 Return a copy with the fields below changed,Trả về một bản sao với các trường bên dưới đã thay đổi
 Return after using a TikTok feature to see every gate read during the recording.,Quay lại đây sau khi sử dụng tính năng của TikTok để xem mọi cổng được đọc trong quá trình ghi hình.
@@ -3790,8 +3803,8 @@ Sticker blocked,Đã chặn nhãn dán
 Sticker unblocked,Đã bỏ chặn nhãn dán
 Replies per tap,Số phản hồi mỗi lần nhấn
 TikTok may show fewer replies.,TikTok có thể hiển thị ít phản hồi hơn.
-Newest stories first in Following,Tin mới nhất hiện trước trong Đang Follow
-Sort the circles by each account's latest story. Your circle and LIVEs stay in place.,Sắp xếp các vòng tròn theo tin mới nhất của từng tài khoản. Vòng tròn của bạn và các buổi LIVE vẫn ở vị trí cũ.
+Newest stories first,Tin mới nhất hiện trước
+Sort the circles in the Inbox and the Following feed by each account's latest story. Your circle and LIVEs stay in place.,Sắp xếp các vòng tròn trong Hộp thư và bảng tin Đang Follow theo tin mới nhất của từng tài khoản. Vòng tròn của bạn và các buổi LIVE vẫn ở vị trí cũ.
 Classic comment emoji,Biểu tượng cảm xúc cổ điển trong bình luận
 Hold the emoji button while writing a comment to pick a face. Codes like [proud] show as emoji on your phone. Other people may see the code.,"Khi viết bình luận, hãy nhấn giữ nút biểu tượng cảm xúc để chọn một khuôn mặt. Các mã như [proud] sẽ hiện thành biểu tượng cảm xúc trên điện thoại của bạn. Người khác có thể thấy mã."
 That emoji won't fit in this comment,Bình luận không còn đủ chỗ cho biểu tượng cảm xúc này
@@ -3841,7 +3854,7 @@ How many collections to show before More.,Số bộ sưu tập hiển thị trư
 Collection order,Thứ tự bộ sưu tập
 Separate names with | to show them first in both lists. Other collections keep their order.,Ngăn cách tên bằng | để hiện chúng trước trong cả hai danh sách. Các bộ sưu tập khác giữ nguyên thứ tự.
 Hide Create new collection,Ẩn nút Tạo bộ sưu tập mới
-Remove the create button from the full list.,Bỏ nút tạo khỏi danh sách đầy đủ.
+Remove the create button from the full list and from Collections on your profile.,Bỏ nút tạo khỏi danh sách đầy đủ và khỏi Bộ sưu tập trên hồ sơ của bạn.
 Glass feed tabs,Thẻ bảng tin dạng kính
 "Show glass behind Following, For You and the other tabs at the top of the feed.","Hiện nền kính sau mục Đang theo dõi, Dành cho bạn và các thẻ khác ở đầu bảng tin."
 Choose streak friends,Chọn bạn để duy trì chuỗi
@@ -4053,8 +4066,10 @@ Shift wide videos,Dịch chuyển video ngang
 "For OLED screens. Each landscape or square video sits a little higher or lower than the last, so its edges don't stay on the same pixels. The buttons and the caption stay put.","Dành cho màn hình OLED. Mỗi video ngang hoặc vuông nằm cao hơn hoặc thấp hơn video trước một chút, nên các cạnh không nằm mãi trên cùng điểm ảnh. Các nút và phần mô tả vẫn ở nguyên chỗ."
 Blurred backdrop for wide videos,Nền mờ cho video ngang
 "Fill the black space above and below a landscape or square video with a blurred, darkened picture of it. It's one tiny still per video, taken as the video starts, so it doesn't move and costs next to no battery.","Lấp khoảng đen phía trên và phía dưới video ngang hoặc vuông bằng hình ảnh của chính nó được làm mờ và tối đi. Chỉ là một ảnh tĩnh rất nhỏ cho mỗi video, chụp lúc video bắt đầu, nên không chuyển động và hầu như không tốn pin."
+Center tall videos,Căn giữa video dọc
+"TikTok moves most tall videos up to the top of their space, or down to the bottom on some phones, and leaves one black strip. Turn this on to put them in the middle, with the black split evenly above and below.","TikTok đẩy hầu hết video dọc lên sát mép trên của khoảng trống, hoặc xuống sát mép dưới trên một số điện thoại, và để lại một dải đen. Bật tùy chọn này để đặt video ở giữa, phần đen chia đều ở trên và dưới."
 Show when messages were seen,Hiện thời điểm tin nhắn được xem
-"Seen in the Inbox shows the time your message was read, instead of counting from when you sent it. Seen by 3:40 PM means it was read some time before then, while TikTok was closed or in the background. Messages read before you turn this on only say Seen. The times stay on this phone.","“Đã xem” trong Hộp thư đến hiện giờ tin nhắn của bạn được đọc, thay vì tính từ lúc bạn gửi. “Đã xem trước 15:40” nghĩa là tin nhắn được đọc trước giờ đó, khi TikTok đang đóng hoặc chạy nền. Tin nhắn được đọc trước khi bạn bật mục này chỉ ghi “Đã xem”. Các mốc giờ chỉ lưu trên điện thoại này."
+"Seen shows the time your message was read, in the Inbox and inside a one-on-one chat, instead of counting from when you sent it. Seen by 3:40 PM means it was read some time before then, while TikTok was closed or in the background. Messages read before you turn this on only say Seen. The times stay on this phone.","“Đã xem” trong Hộp thư đến và trong cuộc trò chuyện riêng hiện giờ tin nhắn của bạn được đọc, thay vì tính từ lúc bạn gửi. “Đã xem trước 15:40” nghĩa là tin nhắn được đọc trước giờ đó, khi TikTok đang đóng hoặc chạy nền. Tin nhắn được đọc trước khi bạn bật mục này chỉ ghi “Đã xem”. Các mốc giờ chỉ lưu trên điện thoại này."
 Seen %s,Đã xem %s
 Seen by %s,Đã xem trước %s
 Find one person's comments,Tìm bình luận của một người
@@ -4069,9 +4084,9 @@ Couldn't filter these comments. Open them again.,Không lọc được các bìn
 "Always open TikTok's full menu when you hold a comment, so you can send it to a chat. The rows Hushfeed adds stay there.",Luôn mở trình đơn đầy đủ của TikTok khi bạn nhấn giữ một bình luận để gửi bình luận đó vào cuộc trò chuyện. Các mục Hushfeed thêm vào vẫn ở đó.
 Blocks,Chặn
 Say when someone blocks you,Báo khi có người chặn bạn
-"When someone you follow or chat with blocks or unblocks you, a short note says so. It uses what TikTok already loads for your chats and profiles, so the note can come later than the block. Account facts shows it too.","Khi người bạn theo dõi hoặc trò chuyện chặn hay bỏ chặn bạn, một thông báo ngắn sẽ cho biết. Tính năng này dùng dữ liệu TikTok vốn đã tải cho cuộc trò chuyện và hồ sơ, nên thông báo có thể đến sau khi bị chặn. Thông tin tài khoản cũng hiển thị điều này."
+"When someone blocks or unblocks you, a short note says so. It covers people you follow or chat with, and anyone else TikTok has shown you before, like commenters, followers and profiles you opened. It only uses what TikTok loads anyway, so a note can come late, and some blocks never show. Account facts shows it too.","Khi có người chặn hoặc bỏ chặn bạn, một thông báo ngắn sẽ cho biết. Tính năng này áp dụng cho người bạn theo dõi hoặc trò chuyện, và bất kỳ ai TikTok từng hiển thị cho bạn, như người bình luận, người theo dõi và hồ sơ bạn đã mở. Tính năng chỉ dùng dữ liệu TikTok vốn đã tải, nên thông báo có thể đến muộn và một số lượt chặn không bao giờ hiện ra. Thông tin tài khoản cũng hiển thị điều này."
 Show who blocked you,Hiện ai đã chặn bạn
-"Lists people you follow or chat with who blocked or unblocked you, newest first.","Liệt kê những người bạn theo dõi hoặc trò chuyện đã chặn hoặc bỏ chặn bạn, mới nhất trước."
+"Lists people who blocked or unblocked you, newest first.","Liệt kê những người đã chặn hoặc bỏ chặn bạn, mới nhất trước."
 No blocks noticed yet,Chưa thấy lượt chặn nào
 Who blocked you,Ai đã chặn bạn
 Someone you know,Một người bạn biết
@@ -4094,9 +4109,9 @@ TikTok has no translation for this comment.,TikTok không có bản dịch cho b
 Hide the loading line,Ẩn đường tải
 Hide the thin moving line along the bottom of a video while it loads. The progress bar stays.,Ẩn đường mảnh chuyển động ở cạnh dưới video khi đang tải. Thanh tiến trình vẫn còn.
 See-through search bar,Thanh tìm kiếm trong suốt
-"Take the dark band off the search bar below videos, so the video shows behind its words. You can still tap it to search.",Bỏ dải tối sau thanh tìm kiếm bên dưới video để thấy video phía sau dòng chữ. Bạn vẫn có thể nhấn vào để tìm kiếm.
+"Take the dark band off the search bar and the other links below videos, so the video shows behind the words. You can still tap them.",Bỏ dải tối sau thanh tìm kiếm và các liên kết khác bên dưới video để thấy video phía sau dòng chữ. Bạn vẫn có thể nhấn vào chúng.
 Collapse the bottom bar,Thu gọn thanh dưới cùng
-"Tap a small arrow beside Profile to slide the bottom bar away on the main feed. The caption and buttons move down into its place, and the arrow brings the bar back.","Chạm vào mũi tên nhỏ cạnh Trang cá nhân để trượt thanh dưới cùng đi trên bảng tin chính. Chú thích và các nút hạ xuống chỗ của thanh, và mũi tên đó đưa thanh trở lại."
+"Tap a small arrow beside Profile to slide the bottom bar away, on the feed and on every other tab. What's on the page moves down into the bar's place. The arrow brings the bar back.","Chạm vào mũi tên nhỏ cạnh Trang cá nhân để trượt thanh dưới cùng đi, trên bảng tin và trên mọi thẻ khác. Nội dung trên trang hạ xuống chỗ của thanh. Mũi tên đó đưa thanh trở lại."
 Hide the bottom bar,Ẩn thanh dưới cùng
 Show the bottom bar,Hiện thanh dưới cùng
 Shop in the bottom bar,Cửa hàng (Shop) ở thanh dưới cùng
@@ -4104,3 +4119,23 @@ Shop in the bottom bar,Cửa hàng (Shop) ở thanh dưới cùng
 "Hide film, show and game tags","Ẩn thẻ phim, chương trình và trò chơi"
 "Hide the tags above a video's description that name the film, series, anime, book, podcast or game it's about. Location labels and effect tags have their own switches.","Ẩn các thẻ phía trên phần mô tả video nêu tên bộ phim, loạt phim, anime, sách, podcast hoặc trò chơi mà video nói đến. Nhãn vị trí và thẻ hiệu ứng có công tắc riêng."
 transparent navigation bar transparent bottom bar translucent bar,thanh điều hướng trong suốt thanh dưới trong suốt thanh trong mờ
+Keep your LIVE's quality up,Giữ chất lượng LIVE của bạn ở mức cao
+"TikTok lowers your LIVE's picture size, frame rate and bitrate when your upload slows down or your phone works too hard. With this on, it stays at the quality it started with. Turn it on before you go LIVE. It needs a fast, steady upload. On a slow one your LIVE may stutter for viewers, and your phone may get warmer.","TikTok giảm kích thước hình, tốc độ khung hình và bitrate của LIVE bạn phát khi tốc độ tải lên chậm lại hoặc điện thoại hoạt động quá sức. Khi bật tùy chọn này, LIVE giữ nguyên chất lượng lúc bắt đầu. Hãy bật trước khi bạn phát LIVE. Cần tốc độ tải lên nhanh và ổn định. Nếu tải lên chậm, LIVE có thể bị giật với người xem và điện thoại có thể nóng hơn."
+Hide search words in captions,Ẩn từ tìm kiếm trong chú thích
+"TikTok puts a dotted line under some words in a caption, and tapping one opens a search. With this on they're plain text, and a tap on them does what it does on the rest of the caption.","TikTok đặt một đường chấm dưới một số từ trong chú thích, và chạm vào từ đó sẽ mở tìm kiếm. Khi bật mục này, chúng là văn bản thường, và chạm vào chúng cũng giống như chạm vào phần còn lại của chú thích."
+Hide hashtags in captions,Ẩn hashtag trong chú thích
+"Leave the hashtags out of captions, on videos and photo posts. The rest of the text stays, and a caption with nothing but hashtags takes no room.","Bỏ hashtag khỏi chú thích, trên video và bài đăng dạng ảnh. Phần chữ còn lại vẫn giữ nguyên, và chú thích chỉ có hashtag sẽ không chiếm chỗ."
+Hide the line above the bottom bar,Ẩn đường kẻ phía trên thanh dưới cùng
+"Hide the thin light line along the top edge of the bottom bar, on the feed and on every other tab.","Ẩn đường kẻ mảnh màu sáng dọc mép trên của thanh dưới cùng, trên bảng tin và trên mọi thẻ khác."
+Hide the First comment label,"Ẩn nhãn ""Bình luận đầu tiên"""
+Hide the label TikTok puts under the first comment on a video. The comment stays.,Ẩn nhãn TikTok đặt dưới bình luận đầu tiên của video. Bình luận vẫn còn.
+Hide See translation under captions,"Ẩn ""Xem bản dịch"" dưới chú thích"
+"Hide the See translation link under captions, on videos and photo posts, and the Translating and See original texts that take its place. A caption TikTok translates by itself still shows translated.","Ẩn liên kết ""Xem bản dịch"" dưới chú thích, trên video và bài đăng dạng ảnh, cùng các dòng ""Đang dịch"" và ""Xem bản gốc"" thay vào chỗ đó. Chú thích mà TikTok tự dịch vẫn hiển thị bản dịch."
+Comment sheet blur,Độ nhòe của bảng bình luận
+"Blurs the video behind the comments, more as you raise it. It shows best with a lower Comment sheet opacity. If that's at 100, the sheet turns a little see-through while this is above 0. Needs Android 12 and up.","Làm mờ video phía sau bình luận, càng tăng giá trị càng mờ. Hiệu ứng rõ nhất khi giảm ""Độ mờ đục của bảng bình luận"". Nếu mục đó ở mức 100, bảng sẽ hơi trong suốt khi giá trị này lớn hơn 0. Yêu cầu Android 12 trở lên."
+Hide the AI label,Ẩn nhãn AI
+"Hide the line on a video that says it contains AI-generated media. The video stays. To skip those videos, use Hide AI-generated videos.","Ẩn dòng cho biết video có nội dung do AI tạo. Video vẫn ở lại. Để bỏ qua những video đó, hãy dùng Ẩn video do AI tạo."
+Search this image,Tìm kiếm hình ảnh này
+Image search is off for this post,Bài đăng này đã tắt tìm bằng hình ảnh
+Hide the + on my profile photo,Ẩn dấu + trên ảnh hồ sơ của tôi
+Take the small blue plus button off your picture on your own profile.,Bỏ nút dấu cộng nhỏ màu xanh khỏi ảnh của bạn trên hồ sơ của chính bạn.

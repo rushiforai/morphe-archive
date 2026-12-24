@@ -4,10 +4,10 @@ patches {
     about {
         name = "Adebisi Patches"
         description = "Contract Killer: Zombies (NR) v3.1.0, Contract Killer: Zombies 2 Origins v2.0.1, and Dead Crossing v1.06."
-        source = "git@github.com:ComoEstaisAmigos/morphe-patches.git"
-        author = "ComoEstaisAmigos"
+        source = "git@github.com:Adebiisi/morphe-patches.git"
+        author = "Adebiisi"
         contact = "na"
-        website = "https://github.com/ComoEstaisAmigos/morphe-patches"
+        website = "https://github.com/Adebiisi/morphe-patches"
         license = "GPLv3"
     }
 }

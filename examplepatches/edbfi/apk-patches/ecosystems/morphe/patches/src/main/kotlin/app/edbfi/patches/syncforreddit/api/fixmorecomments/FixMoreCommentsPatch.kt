@@ -2,8 +2,8 @@
 package app.edbfi.patches.syncforreddit.api.fixmorecomments
 
 import app.edbfi.patches.syncforreddit.SYNC_FOR_REDDIT
-import app.edbfi.patches.syncforreddit.misc.extension.enableInExtension
-import app.edbfi.patches.syncforreddit.misc.volley.volleyHookPatch
+import app.edbfi.patches.syncforreddit.misc.volley.answerRequests
+import app.edbfi.patches.syncforreddit.misc.volley.volleyPatch
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.matchSingle
 
@@ -15,10 +15,10 @@ val fixMoreCommentsPatch =
         default = true,
     ) {
         compatibleWith(SYNC_FOR_REDDIT)
-        dependsOn(volleyHookPatch)
+        dependsOn(volleyPatch)
 
         execute {
             MoreCommentsRequestFingerprint.matchSingle()
-            enableInExtension("MoreComments")
+            answerRequests("MoreComments").apply()
         }
     }

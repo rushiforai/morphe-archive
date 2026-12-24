@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 JoanComasFdz
 // SPDX-License-Identifier: GPL-3.0-only
 
+using BaconReader.E2E.Infrastructure.Device;
 using BaconReader.E2E.Infrastructure.Phone.BaconReader;
 using BaconReader.E2E.Infrastructure.Vocabulary;
 using OpenQA.Selenium.Appium.Android;
@@ -81,6 +82,12 @@ public sealed class Phone
 
     /// <summary>BaconReader, patched with the scenario's patches (<see cref="PatchSet"/>).</summary>
     public BaconReaderApp BaconReader { get; }
+
+    /// <summary>
+    /// Turns the phone's animations on, before BaconReader opens: the test phone has them off. They are put back after
+    /// the scenario (<see cref="Animations"/>).
+    /// </summary>
+    public Task TurnAnimationsOnAsync() => Animations.TurnOnAsync();
 
     /// <summary>Goes back, as Android's Back does: closes the dialog or the screen on top.</summary>
     public Task GoBackAsync() => OnScreen.PressBackAsync(driver);

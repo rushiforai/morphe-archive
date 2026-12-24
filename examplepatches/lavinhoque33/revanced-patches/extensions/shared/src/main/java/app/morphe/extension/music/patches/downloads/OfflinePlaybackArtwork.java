@@ -1,10 +1,12 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Written by lavinhoque33, 2026-11-26.
  */
 package app.morphe.extension.music.patches.downloads;
 
+import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.net.Uri;
 
@@ -28,11 +30,28 @@ final class OfflinePlaybackArtwork {
 
     @Nullable
     static String uri(String videoId) {
+        return uri(videoId, null);
+    }
+
+    @Nullable
+    static Bitmap cover(String videoId) {
+        var options = new BitmapFactory.Options();
+        String uri = uri(videoId, options);
+        if (uri == null) return null;
+        options.inJustDecodeBounds = false;
+        options.inSampleSize = 1;
+        int size = Math.max(options.outWidth, options.outHeight);
+        while (size / options.inSampleSize > 1024) options.inSampleSize *= 2;
+        return BitmapFactory.decodeFile(Uri.parse(uri).getPath(), options);
+    }
+
+    @Nullable
+    private static String uri(String videoId, @Nullable BitmapFactory.Options options) {
         try {
             String uri = covers.uri(videoId);
             if (uri == null) return null;
 
-            BitmapFactory.Options bounds = new BitmapFactory.Options();
+            var bounds = options == null ? new BitmapFactory.Options() : options;
             bounds.inJustDecodeBounds = true;
             BitmapFactory.decodeFile(Uri.parse(uri).getPath(), bounds);
             return bounds.outWidth > 0 && bounds.outWidth <= 4096 && bounds.outHeight > 0 && bounds.outHeight <= 4096

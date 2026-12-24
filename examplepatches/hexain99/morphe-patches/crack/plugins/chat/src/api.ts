@@ -42,6 +42,8 @@ export type ChatEvent = Readonly<
       | { kind: 'rerolled'; by: 'reroll' | 'autoPlay'; accepted: boolean }
       /** A reply is written, or failed when not `ok`. `data` is the stored message as Crack sent it, unchecked. */
       | { kind: 'replied'; ok: boolean; data: Readonly<Record<string, unknown>> }
+      /** A story event was entered, and its scene follows the newest reply. No reply need come with it. */
+      | { kind: 'staged' }
     )
 >;
 
@@ -178,21 +180,27 @@ export interface Chat {
    */
   onChange: (listener: (room: Room | null) => void) => () => void;
   /**
-   * What a stored message holds, when `content` is the message as it went out with blocks or as it
-   * was last written without some of them: what the player typed, and the plugins whose blocks are
-   * still in it. Undefined for a message that never held a block, that holds none any more, or that
-   * the player changed since.
+   * What a stored message of the room holds, when `content` is the message as it went out with
+   * blocks or as it was last written without some of them: what the player typed, and the plugins
+   * whose blocks are still in it. Undefined for a message that never held a block, that holds none
+   * any more, that the player changed since, or that a branch copied and no reroll in it wrote.
    */
   holds: (
+    room: Room,
     messageId: string,
     content: string,
   ) => Readonly<{ typed: string; plugins: ReadonlyArray<string> }> | undefined;
   /**
-   * What the chat's screen shows in place of `content` while the message holds a block that leaves
+   * What the player typed for a stored message of the room that holds blocks, as `holds` says it.
+   * Also answers for a message a branch copied, while it reads exactly as the chat it came from has it.
+   */
+  typed: (room: Room, messageId: string, content: string) => string | undefined;
+  /**
+   * What the room's screen shows in place of `content` while the message holds a block that leaves
    * with the reply: the message without such blocks. Undefined for any other text. `onChange` tells
    * when the answer for a room's messages changes.
    */
-  shown: (messageId: string, content: string) => string | undefined;
+  shown: (room: Room, messageId: string, content: string) => string | undefined;
 }
 
 const CHAT_PLUGIN = 'chat';

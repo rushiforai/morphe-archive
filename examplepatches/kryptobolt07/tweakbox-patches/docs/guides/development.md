@@ -72,7 +72,7 @@ tweakbox-emulator --gpu amd -gpu host -no-snapshot   # AMD iGPU (or --igpu); --d
 ## Adding a new app
 
 1. Add a `Compatibility` for the app in `shared/Constants.kt`, with the exact version you will test.
-2. Create `patches/.../patches/<app>/` and, if the app needs Java code, an extension module `extensions/<app>/`. Copy `extensions/extension/build.gradle.kts`, set `name = "extensions/<app>.mpe"` and `namespace = "app.tweakbox.extension.<app>"`, then register it with `extendWith("extensions/<app>.mpe")`.
+2. Create `patches/.../patches/<app>/` and, if the app needs Java code, an extension module `extensions/<app>/`. Copy `extensions/reddit/build.gradle.kts`, set `name = "extensions/<app>.mpe"` and `namespace = "app.tweakbox.extension.<app>"`, then register it with `extendWith("extensions/<app>.mpe")`.
 3. Create the app dossier `docs/apps/<app>/README.md` (with its feature & patch status table) and a spec in `docs/specs/<app>-<feature>.md`.
 4. Follow `docs/guides/verify-loop.md`.
 

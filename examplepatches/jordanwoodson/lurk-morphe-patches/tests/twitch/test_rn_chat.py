@@ -21,3 +21,6 @@ subprocess.run(['node', str(ROOT / 'tests/twitch/test_channel_metadata.js'),
 
 subprocess.run(['node', str(ROOT / 'tests/twitch/test_column_opacity.js'),
                 str(ROOT / 'patches/src/main/runtime/twitch/chat.js')], check=True)
+
+subprocess.run(['node', str(ROOT / 'tests/twitch/test_early_install.js'),
+                str(ROOT / 'patches/src/main/runtime/twitch/chat.js')], check=True)

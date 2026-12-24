@@ -1,10 +1,10 @@
 package app.hushmessenger.patches.controls
 
+import app.hushmessenger.patches.stockApksByProfile
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.DexFileFactory
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile
@@ -17,9 +17,6 @@ import com.android.tools.smali.dexlib2.writer.io.MemoryDataStore
 import com.android.tools.smali.dexlib2.writer.pool.DexPool
 import java.lang.ref.WeakReference
 import java.nio.ByteBuffer
-import java.nio.file.Files
-import java.nio.file.Path
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -27,6 +24,8 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
+import app.hushmessenger.patches.StockFixtureCache
 
 private const val CAR_EXTENDER = "LX/0Qq;"
 private const val BUILDER = "LX/0M6;"
@@ -80,7 +79,7 @@ private const val FLAG_HELPER = "LX/18A;->A1Z(Ljava/lang/Object;J)Z"
  */
 private val GATE_BODY = """
     iget-object v1, p0, $CAR_GATE_OWNER->A00:Ljava/lang/Object;
-    const-wide v2, 0x00810269000117ffL
+    const-wide v2, 0x0081026700011820L
     invoke-static {v1, v2, v3}, $FLAG_HELPER
     move-result v1
     if-eqz v1, :no_car
@@ -94,10 +93,26 @@ private val GATE_BODY = """
 /** 586 cast the config and asked it directly instead of going through the static helper. */
 private val CAST_GATE_BODY = """
     iget-object v1, p0, $CAR_GATE_OWNER->A00:Ljava/lang/Object;
-    const-wide v2, 0x00810269000117ffL
+    const-wide v2, 0x0081026700011820L
     check-cast v1, $CONFIG
     invoke-interface {v1, v2, v3}, $CONFIG->B1R(J)Z
     move-result v1
+    if-eqz v1, :no_car
+    const-string v2, "$CAR_EXTENSION_STEP"
+    new-instance v1, $CAR_EXTENDER
+    invoke-direct {v1}, $CAR_EXTENDER-><init>()V
+    :no_car
+    return-void
+""".trimIndent()
+
+/** 591 asks whether a car is connected between the flag's branch and the step, and skips the step without one. */
+private val CAR_CHECK_GATE_BODY = """
+    iget-object v1, p0, $CAR_GATE_OWNER->A00:Ljava/lang/Object;
+    const-wide v2, 0x0081026700011820L
+    invoke-static {v1, v2, v3}, $FLAG_HELPER
+    move-result v1
+    if-eqz v1, :no_car
+    iget-boolean v1, p0, $CAR_GATE_OWNER->A01:Z
     if-eqz v1, :no_car
     const-string v2, "$CAR_EXTENSION_STEP"
     new-instance v1, $CAR_EXTENDER
@@ -124,7 +139,7 @@ class CarMessagesTest {
         assertEquals(listOf(SYNTHETIC_CAR_EXTEND), found(carMessagesFixture()))
         validateControls(mirroredControls(carMessagesFixture()), setOf(CAR_MESSAGES))
         assertEquals(setOf(SYNTHETIC_CAR_EXTEND), SYNTHETIC_PROFILE.hooks.getValue(CAR_MESSAGES))
-        assertEquals(setOf("LX/0P7;->Auc(LX/0Ix;)V"), BASE_PROFILE.hooks.getValue(CAR_MESSAGES))
+        assertEquals(setOf("LX/0Os;->Av7(LX/0JO;)V"), BASE_PROFILE.hooks.getValue(CAR_MESSAGES))
     }
 
     @Test fun lookalikesAreNotTheExtender() {
@@ -179,9 +194,10 @@ class CarMessagesTest {
     @Test fun theGateIsTheOneFlagCheckInFrontOfTheCarExtender() {
         assertEquals(listOf(SYNTHETIC_CAR_GATE), foundGate(carMessagesFixture()))
         assertEquals(listOf(SYNTHETIC_CAR_GATE), foundGate(carMessagesFixture(gateMethod = gate(CAST_GATE_BODY))), "586's cast read")
+        assertEquals(listOf(SYNTHETIC_CAR_GATE), foundGate(carMessagesFixture(gateMethod = gate(CAR_CHECK_GATE_BODY))), "591's car check")
         validateControls(mirroredControls(carMessagesFixture()), setOf(CAR_MESSAGES, CAR_EXTENSION_GATE))
         assertEquals(setOf(SYNTHETIC_CAR_GATE), SYNTHETIC_PROFILE.hooks.getValue(CAR_EXTENSION_GATE))
-        assertEquals(setOf("LX/9Jv;->A00(Landroid/graphics/Bitmap;)V"),
+        assertEquals(setOf("LX/A0x;->A00(Landroid/graphics/Bitmap;)V"),
             BASE_PROFILE.hooks.getValue(CAR_EXTENSION_GATE))
     }
 
@@ -210,7 +226,7 @@ class CarMessagesTest {
 
     @Test fun lookalikeFlagChecksAreNotTheGate() {
         val cases = mapOf(
-            "another flag" to GATE_BODY.replace("0x00810269000117ffL", "0x0081027700011859L"),
+            "another flag" to GATE_BODY.replace("0x0081026700011820L", "0x0081027700011859L"),
             "the id in other registers" to GATE_BODY.replace("invoke-static {v1, v2, v3}", "invoke-static {v1, v3, v4}"),
             "a helper of another signature" to GATE_BODY.replace(FLAG_HELPER, "LX/18A;->A1Z(LX/Other;J)Z"),
             "an instance helper" to GATE_BODY.replace("invoke-static {v1, v2, v3}", "invoke-virtual {v1, v2, v3}"),
@@ -223,6 +239,10 @@ class CarMessagesTest {
             "a jump straight to the branch" to GATE_BODY.replace("iget-object v1, p0", "if-nez p1, :check\niget-object v1, p0")
                 .replace("if-eqz v1, :no_car", ":check\nif-eqz v1, :no_car"),
             "the step logged twice" to GATE_BODY.replace("return-void", "const-string v2, \"$CAR_EXTENSION_STEP\"\nreturn-void"),
+            "the step ahead of the flag's branch" to GATE_BODY.replace("const-string v2, \"$CAR_EXTENSION_STEP\"\n", "")
+                .replace("iget-object v1, p0", "const-string v2, \"$CAR_EXTENSION_STEP\"\niget-object v1, p0"),
+            "the flag read twice" to CAR_CHECK_GATE_BODY.replace("iget-boolean v1, p0, $CAR_GATE_OWNER->A01:Z",
+                "const-wide v2, 0x0081026700011820L\ninvoke-static {v1, v2, v3}, $FLAG_HELPER\nmove-result v1"),
         )
         for ((case, body) in cases) {
             val classes = carMessagesFixture(gateMethod = gate(body))
@@ -254,7 +274,7 @@ class CarMessagesTest {
 
     @Test fun anUnusableGateRefusesTheSwitchBeforeAnyEdit() {
         val cases = mapOf(
-            "another flag" to gate(GATE_BODY.replace("0x00810269000117ffL", "0x0081027700011859L")),
+            "another flag" to gate(GATE_BODY.replace("0x0081026700011820L", "0x0081027700011859L")),
             "the extender" to extend(),
         )
         for ((case, bad) in cases) {
@@ -264,16 +284,12 @@ class CarMessagesTest {
         }
     }
 
-    @Test fun everySupportedBuildGatesItsCarBundleOnceAndHandsItOverFromOneExtend() {
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        assertEquals(controlProfiles.size, apks.size)
+    @Tag("native") @Test fun everySupportedBuildGatesItsCarBundleOnceAndHandsItOverFromOneExtend() {
+        val apks = stockApksByProfile()
         for (apk in apks) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
             activeProfile = controlProfileFor(code)
-            val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val classes = dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes }
+            val classes = StockFixtureCache.classes(apk)
             val extenders = findCarMessages(classes)
             val gates = findCarExtensionGate(classes)
             assertEquals(activeProfile.hooks.getValue(CAR_MESSAGES), extenders.map { it.hookId() }.toSet(), code)
@@ -295,7 +311,8 @@ class CarMessagesTest {
             assertEquals(Opcode.MOVE_RESULT, gateAfter[at - 1].opcode, code)
             assertEquals(Opcode.MOVE_RESULT, gateAfter[at + 1].opcode, code)
             assertEquals(Opcode.IF_EQZ, gateAfter[at + 2].opcode, code)
-            assertEquals(CAR_EXTENSION_STEP, ((gateAfter[at + 3] as ReferenceInstruction).reference as StringReference).string, code)
+            // 591 asks whether a car is connected between the branch and the step.
+            assertEquals(1, gateAfter.drop(at + 3).count { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == CAR_EXTENSION_STEP }, code)
         }
     }
 }

@@ -29,7 +29,8 @@ val weatherPatch = bytecodePatch(
             packageName = "bitpit.launcher",
             apkFileType = ApkFileType.APK,
             appIconColor = 0x333333,
-            targets = listOf(AppTarget(version = "1.16.31", versionCodes = mapOf(SupportedAbi.ARM64_V8A to 2147483647))),
+            // No version code: stock is 1637, but patches that stop Play Store updates raise it to 2147483647.
+            targets = listOf(AppTarget(version = "1.16.31")),
         ),
     )
     extendWith("extensions/extension.mpe")

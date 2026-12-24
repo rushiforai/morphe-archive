@@ -1,7 +1,7 @@
 // Adds a row 통계 보기 to MY's 활동 rows, which opens statistics of the crackers and money the account
 // spent: totals, a chart, and the stories, chat modes, and extras they went to.
 //
-// In Crack 2.2.12, MyPageList (module 6683) draws MY's rows as groups, each a VStack of a heading and
+// In Crack, MyPageList (module 6684) draws MY's rows as groups, each a VStack of a heading and
 // its rows (MyPageListItem, with a leftIcon, a rightIcon, and a title). The numbers come from Crack's
 // own API (api.ts), are worked out in breakdown.ts and summary.ts, and are kept in the plugin's
 // database (store.ts).

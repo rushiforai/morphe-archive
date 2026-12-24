@@ -142,7 +142,7 @@ private fun sharedChecks(): List<WalkCheck> = listOf(
     inboundCopies, tempFolderChecks, configHolders, playoutSwitches, playoutWriters, recordHandovers, recentMediaDetectors,
     attributionUploads, instantCaptures, pinLimitLoaders, sharedFlagReaders, aiMentionShapes, imagineYourselfReaders, headerRenders, logBars,
     ringMountClasses, roundingPrinterClasses, legacyRoundings, tileShapeFlags, messageTextColumns,
-    profileMenuBuilders, profileCallRows, recoveryCodeRows, secureStorageRenders, noteLimitMethods, contactMenuRows, contactDeleteCallbacks, unsendFailures, unsendChecks,
+    profileMenuBuilders, profileCallRows, recoveryCodeRows, noteLimitMethods, contactMenuRows, contactDeleteCallbacks, unsendFailures, unsendChecks,
     searchResultSources, searchSectionTypes, aiChatLaunchers,
     storyTrayBuilders,
     messageSoundPickers,
@@ -274,7 +274,6 @@ private fun findControlsIn(classes: Iterable<ClassDef>, community: CommunityInbo
     found.getValue(PHONE_ID_SYNC).addAll(findPhoneIdSync(classes))
     found.getValue(PASSKEY_LOGIN).addAll(findPasskeyLogin(classes))
     found.getValue(RECOVERY_CODE_ROW).addAll(findRecoveryCodeRow(classes))
-    found.getValue(SECURE_STORAGE_ROWS).addAll(findSecureStorageRows(classes))
     found.getValue(STORY_HOLD).addAll(findStoryHold(classes))
     found.getValue(CHAT_PREVIEW).addAll(findChatPreview(classes))
     found.getValue(CHAT_PREVIEW_SIZE).addAll(findChatPreviewSize(classes))
@@ -511,7 +510,7 @@ private class ControlScan(
     val foregroundAvailability = StringMatch(FOREGROUND_AVAILABILITY)
 
     fun visit(cls: ClassDef, original: String?, method: Method) {
-        if ((cls.type == EPHEMERAL_VIEWER && (method.name in EPHEMERAL_DIALOGS || method.name == "onResume")) ||
+        if ((cls.type == EPHEMERAL_VIEWER && (method.isEphemeralDialog() || method.name == "onResume")) ||
             (cls.type == QUICKSNAP_VIEWER && method.name == "onCreateView")) {
             try {
                 // 588's Quicksnap viewer hands its window to a helper, which is checked once every class is in.
@@ -572,7 +571,9 @@ private class ControlScan(
             if (original == "ConversationTypingContext\$sendActiveStateRunnable\$1") add("typing")
             if (original == "SecureWindowUtils\$1") add("allow_screenshot")
         }
-        if (gate && refs.any { it.toString() == "Landroid/os/Build\$VERSION;->SDK_INT:I" } &&
+        // 591's device check for bubbles answers with the reason it said no, from its own instance.
+        if (ret == "Ljava/lang/String;" && AccessFlags.STATIC.isSet(method.accessFlags) && params.singleOrNull()?.toString() == cls.type &&
+            refs.any { it.toString() == "Landroid/os/Build\$VERSION;->SDK_INT:I" } &&
             refs.any { it.toString() == "Landroid/app/ActivityManager;->isLowRamDevice()Z" }) add("bubbles")
         if (!AccessFlags.STATIC.isSet(method.accessFlags) && ret == "Z" &&
             params == listOf(BUBBLE_SESSION) && instructions.any {
@@ -1122,8 +1123,8 @@ internal fun ClassDef.isCqlRowWrapper(): Boolean =
 internal fun ClassDef.hasMessageIdGetter(): Boolean = messageIdGetterName.isNotEmpty() &&
     methods.any { it.name == messageIdGetterName && it.returnType == "Ljava/lang/String;" && it.parameterTypes == listOf("I") }
 
-/** The Notifications tab's server flag ID as 589 and 590 number it (588 read 72344141371096311). Meta may renumber it with a release. */
-private const val PEOPLE_SERVER_FLAG = 72344098421423677L
+/** The Notifications tab's server flag ID as 591 numbers it (590 read 72344098421423677). Meta may renumber it with a release. */
+private const val PEOPLE_SERVER_FLAG = 72344081241554544L
 
 /**
  * Where the Notifications tab loads its server flag: the method's only constant with that value, at 17, after the

@@ -11,6 +11,9 @@ object Constants {
         description = "The FEMA app.",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x13366D,
-        targets = listOf(AppTarget("3.2.1"))
+        targets = listOf(
+            // No version code: predates the version code rule.
+            AppTarget("3.2.1"),
+        )
     )
 }

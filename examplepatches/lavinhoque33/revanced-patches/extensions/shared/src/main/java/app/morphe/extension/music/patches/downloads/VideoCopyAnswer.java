@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-26.
  * Written by lavinhoque33, 2026-11-09.
  */
@@ -66,6 +67,28 @@ final class VideoCopyAnswer {
         } catch (IOException ex) {
             return null;
         }
+    }
+
+    /**
+     * The native parser must see the requested queue ID before the stream swap runs. Keep the verified video's
+     * adaptive pair, duration and video capability even when the saved song has only an audio descriptor.
+     */
+    static byte[] forSong(byte[] answer, String songId, @Nullable byte[] song) throws IOException {
+        PlayerResponse response = PlayerResponse.parseFrom(answer);
+        var video = response.getVideoDetails();
+        var details = video.toBuilder().setVideoId(songId);
+        if (song != null) {
+            try {
+                var saved = PlayerResponse.parseFrom(song).getVideoDetails();
+                if (songId.equals(saved.getVideoId())) {
+                    details = saved.toBuilder().setLengthSeconds(video.getLengthSeconds());
+                }
+            } catch (IOException ignored) {
+                // A damaged song descriptor must not prevent playback of the independently verified video.
+            }
+        }
+        return response.toBuilder().setVideoDetails(OfflineResponseTrim.asMusicVideo(details.build()))
+                .build().toByteArray();
     }
 
     /**

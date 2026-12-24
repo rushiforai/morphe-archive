@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-18T10:06:25",
-  "description": "## [1.14.2](https://github.com/richomeless/Gboard-learn-patch/compare/v1.14.1...v1.14.2) (2026-12-18)\n\n### 🐛 Bug Fixes\n\n* **ui:** put the scroll thumb on the screen edge like Gboard ([f35c90c](https://github.com/richomeless/Gboard-learn-patch/commit/f35c90c4b60d8c3b7680f6636e4bfce9c6538af8))",
-  "download_url": "https://github.com/richomeless/Gboard-learn-patch/releases/download/v1.14.2/patches-1.14.2.mpp",
+  "created_at": "2026-12-24T00:41:46",
+  "description": "## [1.15.0](https://github.com/richomeless/Gboard-learn-patch/compare/v1.14.2...v1.15.0) (2026-12-24)\n\n### ✨ New Features\n\n* English digits on Arabic keyboard, Arabic-Indic on long press ([dc55aa1](https://github.com/richomeless/Gboard-learn-patch/commit/dc55aa100818528fc68b248551cc923129a6069a))",
+  "download_url": "https://github.com/richomeless/Gboard-learn-patch/releases/download/v1.15.0/patches-1.15.0.mpp",
   "signature_download_url": "",
-  "version": "1.14.2"
+  "version": "1.15.0"
 }

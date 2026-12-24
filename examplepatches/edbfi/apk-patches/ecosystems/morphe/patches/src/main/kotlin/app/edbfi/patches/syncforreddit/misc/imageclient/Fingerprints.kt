@@ -5,6 +5,7 @@
 package app.edbfi.patches.syncforreddit.misc.imageclient
 
 import app.edbfi.patches.shared.hasFlags
+import app.edbfi.patches.shared.prototype
 import app.edbfi.patches.syncforreddit.declaredIn
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.util.getReference
@@ -31,6 +32,5 @@ internal fun Instruction.isClientBuild(): Boolean {
     return opcode == Opcode.INVOKE_VIRTUAL &&
         reference.definingClass == "Lokhttp3/OkHttpClient\$Builder;" &&
         reference.name == "build" &&
-        reference.parameterTypes.isEmpty() &&
-        reference.returnType == "Lokhttp3/OkHttpClient;"
+        reference.prototype == "()Lokhttp3/OkHttpClient;"
 }

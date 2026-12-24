@@ -211,7 +211,7 @@ final class MixOverview {
         titles.setOrientation(LinearLayout.VERTICAL);
         LinearLayout titleRow = new LinearLayout(a);
         titleRow.setGravity(Gravity.CENTER_VERTICAL);
-        titleRow.addView(text(a, "Automix", 20, 0xFFFFFFFF, true));
+        titleRow.addView(text(a, "Automix v2", 20, 0xFFFFFFFF, true));
         badge = text(a, "Custom", 11, 0xFFFFFFFF, true);
         badge.setPadding(dp(a, 8), dp(a, 2), dp(a, 8), dp(a, 2));
         GradientDrawable bb = new GradientDrawable();

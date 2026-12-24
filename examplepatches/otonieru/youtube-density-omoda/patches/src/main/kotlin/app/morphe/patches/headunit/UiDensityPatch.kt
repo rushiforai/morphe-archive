@@ -39,7 +39,7 @@ private val FRAMEWORK_ACTIVITIES = setOf(
 )
 private const val FRAMEWORK_APPLICATION = "Landroid/app/Application;"
 
-private val youtube = Compatibility(
+internal val youtube = Compatibility(
     name = "YouTube",
     packageName = "com.google.android.youtube",
     apkFileType = ApkFileType.APK_REQUIRED,

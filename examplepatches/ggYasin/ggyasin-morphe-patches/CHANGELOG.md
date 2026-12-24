@@ -1,3 +1,33 @@
+## [1.14.1](https://github.com/ggYasin/ggyasin-morphe-patches/compare/v1.14.0...v1.14.1) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* **playandlearn:** disable per-scene paywall blocker on open levels ([#37](https://github.com/ggYasin/ggyasin-morphe-patches/issues/37)) ([7396a24](https://github.com/ggYasin/ggyasin-morphe-patches/commit/7396a24b2f1e652ee3c13be6a6e6978b0b945cdb))
+
+## [1.14.0](https://github.com/ggYasin/ggyasin-morphe-patches/compare/v1.13.0...v1.14.0) (2026-12-23)
+
+### ✨ New Features
+
+* **playandlearn:** open local menu and scene access for 1.135 ARM64 ([#36](https://github.com/ggYasin/ggyasin-morphe-patches/issues/36)) ([4aee0d1](https://github.com/ggYasin/ggyasin-morphe-patches/commit/4aee0d19855d60b1faa8591dc09ffbd0cd1faea2))
+
+## [1.13.0](https://github.com/ggYasin/ggyasin-morphe-patches/compare/v1.12.0...v1.13.0) (2026-12-23)
+
+### ✨ New Features
+
+* **mysteries:** open world access for 2.92 ARM64 ([#35](https://github.com/ggYasin/ggyasin-morphe-patches/issues/35)) ([ac6ddd6](https://github.com/ggYasin/ggyasin-morphe-patches/commit/ac6ddd631e1e65e548e6ca4b6db553bc2569bafa))
+
+## [1.12.0](https://github.com/ggYasin/ggyasin-morphe-patches/compare/v1.11.0...v1.12.0) (2026-12-23)
+
+### ✨ New Features
+
+* **bimiboo:** open menu packs and character blockers for 3.45 ARM64 ([ecf7cdb](https://github.com/ggYasin/ggyasin-morphe-patches/commit/ecf7cdb414cda36fcff9182f855637875194e706))
+
+## [1.11.0](https://github.com/ggYasin/ggyasin-morphe-patches/compare/v1.10.0...v1.11.0) (2026-12-23)
+
+### ✨ New Features
+
+* support 9GAG 8.30.07 and Offline Games 3.17.1 ([eb3e510](https://github.com/ggYasin/ggyasin-morphe-patches/commit/eb3e51010bd04396623fb689a8728a2fd730d30c))
+
 ## [1.10.0](https://github.com/ggYasin/ggyasin-morphe-patches/compare/v1.9.0...v1.10.0) (2026-11-30)
 
 ### ✨ New Features

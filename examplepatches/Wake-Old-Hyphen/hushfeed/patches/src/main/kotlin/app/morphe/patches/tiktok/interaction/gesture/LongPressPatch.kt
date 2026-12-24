@@ -213,6 +213,15 @@ val longPressPatch = bytecodePatch(
         // press the check let through, until TikTok drops the hold it meant to start.
         EdgeSpeedupEligibilityFingerprint.method.answerRailHitTests()
         HoldTouchFingerprint.method.routeHoldDrops()
+        // The menu has a timer of its own, which places the press on the whole screen where the
+        // hold places it in the video, so near a side button both could take one press (#780).
+        HoldTouchFingerprint.method.routeHoldStart()
+        // Some accounts have a second menu timer, which cancels the press before it opens the menu,
+        // so it's told no before it's set.
+        MenuTimerTouchFingerprint.method.keepMenuTimerOffHeldPress()
+        // TikTok looks for each button where it was laid out, not where it's drawn, so with the
+        // column raised a hold on the top one, Like with the avatar hidden, was sped up (#675).
+        HoldTouchFingerprint.method.checkHoldAgainstDrawnButtons()
         // Accounts in TikTok's feed_speed_up_increase_priority test get a hold check that skips
         // its Share, Comment and Like asks, so a hold on one of them opened its menu and sped
         // the video up under it (#661). The test reads as off, and every account is asked.
@@ -250,6 +259,10 @@ val longPressPatch = bytecodePatch(
         // A creator's videos can get For You's full long-press menu instead of the small sheet (#120).
         LongPressSceneFingerprint.method.aliasProfileLongPressScene()
         coordinateLongPressCallbacks().forEach(MutableMethod::hookCoordinateLongPress)
+        // One hold could open the menu twice, one on top of the other (#782).
+        mutableClassDefBy(HoldMenuServiceFingerprint.method.holdMenuType()).run {
+            findMutableMethodOf(holdMenuShow()).showHoldMenuOnce()
+        }
 
         FeedLongPressFingerprint.method.apply {
             // v0 is scratch; the check keeps it a local rather than a parameter register.

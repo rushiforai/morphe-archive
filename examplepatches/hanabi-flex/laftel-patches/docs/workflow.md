@@ -1,9 +1,9 @@
 # 개발 워크플로 (Windows 10 / PowerShell 7)
 
-라프텔(`laftel.net.laftel`) 3.124.0 용 Morphe 패치를 만드는 로컬 개발 루프입니다. 처음 환경을 만들 때, 그리고 빌드·패치·설치가 안 될 때 이 문서를 봅니다.
+라프텔(`laftel.net.laftel`) 3.126.0과 3.124.0용 Morphe 패치를 만드는 로컬 개발 루프입니다. 처음 환경을 만들 때, 그리고 빌드·패치·설치가 안 될 때 이 문서를 봅니다.
 
 - 범위: UX, 프라이버시/텔레메트리, 안정성 수정. DRM 우회와 유료 멤버십·결제·권한 확인 우회는 이 프로젝트에서 다루지 않습니다.
-- 규칙(필수): [AGENTS.md](../AGENTS.md). 패처 API: [morphe-patcher-reference.md](morphe-patcher-reference.md). JS/Hermes 레이어: [react-native-hermes.md](react-native-hermes.md). 앱 프로파일: [analysis/laftel-3.124.0.md](analysis/laftel-3.124.0.md).
+- 규칙(필수): [AGENTS.md](../AGENTS.md). 패처 API: [morphe-patcher-reference.md](morphe-patcher-reference.md). JS/Hermes 레이어: [react-native-hermes.md](react-native-hermes.md). 앱 프로파일: [analysis/laftel-3.124.0.md](analysis/laftel-3.124.0.md), [analysis/laftel-3.126.0.md](analysis/laftel-3.126.0.md).
 - 모든 스크립트는 `Get-Help .\scripts\<name>.ps1 -Detailed`로 도움말을 볼 수 있습니다. 이 문서와 다르면 스크립트 도움말이 우선입니다.
 
 ## 0. 한눈에 보기
@@ -17,9 +17,9 @@
 | 단계 | 명령 | 결과 |
 |---|---|---|
 | 환경/도구 | `.\scripts\setup-tools.ps1` | `tools\…`, 상태 표 |
-| 분석 준비 | `.\scripts\prepare-apk.ps1 [-Version 3.124.0]` | `work\3.124.0\{splits,hermes,jadx,info.json}` |
+| 분석 준비 | `.\scripts\prepare-apk.ps1 [-Version 3.126.0]` | `work\<ver>\{splits,hermes,jadx,info.json}` |
 | 빌드 | `.\scripts\build.ps1` | `patches\build\libs\patches-<version>.mpp` |
-| 패치 | `.\scripts\patch.ps1 -Include "<이름>" -Exclusive -Validate` | `work\out\laftel-3.124.0-patched.apk`, `work\out\result-3.124.0.json` |
+| 패치 | `.\scripts\patch.ps1 [-Version 3.126.0] -Include "<이름>" -Exclusive -Validate` | `work\out\laftel-<ver>-patched.apk`, `work\out\result-<ver>.json` |
 | 설치 | `.\scripts\install.ps1` (첫 회: `-UninstallFirst`) | 기기에 설치 |
 | 로그 | `.\scripts\logcat.ps1 -Clear` | Laftel PID + 패치 태그만 표시 |
 
@@ -43,7 +43,7 @@
 
 | 플래그 | 하는 일 | 비고 |
 |---|---|---|
-| (없음) | morphe-desktop 2.7.0, jadx 1.5.7, hermesc 250829098.0.16 다운로드·검증, `local.properties` 생성(SDK 발견 + 파일 없음), 상태 표 | `tools\README.md` |
+| (없음) | morphe-desktop 2.7.0, jadx 1.5.7, hermesc 260318099.0.5(v99)와 250829098.0.16(v98) 다운로드·검증, `local.properties` 생성(SDK 발견 + 파일 없음), 상태 표 | `tools\README.md` |
 | `-WhatIf` | 모든 다운로드/설치/환경 변경을 미리 보기만 | 변경 없음 |
 | `-InstallPrereqs` | `winget install --id EclipseAdoptium.Temurin.21.JDK --exact --source winget`, `Git.Git` (없을 때만) | winget 약관 동의 플래그를 넘김, UAC 가능. 끝나면 **새 PowerShell 창** |
 | `-InstallAndroidSdk` | cmdline-tools zip(sha1 검증) → `%LOCALAPPDATA%\Android\Sdk\cmdline-tools\latest`, `sdkmanager --licenses`, 패키지 3개 설치, 사용자 `ANDROID_HOME` 설정 | 라이선스는 **직접 읽고 동의** (유일한 대화형 단계). JDK 먼저 필요 |
@@ -105,7 +105,7 @@ git add --chmod=+x gradlew            # Linux CI 실행 권한 (확인: git ls-f
 | 조건 | 확인 |
 |---|---|
 | arm64-v8a | `adb shell getprop ro.product.cpu.abi` (결과 APK 는 arm64 네이티브 라이브러리만 포함) |
-| Android 8.0+ (API 26+) | `adb shell getprop ro.build.version.sdk` (Morphe `MIN_SUPPORTED_SDK = 26`) |
+| 3.126.0: Android 12L+ (API 32+), 3.124.0: Android 8.0+ (API 26+) | `adb shell getprop ro.build.version.sdk` (3.126.0의 minSdk 32, Morphe `MIN_SUPPORTED_SDK = 26`) |
 | USB 디버깅 | 개발자 옵션. 처음 연결 시 RSA 지문 승인 |
 | Play 스토어 자동 업데이트 끄기 | 라프텔 앱 페이지 메뉴 |
 | 첫 설치 전 원본 제거 | 서명이 달라 업데이트 불가. **앱 데이터·로그인·다운로드·CodePush 캐시 삭제**. 보안 폴더/업무 프로필 사본도 제거 |
@@ -117,8 +117,8 @@ git add --chmod=+x gradlew            # Linux CI 실행 권한 (확인: git ls-f
 ## 2. prepare-apk: 분석 작업공간
 
 ```powershell
-.\scripts\prepare-apk.ps1                         # 3.124.0: splits + hermes(hasm) + jadx + info.json
-.\scripts\prepare-apk.ps1 -Version 3.123.0 -SkipJadx   # 비교용 이전 버전 (Hermes 만)
+.\scripts\prepare-apk.ps1                         # 3.126.0: splits + hermes(hasm) + jadx + info.json
+.\scripts\prepare-apk.ps1 -Version 3.124.0       # 함께 지원하는 버전
 .\scripts\prepare-apk.ps1 -Decompile -Merge       # 선택 산출물 추가
 .\scripts\prepare-apk.ps1 -Force                  # 전부 다시
 ```
@@ -126,7 +126,7 @@ git add --chmod=+x gradlew            # Linux CI 실행 권한 (확인: git ls-f
 | 산출물 | 만드는 방법 | 메모 |
 |---|---|---|
 | `work\<ver>\splits\*.apk` | `%SystemRoot%\System32\tar.exe -xf <apks>` | `Expand-Archive`는 `.zip` 확장자만 받음. Git 의 GNU tar 는 `C:`를 원격 호스트로 해석하므로 System32 bsdtar 사용 |
-| `work\<ver>\hermes\index.android.bundle` | `splits\base.apk`에서 System.IO.Compression 으로 복사 | HBC 98, zip 에서 STORED |
+| `work\<ver>\hermes\index.android.bundle` | `splits\base.apk`에서 System.IO.Compression 으로 복사 | HBC 99(3.126.0) / 98(3.124.0), zip 에서 STORED |
 | `work\<ver>\hermes\bundle.hasm` | `hermesc -b -dump-bytecode <bundle>` (stdout 을 바이트 그대로 저장) | 약 76 MB(LF), 약 3초. `-b` 없으면 JS 로 파싱하려다 실패 |
 | `work\<ver>\hermes\bundle.decompiled.js` | `-Decompile`: venv python `-I`로 `hermes_dec.decompilation.hbc_decompiler` | 읽기 전용 의사 JS, 약 77 MB. v98 "not formally supported" 경고는 정상 |
 | `work\<ver>\jadx\{sources,resources}` | `jadx -d … --show-bad-code --rename-flags case,printable --use-source-name-as-class-name-alias never base.apk` | `--deobf` 없음. `JADX_OPTS=-Xmx<N>g`(RAM 의 절반, 4–16 GB) 자동 설정. 종료 코드 3(일부 디컴파일 오류)은 정상 |
@@ -156,7 +156,7 @@ python -I scripts\analysis\diffapks.py apks\laftel.net.laftel-3.123.0.apks apks\
 | `patches/src/main/kotlin/app/laftel/patches/<category>/<feature>/Fingerprints.kt` | `internal object XxxFingerprint : Fingerprint(...)` |
 | `patches/src/main/kotlin/app/laftel/patches/<category>/<feature>/<Feature>Patch.kt` | `val xxxPatch = patch(name = "...", description = "...") { … }` |
 | `extensions/extension/src/main/java/app/laftel/extension/<feature>/` | 런타임 로직 (Java, `public static` 진입점, try/catch) |
-| `patches/.../shared/Constants.kt` | `Constants.COMPATIBILITY_LAFTEL` (3.124.0 만) |
+| `patches/.../shared/Constants.kt` | `Constants.COMPATIBILITY_LAFTEL` (3.126.0, 3.124.0), `COMPATIBILITY_LAFTEL_WITH_MOMENTS` (3.124.0) |
 | `patches/.../shared/misc/extension/SharedExtensionPatch.kt` | `sharedExtensionPatch`: `extensions/extension.mpe` 병합 + `MainApplication.onCreate()` index 0 에 `Utils.setContext` 주입 |
 
 핵심 규칙 (전체는 AGENTS.md §5):
@@ -258,7 +258,7 @@ java -jar $jar options-create -p patches\build\libs -o work\options.json -f laft
 ## 6. install
 
 ```powershell
-.\scripts\install.ps1                      # 기본: work\out\laftel-3.124.0-patched.apk
+.\scripts\install.ps1                      # 기본: work\out\laftel-3.126.0-patched.apk
 .\scripts\install.ps1 -UninstallFirst      # 첫 회: 원본 제거 (확인 프롬프트, 데이터 삭제)
 .\scripts\install.ps1 -Apk work\out\laftel-3.124.0-patched.apk -Serial <serial>
 ```

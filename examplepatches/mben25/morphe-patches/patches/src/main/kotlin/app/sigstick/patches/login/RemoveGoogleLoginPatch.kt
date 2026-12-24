@@ -23,6 +23,19 @@ private object GoogleLoginBtnFingerprint : Fingerprint(
     strings = listOf("Google Login"),
 )
 
+/**
+ * 5.33.1 dropped the "Google Login" string (the description is a string resource now), so the
+ * button (R8: `vl/a.d`) is found through its view model instead: `om/y2`, the only class whose
+ * static `(Self, Credential)V` handler checks a "credential" argument.
+ */
+private object LoginViewModelHandlerFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    returnType = "V",
+    parameters = listOf("L", "L"),
+    strings = listOf("credential"),
+    custom = { method, classDef -> method.parameterTypes.first() == classDef.type },
+)
+
 @Suppress("unused")
 val removeGoogleLoginPatch = bytecodePatch(
     name = "Remove Google Login",
@@ -34,7 +47,12 @@ val removeGoogleLoginPatch = bytecodePatch(
     compatibleWith(COMPATIBILITY_SIGSTICK)
 
     execute {
-        val loginBtn = GoogleLoginBtnFingerprint.method
+        val loginBtn = GoogleLoginBtnFingerprint.methodOrNull ?: Fingerprint(
+            accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),
+            returnType = "V",
+            parameters = listOf(LoginViewModelHandlerFingerprint.classDef.type, "L", "I"),
+            strings = listOf("viewModel"),
+        ).method
 
         // Settings' account card: GoogleLoginBtn → SectionDivider(I, Composer) →
         // CurrentSubscriptionButton. The other two callers are not followed by a static

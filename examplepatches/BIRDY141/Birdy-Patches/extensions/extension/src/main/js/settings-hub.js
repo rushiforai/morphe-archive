@@ -1287,6 +1287,16 @@
             aSecFeed.textContent = t("hub.sec.feed_home");
             frag.appendChild(aSecFeed);
 
+            var curSidebarOrder = getString("YOUTV_SIDEBAR_ORDER", "");
+            appendRow(frag, createActionRow(
+                t("appearance.sidebar_order.title"),
+                t("appearance.sidebar_order.summary"),
+                curSidebarOrder ? t("appearance.sidebar_order.custom") : t("appearance.sidebar_order.default"),
+                function () {
+                    openSidebarOrderModal();
+                }
+            ));
+
             var topicsEnabled = getBool("YOUTV_TOPICS", false);
             var topicChildRows = [];
             appendRow(frag, createToggleRow(
@@ -1820,6 +1830,223 @@
         syncPickerUI();
     }
 
+    // ---- Sidebar Tab Order Reorder Modal (TV-remote Grab & Move) ------------------------------
+    var SIDEBAR_DEFAULT_TABS = [
+        { id: "search", labelKey: "startup.tab.search" },
+        { id: "home", labelKey: "startup.tab.default" },
+        { id: "subscriptions", labelKey: "browse.tab.subs" },
+        { id: "library", labelKey: "browse.tab.library" },
+        { id: "shorts", labelKey: "hub.tab.shorts" },
+        { id: "gaming", labelKey: "topics.gaming.title" },
+        { id: "music", labelKey: "topics.music.title" },
+        { id: "news", labelKey: "topics.news.title" },
+        { id: "sports", labelKey: "topics.sports.title" },
+        { id: "podcasts", labelKey: "topics.podcasts.title" },
+        { id: "movies", labelKey: "topics.movies.title" }
+    ];
+
+    var activeSidebarOrderModal = null;
+
+    function closeSidebarOrderModal() {
+        if (!activeSidebarOrderModal) return;
+        if (activeSidebarOrderModal.backdrop && activeSidebarOrderModal.backdrop.parentNode) {
+            activeSidebarOrderModal.backdrop.parentNode.removeChild(activeSidebarOrderModal.backdrop);
+        }
+        activeSidebarOrderModal = null;
+    }
+
+    function loadOrderedSidebarTabs() {
+        var byId = Object.create(null);
+        for (var i = 0; i < SIDEBAR_DEFAULT_TABS.length; i++) {
+            byId[SIDEBAR_DEFAULT_TABS[i].id] = SIDEBAR_DEFAULT_TABS[i];
+        }
+        var raw = getString("YOUTV_SIDEBAR_ORDER", "");
+        var ids = raw ? raw.split(",").map(function (s) { return s.trim().toLowerCase(); }).filter(Boolean) : [];
+        var out = [];
+        var seen = Object.create(null);
+        for (var j = 0; j < ids.length; j++) {
+            if (byId[ids[j]] && !seen[ids[j]]) {
+                seen[ids[j]] = true;
+                out.push(byId[ids[j]]);
+            }
+        }
+        for (var k = 0; k < SIDEBAR_DEFAULT_TABS.length; k++) {
+            var def = SIDEBAR_DEFAULT_TABS[k];
+            if (!seen[def.id]) out.push(def);
+        }
+        return out;
+    }
+
+    function openSidebarOrderModal() {
+        closeDropdown();
+        closeColorPicker(false);
+        if (!screenEl) return;
+        closeSidebarOrderModal();
+
+        var items = loadOrderedSidebarTabs();
+        var state = {
+            items: items,
+            cursor: 0,       // 0..items.length-1 for tabs, items.length for action bar
+            grabbed: false,
+            actionIdx: 0     // 0 = Save, 1 = Reset
+        };
+
+        var backdrop = document.createElement("div");
+        backdrop.className = "birdy-yt-modal-backdrop";
+        backdrop.style.cssText =
+            "position:fixed;inset:0;background:rgba(0,0,0,0.72);display:flex;" +
+            "align-items:center;justify-content:center;z-index:100;";
+        backdrop.onclick = function (e) {
+            if (e.target === backdrop) closeSidebarOrderModal();
+        };
+
+        var panel = document.createElement("div");
+        panel.style.cssText =
+            "width:760px;max-width:84vw;background:rgba(18,18,22,0.98);" +
+            "border:1px solid rgba(255,255,255,0.14);border-radius:22px;" +
+            "padding:32px 36px 26px;box-shadow:0 24px 70px rgba(0,0,0,0.78);" +
+            "display:flex;flex-direction:column;gap:16px;box-sizing:border-box;";
+
+        var titleEl = document.createElement("div");
+        titleEl.textContent = t("appearance.sidebar_order.title");
+        titleEl.style.cssText = "font-size:32px;font-weight:700;color:#ffffff;letter-spacing:-0.01em;";
+        panel.appendChild(titleEl);
+
+        var hintEl = document.createElement("div");
+        hintEl.textContent = t("appearance.sidebar_order.hint");
+        hintEl.style.cssText = "font-size:18px;color:rgba(255,255,255,0.68);margin-top:-8px;line-height:1.35;";
+        panel.appendChild(hintEl);
+
+        var viewport = document.createElement("div");
+        viewport.style.cssText =
+            "position:relative;height:520px;overflow:hidden;border-radius:14px;" +
+            "background:rgba(255,255,255,0.03);padding:8px;box-sizing:border-box;";
+        var track = document.createElement("div");
+        track.style.cssText = "display:flex;flex-direction:column;gap:8px;transition:transform 0.14s cubic-bezier(0.2,0,0,1);";
+        viewport.appendChild(track);
+        panel.appendChild(viewport);
+
+        var btnBar = document.createElement("div");
+        btnBar.style.cssText = "display:flex;gap:16px;justify-content:flex-end;margin-top:4px;";
+        var resetBtn = document.createElement("button");
+        resetBtn.textContent = t("appearance.sidebar_order.reset");
+        resetBtn.style.cssText =
+            "padding:14px 28px;border-radius:12px;border:none;font-size:20px;font-weight:600;" +
+            "cursor:pointer;transition:background 0.12s,color 0.12s,transform 0.12s;";
+        var saveBtn = document.createElement("button");
+        saveBtn.textContent = t("appearance.sidebar_order.save");
+        saveBtn.style.cssText =
+            "padding:14px 34px;border-radius:12px;border:none;font-size:20px;font-weight:700;" +
+            "cursor:pointer;transition:background 0.12s,color 0.12s,transform 0.12s;";
+        btnBar.appendChild(resetBtn);
+        btnBar.appendChild(saveBtn);
+        panel.appendChild(btnBar);
+
+        backdrop.appendChild(panel);
+        screenEl.appendChild(backdrop);
+
+        function commitSave() {
+            var orderStr = state.items.map(function (it) { return it.id; }).join(",");
+            setString("YOUTV_SIDEBAR_ORDER", orderStr);
+            pendingRestart = true;
+            addRestartBannerIfNeeded();
+            closeSidebarOrderModal();
+            renderContent();
+            updateFocusUI();
+        }
+
+        function commitReset() {
+            setString("YOUTV_SIDEBAR_ORDER", "");
+            pendingRestart = true;
+            addRestartBannerIfNeeded();
+            closeSidebarOrderModal();
+            renderContent();
+            updateFocusUI();
+        }
+
+        saveBtn.onclick = commitSave;
+        resetBtn.onclick = commitReset;
+
+        function renderOrderList() {
+            while (track.firstChild) track.removeChild(track.firstChild);
+            for (var i = 0; i < state.items.length; i++) {
+                (function (idx, item) {
+                    var isCur = state.cursor === idx;
+                    var isGrab = isCur && state.grabbed;
+                    var row = document.createElement("div");
+                    row.style.cssText =
+                        "display:flex;align-items:center;justify-content:space-between;" +
+                        "height:60px;padding:0 22px;border-radius:14px;box-sizing:border-box;cursor:pointer;" +
+                        "background:" + (isGrab ? "#e53935" : (isCur ? "#f1f1f1" : "rgba(255,255,255,0.06)")) + ";" +
+                        "color:" + (isGrab ? "#ffffff" : (isCur ? "#0f0f0f" : "#f1f1f1")) + ";" +
+                        "box-shadow:" + (isGrab ? "0 6px 22px rgba(229,57,53,0.45)" : "none") + ";" +
+                        "transform:" + (isGrab ? "scale(1.015)" : "scale(1)") + ";" +
+                        "transition:background 0.12s,color 0.12s,transform 0.12s;";
+
+                    var leftWrap = document.createElement("div");
+                    leftWrap.style.cssText = "display:flex;align-items:center;gap:16px;";
+
+                    var numBadge = document.createElement("span");
+                    numBadge.textContent = String(idx + 1);
+                    numBadge.style.cssText =
+                        "display:inline-flex;align-items:center;justify-content:center;" +
+                        "width:32px;height:32px;border-radius:999px;font-size:16px;font-weight:700;" +
+                        "background:" + (isGrab ? "rgba(255,255,255,0.22)" : (isCur ? "rgba(15,15,15,0.12)" : "rgba(255,255,255,0.10)")) + ";" +
+                        "color:" + (isGrab ? "#ffffff" : (isCur ? "#0f0f0f" : "rgba(255,255,255,0.8)"));
+                    leftWrap.appendChild(numBadge);
+
+                    var labelSpan = document.createElement("span");
+                    labelSpan.textContent = t(item.labelKey);
+                    labelSpan.style.cssText = "font-size:22px;font-weight:" + (isCur ? "700" : "500") + ";";
+                    leftWrap.appendChild(labelSpan);
+
+                    row.appendChild(leftWrap);
+
+                    var right = document.createElement("span");
+                    right.textContent = isGrab ? "\u25B2   \u25BC" : (isCur ? "\u2195" : "");
+                    right.style.cssText = "font-size:18px;font-weight:700;opacity:0.9;";
+                    row.appendChild(right);
+
+                    row.onclick = function () {
+                        if (state.cursor === idx) {
+                            state.grabbed = !state.grabbed;
+                        } else {
+                            state.cursor = idx;
+                            state.grabbed = true;
+                        }
+                        renderOrderList();
+                    };
+                    track.appendChild(row);
+                })(i, state.items[i]);
+            }
+
+            // Cobalt-safe translateY scroll to keep focused row centered in 504px inner viewport
+            var rowStride = 68;
+            var viewH = 504;
+            var totalH = state.items.length * rowStride;
+            var focusIdx = Math.min(state.cursor, state.items.length - 1);
+            var desiredY = Math.max(0, Math.min(totalH - viewH, focusIdx * rowStride - Math.floor(viewH / 2) + 34));
+            track.style.transform = "translateY(-" + desiredY + "px)";
+
+            var onBar = state.cursor === state.items.length;
+            saveBtn.style.background = (onBar && state.actionIdx === 0) ? "#f1f1f1" : "rgba(255,255,255,0.14)";
+            saveBtn.style.color = (onBar && state.actionIdx === 0) ? "#0f0f0f" : "#f1f1f1";
+            saveBtn.style.transform = (onBar && state.actionIdx === 0) ? "scale(1.04)" : "scale(1)";
+            resetBtn.style.background = (onBar && state.actionIdx === 1) ? "#f1f1f1" : "rgba(255,255,255,0.09)";
+            resetBtn.style.color = (onBar && state.actionIdx === 1) ? "#0f0f0f" : "rgba(255,255,255,0.85)";
+            resetBtn.style.transform = (onBar && state.actionIdx === 1) ? "scale(1.04)" : "scale(1)";
+        }
+
+        activeSidebarOrderModal = {
+            backdrop: backdrop,
+            state: state,
+            render: renderOrderList,
+            save: commitSave,
+            reset: commitReset
+        };
+        renderOrderList();
+    }
+
     function closeDropdown() {
         if (!activeDropdown) return;
         if (activeDropdown.backdrop && activeDropdown.backdrop.parentNode) {
@@ -2088,6 +2315,65 @@
         if (!isHubOpen()) return;
         var code = e.keyCode || e.which;
 
+        if (activeSidebarOrderModal) {
+            var so = activeSidebarOrderModal.state;
+            if (code === 27 || code === 4 || code === 10009 ||
+                e.key === "Escape" || e.key === "GoBack" || e.key === "BrowserBack") {
+                stopEvent(e);
+                if (so.grabbed) {
+                    so.grabbed = false;
+                    activeSidebarOrderModal.render();
+                } else {
+                    closeSidebarOrderModal();
+                }
+            } else if (code === 38) { // UP
+                stopEvent(e);
+                if (so.grabbed) {
+                    if (so.cursor > 0) {
+                        var tmpU = so.items[so.cursor - 1];
+                        so.items[so.cursor - 1] = so.items[so.cursor];
+                        so.items[so.cursor] = tmpU;
+                        so.cursor--;
+                        activeSidebarOrderModal.render();
+                    }
+                } else if (so.cursor > 0) {
+                    so.cursor--;
+                    activeSidebarOrderModal.render();
+                }
+            } else if (code === 40) { // DOWN
+                stopEvent(e);
+                if (so.grabbed) {
+                    if (so.cursor < so.items.length - 1) {
+                        var tmpD = so.items[so.cursor + 1];
+                        so.items[so.cursor + 1] = so.items[so.cursor];
+                        so.items[so.cursor] = tmpD;
+                        so.cursor++;
+                        activeSidebarOrderModal.render();
+                    }
+                } else if (so.cursor < so.items.length) {
+                    so.cursor++;
+                    activeSidebarOrderModal.render();
+                }
+            } else if (code === 37 || code === 39) { // LEFT / RIGHT on Save/Reset bar
+                stopEvent(e);
+                if (!so.grabbed && so.cursor === so.items.length) {
+                    so.actionIdx = so.actionIdx === 0 ? 1 : 0;
+                    activeSidebarOrderModal.render();
+                }
+            } else if (code === 13 || code === 23) { // OK / ENTER
+                stopEvent(e);
+                if (so.cursor < so.items.length) {
+                    so.grabbed = !so.grabbed;
+                    activeSidebarOrderModal.render();
+                } else if (so.actionIdx === 0) {
+                    activeSidebarOrderModal.save();
+                } else {
+                    activeSidebarOrderModal.reset();
+                }
+            }
+            return;
+        }
+
         if (activeColorPicker) {
             var st = activeColorPicker.state;
             if (code === 27 || code === 4 || code === 10009 ||
@@ -2288,6 +2574,7 @@
 
     function closeHub() {
         closeDropdown();
+        closeSidebarOrderModal();
         if (!screenEl) return;
         screenEl.classList.remove("show");
         window.removeEventListener("keydown", onKeyDown, true);

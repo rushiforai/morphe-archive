@@ -356,7 +356,7 @@ public final class WazeAlerts {
 
     /** Chimes for the nearest alert of a chosen kind on the line we are driving along, once each. */
     private static void alert(Location l) {
-        if (!CHIME || Steer.isPublicTransportSuppressed()) return;
+        if (!CHIME || Steer.isNonDrivingNavSuppressed()) return;
         List<Alert> list = alerts;
         if (list.isEmpty()) return;
         // Speed and heading as the speed cameras work them out: the fix's own while it reports moving,
@@ -423,7 +423,7 @@ public final class WazeAlerts {
     /** For SavedOnMap: the alerts of the kinds chosen, as Maps' personal places, one list a kind. */
     static List<Object> mapItems() {
         List<Object> out = new ArrayList<>();
-        if (!MAP || Steer.isPublicTransportSuppressed()) return out;
+        if (!MAP) return out;
         Map<Integer, Object> lists = new HashMap<>();
         for (Alert a : alerts) {
             if ((KINDS & (1 << a.kind)) == 0) continue;

@@ -71,9 +71,9 @@ internal fun notifyThroughFilter(instruction: Instruction): String {
     }
 }
 
-/** Every TikTok method that posts a notification. Hushfeed's own code is left out, the filter included. */
+/** Every TikTok method that posts a notification. czyeru's own code is left out, the filter included. */
 internal fun notifyingMethods(classes: Iterable<ClassDef>): List<Pair<ClassDef, Method>> =
-    classes.filterNot { it.type.startsWith("Lapp/morphe/") }.flatMap { classDef ->
+    classes.filterNot { it.type.startsWith("Lapp/czyeru/") }.flatMap { classDef ->
         classDef.methods.filter { method -> method.implementation?.instructions?.any(::isNotifyCall) == true }
             .map { classDef to it }
     }

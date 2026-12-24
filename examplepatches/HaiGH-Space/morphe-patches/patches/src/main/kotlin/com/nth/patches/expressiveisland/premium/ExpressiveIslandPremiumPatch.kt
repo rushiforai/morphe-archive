@@ -5,7 +5,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.returnEarly
 import com.nth.patches.expressiveisland.shared.ExpressiveIslandConstants.COMPATIBILITY_EXPRESSIVE_ISLAND
-import com.nth.patches.shared.misc.pairip.removePairipProtectionPatch
+import com.nth.patches.shared.misc.pairip.licensecheck.removePairipProtectionPatch
 
 @Suppress("unused")
 val expressiveIslandPremiumPatch = patch(

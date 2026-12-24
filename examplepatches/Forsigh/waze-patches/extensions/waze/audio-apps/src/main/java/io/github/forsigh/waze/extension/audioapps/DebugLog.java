@@ -64,7 +64,31 @@ public final class DebugLog {
         synchronized (LOCK) {
             if (dir == null) {
                 Context app = context.getApplicationContext();
-                dir = (app != null ? app : context).getFilesDir();
+                Context base = app != null ? app : context;
+                File target = base.getNoBackupFilesDir();
+                File legacy = base.getFilesDir();
+                dir = target != null ? target : legacy;
+                if (dir != null && !dir.exists()) {
+                    //noinspection ResultOfMethodCallIgnored
+                    dir.mkdirs();
+                }
+                if (dir != null && legacy != null && !legacy.equals(dir)) {
+                    for (String name : new String[]{FILE + ".1", FILE}) {
+                        File src = new File(legacy, name);
+                        File dst = new File(dir, name);
+                        if (src.isFile() && !dst.exists()) {
+                            try {
+                                byte[] data = java.nio.file.Files.readAllBytes(src.toPath());
+                                try (FileOutputStream out = new FileOutputStream(dst)) {
+                                    out.write(data);
+                                }
+                                //noinspection ResultOfMethodCallIgnored
+                                src.delete();
+                            } catch (Throwable ignored) {
+                            }
+                        }
+                    }
+                }
             }
         }
     }
@@ -134,7 +158,11 @@ public final class DebugLog {
         sb.append("Generated: ").append(new Date()).append("\n\n");
         sb.append(MOD_MARKER);
         synchronized (LOCK) {
-            File d = dir != null ? dir : context.getFilesDir();
+            File d = dir;
+            if (d == null) {
+                File nb = context.getNoBackupFilesDir();
+                d = nb != null ? nb : context.getFilesDir();
+            }
             for (String name : new String[]{FILE + ".1", FILE}) {
                 try {
                     File f = new File(d, name);

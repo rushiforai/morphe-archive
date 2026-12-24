@@ -128,6 +128,10 @@ public final class SignedOutSession {
         }
     }
 
+    static boolean isSignedOut(String postId) {
+        return SCOPE.isSignedOut(postId, now());
+    }
+
     static boolean markSignedOut(String postId) {
         if (!SCOPE.markSignedOut(postId, now())) return false;
         MAIN.post(() -> {
@@ -164,13 +168,43 @@ public final class SignedOutSession {
         }
     }
 
+    /**
+     * Called where Reddit decides on the first-visit "Mature post" notice, which it reaches only when the account
+     * shows mature content. True opens a post shown signed out without it, as its community does. A post opened from
+     * such a community is decided before its own reply arrives, from the card in the feed.
+     */
+    public static boolean skipsPostNotice(Object screenArguments, String communityId) {
+        try {
+            if (SignedOutCommunity.isPublic(communityId)) return true;
+            String postId = SignedOutScope.postIdIn(screenArguments.toString(), "linkKindWithId");
+            return postId != null && SCOPE.isSignedOut(postId, now());
+        } catch (RuntimeException | LinkageError failure) {
+            Log.w(LOG_TAG, "skipsPostNotice failed", failure);
+            return false;
+        }
+    }
+
     // --- Reply bar ---
+
+    /**
+     * Called where Reddit picks between its newer, expandable reply box and the classic bar. Only the classic one has
+     * a disabled state, so a post shown signed out uses it.
+     */
+    public static boolean usesClassicReplyBar(Object comments) {
+        try {
+            String postId = SignedOutScope.postIdIn(commentsParams(comments).toString(), "linkKindWithId");
+            return postId != null && SCOPE.isSignedOut(postId, now());
+        } catch (RuntimeException | LinkageError failure) {
+            Log.w(LOG_TAG, "usesClassicReplyBar failed", failure);
+            return false;
+        }
+    }
 
     /** Called while Reddit builds a reply bar. Returns the label of a disabled one, or null to keep it. */
     public static String replyBarNotice(Object viewModel) {
         try {
             if (!SCOPE.isFrontSignedOut()) return null;
-            String postId = SignedOutScope.postIdIn(replyBarParams(viewModel).toString());
+            String postId = SignedOutScope.postIdIn(replyBarParams(viewModel).toString(), "postId");
             Context context = appContext;
             if (context == null || postId == null || !SCOPE.isSignedOut(postId, now())) return null;
             return context.getString(SignedOutEntry.stringId(context, "read_only"));
@@ -197,6 +231,7 @@ public final class SignedOutSession {
     }
 
     // Patch-replaced bridge stubs wired by SignedOutPatch.kt.
+    private static Object commentsParams(Object comments) { throw new IllegalStateException(); }
     private static Object replyBarParams(Object viewModel) { throw new IllegalStateException(); }
     private static Object classifierLink(Object classifier) { throw new IllegalStateException(); }
 }

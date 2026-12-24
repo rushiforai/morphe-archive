@@ -43,6 +43,8 @@ private const val ADD_TO_PLAYLIST_ITEM = "${SC_ROOT}features/bottomsheet/track/T
 private const val REMOVE_FROM_PLAYLIST_ITEM = "${SC_ROOT}features/bottomsheet/track/TrackMenuItem\$RemoveFromPlaylist;"
 private const val ADV_MENU_ITEM = "Lnl/johninnl/soundcloud/AdvancedAudioMenuItem;"
 private const val BRIDGE = "Lnl/johninnl/soundcloud/audio/PlaybackBridge;"
+private const val AB_OVERLAY = "Lnl/johninnl/soundcloud/audio/AbLoopWaveformOverlay;"
+private const val WSOLA_BRIDGE = "Lnl/johninnl/soundcloud/audio/WsolaBridge;"
 
 private const val STRING_NAME = "morphe_advanced_audio_settings"
 private const val ICON_NAME = "morphe_advanced_audio_icon"
@@ -51,8 +53,6 @@ private const val OBJECT = "Ljava/lang/Object;"
 private const val STRING = "Ljava/lang/String;"
 private const val COLLECTION = "Ljava/util/Collection;"
 private const val KOTLIN_COLLECTIONS = "Lkotlin/collections/CollectionsKt;"
-
-private const val WSOLA_BRIDGE = "Lnl/johninnl/soundcloud/audio/WsolaBridge;"
 
 private val SLIDERS_VERTICAL_ICON_XML = """<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
@@ -131,7 +131,7 @@ internal val advancedAudioResourcePatch = resourcePatch {
 @Suppress("unused")
 val advancedAudioSettingsPatch = bytecodePatch(
     name = "Advanced audio settings",
-    description = "Adds a studio audio panel to track menus with a 10-band EQ, real-time logarithmic FFT spectrum, preset carousel, independent Speed & Pitch, stereo/reverb DSP, overlapping crossfade, loudness normalization, resampling, enhancement chain, and A/B comparison.",
+    description = "Adds a studio audio panel to track menus with a 10-band EQ, real-time logarithmic FFT spectrum, preset carousel, independent Speed & Pitch, stereo/reverb DSP, overlapping crossfade, A-B loop with waveform handles, lossless/MP3 export, loudness normalization, enhancement chain, and A/B comparison.",
     default = true,
 ) {
     compatibleWith(soundcloud)
@@ -185,13 +185,20 @@ val advancedAudioSettingsPatch = bytecodePatch(
         val bridgeCls = mutableClassDefBy(BRIDGE)
         rewriteAudioProcessorStubs(bridgeCls, audioProcessorType, audioFormatType)
         rewriteExoAndPlaybackStubs(bridgeCls)
+        rewriteStreamAndCacheStubs(bridgeCls)
+        rewriteTrackPageStubs(bridgeCls)
         rewriteQueueStubs(bridgeCls)
+        rewriteOnlineStreamFallbackStubs(bridgeCls)
+        rewriteTrackMenuTargetStubs(bridgeCls)
         hookSonicWithWsola(processorChainCls, audioFormatType)
 
         hookBaseExoPlayer()
         hookLocalPlaybackProgress()
         hookPlayQueueManager()
+        hookPlaybackItemOperations()
         hookMediaMetadata()
+        hookTrackPagePresenterForAbLoop()
+        hookWaveformViewGrayMask()
     }
 }
 
@@ -318,7 +325,7 @@ private fun BytecodePatchContext.hookTrackBottomSheetMenu() {
         """
             instance-of v$scratchReg, v$itemReg, $ADV_MENU_ITEM
             if-eqz v$scratchReg, :morphe_not_adv_audio
-            invoke-static {}, $BRIDGE->openAudioPanel()V
+            invoke-static {v$fragmentReg}, $BRIDGE->openAudioPanelForFragment($OBJECT)V
             invoke-virtual {v$fragmentReg}, Lcom/google/android/material/bottomsheet/BottomSheetDialogFragment;->dismissAllowingStateLoss()V
             sget-object v$scratchReg, $unitField
             return-object v$scratchReg
@@ -554,6 +561,35 @@ private fun BytecodePatchContext.rewriteExoAndPlaybackStubs(bridgeCls: MutableCl
         } else null
     }
 
+    val pauseMethod = baseDef.methods.single { it.name == "pause" && it.parameterTypes.isEmpty() }
+    val setPlayWhenReadyRef = pauseMethod.implementation!!.instructions.firstNotNullOfOrNull { insn ->
+        val mr = (insn as? ReferenceInstruction)?.reference as? MethodReference
+        if (mr != null && mr.definingClass == playerType && mr.returnType == "V" &&
+            mr.parameterTypes.map(CharSequence::toString) == listOf("Z")
+        ) mr else null
+    } ?: throw PatchException("Player.setPlayWhenReady(Z)V not found in BaseExoPlayer.pause()")
+
+    val baseSeekMethod = baseDef.methods.single { m ->
+        m.returnType == "V" && m.parameterTypes.map(CharSequence::toString) == listOf("J") &&
+            m.implementation?.instructions?.any {
+                ((it as? ReferenceInstruction)?.reference as? StringReference)?.string?.contains("seek(") == true
+            } == true
+    }
+    val seekToRef = baseSeekMethod.implementation!!.instructions.firstNotNullOfOrNull { insn ->
+        val mr = (insn as? ReferenceInstruction)?.reference as? MethodReference
+        if (mr != null && mr.definingClass == playerType && mr.returnType == "V" &&
+            mr.parameterTypes.map(CharSequence::toString) == listOf("J")
+        ) mr else null
+    } ?: throw PatchException("Player.seekTo(J)V not found in BaseExoPlayer.seek()")
+
+    val playMethod = baseDef.methods.single {
+        it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == listOf(playbackItemType)
+    }
+    val getPlaybackStateRef = playMethod.implementation!!.instructions.firstNotNullOfOrNull { insn ->
+        val mr = (insn as? ReferenceInstruction)?.reference as? MethodReference
+        if (mr != null && mr.definingClass == playerType && mr.returnType == "I" && mr.parameterTypes.isEmpty()) mr else null
+    } ?: throw PatchException("Player.getPlaybackState()I not found in BaseExoPlayer.play()")
+
     val exoDef = mutableClassDefByOrNull(exoPlayerType) ?: throw PatchException("Media3 ExoPlayer not found")
     val releaseExoMethod = exoDef.methods.single { it.name == "release" && it.parameterTypes.isEmpty() }
 
@@ -605,6 +641,34 @@ private fun BytecodePatchContext.rewriteExoAndPlaybackStubs(bridgeCls: MutableCl
     )
 
     bridgeCls.replaceMethodWith(
+        name = "createDetachedExoPlayer",
+        params = listOf(OBJECT),
+        ret = OBJECT,
+        registerCount = 5,
+        smali = """
+            check-cast p0, $baseType
+            invoke-virtual {p0}, $baseType->${createMethod.name}()$exoPlayerType
+            move-result-object v0
+            $analyticsSmali
+            return-object v0
+        """.trimIndent(),
+    )
+
+    bridgeCls.replaceMethodWith(
+        name = "attachBaseListener",
+        params = listOf(OBJECT, OBJECT),
+        ret = "V",
+        registerCount = 4,
+        smali = """
+            check-cast p0, $baseType
+            check-cast p1, $playerType
+            iget-object v0, p0, $baseType->${listenerField.name}:$eventListenerClsType
+            invoke-interface {p1, v0}, $playerType->${addListenerRef.name}($listenerType)V
+            return-void
+        """.trimIndent(),
+    )
+
+    bridgeCls.replaceMethodWith(
         name = "detachBaseListener",
         params = listOf(OBJECT, OBJECT),
         ret = "V",
@@ -615,6 +679,88 @@ private fun BytecodePatchContext.rewriteExoAndPlaybackStubs(bridgeCls: MutableCl
             iget-object v0, p0, $baseType->${listenerField.name}:$eventListenerClsType
             invoke-interface {p1, v0}, $playerType->${removeListenerRef.name}($listenerType)V
             return-void
+        """.trimIndent(),
+    )
+
+    bridgeCls.replaceMethodWith(
+        name = "getCurrentMediaItem",
+        params = listOf(OBJECT),
+        ret = OBJECT,
+        registerCount = 3,
+        smali = """
+            check-cast p0, $playerType
+            invoke-interface {p0}, $playerType->${getMediaItemMethod.name}()$mediaItemType
+            move-result-object v0
+            return-object v0
+        """.trimIndent(),
+    )
+
+    bridgeCls.replaceMethodWith(
+        name = "prepareExoAt",
+        params = listOf(OBJECT, OBJECT, "J", "Z"),
+        ret = "Z",
+        registerCount = 7,
+        smali = """
+            if-eqz p0, :fail
+            if-nez p1, :valid
+            :fail
+            const/4 v0, 0x0
+            return v0
+            :valid
+            check-cast p0, $playerType
+            check-cast p1, $mediaItemType
+            invoke-interface {p0, p1, p2, p3}, $playerType->${setMediaItemPosMethod.name}(${mediaItemType}J)V
+            invoke-interface {p0}, $playerType->${prepareRef.name}()V
+            invoke-interface {p0, p4}, $playerType->${setPlayWhenReadyRef.name}(Z)V
+            const/4 v0, 0x1
+            return v0
+        """.trimIndent(),
+    )
+
+    bridgeCls.replaceMethodWith(
+        name = "seekExo",
+        params = listOf(OBJECT, "J"),
+        ret = "V",
+        registerCount = 5,
+        smali = """
+            if-nez p0, :valid
+            return-void
+            :valid
+            check-cast p0, $playerType
+            invoke-interface {p0, p1, p2}, $playerType->${seekToRef.name}(J)V
+            return-void
+        """.trimIndent(),
+    )
+
+    bridgeCls.replaceMethodWith(
+        name = "setExoPlayWhenReady",
+        params = listOf(OBJECT, "Z"),
+        ret = "V",
+        registerCount = 4,
+        smali = """
+            if-nez p0, :valid
+            return-void
+            :valid
+            check-cast p0, $playerType
+            invoke-interface {p0, p1}, $playerType->${setPlayWhenReadyRef.name}(Z)V
+            return-void
+        """.trimIndent(),
+    )
+
+    bridgeCls.replaceMethodWith(
+        name = "getExoPlaybackState",
+        params = listOf(OBJECT),
+        ret = "I",
+        registerCount = 3,
+        smali = """
+            if-nez p0, :valid
+            const/4 v0, 0x1
+            return v0
+            :valid
+            check-cast p0, $playerType
+            invoke-interface {p0}, $playerType->${getPlaybackStateRef.name}()I
+            move-result v0
+            return v0
         """.trimIndent(),
     )
 
@@ -684,26 +830,6 @@ private fun BytecodePatchContext.rewriteExoAndPlaybackStubs(bridgeCls: MutableCl
     )
 
     bridgeCls.replaceMethodWith(
-        name = "reprepareCurrentExo",
-        params = listOf(OBJECT, "J"),
-        ret = "Z",
-        registerCount = 5,
-        smali = """
-            check-cast p0, $playerType
-            invoke-interface {p0}, $playerType->${getMediaItemMethod.name}()$mediaItemType
-            move-result-object v0
-            if-nez v0, :has_item
-            const/4 v0, 0x0
-            return v0
-            :has_item
-            invoke-interface {p0, v0, p1, p2}, $playerType->${setMediaItemPosMethod.name}(${mediaItemType}J)V
-            invoke-interface {p0}, $playerType->${prepareRef.name}()V
-            const/4 v0, 0x1
-            return v0
-        """.trimIndent(),
-    )
-
-    bridgeCls.replaceMethodWith(
         name = "emitPlaybackEnded",
         params = listOf(OBJECT),
         ret = "V",
@@ -715,6 +841,54 @@ private fun BytecodePatchContext.rewriteExoAndPlaybackStubs(bridgeCls: MutableCl
             iget-object v0, p0, $baseType->${listenerField.name}:$eventListenerClsType
             const/4 v1, 0x1
             const/4 v2, 0x4
+            invoke-virtual {v0, v1, v2}, $eventListenerClsType->onPlayerStateChanged(ZI)V
+            :skip_emit
+            return-void
+        """.trimIndent(),
+    )
+
+    val progressHandlerType = "${SC_ROOT}utilities/android/ExoPlayerProgressHandler;"
+    val progressHandlerField = baseDef.fields.firstOrNull { it.type == progressHandlerType }
+    val phDef = mutableClassDefByOrNull(progressHandlerType)
+    val phRunningField = phDef?.fields?.firstOrNull { it.type == "Z" }
+    val phCtorParamType = phDef?.methods?.firstOrNull { it.name == "<init>" && it.parameterTypes.size == 1 }
+        ?.parameterTypes?.firstOrNull()?.toString()
+    val phCallbackField = phDef?.fields?.firstOrNull { it.type == "Lkotlin/jvm/functions/Function0;" }
+        ?: phCtorParamType?.let { pt -> phDef.fields.firstOrNull { it.type == pt } }
+
+    val kickProgressSmali = if (progressHandlerField != null && phRunningField != null && phCallbackField != null) {
+        """
+            iget-object v0, p0, $baseType->${progressHandlerField.name}:$progressHandlerType
+            if-eqz v0, :skip_ph
+            const/4 v1, 0x0
+            invoke-virtual {v0, v1}, Landroid/os/Handler;->removeCallbacksAndMessages(Ljava/lang/Object;)V
+            iput-boolean v1, v0, $progressHandlerType->${phRunningField.name}:Z
+            iget-object v1, v0, $progressHandlerType->${phCallbackField.name}:${phCallbackField.type}
+            instance-of v2, v1, Lkotlin/jvm/functions/Function0;
+            if-eqz v2, :skip_ph
+            check-cast v1, Lkotlin/jvm/functions/Function0;
+            invoke-interface {v1}, Lkotlin/jvm/functions/Function0;->invoke()Ljava/lang/Object;
+            :skip_ph
+        """.trimIndent()
+    } else ""
+
+    bridgeCls.replaceMethodWith(
+        name = "emitPlayerReady",
+        params = listOf(OBJECT),
+        ret = "V",
+        registerCount = 4,
+        smali = """
+            check-cast p0, $baseType
+            iget-object v0, p0, $baseType->${itemField.name}:$playbackItemType
+            if-eqz v0, :skip_emit
+            iget-object v0, p0, $baseType->${listenerField.name}:$eventListenerClsType
+            const/4 v1, 0x1
+            const/4 v2, 0x2
+            invoke-virtual {v0, v1, v2}, $eventListenerClsType->onPlayerStateChanged(ZI)V
+            $kickProgressSmali
+            iget-object v0, p0, $baseType->${listenerField.name}:$eventListenerClsType
+            const/4 v1, 0x1
+            const/4 v2, 0x3
             invoke-virtual {v0, v1, v2}, $eventListenerClsType->onPlayerStateChanged(ZI)V
             :skip_emit
             return-void
@@ -837,6 +1011,899 @@ private fun BytecodePatchContext.rewriteExoAndPlaybackStubs(bridgeCls: MutableCl
     )
 }
 
+private fun BytecodePatchContext.rewriteStreamAndCacheStubs(bridgeCls: MutableClass) {
+    val baseType = "${SC_ROOT}exoplayer/BaseExoPlayer;"
+    val playbackItemType = "${SC_ROOT}playback/core/PlaybackItem;"
+    val preloaderIfaceType = "${SC_ROOT}exoplayer/ExoPlayerPreloader;"
+    val defaultPreloaderType = "${SC_ROOT}exoplayer/DefaultExoPlayerPreloader;"
+    val dsProviderType = "${SC_ROOT}exoplayer/DataSourceFactoryProvider;"
+    val streamingCacheType = "${SC_ROOT}exoplayer/ExoStreamingCache;"
+    val offlineCacheType = "${SC_ROOT}exoplayer/ExoHlsOfflineCache;"
+    val streamType = "${SC_ROOT}playback/core/stream/Stream;"
+    val fileStreamType = "${SC_ROOT}playback/core/stream/Stream\$FileStream;"
+    val webStreamType = "${SC_ROOT}playback/core/stream/Stream\$WebStream;"
+    val mediaItemType = "Landroidx/media3/common/MediaItem;"
+    val localCfgType = "Landroidx/media3/common/MediaItem\$LocalConfiguration;"
+    val drmCfgType = "Landroidx/media3/common/MediaItem\$DrmConfiguration;"
+    val simpleCacheType = "Landroidx/media3/datasource/cache/SimpleCache;"
+    val cacheDsFactoryType = "Landroidx/media3/datasource/cache/CacheDataSource\$Factory;"
+    val cacheDsType = "Landroidx/media3/datasource/cache/CacheDataSource;"
+    val dsType = "Landroidx/media3/datasource/DataSource;"
+    val dataSpecType = "Landroidx/media3/datasource/DataSpec;"
+    val dataSpecIsType = "Landroidx/media3/datasource/DataSourceInputStream;"
+    val dsFactoryType = "Landroidx/media3/datasource/DataSource\$Factory;"
+    val okHttpDsFactoryType = "${SC_ROOT}exoplayer/datasource/OkHttpDataSourceFactory;"
+    val hlsCacheExtsType = "${SC_ROOT}exoplayer/HlsCacheExtsKt;"
+    val contentMetaType = "Landroidx/media3/datasource/cache/DefaultContentMetadata;"
+
+    val baseDef = mutableClassDefBy(baseType)
+    val preloaderField = baseDef.fields.singleOrNull { it.type == preloaderIfaceType }
+        ?: throw PatchException("BaseExoPlayer preloader field not unique/found")
+    val baseStreamingCacheField = baseDef.fields.singleOrNull { it.type == streamingCacheType }
+        ?: throw PatchException("BaseExoPlayer streamingCache field not unique/found")
+    val selectStreamMethod = baseDef.methods.singleOrNull {
+        AccessFlags.ABSTRACT.isSet(it.accessFlags) &&
+            it.returnType == streamType &&
+            it.parameterTypes.map(CharSequence::toString) == listOf(playbackItemType)
+    } ?: throw PatchException("BaseExoPlayer.selectStream(PlaybackItem) not unique/found")
+
+    val prepareMethod = baseDef.methods.singleOrNull {
+        it.implementation != null && it.returnType == "V" &&
+            it.parameterTypes.map(CharSequence::toString) == listOf("Landroidx/media3/exoplayer/ExoPlayer;", playbackItemType)
+    } ?: throw PatchException("BaseExoPlayer.prepare(ExoPlayer, PlaybackItem) not unique/found")
+    val prepInsns = prepareMethod.implementation!!.instructions.toList()
+
+    val isDrmRef = prepInsns.firstNotNullOfOrNull { insn ->
+        val mr = (insn as? ReferenceInstruction)?.reference as? MethodReference
+        if (insn.opcode == Opcode.INVOKE_STATIC && mr != null &&
+            mr.returnType == "Z" &&
+            mr.parameterTypes.map(CharSequence::toString) == listOf(streamType)
+        ) mr else null
+    } ?: throw PatchException("StreamKt.isDrm(Stream)Z not found in BaseExoPlayer")
+
+    val streamUrlRef = prepInsns.firstNotNullOfOrNull { insn ->
+        val mr = (insn as? ReferenceInstruction)?.reference as? MethodReference
+        if (mr != null && mr.definingClass == streamType &&
+            mr.returnType == STRING && mr.parameterTypes.isEmpty()
+        ) mr else null
+    } ?: throw PatchException("Stream.getUrl()String not found in BaseExoPlayer")
+
+    val fileStreamDef = mutableClassDefBy(fileStreamType)
+    val fileEncryptedFieldName = prepInsns.firstNotNullOfOrNull { insn ->
+        val fr = (insn as? ReferenceInstruction)?.reference as? FieldReference
+        if (insn.opcode == Opcode.IGET_BOOLEAN && fr != null && fr.definingClass == fileStreamType && fr.type == "Z") fr.name else null
+    } ?: fileStreamDef.fields.firstOrNull { it.type == "Z" }?.name
+        ?: throw PatchException("Stream\$FileStream encrypted boolean field not found")
+
+    val filePathField = prepInsns.firstNotNullOfOrNull { insn ->
+        val fr = (insn as? ReferenceInstruction)?.reference as? FieldReference
+        if (insn.opcode == Opcode.IGET_OBJECT && fr != null && fr.definingClass == fileStreamType && fr.type == STRING) fr else null
+    } ?: fileStreamDef.fields.firstOrNull { it.type == STRING }
+        ?: throw PatchException("Stream\$FileStream path field not found")
+
+    val defPreloaderDef = mutableClassDefBy(defaultPreloaderType)
+    val dsProviderField = defPreloaderDef.fields.firstOrNull { it.type == dsProviderType }
+        ?: throw PatchException("DefaultExoPlayerPreloader DataSourceFactoryProvider field not found")
+
+    val dsProviderDef = mutableClassDefBy(dsProviderType)
+    val dspOfflineCacheField = dsProviderDef.fields.firstOrNull { it.type == offlineCacheType }
+        ?: throw PatchException("DataSourceFactoryProvider ExoHlsOfflineCache field not found")
+    val dspCreateFactoryMethod = dsProviderDef.methods.firstOrNull {
+        it.implementation != null &&
+            it.returnType == cacheDsFactoryType &&
+            it.parameterTypes.map(CharSequence::toString) == listOf(mediaItemType)
+    } ?: throw PatchException("DataSourceFactoryProvider.createFactory(MediaItem) not found")
+    val dspCreateInsns = dspCreateFactoryMethod.implementation!!.instructions.toList()
+
+    val dspCreateOfflineFactoryRef = dspCreateInsns.firstNotNullOfOrNull { insn ->
+        val mr = (insn as? ReferenceInstruction)?.reference as? MethodReference
+        if (mr != null && mr.definingClass == dsProviderType &&
+            mr.returnType == cacheDsFactoryType && mr.parameterTypes.isEmpty()
+        ) mr else null
+    } ?: dsProviderDef.methods.firstOrNull {
+        it.implementation != null &&
+            it.returnType == cacheDsFactoryType &&
+            it.parameterTypes.isEmpty()
+    } ?: throw PatchException("DataSourceFactoryProvider.createOfflineFactory() not found")
+
+    val dspDirectFactoryMethod = dsProviderDef.methods.firstOrNull {
+        it.returnType == okHttpDsFactoryType && it.parameterTypes.isEmpty()
+    } ?: dsProviderDef.methods.firstOrNull {
+        it.returnType == dsFactoryType && it.parameterTypes.isEmpty()
+    } ?: throw PatchException("DataSourceFactoryProvider.okHttpDataSourceFactory() not found")
+
+    val dsFactoryDef = mutableClassDefBy(dsFactoryType)
+    val createDsMethod = dsFactoryDef.methods.firstOrNull {
+        it.returnType == dsType && it.parameterTypes.isEmpty() && !AccessFlags.STATIC.isSet(it.accessFlags)
+    } ?: throw PatchException("DataSource\$Factory.createDataSource() not found")
+      
+    val stripQueryUriRef = dspCreateInsns.firstNotNullOfOrNull { insn ->
+        val mr = (insn as? ReferenceInstruction)?.reference as? MethodReference
+        if (insn.opcode == Opcode.INVOKE_STATIC && mr != null &&
+            mr.returnType == "Landroid/net/Uri;" &&
+            mr.parameterTypes.map(CharSequence::toString) == listOf("Landroid/net/Uri;")
+        ) mr else null
+    } ?: throw PatchException("UriExtKt.stripQuery(Uri)Uri not found in DataSourceFactoryProvider")
+
+    val streamingCacheDef = mutableClassDefBy(streamingCacheType)
+    val getStreamingSimpleCacheMethod = streamingCacheDef.methods.firstOrNull {
+        it.returnType == simpleCacheType && it.parameterTypes.isEmpty()
+    } ?: throw PatchException("ExoStreamingCache.getSimpleCache() not found")
+
+    val offlineCacheDef = mutableClassDefBy(offlineCacheType)
+    val getOfflineSimpleCacheMethod = offlineCacheDef.methods.firstOrNull {
+        it.returnType == simpleCacheType && it.parameterTypes.isEmpty()
+    } ?: throw PatchException("ExoHlsOfflineCache.getSimpleCache() not found")
+
+    val hlsExtsDef = mutableClassDefBy(hlsCacheExtsType)
+
+    val buildCacheDsRef: MethodReference = hlsExtsDef.methods.firstNotNullOfOrNull { m ->
+        m.implementation?.instructions?.firstNotNullOfOrNull { insn ->
+            val mr = (insn as? ReferenceInstruction)?.reference as? MethodReference
+            if (mr != null && mr.definingClass == cacheDsFactoryType &&
+                mr.returnType == cacheDsType && mr.parameterTypes.isEmpty()
+            ) mr else null
+        }
+    } ?: mutableClassDefBy(cacheDsFactoryType).methods.firstOrNull {
+        it.returnType == cacheDsType && it.parameterTypes.isEmpty() && !AccessFlags.STATIC.isSet(it.accessFlags)
+    } ?: throw PatchException("CacheDataSource\$Factory.createDataSource() not found")
+
+    val cacheInfoMethod = hlsExtsDef.methods.firstOrNull { m ->
+        AccessFlags.STATIC.isSet(m.accessFlags) &&
+            m.parameterTypes.map(CharSequence::toString) == listOf(simpleCacheType, STRING) &&
+            m.implementation?.instructions?.any { insn ->
+                val mr = (insn as? ReferenceInstruction)?.reference as? MethodReference
+                mr != null && mr.definingClass == simpleCacheType &&
+                    mr.returnType == "J" &&
+                    mr.parameterTypes.map(CharSequence::toString) == listOf("J", "J", STRING)
+            } == true
+    } ?: throw PatchException("HlsCacheExtsKt cache info helper (SimpleCache, String) not found")
+    val ciInsns = cacheInfoMethod.implementation!!.instructions.toList()
+
+    val getContentMetaRef = ciInsns.firstNotNullOfOrNull { insn ->
+        val mr = (insn as? ReferenceInstruction)?.reference as? MethodReference
+        if (mr != null && mr.definingClass == simpleCacheType &&
+            mr.returnType == contentMetaType &&
+            mr.parameterTypes.map(CharSequence::toString) == listOf(STRING)
+        ) mr else null
+    } ?: throw PatchException("SimpleCache.getContentMetadata(String) not found")
+
+    val getContentLengthRef = ciInsns.firstNotNullOfOrNull { insn ->
+        val mr = (insn as? ReferenceInstruction)?.reference as? MethodReference
+        if (mr != null && mr.definingClass == contentMetaType &&
+            mr.returnType == "J" && mr.parameterTypes.isEmpty()
+        ) mr else null
+    } ?: throw PatchException("DefaultContentMetadata.getContentLength()J not found")
+
+    val getCachedBytesRef = ciInsns.firstNotNullOfOrNull { insn ->
+        val mr = (insn as? ReferenceInstruction)?.reference as? MethodReference
+        if (mr != null && mr.definingClass == simpleCacheType &&
+            mr.returnType == "J" &&
+            mr.parameterTypes.map(CharSequence::toString) == listOf("J", "J", STRING)
+        ) mr else null
+    } ?: throw PatchException("SimpleCache.getCachedBytes(JJString)J not found")
+
+    val localCfgField = dspCreateInsns.firstNotNullOfOrNull { insn ->
+        val fr = (insn as? ReferenceInstruction)?.reference as? FieldReference
+        if (insn.opcode == Opcode.IGET_OBJECT && fr != null &&
+            fr.definingClass == mediaItemType && fr.type == localCfgType
+        ) fr else null
+    } ?: mutableClassDefBy(mediaItemType).fields.firstOrNull { it.type == localCfgType }
+        ?: throw PatchException("MediaItem.localConfiguration field not found")
+
+    val localCfgDef = mutableClassDefBy(localCfgType)
+    val drmCfgField = localCfgDef.fields.firstOrNull { it.type == drmCfgType }
+        ?: throw PatchException("MediaItem\$LocalConfiguration.drmConfiguration field not found")
+
+    bridgeCls.replaceMethodWith(
+        name = "isMediaItemDrm",
+        params = listOf(OBJECT),
+        ret = "Z",
+        registerCount = 3,
+        smali = """
+            instance-of v0, p0, $mediaItemType
+            if-eqz v0, :not_drm
+            check-cast p0, $mediaItemType
+            iget-object v0, p0, $mediaItemType->${localCfgField.name}:$localCfgType
+            if-eqz v0, :not_drm
+            iget-object v0, v0, $localCfgType->${drmCfgField.name}:$drmCfgType
+            if-eqz v0, :not_drm
+            const/4 v0, 0x1
+            return v0
+            :not_drm
+            const/4 v0, 0x0
+            return v0
+        """.trimIndent(),
+    )
+
+    bridgeCls.replaceMethodWith(
+        name = "getStreamDescriptor",
+        params = listOf(OBJECT, OBJECT),
+        ret = "[$STRING",
+        registerCount = 7,
+        smali = """
+            const/4 v0, 0x4
+            new-array v0, v0, [$STRING
+            instance-of v1, p0, $baseType
+            if-eqz v1, :ret_empty
+            instance-of v1, p1, $playbackItemType
+            if-eqz v1, :ret_empty
+            check-cast p0, $baseType
+            check-cast p1, $playbackItemType
+            invoke-virtual {p0, p1}, $baseType->${selectStreamMethod.name}($playbackItemType)$streamType
+            move-result-object v1
+            if-nez v1, :has_stream
+            :ret_empty
+            return-object v0
+
+            :has_stream
+            invoke-static {v1}, ${isDrmRef.definingClass}->${isDrmRef.name}($streamType)Z
+            move-result v2
+            if-eqz v2, :not_drm
+            const-string v2, "1"
+            goto :set_drm
+            :not_drm
+            const-string v2, "0"
+            :set_drm
+            const/4 v3, 0x2
+            aput-object v2, v0, v3
+
+            instance-of v2, v1, $fileStreamType
+            if-eqz v2, :check_web
+            check-cast v1, $fileStreamType
+            iget-object v2, v1, $fileStreamType->${filePathField.name}:$STRING
+            const/4 v3, 0x0
+            aput-object v2, v0, v3
+            const/4 v3, 0x3
+            aput-object v2, v0, v3
+            iget-boolean v2, v1, $fileStreamType->$fileEncryptedFieldName:Z
+            if-eqz v2, :plain_file
+            const-string v2, "file_enc"
+            goto :set_file_kind
+            :plain_file
+            const-string v2, "file"
+            :set_file_kind
+            const/4 v3, 0x1
+            aput-object v2, v0, v3
+            return-object v0
+
+            :check_web
+            instance-of v2, v1, $webStreamType
+            if-eqz v2, :ret_empty
+            invoke-virtual {v1}, $streamType->${streamUrlRef.name}()$STRING
+            move-result-object v2
+            const/4 v3, 0x0
+            aput-object v2, v0, v3
+            const/4 v3, 0x1
+            const-string v4, "web"
+            aput-object v4, v0, v3
+            if-eqz v2, :ret_empty
+            invoke-static {v2}, Landroid/net/Uri;->parse($STRING)Landroid/net/Uri;
+            move-result-object v2
+            invoke-static {v2}, ${stripQueryUriRef.definingClass}->${stripQueryUriRef.name}(Landroid/net/Uri;)Landroid/net/Uri;
+            move-result-object v2
+            invoke-virtual {v2}, Landroid/net/Uri;->toString()$STRING
+            move-result-object v2
+            const/4 v3, 0x3
+            aput-object v2, v0, v3
+            return-object v0
+        """.trimIndent(),
+    )
+
+    bridgeCls.replaceMethodWith(
+        name = "stripCacheKey",
+        params = listOf(STRING),
+        ret = STRING,
+        registerCount = 3,
+        smali = """
+            if-nez p0, :valid
+            const/4 v0, 0x0
+            return-object v0
+            :valid
+            invoke-static {p0}, Landroid/net/Uri;->parse($STRING)Landroid/net/Uri;
+            move-result-object v0
+            invoke-static {v0}, ${stripQueryUriRef.definingClass}->${stripQueryUriRef.name}(Landroid/net/Uri;)Landroid/net/Uri;
+            move-result-object v0
+            invoke-virtual {v0}, Landroid/net/Uri;->toString()$STRING
+            move-result-object v0
+            return-object v0
+        """.trimIndent(),
+    )
+
+    bridgeCls.replaceMethodWith(
+        name = "getStreamCaches",
+        params = listOf(OBJECT, OBJECT),
+        ret = "[$OBJECT",
+        registerCount = 6,
+        smali = """
+            const/4 v0, 0x5
+            new-array v0, v0, [$OBJECT
+            instance-of v1, p0, $baseType
+            if-nez v1, :valid_base
+            return-object v0
+            :valid_base
+            check-cast p0, $baseType
+            iget-object v1, p0, $baseType->${baseStreamingCacheField.name}:$streamingCacheType
+            if-eqz v1, :skip_sc
+            invoke-virtual {v1}, $streamingCacheType->${getStreamingSimpleCacheMethod.name}()$simpleCacheType
+            move-result-object v1
+            const/4 v2, 0x0
+            aput-object v1, v0, v2
+            :skip_sc
+            iget-object v1, p0, $baseType->${preloaderField.name}:$preloaderIfaceType
+            instance-of v2, v1, $defaultPreloaderType
+            if-eqz v2, :done
+            check-cast v1, $defaultPreloaderType
+            iget-object v1, v1, $defaultPreloaderType->${dsProviderField.name}:$dsProviderType
+            if-eqz v1, :done
+            iget-object v2, v1, $dsProviderType->${dspOfflineCacheField.name}:$offlineCacheType
+            if-eqz v2, :skip_oc
+            invoke-virtual {v2}, $offlineCacheType->${getOfflineSimpleCacheMethod.name}()$simpleCacheType
+            move-result-object v2
+            const/4 v3, 0x1
+            aput-object v2, v0, v3
+            :skip_oc
+            instance-of v2, p1, $mediaItemType
+            if-eqz v2, :skip_fac
+            check-cast p1, $mediaItemType
+            invoke-virtual {v1, p1}, $dsProviderType->${dspCreateFactoryMethod.name}($mediaItemType)$cacheDsFactoryType
+            move-result-object v2
+            const/4 v3, 0x2
+            aput-object v2, v0, v3
+            :skip_fac
+            invoke-virtual {v1}, $dsProviderType->${dspCreateOfflineFactoryRef.name}()$cacheDsFactoryType
+            move-result-object v2
+            const/4 v3, 0x3
+            aput-object v2, v0, v3
+            invoke-virtual {v1}, $dsProviderType->${dspDirectFactoryMethod.name}()${dspDirectFactoryMethod.returnType}
+            move-result-object v2
+            const/4 v3, 0x4
+            aput-object v2, v0, v3
+            :done
+            return-object v0
+        """.trimIndent(),
+    )
+
+    bridgeCls.replaceMethodWith(
+        name = "cacheContentLength",
+        params = listOf(OBJECT, STRING),
+        ret = "J",
+        registerCount = 5,
+        smali = """
+            instance-of v0, p0, $simpleCacheType
+            if-eqz v0, :unknown
+            if-nez p1, :valid
+            :unknown
+            const-wide/16 v0, -0x1
+            return-wide v0
+            :valid
+            check-cast p0, $simpleCacheType
+            invoke-virtual {p0, p1}, $simpleCacheType->${getContentMetaRef.name}($STRING)$contentMetaType
+            move-result-object v0
+            if-nez v0, :has_meta
+            const-wide/16 v0, -0x1
+            return-wide v0
+            :has_meta
+            invoke-virtual {v0}, $contentMetaType->${getContentLengthRef.name}()J
+            move-result-wide v0
+            return-wide v0
+        """.trimIndent(),
+    )
+
+    bridgeCls.replaceMethodWith(
+        name = "cacheQuerySpan",
+        params = listOf(OBJECT, STRING, "J", "J"),
+        ret = "J",
+        registerCount = 12,
+        smali = """
+            instance-of v0, p0, $simpleCacheType
+            if-eqz v0, :zero
+            if-nez p1, :valid
+            :zero
+            const-wide/16 v0, 0x0
+            return-wide v0
+            :valid
+            check-cast p0, $simpleCacheType
+            move-object v0, p0
+            move-wide v1, p2
+            move-wide v3, p4
+            move-object v5, p1
+            invoke-virtual/range { v0 .. v5 }, $simpleCacheType->${getCachedBytesRef.name}(JJ$STRING)J
+            move-result-wide v0
+            return-wide v0
+        """.trimIndent(),
+    )
+
+    bridgeCls.replaceMethodWith(
+        name = "openStreamInput",
+        params = listOf(OBJECT, STRING, "J", "J"),
+        ret = "Ljava/io/InputStream;",
+        registerCount = 14,
+        smali = """
+            instance-of v0, p0, $cacheDsFactoryType
+            if-eqz v0, :ret_null
+            if-nez p1, :valid
+            :ret_null
+            const/4 v0, 0x0
+            return-object v0
+            :valid
+            check-cast p0, $cacheDsFactoryType
+            invoke-virtual {p0}, ${buildCacheDsRef.definingClass}->${buildCacheDsRef.name}()$cacheDsType
+            move-result-object v0
+            invoke-static {p1}, Landroid/net/Uri;->parse($STRING)Landroid/net/Uri;
+            move-result-object v2
+            new-instance v1, $dataSpecType
+            move-wide v3, p2
+            move-wide v5, p4
+            invoke-direct/range { v1 .. v6 }, $dataSpecType-><init>(Landroid/net/Uri;JJ)V
+            new-instance v2, $dataSpecIsType
+            invoke-direct {v2, v0, v1}, $dataSpecIsType-><init>($dsType$dataSpecType)V
+            return-object v2
+        """.trimIndent(),
+    )
+
+      bridgeCls.replaceMethodWith(
+        name = "openDirectStreamInput",
+        params = listOf(OBJECT, STRING, "J", "J"),
+        ret = "Ljava/io/InputStream;",
+        registerCount = 14,
+        smali = """
+            instance-of v0, p0, $dsFactoryType
+            if-eqz v0, :ret_null
+            if-nez p1, :valid
+            :ret_null
+            const/4 v0, 0x0
+            return-object v0
+            :valid
+            check-cast p0, $dsFactoryType
+            invoke-interface {p0}, $dsFactoryType->${createDsMethod.name}()$dsType
+            move-result-object v0
+            invoke-static {p1}, Landroid/net/Uri;->parse($STRING)Landroid/net/Uri;
+            move-result-object v2
+            new-instance v1, $dataSpecType
+            move-wide v3, p2
+            move-wide v5, p4
+            invoke-direct/range { v1 .. v6 }, $dataSpecType-><init>(Landroid/net/Uri;JJ)V
+            new-instance v2, $dataSpecIsType
+            invoke-direct {v2, v0, v1}, $dataSpecIsType-><init>($dsType$dataSpecType)V
+            return-object v2
+        """.trimIndent(),
+    )
+
+    // When active stream is an encrypted offline FileStream, inspect the alternate slot in PlaybackItem.getStreams()
+    // for a non-offline WebStream URL (DRM flag is still preserved and strictly enforced).
+    val streamsType = "${SC_ROOT}playback/core/stream/Streams;"
+    val getStreamsMethod = mutableClassDefBy(playbackItemType).methods.firstOrNull {
+        it.returnType == streamsType && it.parameterTypes.isEmpty()
+    }
+    val streamFields = mutableClassDefByOrNull(streamsType)?.fields
+        ?.filter { it.type == streamType }.orEmpty()
+
+    val fallbackBody = if (getStreamsMethod != null && streamFields.isNotEmpty()) {
+        val sb = StringBuilder()
+        sb.appendLine("instance-of v0, p0, $playbackItemType")
+        sb.appendLine("if-eqz v0, :ret_null")
+        sb.appendLine("check-cast p0, $playbackItemType")
+        sb.appendLine("invoke-virtual {p0}, $playbackItemType->${getStreamsMethod.name}()$streamsType")
+        sb.appendLine("move-result-object v0")
+        sb.appendLine("if-eqz v0, :ret_null")
+        streamFields.forEachIndexed { idx, field ->
+            sb.appendLine("iget-object v1, v0, $streamsType->${field.name}:$streamType")
+            sb.appendLine("instance-of v2, v1, $webStreamType")
+            sb.appendLine("if-eqz v2, :next_$idx")
+            sb.appendLine("invoke-virtual {v1}, $streamType->${streamUrlRef.name}()$STRING")
+            sb.appendLine("move-result-object v2")
+            sb.appendLine("if-eqz v2, :next_$idx")
+            sb.appendLine("const/4 v3, 0x4")
+            sb.appendLine("new-array v3, v3, [$STRING")
+            sb.appendLine("const/4 v4, 0x0")
+            sb.appendLine("aput-object v2, v3, v4")
+            sb.appendLine("invoke-static {v1}, ${isDrmRef.definingClass}->${isDrmRef.name}($streamType)Z")
+            sb.appendLine("move-result v4")
+            sb.appendLine("if-eqz v4, :not_drm_$idx")
+            sb.appendLine("const-string v1, \"1\"")
+            sb.appendLine("goto :put_drm_$idx")
+            sb.appendLine(":not_drm_$idx")
+            sb.appendLine("const-string v1, \"0\"")
+            sb.appendLine(":put_drm_$idx")
+            sb.appendLine("const/4 v4, 0x2")
+            sb.appendLine("aput-object v1, v3, v4")
+            sb.appendLine("const-string v1, \"web\"")
+            sb.appendLine("const/4 v4, 0x1")
+            sb.appendLine("aput-object v1, v3, v4")
+            sb.appendLine("invoke-static {v2}, Landroid/net/Uri;->parse($STRING)Landroid/net/Uri;")
+            sb.appendLine("move-result-object v1")
+            sb.appendLine("invoke-static {v1}, ${stripQueryUriRef.definingClass}->${stripQueryUriRef.name}(Landroid/net/Uri;)Landroid/net/Uri;")
+            sb.appendLine("move-result-object v1")
+            sb.appendLine("invoke-virtual {v1}, Landroid/net/Uri;->toString()$STRING")
+            sb.appendLine("move-result-object v1")
+            sb.appendLine("const/4 v4, 0x3")
+            sb.appendLine("aput-object v1, v3, v4")
+            sb.appendLine("return-object v3")
+            sb.appendLine(":next_$idx")
+        }
+        sb.appendLine(":ret_null")
+        sb.appendLine("const/4 v0, 0x0")
+        sb.appendLine("return-object v0")
+        sb.toString()
+    } else {
+        "const/4 v0, 0x0\nreturn-object v0"
+    }
+
+    bridgeCls.replaceMethodWith(
+        name = "getWebStreamFallback",
+        params = listOf(OBJECT),
+        ret = "[$STRING",
+        registerCount = 6,
+        smali = fallbackBody,
+    )
+}
+
+private fun BytecodePatchContext.rewriteOnlineStreamFallbackStubs(bridgeCls: MutableClass) {
+    val playbackItemType = "${SC_ROOT}playback/core/PlaybackItem;"
+    val playbackItemOpsCls = "${SC_ROOT}playback/PlaybackItemOperations;"
+    val playbackItemOpsTrack1Cls = "${SC_ROOT}playback/PlaybackItemOperations\$playbackItemForTrack\$1;"
+    val trackRepoCls = "${SC_ROOT}foundation/domain/tracks/TrackRepository;"
+    val itemRepoCls = "${SC_ROOT}playback/PlaybackItemRepository;"
+    val foundCls = "${SC_ROOT}foundation/domain/repository/SingleItemResponse\$Found;"
+    val trackCls = "${SC_ROOT}foundation/domain/tracks/Track;"
+    val trackUrnCls = "${SC_ROOT}foundation/domain/TrackUrn;"
+    val urnCls = "${SC_ROOT}foundation/domain/Urn;"
+    val sourceInfoCls = "${SC_ROOT}foundation/attribution/TrackSourceInfo;"
+    val loadStrategyCls = "${SC_ROOT}foundation/domain/repository/LoadStrategy;"
+    val obsCls = "Lio/reactivex/rxjava3/core/Observable;"
+    val observerCls = "Lio/reactivex/rxjava3/core/Observer;"
+    val maybeCls = "Lio/reactivex/rxjava3/core/Maybe;"
+    val maybeObserverCls = "Lio/reactivex/rxjava3/core/MaybeObserver;"
+
+    val opsDef = mutableClassDefByOrNull(playbackItemOpsCls)
+        ?: throw PatchException("PlaybackItemOperations not found")
+    val track1Def = mutableClassDefByOrNull(playbackItemOpsTrack1Cls)
+        ?: throw PatchException("PlaybackItemOperations\$playbackItemForTrack\$1 not found")
+    val piDef = mutableClassDefByOrNull(playbackItemType)
+        ?: throw PatchException("PlaybackItem not found")
+    val trackRepoDef = mutableClassDefByOrNull(trackRepoCls)
+        ?: throw PatchException("TrackRepository not found")
+    val obsDef = mutableClassDefByOrNull(obsCls)
+        ?: throw PatchException("RxJava Observable not found")
+    val maybeDef = mutableClassDefByOrNull(maybeCls)
+        ?: throw PatchException("RxJava Maybe not found")
+
+    val trackRepoField = opsDef.fields.firstOrNull { it.type == trackRepoCls }
+        ?: throw PatchException("PlaybackItemOperations TrackRepository field not found")
+    val itemRepoField = opsDef.fields.firstOrNull { it.type == itemRepoCls }
+        ?: throw PatchException("PlaybackItemOperations PlaybackItemRepository field not found")
+
+    val getUrnMethod = piDef.methods.firstOrNull { it.returnType == urnCls && it.parameterTypes.isEmpty() }
+        ?: throw PatchException("PlaybackItem.getUrn() not found")
+    val getSourceInfoMethod = piDef.methods.firstOrNull { it.returnType == sourceInfoCls && it.parameterTypes.isEmpty() }
+        ?: throw PatchException("PlaybackItem.getTrackSourceInfo() not found")
+
+    val trackMethod = trackRepoDef.methods.firstOrNull {
+        it.parameterTypes.map(CharSequence::toString) == listOf(trackUrnCls, loadStrategyCls) &&
+            it.returnType == obsCls
+    } ?: throw PatchException("TrackRepository.track(TrackUrn, LoadStrategy) not found")
+
+    val itemRepoOnlineMethod = track1Def.methods.firstNotNullOfOrNull { m ->
+        m.implementation?.instructions?.firstNotNullOfOrNull { insn ->
+            val mr = (insn as? ReferenceInstruction)?.reference as? MethodReference
+            if (mr != null && mr.definingClass == itemRepoCls &&
+                mr.parameterTypes.map(CharSequence::toString) == listOf("J", sourceInfoCls, trackCls) &&
+                mr.returnType.contains("Maybe")
+            ) mr else null
+        }
+    } ?: throw PatchException("PlaybackItemRepository.onlineItem(J, TrackSourceInfo, Track) not found")
+
+    // Must be PUBLIC and non-ABSTRACT so we pick subscribe(...), never protected abstract subscribeActual(...).
+    val obsSubscribeMethod = obsDef.methods.firstOrNull {
+        AccessFlags.PUBLIC.isSet(it.accessFlags) &&
+            !AccessFlags.ABSTRACT.isSet(it.accessFlags) &&
+            it.parameterTypes.map(CharSequence::toString) == listOf(observerCls) &&
+            it.returnType == "V"
+    } ?: throw PatchException("Observable.subscribe(Observer) not found")
+
+    val maybeSubscribeMethod = maybeDef.methods.firstOrNull {
+        AccessFlags.PUBLIC.isSet(it.accessFlags) &&
+            !AccessFlags.ABSTRACT.isSet(it.accessFlags) &&
+            it.parameterTypes.map(CharSequence::toString) == listOf(maybeObserverCls) &&
+            it.returnType == "V"
+    } ?: throw PatchException("Maybe.subscribe(MaybeObserver) not found")
+
+    bridgeCls.replaceMethodWith(
+        name = "extractItemSourceInfo",
+        params = listOf(OBJECT),
+        ret = OBJECT,
+        registerCount = 3,
+        smali = """
+            instance-of v0, p0, $playbackItemType
+            if-eqz v0, :ret_null
+            check-cast p0, $playbackItemType
+            invoke-virtual {p0}, $playbackItemType->${getSourceInfoMethod.name}()$sourceInfoCls
+            move-result-object v0
+            return-object v0
+            :ret_null
+            const/4 v0, 0x0
+            return-object v0
+        """.trimIndent(),
+    )
+
+    bridgeCls.replaceMethodWith(
+        name = "extractItemTrackUrn",
+        params = listOf(OBJECT),
+        ret = OBJECT,
+        registerCount = 3,
+        smali = """
+            instance-of v0, p0, $playbackItemType
+            if-eqz v0, :ret_null
+            check-cast p0, $playbackItemType
+            invoke-virtual {p0}, $playbackItemType->${getUrnMethod.name}()$urnCls
+            move-result-object v0
+            instance-of v1, v0, $trackUrnCls
+            if-eqz v1, :ret_null
+            return-object v0
+            :ret_null
+            const/4 v0, 0x0
+            return-object v0
+        """.trimIndent(),
+    )
+
+    bridgeCls.replaceMethodWith(
+        name = "fetchTrackObservable",
+        params = listOf(OBJECT, OBJECT),
+        ret = OBJECT,
+        registerCount = 4,
+        smali = """
+            instance-of v0, p0, $playbackItemOpsCls
+            if-eqz v0, :ret_null
+            instance-of v0, p1, $trackUrnCls
+            if-eqz v0, :ret_null
+            check-cast p0, $playbackItemOpsCls
+            check-cast p1, $trackUrnCls
+            iget-object v0, p0, $playbackItemOpsCls->${trackRepoField.name}:$trackRepoCls
+            if-eqz v0, :ret_null
+            sget-object v1, $loadStrategyCls->SYNC_MISSING:$loadStrategyCls
+            invoke-interface {v0, p1, v1}, $trackRepoCls->${trackMethod.name}($trackUrnCls$loadStrategyCls)$obsCls
+            move-result-object v0
+            return-object v0
+            :ret_null
+            const/4 v0, 0x0
+            return-object v0
+        """.trimIndent(),
+    )
+
+    bridgeCls.replaceMethodWith(
+        name = "unwrapFoundTrack",
+        params = listOf(OBJECT),
+        ret = OBJECT,
+        registerCount = 3,
+        smali = """
+            instance-of v0, p0, $foundCls
+            if-eqz v0, :ret_null
+            check-cast p0, $foundCls
+            invoke-virtual {p0}, $foundCls->getItem()$OBJECT
+            move-result-object v0
+            instance-of v1, v0, $trackCls
+            if-eqz v1, :ret_null
+            check-cast v0, $trackCls
+            invoke-virtual {v0}, $trackCls->getBlocked()Z
+            move-result v1
+            if-nez v1, :ret_null
+            return-object v0
+            :ret_null
+            const/4 v0, 0x0
+            return-object v0
+        """.trimIndent(),
+    )
+
+    bridgeCls.replaceMethodWith(
+        name = "fetchOnlinePlaybackItemMaybe",
+        params = listOf(OBJECT, OBJECT, OBJECT),
+        ret = OBJECT,
+        registerCount = 8,
+        smali = """
+            instance-of v0, p0, $playbackItemOpsCls
+            if-eqz v0, :ret_null
+            instance-of v0, p1, $sourceInfoCls
+            if-eqz v0, :ret_null
+            instance-of v0, p2, $trackCls
+            if-eqz v0, :ret_null
+            check-cast p0, $playbackItemOpsCls
+            iget-object v0, p0, $playbackItemOpsCls->${itemRepoField.name}:$itemRepoCls
+            if-eqz v0, :ret_null
+            const-wide/16 v1, 0x0
+            move-object v3, p1
+            move-object v4, p2
+            invoke-virtual/range { v0 .. v4 }, $itemRepoCls->${itemRepoOnlineMethod.name}(J$sourceInfoCls$trackCls)${itemRepoOnlineMethod.returnType}
+            move-result-object v0
+            return-object v0
+            :ret_null
+            const/4 v0, 0x0
+            return-object v0
+        """.trimIndent(),
+    )
+
+    bridgeCls.replaceMethodWith(
+        name = "subscribeObservable",
+        params = listOf(OBJECT, OBJECT),
+        ret = "V",
+        registerCount = 4,
+        smali = """
+            instance-of v0, p0, $obsCls
+            if-eqz v0, :done
+            instance-of v0, p1, $observerCls
+            if-eqz v0, :done
+            check-cast p0, $obsCls
+            check-cast p1, $observerCls
+            invoke-virtual {p0, p1}, $obsCls->${obsSubscribeMethod.name}($observerCls)V
+            :done
+            return-void
+        """.trimIndent(),
+    )
+
+    bridgeCls.replaceMethodWith(
+        name = "subscribeMaybe",
+        params = listOf(OBJECT, OBJECT),
+        ret = "V",
+        registerCount = 4,
+        smali = """
+            instance-of v0, p0, $maybeCls
+            if-eqz v0, :done
+            instance-of v0, p1, $maybeObserverCls
+            if-eqz v0, :done
+            check-cast p0, $maybeCls
+            check-cast p1, $maybeObserverCls
+            invoke-virtual {p0, p1}, $maybeCls->${maybeSubscribeMethod.name}($maybeObserverCls)V
+            :done
+            return-void
+        """.trimIndent(),
+    )
+
+    bridgeCls.replaceMethodWith(
+        name = "getRxObserverClasses",
+        params = emptyList(),
+        ret = "[Ljava/lang/Class;",
+        registerCount = 3,
+        smali = """
+            const/4 v0, 0x2
+            new-array v0, v0, [Ljava/lang/Class;
+            const/4 v1, 0x0
+            const-class v2, $observerCls
+            aput-object v2, v0, v1
+            const/4 v1, 0x1
+            const-class v2, $maybeObserverCls
+            aput-object v2, v0, v1
+            return-object v0
+        """.trimIndent(),
+    )
+}
+
+private fun BytecodePatchContext.hookPlaybackItemOperations() {
+    val cls = mutableClassDefByOrNull("${SC_ROOT}playback/PlaybackItemOperations;") ?: return
+    cls.methods.filter { it.name == "<init>" && it.implementation != null }.forEach { ctor ->
+        ctor.insertBeforeEveryReturnVoid(
+            "invoke-static/range { p0 .. p0 }, $BRIDGE->setPlaybackItemOperations($OBJECT)V",
+        )
+    }
+}
+
+private fun BytecodePatchContext.rewriteTrackPageStubs(bridgeCls: MutableClass) {
+    val playerTrackStateCls = "${SC_ROOT}playback/ui/PlayerTrackState;"
+    val trackItemCls = "${SC_ROOT}foundation/domain/tracks/TrackItem;"
+    val stateDef = mutableClassDefByOrNull(playerTrackStateCls) ?: return
+    val trackItemField = stateDef.fields.singleOrNull { it.type == trackItemCls } ?: return
+    val stateToString = stateDef.methods.firstOrNull {
+        it.name == "toString" && it.returnType == STRING && it.parameterTypes.isEmpty() && it.implementation != null
+    } ?: return
+
+    var armed = false
+    var isCurrentField: FieldReference? = null
+    for (insn in stateToString.implementation!!.instructions) {
+        if (((insn as? ReferenceInstruction)?.reference as? StringReference)?.string?.contains(", isCurrentTrack=") == true) {
+            armed = true
+        }
+        if (armed && insn.opcode == Opcode.IGET_BOOLEAN) {
+            val f = (insn as? ReferenceInstruction)?.reference as? FieldReference
+            if (f != null && f.definingClass == playerTrackStateCls && f.type == "Z") {
+                isCurrentField = f
+                break
+            }
+        }
+    }
+    if (isCurrentField == null) return
+
+    bridgeCls.replaceMethodWith(
+        name = "extractTrackItem",
+        params = listOf(OBJECT),
+        ret = OBJECT,
+        registerCount = 3,
+        smali = """
+            instance-of v0, p0, $playerTrackStateCls
+            if-eqz v0, :ret_null
+            check-cast p0, $playerTrackStateCls
+            iget-object v0, p0, $playerTrackStateCls->${trackItemField.name}:$trackItemCls
+            return-object v0
+            :ret_null
+            const/4 v0, 0x0
+            return-object v0
+        """.trimIndent(),
+    )
+
+    bridgeCls.replaceMethodWith(
+        name = "extractIsCurrentTrack",
+        params = listOf(OBJECT),
+        ret = "Z",
+        registerCount = 3,
+        smali = """
+            instance-of v0, p0, $playerTrackStateCls
+            if-eqz v0, :ret_false
+            check-cast p0, $playerTrackStateCls
+            iget-boolean v0, p0, $playerTrackStateCls->${isCurrentField.name}:Z
+            return v0
+            :ret_false
+            const/4 v0, 0x0
+            return v0
+        """.trimIndent(),
+    )
+
+    bridgeCls.replaceMethodWith(
+        name = "extractTrackDuration",
+        params = listOf(OBJECT),
+        ret = "J",
+        registerCount = 4,
+        smali = """
+            instance-of v0, p0, $trackItemCls
+            if-eqz v0, :ret_zero
+            check-cast p0, $trackItemCls
+            invoke-virtual {p0}, $trackItemCls->getFullDuration()J
+            move-result-wide v0
+            return-wide v0
+            :ret_zero
+            const-wide/16 v0, 0x0
+            return-wide v0
+        """.trimIndent(),
+    )
+
+    val urnCls = "${SC_ROOT}foundation/domain/TrackUrn;"
+    bridgeCls.replaceMethodWith(
+        name = "extractTrackUrn",
+        params = listOf(OBJECT),
+        ret = STRING,
+        registerCount = 3,
+        smali = """
+            instance-of v0, p0, $trackItemCls
+            if-eqz v0, :ret_null
+            check-cast p0, $trackItemCls
+            invoke-virtual {p0}, $trackItemCls->getUrn()$urnCls
+            move-result-object v0
+            if-eqz v0, :ret_null
+            invoke-virtual {v0}, Ljava/lang/Object;->toString()$STRING
+            move-result-object v0
+            return-object v0
+            :ret_null
+            const/4 v0, 0x0
+            return-object v0
+        """.trimIndent(),
+    )
+
+    bridgeCls.replaceMethodWith(
+        name = "extractTrackTitle",
+        params = listOf(OBJECT),
+        ret = STRING,
+        registerCount = 3,
+        smali = """
+            instance-of v0, p0, $trackItemCls
+            if-eqz v0, :ret_null
+            check-cast p0, $trackItemCls
+            invoke-virtual {p0}, $trackItemCls->getTitle()$STRING
+            move-result-object v0
+            return-object v0
+            :ret_null
+            const/4 v0, 0x0
+            return-object v0
+        """.trimIndent(),
+    )
+}
+
 private fun BytecodePatchContext.rewriteQueueStubs(bridgeCls: MutableClass) {
     val qmType = "${SC_ROOT}features/playqueue/PlayQueueManager;"
     val pqType = "${SC_ROOT}foundation/playqueue/PlayQueue;"
@@ -911,7 +1978,6 @@ private fun BytecodePatchContext.hookSonicWithWsola(
     val sonicCls = mutableClassDefByOrNull(sonicType)
         ?: throw PatchException("SonicAudioProcessor not found: $sonicType")
 
-    // Resolve AudioFormat fields dynamically (same logic as AudioProcessor stubs)
     val fmtDef = mutableClassDefByOrNull(audioFormatType)
         ?: throw PatchException("Missing AudioFormat: $audioFormatType")
     val toStrInsns = fmtDef.methods.first { it.name == "toString" && it.implementation != null }
@@ -967,7 +2033,6 @@ private fun BytecodePatchContext.hookSonicWithWsola(
         """.trimIndent(),
     )
 
-    // Resolve SonicAudioProcessor speed (c:F) and pitch (d:F) dynamically from isActive()
     val isActiveMethod = sonicCls.methods.single { it.name == "isActive" && it.parameterTypes.isEmpty() }
     val sonicFloatIgets = isActiveMethod.implementation!!.instructions
         .filter { it.opcode == Opcode.IGET }
@@ -980,12 +2045,10 @@ private fun BytecodePatchContext.hookSonicWithWsola(
     val speedField = sonicFloatIgets[0].name
     val pitchField = sonicFloatIgets[1].name
 
-    // 1. configure(AudioFormat)AudioFormat
     sonicCls.methods.single {
         it.parameterTypes.map(CharSequence::toString) == listOf(audioFormatType) && it.returnType == audioFormatType
     }.addInstruction(0, "invoke-static/range { p0 .. p1 }, $WSOLA_BRIDGE->onConfigure($OBJECT$OBJECT)V")
 
-    // 2. flush(StreamMetadata)V -> sync speed & pitch fields and flush WSOLA
     sonicCls.methods.single {
         it.parameterTypes.size == 1 && it.returnType == "V" &&
             it.parameterTypes[0].startsWith("L") &&
@@ -1003,11 +2066,9 @@ private fun BytecodePatchContext.hookSonicWithWsola(
         """.trimIndent(),
     )
 
-    // 3. reset()V
     sonicCls.methods.single { it.name == "reset" && it.parameterTypes.isEmpty() }
         .addInstruction(0, "invoke-static/range { p0 .. p0 }, $WSOLA_BRIDGE->onReset($OBJECT)V")
 
-    // 4. queueInput(ByteBuffer)V
     sonicCls.methods.single {
         it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/nio/ByteBuffer;") && it.returnType == "V"
     }.apply {
@@ -1024,7 +2085,6 @@ private fun BytecodePatchContext.hookSonicWithWsola(
         )
     }
 
-    // 5. queueEndOfStream()V
     sonicCls.methods.single {
         it.parameterTypes.isEmpty() && it.returnType == "V" &&
             it.name != "reset" && it.name != "flush" && it.name != "<init>"
@@ -1042,7 +2102,6 @@ private fun BytecodePatchContext.hookSonicWithWsola(
         )
     }
 
-    // 6. getOutput()ByteBuffer
     sonicCls.methods.single {
         it.parameterTypes.isEmpty() && it.returnType == "Ljava/nio/ByteBuffer;"
     }.apply {
@@ -1060,7 +2119,6 @@ private fun BytecodePatchContext.hookSonicWithWsola(
         )
     }
 
-    // 7. isEnded()Z
     sonicCls.methods.single {
         it.parameterTypes.isEmpty() && it.returnType == "Z" && it.name != "isActive"
     }.apply {
@@ -1078,7 +2136,6 @@ private fun BytecodePatchContext.hookSonicWithWsola(
         )
     }
 
-    // 8. getMediaDuration(J)J (MUL_DOUBLE или MUL_DOUBLE_2ADDR для speed * playoutDuration)
     sonicCls.methods.single { m ->
         m.parameterTypes.map(CharSequence::toString) == listOf("J") &&
             m.returnType == "J" &&
@@ -1144,7 +2201,13 @@ private fun BytecodePatchContext.hookBaseExoPlayer() {
 
     baseCls.methods.singleOrNull {
         it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == listOf("J")
-    }?.addInstruction(0, "invoke-static/range { p0 .. p2 }, $BRIDGE->onSeek(${OBJECT}J)V")
+    }?.addInstructions(
+        0,
+        """
+            invoke-static/range { p0 .. p2 }, $BRIDGE->clampAndNotifySeek(${OBJECT}J)J
+            move-result-wide p1
+        """.trimIndent(),
+    )
 
     baseCls.methods.singleOrNull { it.name == "pause" && it.parameterTypes.isEmpty() }?.addInstruction(
         0, "invoke-static/range { p0 .. p0 }, $BRIDGE->onPause($OBJECT)V",
@@ -1199,6 +2262,233 @@ private fun BytecodePatchContext.hookMediaMetadata() {
             m.addInstruction(0, "invoke-static/range { p1 .. p1 }, $BRIDGE->onMediaMetadata($OBJECT)V")
         }
     }
+}
+
+private fun BytecodePatchContext.hookTrackPagePresenterForAbLoop() {
+    val presenterCls = "${SC_ROOT}playback/ui/TrackPagePresenter;"
+    val playerItemCls = "${SC_ROOT}playback/ui/PlayerItem;"
+    val playQueueItemCls = "${SC_ROOT}foundation/playqueue/PlayQueueItem;"
+    val presenterMut = mutableClassDefByOrNull(presenterCls) ?: return
+
+    presenterMut.methods.singleOrNull { m ->
+        m.implementation != null &&
+            AccessFlags.PUBLIC.isSet(m.accessFlags) &&
+            m.returnType == "V" &&
+            m.parameterTypes.map(CharSequence::toString) == listOf("Landroid/view/View;", playerItemCls)
+    }?.addInstruction(
+        0,
+        "invoke-static/range { p1 .. p2 }, $BRIDGE->onBindPlayerPage(Landroid/view/View;$OBJECT)V",
+    )
+
+    presenterMut.methods.singleOrNull { m ->
+        m.implementation != null &&
+            AccessFlags.PUBLIC.isSet(m.accessFlags) &&
+            m.returnType == "V" &&
+            m.parameterTypes.map(CharSequence::toString) == listOf("Landroid/view/View;", playQueueItemCls)
+    }?.addInstruction(
+        0,
+        "invoke-static/range { p1 .. p1 }, $BRIDGE->onPageSelected(Landroid/view/View;)V",
+    )
+
+    presenterMut.methods.singleOrNull { m ->
+        m.implementation != null &&
+            AccessFlags.PUBLIC.isSet(m.accessFlags) &&
+            m.returnType == "V" &&
+            m.parameterTypes.map(CharSequence::toString) == listOf("Landroid/view/View;") &&
+            m.name != "onClick"
+    }?.addInstruction(
+        0,
+        "invoke-static/range { p1 .. p1 }, $BRIDGE->onPageDeselected(Landroid/view/View;)V",
+    )
+}
+
+private fun BytecodePatchContext.hookWaveformViewGrayMask() {
+    val wfCls = "${SC_ROOT}player/progress/waveform/WaveformView;"
+    val wfMut = mutableClassDefByOrNull(wfCls) ?: return
+    val existing = wfMut.methods.firstOrNull {
+        it.name == "drawChild" &&
+            it.parameterTypes.map(CharSequence::toString) == listOf("Landroid/graphics/Canvas;", "Landroid/view/View;", "J") &&
+            it.returnType == "Z"
+    }
+    if (existing != null) return
+
+    val superCls = wfMut.superclass ?: "Landroid/widget/FrameLayout;"
+    val method = ImmutableMethod(
+        wfMut.type,
+        "drawChild",
+        listOf(
+            ImmutableMethodParameter("Landroid/graphics/Canvas;", null, "canvas"),
+            ImmutableMethodParameter("Landroid/view/View;", null, "child"),
+            ImmutableMethodParameter("J", null, "drawingTime"),
+        ),
+        "Z",
+        AccessFlags.PROTECTED.value,
+        null,
+        null,
+        MutableMethodImplementation(10),
+    ).toMutable()
+
+    // Locals v0..v4, params p0=v5(this), p1=v6(canvas), p2=v7(child), p3..p4=v8..v9(drawingTime).
+    method.addInstructionsWithLabels(
+        0,
+        """
+            invoke-static { p0, p1, p2 }, $AB_OVERLAY->shouldGrayMaskChild(Landroid/view/View;Landroid/graphics/Canvas;Landroid/view/View;)Z
+            move-result v0
+            if-eqz v0, :normal_draw
+
+            invoke-virtual { p1 }, Landroid/graphics/Canvas;->save()I
+            move-result v1
+            invoke-static { p0, p1 }, $AB_OVERLAY->clipInsideRange(Landroid/view/View;Landroid/graphics/Canvas;)V
+            invoke-super/range { p0 .. p4 }, $superCls->drawChild(Landroid/graphics/Canvas;Landroid/view/View;J)Z
+            move-result v2
+            invoke-virtual { p1, v1 }, Landroid/graphics/Canvas;->restoreToCount(I)V
+
+            const/4 v0, 0x1
+            invoke-static { p0, p1, v0 }, $AB_OVERLAY->saveGrayLayer(Landroid/view/View;Landroid/graphics/Canvas;Z)I
+            move-result v1
+            if-ltz v1, :skip_left
+            invoke-super/range { p0 .. p4 }, $superCls->drawChild(Landroid/graphics/Canvas;Landroid/view/View;J)Z
+            invoke-virtual { p1, v1 }, Landroid/graphics/Canvas;->restoreToCount(I)V
+            :skip_left
+
+            const/4 v0, 0x0
+            invoke-static { p0, p1, v0 }, $AB_OVERLAY->saveGrayLayer(Landroid/view/View;Landroid/graphics/Canvas;Z)I
+            move-result v1
+            if-ltz v1, :skip_right
+            invoke-super/range { p0 .. p4 }, $superCls->drawChild(Landroid/graphics/Canvas;Landroid/view/View;J)Z
+            invoke-virtual { p1, v1 }, Landroid/graphics/Canvas;->restoreToCount(I)V
+            :skip_right
+
+            return v2
+
+            :normal_draw
+            invoke-super/range { p0 .. p4 }, $superCls->drawChild(Landroid/graphics/Canvas;Landroid/view/View;J)Z
+            move-result v0
+            return v0
+        """.trimIndent(),
+    )
+    wfMut.methods.add(method)
+}
+
+private fun BytecodePatchContext.rewriteTrackMenuTargetStubs(bridgeCls: MutableClass) {
+    val fragCls = "${SC_ROOT}features/bottomsheet/track/TrackBottomSheetFragment;"
+    val paramsCls = "${SC_ROOT}features/bottomsheet/track/TrackBottomSheetFragment\$Params;"
+    val trackUrnCls = "${SC_ROOT}foundation/domain/TrackUrn;"
+    val urnCls = "${SC_ROOT}foundation/domain/Urn;"
+    val trackCls = "${SC_ROOT}foundation/domain/tracks/Track;"
+    val trackItemCls = "${SC_ROOT}foundation/domain/tracks/TrackItem;"
+
+    val fragDef = mutableClassDefByOrNull(fragCls) ?: return
+    val paramsDef = mutableClassDefByOrNull(paramsCls) ?: return
+    val getParamsMethod = fragDef.methods.firstOrNull {
+        it.returnType == paramsCls && it.parameterTypes.isEmpty()
+    } ?: return
+
+    val urnField = paramsDef.fields.firstOrNull { it.type == trackUrnCls }
+    val genericUrnField = paramsDef.fields.firstOrNull { it.type == urnCls }
+    val trackField = paramsDef.fields.firstOrNull { it.type == trackCls }
+    val trackItemField = paramsDef.fields.firstOrNull { it.type == trackItemCls }
+
+    val urnBody = when {
+        urnField != null -> """
+            instance-of v0, p0, $fragCls
+            if-eqz v0, :ret_null
+            check-cast p0, $fragCls
+            invoke-virtual {p0}, $fragCls->${getParamsMethod.name}()$paramsCls
+            move-result-object v0
+            if-eqz v0, :ret_null
+            iget-object v0, v0, $paramsCls->${urnField.name}:$trackUrnCls
+            return-object v0
+            :ret_null
+            const/4 v0, 0x0
+            return-object v0
+        """
+        genericUrnField != null -> """
+            instance-of v0, p0, $fragCls
+            if-eqz v0, :ret_null
+            check-cast p0, $fragCls
+            invoke-virtual {p0}, $fragCls->${getParamsMethod.name}()$paramsCls
+            move-result-object v0
+            if-eqz v0, :ret_null
+            iget-object v0, v0, $paramsCls->${genericUrnField.name}:$urnCls
+            instance-of v1, v0, $trackUrnCls
+            if-eqz v1, :ret_null
+            return-object v0
+            :ret_null
+            const/4 v0, 0x0
+            return-object v0
+        """
+        trackField != null -> """
+            instance-of v0, p0, $fragCls
+            if-eqz v0, :ret_null
+            check-cast p0, $fragCls
+            invoke-virtual {p0}, $fragCls->${getParamsMethod.name}()$paramsCls
+            move-result-object v0
+            if-eqz v0, :ret_null
+            iget-object v0, v0, $paramsCls->${trackField.name}:$trackCls
+            if-eqz v0, :ret_null
+            invoke-virtual {v0}, $trackCls->getTrackUrn()$trackUrnCls
+            move-result-object v0
+            return-object v0
+            :ret_null
+            const/4 v0, 0x0
+            return-object v0
+        """
+        trackItemField != null -> """
+            instance-of v0, p0, $fragCls
+            if-eqz v0, :ret_null
+            check-cast p0, $fragCls
+            invoke-virtual {p0}, $fragCls->${getParamsMethod.name}()$paramsCls
+            move-result-object v0
+            if-eqz v0, :ret_null
+            iget-object v0, v0, $paramsCls->${trackItemField.name}:$trackItemCls
+            if-eqz v0, :ret_null
+            invoke-virtual {v0}, $trackItemCls->getUrn()$trackUrnCls
+            move-result-object v0
+            return-object v0
+            :ret_null
+            const/4 v0, 0x0
+            return-object v0
+        """
+        else -> "const/4 v0, 0x0\nreturn-object v0"
+    }
+
+    bridgeCls.replaceMethodWith(
+        name = "extractUrnFromTrackSheet",
+        params = listOf(OBJECT),
+        ret = OBJECT,
+        registerCount = 4,
+        smali = urnBody.trimIndent(),
+    )
+
+    val titleBody = if (trackItemField != null) {
+        """
+            instance-of v0, p0, $fragCls
+            if-eqz v0, :ret_null
+            check-cast p0, $fragCls
+            invoke-virtual {p0}, $fragCls->${getParamsMethod.name}()$paramsCls
+            move-result-object v0
+            if-eqz v0, :ret_null
+            iget-object v0, v0, $paramsCls->${trackItemField.name}:$trackItemCls
+            if-eqz v0, :ret_null
+            invoke-virtual {v0}, $trackItemCls->getTitle()$STRING
+            move-result-object v0
+            return-object v0
+            :ret_null
+            const/4 v0, 0x0
+            return-object v0
+        """
+    } else {
+        "const/4 v0, 0x0\nreturn-object v0"
+    }
+
+    bridgeCls.replaceMethodWith(
+        name = "extractTitleFromTrackSheet",
+        params = listOf(OBJECT),
+        ret = STRING,
+        registerCount = 3,
+        smali = titleBody.trimIndent(),
+    )
 }
 
 private fun MutableClass.replaceMethodWith(

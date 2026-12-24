@@ -1,0 +1,55 @@
+name: Build patch
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v5
+      - run: ./gradlew :patches:buildAndroid --no-daemon
+      - name: Verify bundle
+        run: |
+          version=$(awk '/^version / { print $3 }' gradle.properties)
+          bundle="patches/build/libs/patches-$version.mpp"
+          unzip -tq "$bundle"
+          unzip -Z1 "$bundle" | grep -Fx 'classes.dex'
+          unzip -Z1 "$bundle" | grep -Fx 'app/azkia/meitu/CloneMeituPatchKt.class'
+          unzip -p "$bundle" META-INF/MANIFEST.MF | tr -d '\r' | grep -Fx "Version: $version"
+          echo "BUNDLE=$bundle" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: meitu-clone
+          path: ${{ env.BUNDLE }}
+          if-no-files-found: error
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: meitu-clone
+      - name: Publish bundle
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          file="patches-${GITHUB_REF_NAME#v}.mpp"
+          sha256sum "$file" > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" "$file" SHA256SUMS --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --title "Meitu Clone $GITHUB_REF_NAME" --generate-notes

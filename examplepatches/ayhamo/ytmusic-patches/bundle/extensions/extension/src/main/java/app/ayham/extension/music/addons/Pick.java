@@ -9,7 +9,7 @@ import java.util.regex.Pattern;
 
 /**
  * Which of an addon's search rows to open for a YouTube Music song: our rules (protocol.md §3 and
- * §7) on top of BitChord's TrackMatcher. A port of the extension's src/addons/pick.js; the cases
+ * §7) on top of upstream's TrackMatcher. A port of the extension's src/addons/pick.js; the cases
  * are spec/addons/pick-cases.json.
  */
 public final class Pick {

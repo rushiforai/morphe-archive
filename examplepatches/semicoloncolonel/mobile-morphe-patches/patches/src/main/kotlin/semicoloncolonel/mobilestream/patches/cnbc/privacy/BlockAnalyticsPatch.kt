@@ -16,9 +16,8 @@ import semicoloncolonel.mobilestream.patches.shared.privacy.blockTrackersAtDns
 // Not touched: sign-in, quotes, articles, video, and Airship push alerts.
 @Suppress("unused")
 val blockAnalyticsPatch = bytecodePatch(
-    name = "Block analytics & tracking",
+    name = "Block CNBC analytics & tracking",
     description = "Stops Adobe, Amplitude, AppsFlyer, CleverTap, comScore, Kochava, Nielsen, and Firebase Analytics.",
-    default = false,
 ) {
     category("Privacy")
     compatibleWith(Constants.COMPATIBILITY)

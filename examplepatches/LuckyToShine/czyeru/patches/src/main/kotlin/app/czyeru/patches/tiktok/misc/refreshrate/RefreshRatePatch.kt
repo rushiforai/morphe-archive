@@ -58,7 +58,7 @@ internal object RefreshRateWriteFingerprint : Fingerprint(
     filters = listOf(fieldAccess(definingClass = LAYOUT_PARAMS, name = "preferredRefreshRate", opcode = Opcode.IPUT)),
     // Read only: a mutable class's method would otherwise keep a built copy of its body (#497).
     custom = { method, classDef ->
-        !classDef.type.startsWith("Lapp/morphe/") &&
+        !classDef.type.startsWith("Lapp/czyeru/") &&
             method.readOnly().implementation?.instructions?.any(::writesRefreshRate) == true
     },
 )

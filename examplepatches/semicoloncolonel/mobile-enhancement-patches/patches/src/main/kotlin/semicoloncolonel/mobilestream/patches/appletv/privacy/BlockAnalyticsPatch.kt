@@ -26,7 +26,7 @@ private const val RESULT = "Lcom/apple/android/tv/tvappservices/bindings/BridgeM
 
 @Suppress("unused")
 val blockAnalyticsPatch = bytecodePatch(
-    name = "Block analytics & tracking",
+    name = "Block Apple TV analytics & tracking",
     description = "Stops Apple's usage metrics, such as the pages you view and what you play.",
     default = false,
 ) {

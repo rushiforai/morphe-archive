@@ -1,8 +1,9 @@
-// A room's setup: a URL template with named placeholders, such as
+// A room's setup: URL templates with named placeholders, one per line, such as
 // https://images.example/{인물}/{컷}.webp, and one parameter per placeholder that says which values
 // it takes and what it does in the gallery. Expanding a setup gives the gallery: one group per
 // combination of the group parameters' values, and in each group one image per combination of the
-// image parameters' values. Nothing here touches the network.
+// image parameters' values. Each template takes only its own placeholders' values, and templates
+// with the same groups share them. Nothing here touches the network.
 import { isRecord } from '../../lib/util.ts';
 
 /** How a parameter's `values` text is read. */
@@ -56,7 +57,7 @@ export type Expansion = { ok: true; gallery: Gallery } | { ok: false; problems: 
 /** The most images one setup may make. */
 export const LIMIT = 10_000;
 
-const PLACEHOLDER = /\{([^{}]+)\}/g;
+const PLACEHOLDER = /\{([^{}\n]+)\}/g;
 const RANGE = /^(.*?)(\d+)\.\.(\d+)$/;
 /** HTTPS, and a host that no placeholder is part of. */
 const ADDRESS = /^https:\/\/([^/?#{}\s]+)(?:[/?#]|$)/;
@@ -210,25 +211,106 @@ function combinations(lists: ReadonlyArray<Array<Value>>): Array<Array<Value>> {
   );
 }
 
+/** The URL templates in a setup's template text, one per line that is not blank. */
+export const templatesOf = (text: string): Array<string> =>
+  text
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean);
+
+/**
+ * Two of a setup's templates that one template with more values could replace, or null when there
+ * are none. They are on one host and are the same but for their placeholders' names, or but for one
+ * part of the address while the placeholders in the other parts share values, as a template for each
+ * character does. Templates of different things, such as backgrounds and monsters, share none.
+ */
+export function mergeable(setup: Setup): [string, string] | null {
+  const codesOf = (name: string): Array<string> => {
+    const param = setup.params.find((each) => each.name === name);
+    const values = param ? valuesOf(param) : [];
+    return typeof values === 'string' ? [] : values.map((value) => value.code);
+  };
+  const lines = templatesOf(setup.template).map((template) => ({
+    template,
+    host: ADDRESS.exec(template)?.[1],
+    parts: template.split(/(\{[^{}]+\}|[/._?&=-])/).filter(Boolean),
+  }));
+  const isSlot = (part: string) => part.startsWith('{');
+  const isSeparator = (part: string) => /^[/._?&=-]$/.test(part);
+  const shareValues = (a: string, b: string) => {
+    const codes = codesOf(b.slice(1, -1));
+    return a === b || codesOf(a.slice(1, -1)).some((code) => codes.includes(code));
+  };
+  for (const [at, one] of lines.entries()) {
+    for (const other of lines.slice(at + 1)) {
+      if (one.host !== other.host || one.parts.length !== other.parts.length) {
+        continue;
+      }
+      const pairs = one.parts.map((part, index) => [part, other.parts[index]] as const);
+      const slots = pairs.filter(([a, b]) => isSlot(a) && isSlot(b));
+      const differing = pairs.filter(([a, b]) => a !== b && !(isSlot(a) && isSlot(b)));
+      if (
+        !differing.length ||
+        (differing.length === 1 &&
+          !differing[0].some(isSeparator) &&
+          slots.every(([a, b]) => shareValues(a, b)))
+      ) {
+        return [one.template, other.template];
+      }
+    }
+  }
+  return null;
+}
+
+/** Why a template cannot be an image address, or null when it can. */
+function addressProblem(template: string): string | null {
+  if (isSiranLink(template)) {
+    return '시란 미리보기 링크를 읽지 못했습니다. 템플릿, 캐릭터, 상황이 모두 있는 링크 하나만 붙여 넣으세요.';
+  }
+  return ADDRESS.test(template)
+    ? null
+    : 'https://로 시작하고 호스트에 변수가 없는 주소만 쓸 수 있습니다.';
+}
+
+/** Every image a template makes from its parameters' values, group by group. */
+function imagesOf(
+  template: string,
+  params: ReadonlyArray<Param>,
+  listOf: (param: Param) => Array<Value>,
+) {
+  const fixed = params.filter((param) => param.type === 'fixed');
+  const varying = params.filter((param) => param.type !== 'fixed');
+  const grouping = varying.filter((param) => param.role === 'group');
+  const imaging = varying.filter((param) => param.role === 'image');
+  const ordered = [...grouping, ...imaging, ...fixed];
+  const labelOf = (row: Array<Value>) => row.map((value) => value.label).join(' · ');
+
+  return combinations(ordered.map(listOf)).map((row) => {
+    const codes = new Map(ordered.map((param, at) => [param.name, row[at].code]));
+    return {
+      groupKey: JSON.stringify(grouping.map((param) => [param.name, codes.get(param.name)])),
+      groupLabel: labelOf(row.slice(0, grouping.length)),
+      label: labelOf(row.slice(grouping.length, varying.length)),
+      url: template.replace(PLACEHOLDER, (_, name: string) => codes.get(name) ?? ''),
+    };
+  });
+}
+
 /** The gallery a setup makes, or everything that keeps it from making one. */
 export function expand(setup: Setup): Expansion {
   const problems: Array<Problem> = [];
-  const template = setup.template.trim();
-  const address = ADDRESS.exec(template);
-  if (!template) {
+  const templates = templatesOf(setup.template);
+  if (!templates.length) {
     problems.push({ message: '템플릿 URL을 입력하세요.' });
-  } else if (isSiranLink(template)) {
-    problems.push({
-      message:
-        '시란 미리보기 링크를 읽지 못했습니다. 링크에 템플릿, 캐릭터, 상황이 모두 있어야 합니다.',
-    });
-  } else if (!address) {
-    problems.push({
-      message: 'https://로 시작하고 호스트에 변수가 없는 주소만 쓸 수 있습니다.',
-    });
   }
+  templates.forEach((template, at) => {
+    const message = addressProblem(template);
+    if (message) {
+      problems.push({ message: templates.length > 1 ? `템플릿 ${at + 1}: ${message}` : message });
+    }
+  });
 
-  const params = syncParams(template, setup.params);
+  const params = syncParams(setup.template, setup.params);
   const values = new Map<string, Array<Value>>();
   for (const param of params) {
     const read = valuesOf(param);
@@ -238,49 +320,54 @@ export function expand(setup: Setup): Expansion {
       values.set(param.name, read);
     }
   }
-  if (problems.length || !address) {
+  if (problems.length) {
     return { ok: false, problems };
   }
 
   const listOf = (param: Param) => values.get(param.name) ?? [];
-  const count = params.reduce((product, param) => product * listOf(param).length, 1);
+  // In the setup's order, so templates that name the same groups in another order still share them.
+  const lines = templates.map((template) => {
+    const names = placeholdersOf(template);
+    return { template, params: params.filter((param) => names.includes(param.name)) };
+  });
+  const count = lines.reduce(
+    (total, line) =>
+      total + line.params.reduce((product, param) => product * listOf(param).length, 1),
+    0,
+  );
   if (count > LIMIT) {
-    const largest = params.reduce((a, b) => (listOf(b).length > listOf(a).length ? b : a));
+    const [largest] = [...params]
+      .sort((a, b) => listOf(b).length - listOf(a).length)
+      .map((param) => param.name);
     return {
       ok: false,
       problems: [
         {
-          param: largest.name,
-          message: `조합이 ${count.toLocaleString()}개로 ${LIMIT.toLocaleString()}개를 넘습니다. {${largest.name}}의 값을 줄이세요.`,
+          param: largest,
+          message: `조합이 ${count.toLocaleString()}개로 ${LIMIT.toLocaleString()}개를 넘습니다. 템플릿이나 변수 값을 줄이세요.`,
         },
       ],
     };
   }
 
-  const varying = params.filter((param) => param.type !== 'fixed');
-  const grouping = varying.filter((param) => param.role === 'group');
-  const imaging = varying.filter((param) => param.role === 'image');
-  const fixed = params
-    .filter((param) => param.type === 'fixed')
-    .map((param): [string, string] => [param.name, param.values]);
-  const listsOf = (of: Array<Param>) => of.map(listOf);
-  const labelOf = (row: Array<Value>) => row.map((value) => value.label).join(' · ');
-
-  const groups = combinations(listsOf(grouping)).map((groupRow): GalleryGroup => {
-    const chosen = new Map<string, string>(fixed);
-    grouping.forEach((param, at) => chosen.set(param.name, groupRow[at].code));
-    return {
-      label: labelOf(groupRow),
-      images: combinations(listsOf(imaging)).map((imageRow) => {
-        imaging.forEach((param, at) => chosen.set(param.name, imageRow[at].code));
-        return {
-          label: labelOf(imageRow),
-          url: template.replace(PLACEHOLDER, (_, name: string) => chosen.get(name) ?? ''),
-        };
-      }),
-    };
-  });
-  return { ok: true, gallery: { host: address[1], count, groups } };
+  const groups = new Map<string, GalleryGroup>();
+  const seen = new Set<string>();
+  for (const line of lines) {
+    for (const image of imagesOf(line.template, line.params, listOf)) {
+      if (seen.has(image.url)) {
+        continue;
+      }
+      seen.add(image.url);
+      const group = groups.get(image.groupKey) ?? { label: image.groupLabel, images: [] };
+      group.images.push({ label: image.label, url: image.url });
+      groups.set(image.groupKey, group);
+    }
+  }
+  const hosts = new Set(templates.map((template) => ADDRESS.exec(template)?.[1]));
+  return {
+    ok: true,
+    gallery: { host: [...hosts].join(', '), count: seen.size, groups: [...groups.values()] },
+  };
 }
 
 type SiranField = 'template' | 'character' | 'cloth' | 'situation';
@@ -309,8 +396,9 @@ const SIRAN_PARAMS = [
  * keyword first appears in the template and separates codes with "~"; a blank outfit is "X" there.
  */
 export function importSiranLink(text: string): Setup | null {
-  const pairs = SIRAN_LINK.exec(text.trim())?.[1];
-  if (!pairs) {
+  const link = text.trim();
+  const pairs = SIRAN_LINK.exec(link)?.[1];
+  if (!pairs || link.includes('\n')) {
     return null;
   }
   const query: Partial<Record<SiranField, string>> = {};

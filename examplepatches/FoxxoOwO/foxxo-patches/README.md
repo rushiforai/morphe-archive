@@ -15,7 +15,7 @@ Or add manually in Morphe Manager:
 ## Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.13.3](https://github.com/FoxxoOwO/foxxo-patches/releases/tag/v1.13.3)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;6 patches total
+> **[v1.13.4](https://github.com/FoxxoOwO/foxxo-patches/releases/tag/v1.13.4)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;6 patches total
 <details open>
 <summary>Instagram&nbsp;&nbsp;•&nbsp;&nbsp;3 patches</summary>
 <br>
@@ -54,7 +54,7 @@ Or add manually in Morphe Manager:
 
 **Supported versions:**
 
-| 1.17.121 |
+| 1.17.129 |
 | :---: |
 
 | Patch | Description | Options |
@@ -117,7 +117,7 @@ Unlocks every expansion by rewriting a single function in the IL2CPP binary:
 - **Purchase lookup:** `PurchasingController.GetOwnedDlcTypes()` is replaced by a branch into the game's own "all DLC" list (`DlcSorting.SortedDlcTypes`), so the license manager hands every DLC to the content gates.
 - **No store involved:** the original method needs a live Play Billing session and cached receipts, which a re-signed build cannot have, so the whole store code path is skipped instead of faked.
 
-Only the arm64 `libil2cpp.so` is patched; 32-bit devices keep the stock behaviour. The offsets are absolute file offsets in the 1.17.121 binary, so the patch is declared compatible with that build only and has to be re-verified for newer releases.
+Only the arm64 `libil2cpp.so` is patched; 32-bit devices keep the stock behaviour. The offsets are absolute file offsets in the 1.17.129 binary, so the patch is declared compatible with that build only and has to be re-verified for newer releases.
 
 Use the complete bundle (including `split_UnityDataAssetPack.apk`): an APKM with only the base and architecture splits hangs on the splash screen, in the patched build exactly like in stock, because the main asset pack is missing and never arrives.
 

@@ -104,7 +104,7 @@ public class LateEntryTest {
     /**
      * mix-file.md rule 2, "A while B is held": Automix's own blend keeps the two at equal power with
      * a trim (1/sqrt(rise + fall)) worked out from B's heard gain. While B is held, A plays its own
-     * curve untrimmed (it dipped up to 3 dB: BitChord audit 1b #7); from B's entry the trim follows
+     * curve untrimmed (it dipped up to 3 dB: upstream audit 1b #7); from B's entry the trim follows
      * B's 10 ms rise, no step over 1 dB per 10 ms; after it, the mix is the one without a delay.
      */
     @Test

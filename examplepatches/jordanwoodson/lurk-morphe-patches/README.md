@@ -49,10 +49,11 @@ Lurk settings are in English, Spanish, French and Simplified Chinese and follow 
 
 <!-- PATCHES_START -->
 <details>
-<summary><img src="assets/kick-icon-round.webp" width="28" height="28" align="center" alt=""> <b>Kick</b> 40.35.11 · 55 patches</summary>
+<summary><img src="assets/kick-icon-round.webp" width="28" height="28" align="center" alt=""> <b>Kick</b> 40.35.11 · 57 patches</summary>
 
 | Patch | What it does |
 | --- | --- |
+| App font | Changes the font and the emojis of the whole app, also to font files of your own. |
 | Audio interruptions | Sets when other apps can pause playback. Phone calls still pause it. |
 | Background audio | Keeps audio playing when you leave Kick and can turn off automatic picture-in-picture. |
 | Black theme | Uses a black background in dark mode, with optional near-black cards and panels. Disables over-the-air JavaScript updates. |
@@ -72,6 +73,7 @@ Lurk settings are in English, Spanish, French and Simplified Chinese and follow 
 | Don't save searches | Stops Kick from saving new searches on this device. Disables over-the-air JavaScript updates. |
 | Fill screen | Zooms video to fill the screen in landscape, cropping the edges. |
 | Fix Back on Home | Lets Android's Back button or gesture leave Kick from Home. Disables over-the-air JavaScript updates. |
+| Fix channel links | Opens links to channels whose name has the same character four times in a row. Disables over-the-air JavaScript updates. |
 | Fix chat replay | Makes chat replay follow a recorded stream as it plays. Disables over-the-air JavaScript updates. |
 | Force landscape | Opens streams and videos in landscape and turns back when you leave. Disables over-the-air JavaScript updates. |
 | Google sign-in | Lets you sign in with Google in the patched app through MicroG RE, if it is installed. |
@@ -112,10 +114,11 @@ Lurk settings are in English, Spanish, French and Simplified Chinese and follow 
 </details>
 
 <details>
-<summary><img src="patches/src/main/resources/rumble/icon/mipmap-xxxhdpi/ic_launcher_round.webp" width="28" height="28" align="center" alt=""> <b>Rumble</b> 3.26.0 · 50 patches</summary>
+<summary><img src="patches/src/main/resources/rumble/icon/mipmap-xxxhdpi/ic_launcher_round.webp" width="28" height="28" align="center" alt=""> <b>Rumble</b> 3.26.0 · 51 patches</summary>
 
 | Patch | What it does |
 | --- | --- |
+| App font | Changes the font and the emojis of the whole app, also to font files of your own. |
 | Audio interruptions | Sets when other apps can pause playback. Phone calls still pause it. |
 | Background audio | Makes audio-only playback the default when you leave Rumble. |
 | Black theme | Makes cards, search fields and the bottom bar black or near-black in dark mode. |
@@ -170,10 +173,11 @@ Lurk settings are in English, Spanish, French and Simplified Chinese and follow 
 </details>
 
 <details>
-<summary><img src="assets/twitch-icon-round.webp" width="28" height="28" align="center" alt=""> <b>Twitch</b> 32.5.0 · 79 patches</summary>
+<summary><img src="assets/twitch-icon-round.webp" width="28" height="28" align="center" alt=""> <b>Twitch</b> 32.5.0 · 81 patches</summary>
 
 | Patch | What it does |
 | --- | --- |
+| App font | Changes the font and the emojis of the whole app, also to font files of your own. |
 | Audio button in picture-in-picture | Adds a button to the picture-in-picture window that closes it and keeps the audio playing. |
 | Audio interruptions | Sets when other apps can pause playback. Phone calls still pause it. |
 | Auto-claim Drops | Claims ready Drops from channel notifications and sends the watch time needed to earn them. |
@@ -232,6 +236,7 @@ Lurk settings are in English, Spanish, French and Simplified Chinese and follow 
 | Mute live ads | Mutes the sound and covers the video until a live ad break ends. |
 | Navigation bar | Moves the navigation bar to the top or hides its labels and selected buttons. |
 | No automatic feed refresh | Keeps Twitch's Home and Browse as you left them when you come back to the app. |
+| No automatic picture-in-picture | Keeps Twitch from opening the floating video when you leave the app while watching. |
 | Player gestures | Adds landscape swipes for brightness and volume and sets the rewind and forward intervals. |
 | Playlist proxy | Sends live playlist requests to your proxy. It receives your signed playback token unless the URL uses {channel}. |
 | Refresh stream | Hold the video or settings gear to reload a stream or resume a video at the same spot. |

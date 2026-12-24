@@ -1,0 +1,9 @@
+# Zalo 26.12.01 research recovery
+
+The shared target is com.zing.zalo 261201901, API 32 or newer. At cb1a5884 the standard catalog retained 26 reviewed selections and the research build specified 40. The subsequent [catalog restoration](2026-12-23-restored-catalog.md) brought the standard baseline to 65. The new verification checks 79 research-build entries, 72 recommended. Watch audio routing and an owner-provided Maps credential require explicit selection. The device-specific QA APK, keys, and account data are excluded. The historic review ledger is preserved for provenance.
+
+The Lab now includes client flags, composer safeguards, per-chat tools, watch alerts, local OA filtering, settings history, and offline diagnostics from the local research sources. Runtime controls default off and require the Lab capability and the corresponding installed hooks. Profile export and offline recognition additionally require successful structural resolution. OA filtering is local. Long drafts require a recipient selection. A watch needs notification mirroring. Local snapshots cover settings only, with no Zen format support. No paid entitlement changes.
+
+Focused Java compilation PASS with the API 36 SDK and existing project dependency classes. APK validation BLOCKED pending stock 26.12.01. Real-device verification NOT_RUN for this revision. Historical device results do not cover this bundle. Keep the current installation until a validated replacement is available. Roll back the patch source by selecting the previous published bundle before patching a fresh input.
+
+Focused JUnit PASS for four Lab tests, plus eight catalog checks at cb1a5884. Focused Kotlin compilation PASS against cached dependencies. GitHub canceled the original preview job on the next dev push. The replacement compares the entire generated Zalo name and default map to the source commit and 14 research entries.

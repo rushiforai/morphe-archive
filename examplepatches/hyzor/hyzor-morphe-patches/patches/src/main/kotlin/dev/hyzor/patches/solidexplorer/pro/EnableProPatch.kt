@@ -12,7 +12,6 @@
 package dev.hyzor.patches.solidexplorer.pro
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.mutableClassDefBy
@@ -196,7 +195,7 @@ val enableProPatch = patch(
             )
         }
 
-        constructor.addInstructionsWithLabels(
+        constructor.addInstructions(
             constructor.instructions.size - 1,
             """
                 invoke-virtual {p0}, $LICENSE_DETAILS->$isProName()Z

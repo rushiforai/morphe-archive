@@ -46,6 +46,7 @@ public class TranslationPlaybackControllerTest {
         VideoInformation.deferPlay = false;
         VideoInformation.available = true;
         VideoInformation.playCalls = VideoInformation.pauseCalls = 0;
+        VoiceOverTranslationPatch.useProductionMethods = false;
         VoiceOverTranslationPatch.pending = "";
         VoiceOverTranslationPatch.attempts =
                 VoiceOverTranslationPatch.starts =

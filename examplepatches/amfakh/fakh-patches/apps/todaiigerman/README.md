@@ -13,14 +13,6 @@ Every patch is on by default. Morphe Manager groups them by category.
 | Privacy | Disable analytics | On | Stops AppMetrica, Facebook App Events, and Firebase Analytics, Crashlytics, Performance and Sessions. |
 | Theme | Themed icon | On | Adds the themed (monochrome) app icon of Android 13 and later, which follows the wallpaper colors. |
 
-## How the patches work
-
-**Premium unlock** makes `User.isUserPremium`, `isUserPremiumAi`, `isPremium` and `isPremiumAi` return true. The banner, interstitial and rewarded gates read these, so the ads stop on their own. It also pulls in an ad removal step that disables `MobileAdsInitProvider`, `AppLovinInitProvider`, Yandex `MobileAdsInitializeProvider`, and `AudienceNetworkContentProvider` in the manifest, skips `MobileAdsState` and `AppLovinPrivacySettings` initialization at startup, hides banner containers (`AdsBanner`), skips interstitials (`AdsInterval`), and invokes the continue callback immediately on rewarded-ad gates (`AdsReward`).
-
-**GmsCore support** redirects the app's Google Play services calls to microG RE (`app.revanced.android.gms`) and declares Todaii German's original signing certificate SHA-1 so Google issues the ID token that login expects.
-
-**Disable analytics** turns off Firebase Analytics, Crashlytics, Performance and Sessions through their manifest switches and disables `TransportBackendDiscovery`, stubs `FirebaseAnalytics` event and user-property calls, disables `PreloadInfoContentProvider` (AppMetrica), and turns off Facebook App Events and advertiser ID collection while keeping `FacebookInitProvider` alive, because `BaseFragment.onCreate` crashes without an initialized Facebook SDK.
-
 ## Build
 
 See the [repo README](../../README.md).

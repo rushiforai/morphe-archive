@@ -22,9 +22,10 @@ import org.junit.Test
 /** Minimal instruction fixtures for the signatures observed in Citizen 0.1323.0. */
 class CitizenHooksTest {
     @Test
-    fun `Citizen version selection accepts future builds`() {
+    fun `Citizen declares a concrete version for the Manager picker`() {
+        assertEquals(listOf("0.1323.0"), CITIZEN_COMPATIBILITY.targets.map { it.version })
         assertTrue(CITIZEN_COMPATIBILITY.supports("0.1323.0", 1157L))
-        assertTrue(CITIZEN_COMPATIBILITY.supports("0.9999.0", 9999L))
+        assertFalse(CITIZEN_COMPATIBILITY.supports("0.9999.0", 9999L))
     }
 
     private fun classDef(method: ImmutableMethod, withOwner: Boolean = true) = ImmutableClassDef(

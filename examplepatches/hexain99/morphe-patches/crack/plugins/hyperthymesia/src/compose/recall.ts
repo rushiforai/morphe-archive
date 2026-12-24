@@ -12,6 +12,7 @@
 // promised about it, although the key's own entry answered those words. A link is followed one
 // step, and never to an entity, whose entry only describes it: who takes part in something does not
 // make everything about them relevant.
+import { isEventMessage, lastOfPlayer } from '../../../lib/crack-chat.ts';
 import { fold, terms } from '../store/search.ts';
 import type { Match } from '../store/search.ts';
 import type { Entry, RoomView } from '../store/view.ts';
@@ -22,6 +23,8 @@ export interface Turn {
   id?: string;
   role: string;
   content: string;
+  /** Names a story event's own message, which is neither the player's nor a reply. */
+  kind?: string;
 }
 
 /** Crack's own memory of the chat, by kind, as texts. */
@@ -86,9 +89,7 @@ function isCovered(
   if (entry.cites?.length && entry.cites.every((hash) => seen.includes(hash))) {
     return true;
   }
-  const lastUser = context.recent
-    ? context.recent.map((turn) => turn.role).lastIndexOf('user')
-    : -1;
+  const lastUser = context.recent ? lastOfPlayer(context.recent) : -1;
   const lastExchange = context.recent ? context.recent.slice(Math.max(lastUser, 0)) : [];
   const fresh = context.memory
     ? [...context.memory.shortTerm, ...context.memory.relationship, ...context.memory.goal]
@@ -100,7 +101,8 @@ function isCovered(
 
 /** The text of the story's newest reply among the messages, or '' when they hold none. */
 export const lastReply = (recent: ReadonlyArray<Turn> | null): string =>
-  (recent || []).filter((turn) => turn.role === 'assistant').pop()?.content || '';
+  (recent || []).filter((turn) => turn.role === 'assistant' && !isEventMessage(turn)).pop()
+    ?.content || '';
 
 const shares = (a: Match, b: Match) => a.terms.some((term) => b.terms.includes(term));
 

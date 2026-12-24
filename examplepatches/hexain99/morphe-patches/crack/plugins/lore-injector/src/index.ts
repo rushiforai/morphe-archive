@@ -51,6 +51,9 @@ palace.plugin({
         if (event.kind === 'entered') {
           return app.hook.onEnterChat(event.room);
         }
+        if (event.kind === 'staged') {
+          return app.hook.onScene(event.room);
+        }
         if (event.kind !== 'replied' || !event.ok) {
           return;
         }

@@ -7,6 +7,7 @@ import java.util.Arrays;
 
 /**
  * Immutable snapshot of every audio parameter across Equalizer, Speed & Pitch, and Settings.
+ * A-B Loop fields are stored strictly in per-track profiles and stripped from global profiles.
  */
 public final class AudioSettingsSnapshot {
 
@@ -18,6 +19,11 @@ public final class AudioSettingsSnapshot {
     public static final String[] BAND_LABELS = {
             "31", "62", "125", "250", "500", "1k", "2k", "4k", "8k", "16k"
     };
+
+    /** Slider value 21 encodes infinite loop; 0 encodes Skip (whole-track mode only); 1..20 = total passes. */
+    public static final int AB_PASSES_INFINITE = -1;
+    public static final int AB_PASSES_SKIP = 0;
+    public static final int AB_PASSES_MAX = 20;
 
     // Equalizer tab
     public final float[] eqBandsDb;         // -12 .. +12 dB
@@ -47,13 +53,20 @@ public final class AudioSettingsSnapshot {
     public final boolean skipSilenceEnabled;
     public final boolean loudnessNormEnabled;
     public final float targetLufs;          // -24 .. -6
-    public final int targetSampleRate;      // 0 = Auto/Source, or 44100/48000/88200/96000/192000
     public final boolean enhancementEnabled;
     public final float enhancementIntensity; // 0 .. 1
     public final boolean exciterEnabled;
     public final boolean transientShaperEnabled;
     public final boolean midSideEnabled;
     public final boolean softKneeLimiterEnabled;
+
+    // Per-track only A-B Loop
+    public final boolean abLoopEnabled;
+    public final long abPointAMs;           // -1 if unset
+    public final long abPointBMs;           // -1 if unset
+    public final float abCrossfadeSec;      // 0.0 .. 5.0 (step 0.5)
+    public final int abPasses;              // 0=Skip (whole track only), 1..20=total passes, -1=Infinite
+    public final boolean abLoopOnly;        // false=whole track, true=only [A..B]
 
     public AudioSettingsSnapshot(
             float[] eqBandsDb,
@@ -79,13 +92,18 @@ public final class AudioSettingsSnapshot {
             boolean skipSilenceEnabled,
             boolean loudnessNormEnabled,
             float targetLufs,
-            int targetSampleRate,
             boolean enhancementEnabled,
             float enhancementIntensity,
             boolean exciterEnabled,
             boolean transientShaperEnabled,
             boolean midSideEnabled,
-            boolean softKneeLimiterEnabled
+            boolean softKneeLimiterEnabled,
+            boolean abLoopEnabled,
+            long abPointAMs,
+            long abPointBMs,
+            float abCrossfadeSec,
+            int abPasses,
+            boolean abLoopOnly
     ) {
         float[] bands = new float[NUM_BANDS];
         if (eqBandsDb != null) {
@@ -118,13 +136,30 @@ public final class AudioSettingsSnapshot {
         this.skipSilenceEnabled = skipSilenceEnabled;
         this.loudnessNormEnabled = loudnessNormEnabled;
         this.targetLufs = clamp(targetLufs, -24f, -6f);
-        this.targetSampleRate = sanitizeSampleRate(targetSampleRate);
         this.enhancementEnabled = enhancementEnabled;
         this.enhancementIntensity = clamp(enhancementIntensity, 0f, 1f);
         this.exciterEnabled = exciterEnabled;
         this.transientShaperEnabled = transientShaperEnabled;
         this.midSideEnabled = midSideEnabled;
         this.softKneeLimiterEnabled = softKneeLimiterEnabled;
+
+        long a = abPointAMs < 0L ? -1L : abPointAMs;
+        long b = abPointBMs < 0L ? -1L : abPointBMs;
+        if (a >= 0L && b >= 0L && b < a) {
+            long tmp = a;
+            a = b;
+            b = tmp;
+        }
+        this.abPointAMs = a;
+        this.abPointBMs = b;
+        this.abCrossfadeSec = Math.round(clamp(abCrossfadeSec, 0f, 5f) * 2f) * 0.5f;
+        this.abLoopOnly = abLoopOnly;
+        int normalizedPasses = abPasses < 0 ? AB_PASSES_INFINITE : Math.min(AB_PASSES_MAX, abPasses);
+        if (abLoopOnly && normalizedPasses == AB_PASSES_SKIP) {
+            normalizedPasses = 1;
+        }
+        this.abPasses = normalizedPasses;
+        this.abLoopEnabled = abLoopEnabled;
     }
 
     public static AudioSettingsSnapshot defaults() {
@@ -152,14 +187,38 @@ public final class AudioSettingsSnapshot {
                 false,
                 false,
                 -14.0f,
-                0,
                 false,
                 0.50f,
                 true,
                 true,
                 true,
-                true
+                true,
+                false,
+                -1L,
+                -1L,
+                0f,
+                AB_PASSES_INFINITE,
+                false
         );
+    }
+
+    public boolean hasBothAbPoints() {
+        return abPointAMs >= 0L && abPointBMs > abPointAMs;
+    }
+
+    public boolean isAbLoopActive() {
+        return abLoopEnabled && hasBothAbPoints();
+    }
+
+    public AudioSettingsSnapshot withoutAbLoop() {
+        Builder b = toBuilder();
+        b.abLoopEnabled = false;
+        b.abPointAMs = -1L;
+        b.abPointBMs = -1L;
+        b.abCrossfadeSec = 0f;
+        b.abPasses = AB_PASSES_INFINITE;
+        b.abLoopOnly = false;
+        return b.build();
     }
 
     public Builder toBuilder() {
@@ -181,6 +240,10 @@ public final class AudioSettingsSnapshot {
     }
 
     public JSONObject toJson() {
+        return toJson(true);
+    }
+
+    public JSONObject toJson(boolean includeAbLoop) {
         JSONObject obj = new JSONObject();
         try {
             JSONArray bandsArr = new JSONArray();
@@ -210,19 +273,31 @@ public final class AudioSettingsSnapshot {
             obj.put("skipSilenceEnabled", skipSilenceEnabled);
             obj.put("loudnessNormEnabled", loudnessNormEnabled);
             obj.put("targetLufs", targetLufs);
-            obj.put("targetSampleRate", targetSampleRate);
             obj.put("enhancementEnabled", enhancementEnabled);
             obj.put("enhancementIntensity", enhancementIntensity);
             obj.put("exciterEnabled", exciterEnabled);
             obj.put("transientShaperEnabled", transientShaperEnabled);
             obj.put("midSideEnabled", midSideEnabled);
             obj.put("softKneeLimiterEnabled", softKneeLimiterEnabled);
+
+            if (includeAbLoop) {
+                obj.put("abLoopEnabled", abLoopEnabled);
+                obj.put("abPointAMs", abPointAMs);
+                obj.put("abPointBMs", abPointBMs);
+                obj.put("abCrossfadeSec", abCrossfadeSec);
+                obj.put("abPasses", abPasses);
+                obj.put("abLoopOnly", abLoopOnly);
+            }
         } catch (Throwable ignored) {
         }
         return obj;
     }
 
     public static AudioSettingsSnapshot fromJson(JSONObject obj) {
+        return fromJson(obj, true);
+    }
+
+    public static AudioSettingsSnapshot fromJson(JSONObject obj, boolean allowAbLoop) {
         if (obj == null) return defaults();
         AudioSettingsSnapshot d = defaults();
         float[] bands = new float[NUM_BANDS];
@@ -262,13 +337,18 @@ public final class AudioSettingsSnapshot {
                 obj.optBoolean("skipSilenceEnabled", d.skipSilenceEnabled),
                 obj.optBoolean("loudnessNormEnabled", d.loudnessNormEnabled),
                 (float) obj.optDouble("targetLufs", d.targetLufs),
-                obj.optInt("targetSampleRate", d.targetSampleRate),
                 obj.optBoolean("enhancementEnabled", d.enhancementEnabled),
                 (float) obj.optDouble("enhancementIntensity", d.enhancementIntensity),
                 obj.optBoolean("exciterEnabled", d.exciterEnabled),
                 obj.optBoolean("transientShaperEnabled", d.transientShaperEnabled),
                 obj.optBoolean("midSideEnabled", d.midSideEnabled),
-                obj.optBoolean("softKneeLimiterEnabled", d.softKneeLimiterEnabled)
+                obj.optBoolean("softKneeLimiterEnabled", d.softKneeLimiterEnabled),
+                allowAbLoop && obj.optBoolean("abLoopEnabled", false),
+                allowAbLoop ? obj.optLong("abPointAMs", -1L) : -1L,
+                allowAbLoop ? obj.optLong("abPointBMs", -1L) : -1L,
+                allowAbLoop ? (float) obj.optDouble("abCrossfadeSec", 0.0) : 0f,
+                allowAbLoop ? obj.optInt("abPasses", AB_PASSES_INFINITE) : AB_PASSES_INFINITE,
+                allowAbLoop && obj.optBoolean("abLoopOnly", false)
         );
     }
 
@@ -298,13 +378,18 @@ public final class AudioSettingsSnapshot {
                 && skipSilenceEnabled == that.skipSilenceEnabled
                 && loudnessNormEnabled == that.loudnessNormEnabled
                 && Float.compare(that.targetLufs, targetLufs) == 0
-                && targetSampleRate == that.targetSampleRate
                 && enhancementEnabled == that.enhancementEnabled
                 && Float.compare(that.enhancementIntensity, enhancementIntensity) == 0
                 && exciterEnabled == that.exciterEnabled
                 && transientShaperEnabled == that.transientShaperEnabled
                 && midSideEnabled == that.midSideEnabled
                 && softKneeLimiterEnabled == that.softKneeLimiterEnabled
+                && abLoopEnabled == that.abLoopEnabled
+                && abPointAMs == that.abPointAMs
+                && abPointBMs == that.abPointBMs
+                && Float.compare(that.abCrossfadeSec, abCrossfadeSec) == 0
+                && abPasses == that.abPasses
+                && abLoopOnly == that.abLoopOnly
                 && Arrays.equals(eqBandsDb, that.eqBandsDb)
                 && selectedPresetId.equals(that.selectedPresetId);
     }
@@ -312,19 +397,6 @@ public final class AudioSettingsSnapshot {
     private static float clamp(float v, float min, float max) {
         if (Float.isNaN(v)) return min;
         return Math.max(min, Math.min(max, v));
-    }
-
-    private static int sanitizeSampleRate(int sr) {
-        switch (sr) {
-            case 44100:
-            case 48000:
-            case 88200:
-            case 96000:
-            case 192000:
-                return sr;
-            default:
-                return 0;
-        }
     }
 
     public static final class Builder {
@@ -353,13 +425,19 @@ public final class AudioSettingsSnapshot {
         public boolean skipSilenceEnabled;
         public boolean loudnessNormEnabled;
         public float targetLufs;
-        public int targetSampleRate;
         public boolean enhancementEnabled;
         public float enhancementIntensity;
         public boolean exciterEnabled;
         public boolean transientShaperEnabled;
         public boolean midSideEnabled;
         public boolean softKneeLimiterEnabled;
+
+        public boolean abLoopEnabled;
+        public long abPointAMs;
+        public long abPointBMs;
+        public float abCrossfadeSec;
+        public int abPasses;
+        public boolean abLoopOnly;
 
         Builder(AudioSettingsSnapshot s) {
             this.eqBandsDb = s.eqBandsDb.clone();
@@ -387,13 +465,19 @@ public final class AudioSettingsSnapshot {
             this.skipSilenceEnabled = s.skipSilenceEnabled;
             this.loudnessNormEnabled = s.loudnessNormEnabled;
             this.targetLufs = s.targetLufs;
-            this.targetSampleRate = s.targetSampleRate;
             this.enhancementEnabled = s.enhancementEnabled;
             this.enhancementIntensity = s.enhancementIntensity;
             this.exciterEnabled = s.exciterEnabled;
             this.transientShaperEnabled = s.transientShaperEnabled;
             this.midSideEnabled = s.midSideEnabled;
             this.softKneeLimiterEnabled = s.softKneeLimiterEnabled;
+
+            this.abLoopEnabled = s.abLoopEnabled;
+            this.abPointAMs = s.abPointAMs;
+            this.abPointBMs = s.abPointBMs;
+            this.abCrossfadeSec = s.abCrossfadeSec;
+            this.abPasses = s.abPasses;
+            this.abLoopOnly = s.abLoopOnly;
         }
 
         public AudioSettingsSnapshot build() {
@@ -403,9 +487,10 @@ public final class AudioSettingsSnapshot {
                     limiterEnabled, limiterCeilingDb, selectedPresetId,
                     speed, pitch, speedPitchLinked, balance, stereoWidth,
                     reverbWet, roomSize, mono,
-                    crossfadeSeconds, skipSilenceEnabled, loudnessNormEnabled, targetLufs, targetSampleRate,
+                    crossfadeSeconds, skipSilenceEnabled, loudnessNormEnabled, targetLufs,
                     enhancementEnabled, enhancementIntensity,
-                    exciterEnabled, transientShaperEnabled, midSideEnabled, softKneeLimiterEnabled
+                    exciterEnabled, transientShaperEnabled, midSideEnabled, softKneeLimiterEnabled,
+                    abLoopEnabled, abPointAMs, abPointBMs, abCrossfadeSec, abPasses, abLoopOnly
             );
         }
     }

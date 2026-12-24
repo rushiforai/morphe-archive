@@ -48,6 +48,11 @@ public final class Settings {
     static final String PAUSED = "paused";
     static final String AUTO_PAUSED = "auto_paused";
     static final String CRASH_STREAK = "crash_streak";
+    /** The switch Lurk turned off itself after crashes, and whether the user has yet to be told. */
+    static final String TURNED_OFF = "turned_off";
+    static final String TURNED_OFF_NEWS = "turned_off_news";
+    /** With the switch's key after it: the crashes in a row while that switch was on trial. */
+    static final String TRIAL_STREAK = "trial_streak_";
     private static final String SHORTCUT_STAMP = "shortcut";
     /** The Lurk version whose changes the user has seen, or that was there first. */
     private static final String NOTES_VERSION = "notes_version";
@@ -62,6 +67,11 @@ public final class Settings {
     static final long EARLY_CRASH_MS = 60_000;
     /** Early crashes in a row that pause Lurk. */
     static final int CRASHES_TO_PAUSE = 3;
+    /** Crashes in a row that turn off a switch on trial: before the pause, which would turn everything off. */
+    static final int CRASHES_TO_TURN_OFF = 2;
+    /** The switch on trial ({@link #onTrial(String)}), and until when. */
+    private static volatile String trial;
+    private static volatile long trialEnd;
 
     private static volatile Context context;
     private static volatile Registry registry;
@@ -440,6 +450,11 @@ public final class Settings {
     static void putBoolean(String key, boolean value) {
         SharedPreferences preferences = preferences();
         if (preferences != null) preferences.edit().putBoolean(key, value).apply();
+        // The user decided about it: no longer a switch that Lurk turned off.
+        SharedPreferences state = state();
+        if (state != null && key.equals(state.getString(TURNED_OFF, null))) {
+            state.edit().remove(TURNED_OFF).remove(TURNED_OFF_NEWS).apply();
+        }
         Logger.refresh();
     }
 
@@ -518,18 +533,39 @@ public final class Settings {
 
     /**
      * The first screen of a start that runs paused because Lurk paused itself: says so, once per start. Without
-     * it the only sign would be on the Lurk settings screen, while every protection is off.
+     * it the only sign would be on the Lurk settings screen, while every protection is off. After Lurk turned one
+     * switch off, the first screen says that, once.
      */
     static void announceAutoPause(Activity activity) {
         if (pauseAnnounced) return;
         pauseAnnounced = true;
         try {
             // The settings screen has the notice itself.
-            if (activity == null || activity instanceof SettingsActivity || !pausedNow() || !autoPaused()) return;
-            Toast.makeText(activity, autoPauseNotice(registry()), Toast.LENGTH_LONG).show();
+            if (activity == null || activity instanceof SettingsActivity) return;
+            if (pausedNow() && autoPaused()) {
+                Toast.makeText(activity, autoPauseNotice(registry()), Toast.LENGTH_LONG).show();
+                return;
+            }
+            Registry.Entry off = turnedOff();
+            if (off == null || !stateBoolean(TURNED_OFF_NEWS)) return;
+            state().edit().remove(TURNED_OFF_NEWS).apply();
+            Toast.makeText(activity, turnedOffNotice(registry(), off), Toast.LENGTH_LONG).show();
         } catch (RuntimeException e) {
             Logger.d("settings: auto-pause notice: " + e);
         }
+    }
+
+    /** The switch that Lurk turned off itself, until the user changes it; null when there is none. */
+    static Registry.Entry turnedOff() {
+        SharedPreferences state = state();
+        String key = state == null ? null : state.getString(TURNED_OFF, null);
+        Registry.Entry entry = key == null ? null : registry().get(key);
+        return entry == null || storedBoolean(entry) ? null : entry;
+    }
+
+    static String turnedOffNotice(Registry registry, Registry.Entry off) {
+        return Strings.format("%1$s turned off “%2$s” after %3$s crashed twice.",
+                registry.name, Strings.t(off.title), registry.app);
     }
 
     /**
@@ -646,8 +682,50 @@ public final class Settings {
         }
     }
 
+    /**
+     * The app is about to do something it wouldn't without the switch {@code key}, and that can crash it: open the
+     * native player. A crash in the next minute counts against that switch, at any time after the start, and the
+     * second in a row turns it off. Without this an app that crashes there does so until Lurk pauses itself, which
+     * turns every other patch off too (issue 142).
+     */
+    public static void onTrial(String key) {
+        trialEnd = SystemClock.elapsedRealtime() + EARLY_CRASH_MS;
+        trial = key;
+        new Handler(Looper.getMainLooper()).postDelayed(Settings::survivedTrial, EARLY_CRASH_MS);
+    }
+
+    /** A minute without a crash since the last trial began: the next crash starts a new count. */
+    private static void survivedTrial() {
+        String key = trial;
+        SharedPreferences state = state();
+        if (key == null || state == null || SystemClock.elapsedRealtime() < trialEnd) return;
+        trial = null;
+        if (state.contains(TRIAL_STREAK + key)) state.edit().remove(TRIAL_STREAK + key).apply();
+    }
+
+    /** Counts a crash against the switch on trial. Whether that turned the switch off. */
+    private static boolean turnsOffTrial() {
+        String key = trial;
+        if (key == null || SystemClock.elapsedRealtime() >= trialEnd || !isEnabled(key)) return false;
+        SharedPreferences state = state();
+        SharedPreferences preferences = preferences();
+        if (state == null || preferences == null) return false;
+        int streak = state.getInt(TRIAL_STREAK + key, 0) + 1;
+        if (streak < CRASHES_TO_TURN_OFF) {
+            state.edit().putInt(TRIAL_STREAK + key, streak).commit();
+            return false;
+        }
+        // The process ends right after this: write now. What crashed is gone, so the pause starts counting anew.
+        preferences.edit().putBoolean(key, false).commit();
+        state.edit().putString(TURNED_OFF, key).putBoolean(TURNED_OFF_NEWS, true).remove(TRIAL_STREAK + key)
+                .putInt(CRASH_STREAK, 0).commit();
+        Logger.w("Lurk turned " + key + " off: the app stopped " + streak + " times in a row within a minute of using it");
+        return true;
+    }
+
     /** An uncaught exception is about to end the process: count it if it came early. */
     static void onCrash() {
+        if (turnsOffTrial()) return;
         if (SystemClock.elapsedRealtime() - processStart() >= EARLY_CRASH_MS) return;
         // Already running without the patches: pausing again would change nothing.
         if (pausedNow()) return;

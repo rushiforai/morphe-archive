@@ -94,6 +94,22 @@ val unlockExtensionsPatch = bytecodePatch(
             """.trimIndent(),
         )
 
+        // Route More Menu "Add-ons / Extensions" tap to ExtensionsMenuCoordinator.show() popup
+        // (stock AppMenuMore.onExtension() skips the popup and calls launchExtensionsActivity() directly).
+        // AppMenuMore.onExtension()V has .registers 1, so do not use any extra v* registers.
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/main_view/menu/AppMenuMore;",
+            methodName = "onExtension",
+            parameterTypes = emptyList(),
+            returnType = "V",
+        ).addInstructions(
+            0,
+            """
+                invoke-static {p0}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->handleMoreMenuExtensionsClick(Ljava/lang/Object;)V
+                return-void
+            """.trimIndent(),
+        )
+
         // Guard against stock Samsung Internet NPE when IME/soft-keyboard events pass a null KeyEvent into extension popups (e.g. Bitwarden)
         findMethodOrThrow(
             classType = EXTENSION_ACTION_POPUP_CONTENTS_CLASS,

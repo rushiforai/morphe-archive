@@ -275,7 +275,7 @@ private val restrictLoginToEpaperAndProfilePatch = patch {
 
 @Suppress("unused")
 val unlockPremiumPatch = patch(
-    name = "Unlock premium",
+    name = "Unlock Premium",
     description = "Unlocks e-paper access on login, unlock full news and video without login and adds manual premium switching in news feed.",
     default = true
 ) {

@@ -1,3 +1,23 @@
+## [0.1.43](https://github.com/desumax/visual-settings-editor/compare/v0.1.42...v0.1.43) (2026-12-23)
+
+### ✨ New Features
+
+* settings list from Morphe 2.7.0, with Discord's custom activity name drawn ([717d896](https://github.com/desumax/visual-settings-editor/commit/717d89631f4e54554a61b7b2fc82b4aa08e2ce84))
+
+### 🔧 Improvements
+
+* a tap, a touch or a changed card no longer makes the whole screen be styled again ([5b3ee42](https://github.com/desumax/visual-settings-editor/commit/5b3ee42f5f0785dee9220a951f63dcc54ae9cc5f))
+* opening a card and Back paint the menu and the screen once, not two or three times ([578cc31](https://github.com/desumax/visual-settings-editor/commit/578cc31da65d9e346983113db0b25429b6040419))
+* screens and their tabs are drawn ahead while the page rests, so a tap only puts them in place ([86e7b3e](https://github.com/desumax/visual-settings-editor/commit/86e7b3e898adccc58f6735b5beabbe7975b3848f))
+* the first scroll of a long tab no longer waits for the whole list, and Feed opens faster ([8692cad](https://github.com/desumax/visual-settings-editor/commit/8692cad240197e55eb49b9aa2f7a7ac1dc38b525))
+
+### 🐛 Bug Fixes
+
+* a card's title and its New tag keep their lines when its switch is tapped ([f9d71f4](https://github.com/desumax/visual-settings-editor/commit/f9d71f431dc648169a7b9b4edd5f563e4a904657))
+* an opening screen's round corners show the menu behind them, never black, in every look ([0d67c80](https://github.com/desumax/visual-settings-editor/commit/0d67c804d5d8e8a73802116386ace92a5558985a))
+* folding a section or sub-settings no longer blanks the list for a moment at the end ([3556119](https://github.com/desumax/visual-settings-editor/commit/35561195961d0ceac0e5d23e98f53a5618c4ca0f))
+* no empty block under the page while the keyboard slides up ([fe4f236](https://github.com/desumax/visual-settings-editor/commit/fe4f236a478368852b4df2e1d9facf22300fca76))
+
 ## [0.1.42](https://github.com/desumax/visual-settings-editor/compare/v0.1.41...v0.1.42) (2026-12-23)
 
 ### 🔧 Improvements

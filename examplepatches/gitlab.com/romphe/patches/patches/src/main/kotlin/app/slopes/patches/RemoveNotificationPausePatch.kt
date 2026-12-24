@@ -48,17 +48,19 @@ val removeNotificationPausePatch = patch(
             appIconColor = 0x1565C0,
             targets = listOf(
                 AppTarget(version = "2026.21", versionCode = 3915, isExperimental = false, minSdk = 32),
+                AppTarget(version = "2026.22", versionCode = 4091, isExperimental = false, minSdk = 32),
             ),
         ),
     )
 
     execute {
+        val supported = mapOf("2026.21" to "3915", "2026.22" to "4091")
         if (packageMetadata.packageName != "com.consumedbycode.slopes" ||
-            packageMetadata.versionName != "2026.21" ||
-            packageMetadata.versionCode != "3915"
+            supported[packageMetadata.versionName] != packageMetadata.versionCode
         ) {
             throw PatchException(
-                "Remove notification pause action supports only Slopes 2026.21 (version code 3915).",
+                "Remove notification pause action supports only Slopes 2026.21 (version code 3915) " +
+                    "and 2026.22 (version code 4091).",
             )
         }
 
@@ -94,16 +96,27 @@ val removeNotificationPausePatch = patch(
         val addMethod = (i5 as? ReferenceInstruction)?.reference as? MethodReference
         val invokeAdd = i5 as? FiveRegisterInstruction
 
+        val validActionCall = actionMethod?.definingClass == method.definingClass &&
+            invokeAction?.registerCount == 4 &&
+            when (actionMethod.parameterTypes) {
+                listOf("I", "I", "Ljava/lang/String;") ->
+                    invokeAction.registerD == titleResReg &&
+                        invokeAction.registerE == requestCodeReg &&
+                        invokeAction.registerF == cmdReg
+
+                listOf("Ljava/lang/String;", "I", "I") ->
+                    invokeAction.registerD == cmdReg &&
+                        invokeAction.registerE == titleResReg &&
+                        invokeAction.registerF == requestCodeReg
+
+                else -> false
+            }
+
         val valid = i0.opcode == Opcode.CONST_STRING &&
             i1.opcode == Opcode.CONST_16 &&
             i2.opcode == Opcode.CONST &&
             i3.opcode == Opcode.INVOKE_VIRTUAL &&
-            actionMethod?.definingClass == method.definingClass &&
-            actionMethod.parameterTypes == listOf("I", "I", "Ljava/lang/String;") &&
-            invokeAction?.registerCount == 4 &&
-            invokeAction.registerD == titleResReg &&
-            invokeAction.registerE == requestCodeReg &&
-            invokeAction.registerF == cmdReg &&
+            validActionCall &&
             i4.opcode == Opcode.MOVE_RESULT_OBJECT &&
             i5.opcode == Opcode.INVOKE_VIRTUAL &&
             addMethod?.definingClass == "Ljava/util/ArrayList;" &&

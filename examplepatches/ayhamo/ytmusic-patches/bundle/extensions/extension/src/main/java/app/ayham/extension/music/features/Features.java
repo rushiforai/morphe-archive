@@ -102,7 +102,7 @@ public final class Features {
                 boolean on = sp.getBoolean("ayham_" + key, !key.equals("eq"));
                 switch (key) {
                     case "ui":
-                        if (on) p.setProperty("ui", "bitchord");
+                        if (on) p.setProperty("ui", "apple");
                         break;
                     case "eq":
                         if (on) p.setProperty("eq", sp.getString("ayham_eq_preset", "bass"));
@@ -530,8 +530,8 @@ public final class Features {
                 if (page == null) return;
                 if (overlay[0] == null && page instanceof ViewGroup) {
                     TextView tv = new TextView(activity);
-                    // YT's own screen (BitChord layout off): our lines on the art's lower edge,
-                    // small white text with a shadow, as on BitChord's art
+                    // YT's own screen (Apple Music style layout off): our lines on the art's lower edge,
+                    // small white text with a shadow, as on upstream's art
                     tv.setTextColor(0xD9FFFFFF);
                     tv.setTextSize(12);
                     tv.setShadowLayer(8, 0, 2, 0xB3000000);

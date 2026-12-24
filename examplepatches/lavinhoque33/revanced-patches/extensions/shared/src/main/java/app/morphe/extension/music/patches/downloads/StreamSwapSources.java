@@ -67,6 +67,7 @@ final class StreamSwapSources {
         final String token;
         final PlaybackSourceInspector.LocalFormat inspectionFormat;
         volatile boolean available = true;
+        @Nullable volatile String songTitle;
 
         Source(String videoId, String copyId, Served served, String online, String token) {
             this.videoId = videoId;
@@ -136,6 +137,14 @@ final class StreamSwapSources {
 
         Source video = sources.get(0);
         return video.available && sources.get(1).available ? video.copyId : null;
+    }
+
+    /** Only a response for the song itself can identify an otherwise anonymous session title. */
+    @Nullable
+    static String selectedSongTitle(String videoId) {
+        List<Source> pair = selected.get(videoId);
+        if (pair == null || pair.size() != 2 || !pair.get(0).available || !pair.get(1).available) return null;
+        return pair.get(0).songTitle;
     }
 
     /** SponsorBlock timestamps belong to the audio being heard, not necessarily the queue entry. */

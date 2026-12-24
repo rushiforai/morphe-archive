@@ -57,7 +57,7 @@ final class Inbox {
 
     /**
      * Mirrors NativeMediaControls.kt discoverAiCells: the cell is the one class of its name whose constructor stores its
-     * last argument as its A00 label, whose render overrides the abstract render of the Litho base it extends, and whose
+     * last argument as its label, whose render overrides the abstract render of the Litho base it extends, and whose
      * labels and render size and registers match one of AI_CELL_SHAPES. Four renders offer the AI label and one the Generate
      * menu label. Every build names the cell and its types differently, so they're read off the class that matches.
      */
@@ -66,9 +66,9 @@ final class Inbox {
     }
     record AiCellShape(int label, int sources, int size, int menu, int menuSources, int registers) {}
     static final List<AiCellShape> AI_CELL_SHAPES = List.of(
-        new AiCellShape(GENERATE_AI_LABEL, 4, 124, GENERATE_MENU_LABEL, 1, 33),
-        // 590's 348023504: its own Generate label, the same render.
-        new AiCellShape(GENERATE_AI_LABEL, 4, 124, GENERATE_MENU_LABEL_504, 1, 33));
+        new AiCellShape(GENERATE_AI_LABEL, 4, 126, GENERATE_MENU_LABEL, 1, 34),
+        // The armeabi-v7a builds: their own Generate label, the same render.
+        new AiCellShape(GENERATE_AI_LABEL, 4, 126, GENERATE_MENU_LABEL_V7A, 1, 34));
     record FoundAiCell(AiCell cell, Method render) {}
     static List<FoundAiCell> discoverAiCells(List<ClassDef> classes) {
         var byType = new HashMap<String, List<ClassDef>>();
@@ -129,10 +129,12 @@ final class Inbox {
             }
             int size = instructions(render).size(), registers = render.getImplementation().getRegisterCount();
             // The music sticker branch jumps into the menu cell's constructor call, so the menu label counts either way.
-            var shape = AI_CELL_SHAPES.stream().filter(s -> s.size() == size && s.registers() == registers &&
+            // A cell offering both packs' Generate labels is neither build's.
+            var shapes = AI_CELL_SHAPES.stream().filter(s -> s.size() == size && s.registers() == registers &&
                     straight.stream().filter(v -> v == s.label()).count() == s.sources() &&
-                    labels.stream().filter(v -> v == s.menu()).count() == s.menuSources()).findFirst().orElse(null);
-            if (shape == null) continue;
+                    labels.stream().filter(v -> v == s.menu()).count() == s.menuSources()).toList();
+            if (shapes.size() != 1) continue;
+            var shape = shapes.getFirst();
             result.add(new FoundAiCell(new AiCell(type, base.getType(), scope, component, shape.label(), shape.sources(), shape.size(), shape.menu(), shape.menuSources(), shape.registers()), render));
         }
         return result;
@@ -237,13 +239,30 @@ final class Inbox {
 
     record CommunityInbox(Method render, String identity) {}
     /**
-     * The folder switch's lifecycle read with its checked static getter inlined, as 586's family B builds have it: the
-     * field into v1, a null test jumping to a throwing tail of three, 45 instructions in all. CommunityInbox.kt matches it too.
+     * The folder switch's lifecycle read with its checked static getter inlined: the field into v1, a null test jumping to
+     * a throwing tail of three, 45 instructions in all, or exactly the 41 of 591's armeabi-v7a builds (trimmedSwitch).
+     * CommunityInbox.kt matches it too.
      */
     static boolean inlineLifecycleRead(List<Instruction> c) {
         int n = c.size();
-        return n == 45 && c.get(0).getOpcode() == Opcode.IGET_OBJECT && c.get(1).getOpcode() == Opcode.IF_EQZ &&
+        return (n == 45 || trimmedSwitch(c)) && c.get(0).getOpcode() == Opcode.IGET_OBJECT && c.get(1).getOpcode() == Opcode.IF_EQZ &&
             register(c.get(0)) == 1 && register(c.get(1)) == 1 && jumpsTo(c, 1, n - 3) && throwingTail(c, n - 3);
+    }
+
+    /**
+     * 591's armeabi-v7a folder switch. Redex trimmed the config flag's constant and store and made the config's apply static,
+     * so it's four instructions shorter than arm64's: the plugin lifecycle read at 14 and the config made at 22 go to a void
+     * static helper at 30, and nothing stores a flag. Mirrors communityTrimmedSwitch in CommunityInbox.kt.
+     */
+    static boolean trimmedSwitch(List<Instruction> c) {
+        if (c.size() != 41 || c.get(14).getOpcode() != Opcode.IGET_OBJECT || c.get(22).getOpcode() != Opcode.NEW_INSTANCE ||
+            c.get(30).getOpcode() != Opcode.INVOKE_STATIC || c.get(33).getOpcode() != Opcode.RETURN_VOID ||
+            c.stream().anyMatch(i -> i.getOpcode() == Opcode.IPUT_BOOLEAN)) return false;
+        return ((ReferenceInstruction)c.get(14)).getReference() instanceof FieldReference lifecycle &&
+            ((ReferenceInstruction)c.get(22)).getReference() instanceof TypeReference config &&
+            ((ReferenceInstruction)c.get(30)).getReference() instanceof MethodReference apply && apply.getReturnType().equals("V") &&
+            apply.getParameterTypes().stream().map(Object::toString).toList().equals(List.of(lifecycle.getType(), config.getType())) &&
+            calls(c.get(30), register(c.get(14)), register(c.get(22)));
     }
 
     /** An inlined null check's landing: a static call that makes the exception, its result, and the throw. */
@@ -474,7 +493,7 @@ final class Inbox {
         var folderOverride=single(methods(main).stream().filter(m->hasString(m,"folderName")).toList(),"main typed folder override");
         var overrideCode=instructions(folderOverride);
         // Some 584.1 arm64 builds drop a flag store and move the config's apply into a static helper: 38 instructions, not 42.
-        // 586's family B builds read the lifecycle field inline and throw from a tail of three when it's null: 45.
+        // 591's builds read the lifecycle field inline and throw from a tail of three when it's null: 45, or 41 on armeabi-v7a.
         require(hasString(folderOverride,"InboxLoaderCoordinator.setFolderAndFilter") && (overrideCode.size()==42 || overrideCode.size()==38 || inlineLifecycleRead(overrideCode)) && (inlineLifecycleRead(overrideCode) || (overrideCode.get(0).getOpcode()==Opcode.INVOKE_STATIC && overrideCode.get(1).getOpcode()==Opcode.MOVE_RESULT_OBJECT)) && folderOverride.getParameterTypes().size()==2,"main folder switch changed");
         String scopeType=folderOverride.getParameterTypes().get(1).toString();
         var scopeLabels=enumFieldNames(scopeType); var folderLabels=enumFieldNames(folderType);
@@ -560,17 +579,12 @@ final class Inbox {
                 coordinator.getType().equals(scopeGetter.getDefiningClass()),"Main loader getter changed");
             currentPath=List.of(callbackMain,mainLoader,coordinator,(FieldReference)ref(getterCode.get(0)),(FieldReference)ref(getterCode.get(7)));
         } else {
-            // 584 reads the loader through a lazy field: the field, a null test that skips a checked static getter, then the call.
-            require(getterCall>=4 && renderCode.get(getterCall-1).getOpcode()==Opcode.MOVE_RESULT_OBJECT && register(renderCode.get(getterCall-1))==getterReceiver &&
-                renderCode.get(getterCall-2).getOpcode()==Opcode.INVOKE_STATIC && renderCode.get(getterCall-3).getOpcode()==Opcode.IF_NEZ &&
-                register(renderCode.get(getterCall-3))==getterReceiver && branch(render,getterCall-3)==getterCall &&
-                renderCode.get(getterCall-4).getOpcode()==Opcode.IGET_OBJECT && register(renderCode.get(getterCall-4))==getterReceiver,"Main loader source absent");
-            var mainLoader=(FieldReference)ref(renderCode.get(getterCall-4));
-            var checkedLoader=definition((MethodReference)ref(renderCode.get(getterCall-2))); var checkedCode=instructions(checkedLoader);
-            require(AccessFlags.STATIC.isSet(checkedLoader.getAccessFlags()) && checkedLoader.getParameterTypes().stream().map(Object::toString).toList().equals(List.of(main.getType())) &&
-                checkedLoader.getReturnType().equals(mainLoader.getType()) && checkedCode.stream().map(Instruction::getOpcode).toList().equals(List.of(Opcode.IGET_OBJECT,
-                Opcode.IF_EQZ, Opcode.RETURN_OBJECT, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT, Opcode.THROW)) &&
-                Objects.toString(ref(checkedCode.get(0))).equals(mainLoader.toString()),"Main loader getter changed");
+            // 591 reads the loader field on Main, tests it with a jump to a throwing tail, then calls the loader's own getter.
+            require(getterCall>=2 && renderCode.get(getterCall-1).getOpcode()==Opcode.IF_EQZ && register(renderCode.get(getterCall-1))==getterReceiver &&
+                throwingTail(renderCode,branch(render,getterCall-1)) &&
+                renderCode.get(getterCall-2).getOpcode()==Opcode.IGET_OBJECT && register(renderCode.get(getterCall-2))==getterReceiver,"Main loader source absent");
+            var mainLoader=(FieldReference)ref(renderCode.get(getterCall-2));
+            require(mainLoader.getType().equals(scopeGetter.getDefiningClass()),"Main loader getter changed");
             currentPath=List.of(callbackMain,mainLoader,(FieldReference)ref(getterCode.get(0)),(FieldReference)ref(getterCode.get(1)),(FieldReference)ref(getterCode.get(8)));
         }
         String owner=callbackCtor.getDefiningClass();

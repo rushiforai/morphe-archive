@@ -8,6 +8,9 @@
 // charges but one came within 90 seconds. Chats of the same story written to at the same time can be
 // mistaken for each other.
 //
+// The ID holds the start rounded down to the second, so a charge from that second can be the reply's
+// or the one before's. It goes to the one before, unless that one has an earlier charge or is too old.
+//
 // An account can have thousands of charges a month, so the page of a reply's time is searched for by
 // halving instead of reading all pages before it. New charges only push older ones to later pages, so
 // a later search for an older reply goes on from the page an earlier one ended at.
@@ -17,6 +20,8 @@ import { isRecord } from '../../lib/util.ts';
 const PAGE_SIZE = 20;
 /** How long after its start a reply can be charged for. */
 const CHARGE_WINDOW_MS = 3 * 60 * 1000;
+/** A reply's start is rounded down to the second: the reply started less than this after it. */
+const START_PRECISION_MS = 1000;
 
 interface Charge {
   at: number;
@@ -33,6 +38,8 @@ export interface PricedReply {
   start: number;
   /** When a charge can no longer be this reply's. */
   end: number;
+  /** The chat's reply before this one, which a charge from this one's first second can belong to. */
+  previous?: PricedReply;
 }
 
 /** When a message was started: its ID is a MongoDB ObjectId. Undefined for a temporary ID. */
@@ -43,16 +50,18 @@ export function startedAt(id: string): number | undefined {
 /** The replies of one chat that Crack has stored, newest first. */
 export function pricedReplies(messages: ReadonlyArray<{ _id: string }>): Array<PricedReply> {
   const replies = messages
-    .flatMap(({ _id: id }) => {
+    .flatMap(({ _id: id }): Array<PricedReply> => {
       const start = startedAt(id);
-      return start === undefined ? [] : [{ id, start }];
+      return start === undefined ? [] : [{ id, start, end: start + CHARGE_WINDOW_MS }];
     })
     .sort((a, b) => b.start - a.start);
-  return replies.map(({ id, start }, index) => ({
-    id,
-    start,
-    end: Math.min(start + CHARGE_WINDOW_MS, index ? replies[index - 1].start : Infinity),
-  }));
+  replies.forEach((reply, index) => {
+    reply.previous = replies[index + 1];
+    if (index) {
+      reply.end = Math.min(reply.end, replies[index - 1].start + START_PRECISION_MS);
+    }
+  });
+  return replies;
 }
 
 function toCharge(row: unknown): Charge {
@@ -112,10 +121,10 @@ async function findCosts(
     return page.length < PAGE_SIZE || page[page.length - 1].at < time;
   };
 
-  const costs = new Map<string, number>();
-  // The first page that reaches the reply's start. Older replies are on it or further on.
+  // A page that reaches the last start looked for. Older charges are on it or further on.
   let first = 1;
-  for (const { id, start, end } of replies) {
+  /** The story's oldest charge from `start` until before `end`. */
+  const chargeWithin = async (start: number, end: number): Promise<Charge | undefined> => {
     for (const { time, page } of searched) {
       if (time >= start && page > first) {
         first = page;
@@ -142,14 +151,40 @@ async function findCosts(
     // From the oldest charge since the start to newer ones, until one is the story's.
     for (let number = first; number >= 1; number--) {
       const page = await read(number);
-      const since = page.filter((charge) => charge.at >= start && charge.at < end);
-      const own = since.filter((charge) => charge.title === title);
+      const own = page.filter(
+        (charge) => charge.at >= start && charge.at < end && charge.title === title,
+      );
       if (own.length) {
-        costs.set(id, own[own.length - 1].total);
+        return own[own.length - 1];
       }
-      if (own.length || (page.length && page[0].at >= end)) {
+      if (page.length && page[0].at >= end) {
         break;
       }
+    }
+    return undefined;
+  };
+
+  const costs = new Map<string, number>();
+  for (const reply of replies) {
+    // The reply and those before it that can own a charge from the next one's first second, oldest first.
+    const rivals = [reply];
+    for (
+      let { start, previous } = reply;
+      previous && previous.end > start && (await chargeWithin(start, previous.end));
+      { start, previous } = previous
+    ) {
+      rivals.unshift(previous);
+    }
+    let charge: Charge | undefined;
+    let takenUntil = 0;
+    for (const { start, end } of rivals) {
+      charge = await chargeWithin(Math.max(start, takenUntil), end);
+      if (charge) {
+        takenUntil = charge.at + 1;
+      }
+    }
+    if (charge) {
+      costs.set(reply.id, charge.total);
     }
   }
   return costs;

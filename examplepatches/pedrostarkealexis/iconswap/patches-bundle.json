@@ -1,0 +1,7 @@
+{
+  "created_at": "2026-12-19T16:24:54",
+  "description": "## [1.0.1](https://github.com/pedrostarkealexis/iconswap/compare/v1.0.0...v1.0.1) (2026-12-19)\n\n### 🐛 Bug Fixes\n\n* resolve resource value aliases for launcher icons ([e5e91d0](https://github.com/pedrostarkealexis/iconswap/commit/e5e91d034ec9884bf86763c90632d9e70d9aa04e))",
+  "download_url": "https://github.com/pedrostarkealexis/iconswap/releases/download/v1.0.1/patches-1.0.1.mpp",
+  "signature_download_url": "",
+  "version": "1.0.1"
+}

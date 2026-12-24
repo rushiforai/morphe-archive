@@ -1,3 +1,22 @@
+## [2.3.0](https://github.com/AioiLight/AL-SMILEPATCH/compare/v2.2.0...v2.3.0) (2026-12-23)
+
+### ✨ New Features
+
+* コメントのレイアウトをキャッシュして描画処理負荷を下げるパッチの追加 ([c70afff](https://github.com/AioiLight/AL-SMILEPATCH/commit/c70afffe1f2f98bbd6751db27a629401cfb5221e))
+* 流れるコメントの数を調整できるパッチの追加 ([74bcf29](https://github.com/AioiLight/AL-SMILEPATCH/commit/74bcf29535f4629820f05ce4c43a42d91e04cabe))
+
+## [2.3.0-dev.2](https://github.com/AioiLight/AL-SMILEPATCH/compare/v2.3.0-dev.1...v2.3.0-dev.2) (2026-12-23)
+
+### ✨ New Features
+
+* コメントのレイアウトをキャッシュして描画処理負荷を下げるパッチの追加 ([c70afff](https://github.com/AioiLight/AL-SMILEPATCH/commit/c70afffe1f2f98bbd6751db27a629401cfb5221e))
+
+## [2.3.0-dev.1](https://github.com/AioiLight/AL-SMILEPATCH/compare/v2.2.0...v2.3.0-dev.1) (2026-12-23)
+
+### ✨ New Features
+
+* 流れるコメントの数を調整できるパッチの追加 ([74bcf29](https://github.com/AioiLight/AL-SMILEPATCH/commit/74bcf29535f4629820f05ce4c43a42d91e04cabe))
+
 ## [2.2.0](https://github.com/AioiLight/AL-SMILEPATCH/compare/v2.1.0...v2.2.0) (2026-12-22)
 
 ### ✨ New Features

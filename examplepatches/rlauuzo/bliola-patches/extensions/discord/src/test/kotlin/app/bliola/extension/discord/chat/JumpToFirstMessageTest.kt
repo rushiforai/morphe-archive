@@ -3,7 +3,9 @@
 package app.bliola.extension.discord.chat
 
 import app.bliola.extension.discord.phoenix.FakeDiscord
-import app.bliola.extension.discord.phoenix.ViewBatch
+import app.bliola.extension.discord.phoenix.chatBody
+import app.bliola.extension.discord.phoenix.node
+import app.bliola.extension.discord.phoenix.render
 import app.bliola.extension.discord.settings.Applies
 import app.bliola.extension.discord.settings.Switch
 import app.bliola.extension.discord.settings.SwitchBoard
@@ -20,22 +22,22 @@ import org.junit.BeforeClass
 class JumpToFirstMessageTest {
     /**
      * Opens [channel] scrolled up so Jump To Present shows, beside the navigation items [navigation], each an
-     * accessibility id and whether it shows selected.
+     * accessibility id and whether it shows selected. Phoenix got the message it shows unless [known] is false.
      */
-    private fun openChannel(channel: String, vararg navigation: Pair<String, Boolean>) {
-        Views.reset()
-        val batch = ViewBatch()
-            .create(1, "view", mapOf("accessibilityId" to wire("navigation.channel:$channel"), "accessibilitySelected" to wire(true)))
-            .create(2, "view", mapOf("accessibilityId" to wire("floating-nav-slot"), "margin" to SLOT_MARGIN))
-            .create(3, "view", mapOf("on" to WireValue.Array(listOf(wire("press"))), "height" to wire(40.0)))
-            .create(4, "image", mapOf("uri" to wire("res://ic_mana_arrow_large_down")))
-            .children(2, listOf(3))
-            .children(3, listOf(4))
-        navigation.forEachIndexed { index, (id, selected) ->
-            batch.create(10 + index, "view", mapOf("accessibilityId" to wire(id), "accessibilitySelected" to wire(selected)))
-        }
-        val bytes = batch.bytes()
-        Views.render(bytes, bytes.size)
+    private fun openChannel(channel: String, vararg navigation: Pair<String, Boolean>, known: Boolean = true) {
+        val message = "9$channel"
+        if (known) FakeDiscord.received("MESSAGE_CREATE", """{"id":"$message","channel_id":"$channel"}""")
+        val slot = node(
+            "view", "accessibilityId" to wire("floating-nav-slot"), "margin" to SLOT_MARGIN,
+            children = listOf(
+                node(
+                    "view", "on" to WireValue.Array(listOf(wire("press"))), "height" to wire(40.0),
+                    children = listOf(node("image", "uri" to wire("res://ic_mana_arrow_large_down")))
+                )
+            )
+        )
+        val items = navigation.map { (id, selected) -> node("view", "accessibilityId" to wire(id), "accessibilitySelected" to wire(selected)) }
+        render(node("view", children = items + chatBody(listOf(message), slot)))
     }
 
     private fun slot() = Views.all(view { accessibilityId("floating-nav-slot") }).single()
@@ -105,6 +107,20 @@ class JumpToFirstMessageTest {
         openChannel("8", "navigation.server:7" to true)
         openChannel("9", "navigation.messages" to true)
         assertEquals(listOf("https://discord.com/channels/@me/9/9"), pressFirstMessage())
+    }
+
+    @Test
+    fun `opens a direct message while the channel list still shows a server's channel`() = withSwitch {
+        openChannel("9", "navigation.messages" to true, "navigation.channel:8" to true)
+        assertEquals(listOf("https://discord.com/channels/@me/9/9"), pressFirstMessage())
+    }
+
+    @Test
+    fun `opens the link once the messages of a chat drawn from Discord's cache arrive`() = withSwitch {
+        openChannel("12", "navigation.messages" to true, "navigation.channel:8" to true, known = false)
+        assertEquals(emptyList(), pressFirstMessage())
+        FakeDiscord.received("MESSAGE_CREATE", """{"id":"912","channel_id":"12"}""")
+        assertEquals(listOf("https://discord.com/channels/@me/12/12"), pressFirstMessage())
     }
 
     companion object {

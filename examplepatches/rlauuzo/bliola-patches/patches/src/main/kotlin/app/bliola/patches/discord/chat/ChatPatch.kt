@@ -57,7 +57,8 @@ val tweakChatPatch = phoenixFeaturePatch(
         ),
         SwitchedFeature(
             label = "Hide blocked messages",
-            description = "Hides messages from blocked and ignored users.",
+            description = "Hides messages from blocked and ignored users in chats. Where they wrote a whole page of messages, " +
+                    "Discord's collapsed row stays.",
             feature = "chat/BlockedMessages;->hideBlockedMessages",
             default = false,
             applies = Applies.AFTER_RESTART
@@ -104,7 +105,8 @@ val tweakChatPatch = phoenixFeaturePatch(
         ),
         SwitchedFeature(
             label = "Show blocked messages",
-            description = "Opens collapsed messages from blocked and ignored users, unless Hide blocked messages is on.",
+            description = "Opens collapsed messages from blocked and ignored users. Discord keeps only one group open at " +
+                    "a time. Does nothing while Hide blocked messages is on.",
             feature = "chat/BlockedMessages;->showBlockedMessages",
             default = false,
             applies = Applies.AT_ONCE

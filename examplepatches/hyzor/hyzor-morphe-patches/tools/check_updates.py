@@ -78,6 +78,8 @@ class Listing:
 # to the canonical app page). Add the new app's slugs here when an app is added; leave
 # a field unset when that source has no usable listing for it.
 LISTINGS = {
+    # atvTools: APKPure only; it resolves from the package name.
+    "atvtools": Listing(),
     "calm": Listing(apkmirror="calm-com/calm-sleep-meditate"),
     "chesscom": Listing(
         apkmirror="chess-com/chess-play-learn",
@@ -132,6 +134,9 @@ LISTINGS = {
     ),
     "sparkle": Listing(
         apkmirror="hede-konsulttjanst-ab/sparkle-tv-iptv-player",
+    ),
+    "symfonium": Listing(
+        apkmirror="tolriq/symfonium-music-player-cast-android-tv",
     ),
     "trakt": Listing(
         apkmirror="trakt/trakt",
@@ -397,7 +402,7 @@ def parse_apkmirror_feed(body: str) -> list[Release]:
 
     releases: list[Release] = []
     byline = re.compile(r"\s+by\s+.*$")
-    tail_version = re.compile(r"^(.*?)\s+(\d[\w.\-]*(?:\s*\([^)]*\))?)$")
+    tail_version = re.compile(r"^(.*?)\s+(\d[\w.\-]*(?:\s*\([^)]*\))?(?:\s+TV)?)$")
 
     for item in channel.findall("item"):
         title = html.unescape((item.findtext("title") or "").strip())

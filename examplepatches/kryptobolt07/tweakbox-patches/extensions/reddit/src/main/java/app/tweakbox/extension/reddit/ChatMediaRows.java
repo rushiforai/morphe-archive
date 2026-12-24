@@ -10,7 +10,7 @@ import java.util.function.ToIntFunction;
  * is stretched or cropped to level the columns. Ultra-wide images span full width; very tall ones show their top.
  */
 final class ChatMediaRows {
-    static final int GUTTER_DP = 12;
+    static final int GUTTER_DP = 16;
     static final int ROW_GAP_DP = 16;
     static final int SIDE_DP = 16;
     static final int MIN_WIDE_DP = 72;

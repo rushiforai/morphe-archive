@@ -49,6 +49,8 @@ public final class ConversationMenuRegistry {
     /** Hooked once after {@code ConversationContextMenuView.Z6(Lxeq;)} builds the native item list. */
     @SuppressWarnings({ "unchecked", "rawtypes" })
     public static void appendAll(List items, Object menuView, Object conversationRow) {
+        app.zaxor.extension.zalo.settings.ConversationTools.register();
+        app.zaxor.extension.zalo.settings.Studio.register();
         if (items == null) {
             lastSlideToSelectAllowed = true;
             return;

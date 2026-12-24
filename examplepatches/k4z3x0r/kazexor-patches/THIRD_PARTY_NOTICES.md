@@ -3,7 +3,8 @@
 > 2026-12-20 · See [component notices](docs/MORPHE_NOTICES.md) and the [Locket review](docs/LOCKET_PROVENANCE.md) for the current scope. Earlier assessments do not establish release clearance.
 
 KazeXor Patches is licensed under the **GNU General Public License v3.0 or later** ([`LICENSE`](LICENSE)).  
-The development catalog covers **200 patches across four applications**. Google Photos (35), Locket Widget (50), Netflix (50), Zalo (65). Entries for other applications document earlier releases. The [historical Locket review](docs/LOCKET_PROVENANCE.md) remains open.
+The development catalog covers **211 patches across four applications**. Google Photos (35), Locket Widget (47), Netflix (50), Zalo (79).
+Photos and Zalo launcher edits include manifest logic attributed to https://github.com/Nezumi-2711/morphe-patches (GPL-3.0). Entries for other applications document earlier releases. The [historical Locket review](docs/LOCKET_PROVENANCE.md) remains open.
 
 For the full file-level and patch-level provenance audit, see [`docs/PROVENANCE_AUDIT.md`](docs/PROVENANCE_AUDIT.md), [`docs/LICENSE_COMPLIANCE.md`](docs/LICENSE_COMPLIANCE.md), [`docs/UPSTREAM.md`](docs/UPSTREAM.md), and [`NOTICE`](NOTICE).
 

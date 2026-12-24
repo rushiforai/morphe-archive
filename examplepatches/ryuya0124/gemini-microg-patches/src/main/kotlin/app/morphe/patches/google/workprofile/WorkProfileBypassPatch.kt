@@ -146,7 +146,7 @@ val bypassWorkProfilePatch = bytecodePatch(
             for (classDef in matchingClasses.filter { c -> c.methods.any { spec.matches(it) && it.implementation != null } }) {
                 val mutableClass = mutableClassDefBy(classDef)
                 for (method in mutableClass.methods) {
-                    if (method.implementation == null) continue
+                    if (method.implementation == null || !spec.matches(method)) continue
                     if (patchTrampolineControlFlow(method, "${mutableClass.type}->${method.name}")) {
                         patchedCount++
                     }

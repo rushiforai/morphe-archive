@@ -1,13 +1,15 @@
 package dev.hyzor.patches.chesscom.premium
 
+import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.newInstance
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import dev.hyzor.patches.chesscom.home.HomeContentToStringFingerprint
 import dev.hyzor.patches.chesscom.misc.settings.MoreMenuStateToStringFingerprint
@@ -15,35 +17,12 @@ import dev.hyzor.patches.chesscom.misc.settings.settingsPatch
 import dev.hyzor.patches.chesscom.shared.Constants
 import dev.hyzor.patches.chesscom.shared.markFeaturePatched
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.ClassDef
-import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 private const val PREMIUM = "${Constants.EXTENSION_PACKAGE}/premium/Premium;"
-
-private fun findMethodOrNull(predicate: (ClassDef, Method) -> Boolean): Pair<ClassDef, Method>? {
-    val found = mutableListOf<Pair<ClassDef, Method>>()
-    classDefForEach { classDef ->
-        classDef.methods.forEach { method -> if (predicate(classDef, method)) found += classDef to method }
-    }
-    return found.singleOrNull()
-}
-
-private fun findMethod(description: String, predicate: (ClassDef, Method) -> Boolean): MutableMethod {
-    val found = mutableListOf<Pair<ClassDef, Method>>()
-    classDefForEach { classDef ->
-        classDef.methods.forEach { method -> if (predicate(classDef, method)) found += classDef to method }
-    }
-    val (classDef, method) = found.singleOrNull()
-        ?: throw PatchException("Expected one $description, found ${found.size}")
-    return mutableClassDefBy(classDef).methods.first {
-        it.name == method.name && it.parameterTypes == method.parameterTypes && it.returnType == method.returnType
-    }
-}
 
 /**
  * Replaces register [register] (a parameter or local) with Premium.offer(it), keeping its type.
@@ -75,21 +54,21 @@ val hidePremiumPatch = patch(
 
         // Settings: the Upgrade row leaves the lists the row-building constructor writes.
         val rowType = SettingsRowToStringFingerprint.originalClassDef.type
-        // The settings rows are built in a constructor and kept in List fields.
-        val builder = findMethodOrNull { classDef, method ->
-            method.name == "<init>" && method.implementation?.instructions?.any {
-                it.opcode == Opcode.NEW_INSTANCE && ((it as ReferenceInstruction).reference as TypeReference).type == rowType
-            } == true && classDef.fields.any { it.type == "Ljava/util/List;" }
-        } ?: throw PatchException("The settings list builder was not found")
-        val constructor = mutableClassDefBy(builder.first).methods.single {
-            it.name == "<init>" && it.parameterTypes == builder.second.parameterTypes
-        }
+        // The settings rows are built in a constructor and kept in List fields. The NEW_INSTANCE
+        // filter is indexed, so only classes that build a settings row are scanned.
+        val builder = Fingerprint(
+            name = "<init>",
+            filters = listOf(newInstance(rowType)),
+            custom = { _, classDef -> classDef.fields.any { it.type == "Ljava/util/List;" } },
+        ).matchSingle()
+        val builderClass = builder.originalClassDef
+        val constructor = builder.method
         // Only the list fields this constructor actually writes, and never a static one.
         val written = constructor.implementation!!.instructions.mapNotNull {
             ((it as? ReferenceInstruction)?.reference as? com.android.tools.smali.dexlib2.iface.reference.FieldReference)
-                ?.takeIf { field -> field.definingClass == builder.first.type }?.name
+                ?.takeIf { field -> field.definingClass == builderClass.type }?.name
         }.toSet()
-        val listFields = builder.first.fields.filter { field ->
+        val listFields = builderClass.fields.filter { field ->
             (field.type == "Ljava/util/List;" || field.type == "Ljava/util/ArrayList;") &&
                 !com.android.tools.smali.dexlib2.AccessFlags.STATIC.isSet(field.accessFlags) &&
                 field.name in written
@@ -106,10 +85,10 @@ val hidePremiumPatch = patch(
         val filter = listFields.joinToString("\n") { field ->
             """
                 move-object/from16 v0, v$self
-                iget-object v1, v0, ${builder.first.type}->${field.name}:${field.type}
+                iget-object v1, v0, ${builderClass.type}->${field.name}:${field.type}
                 invoke-static { v1 }, $PREMIUM->copyFilteredSettingsRows(Ljava/util/List;)Ljava/util/ArrayList;
                 move-result-object v2
-                iput-object v2, v0, ${builder.first.type}->${field.name}:${field.type}
+                iput-object v2, v0, ${builderClass.type}->${field.name}:${field.type}
             """
         }
         constructor.apply {
@@ -122,14 +101,18 @@ val hidePremiumPatch = patch(
 
         // Bots: the bot groups loader drops Premium-only bots, then groups left empty.
         val groupType = BotGroupToStringFingerprint.originalClassDef.type
-        findMethod("bot groups loader") { classDef, method ->
-            classDef.type.startsWith("Lcom/chess/features/versusbots/groups/BotsGroupsLoaderImpl") &&
-                method.name == "emit" &&
+        Fingerprint(
+            definingClass = "Lcom/chess/features/versusbots/groups/BotsGroupsLoaderImpl",
+            name = "emit",
+            custom = { method, _ ->
                 method.implementation?.instructions?.any {
                     it.opcode == Opcode.INVOKE_VIRTUAL &&
-                        ((it as ReferenceInstruction).reference as MethodReference).name == "getBot_personalities"
+                        (it as? ReferenceInstruction)?.reference.let { reference ->
+                            reference is MethodReference && reference.name == "getBot_personalities"
+                        }
                 } == true
-        }.apply {
+            },
+        ).matchSingle().method.apply {
             // Bottom-up: 1) group add -> addBotGroup(groups, group, bots).
             val constructorIndex = instructions.indexOfFirst {
                 it.opcode == Opcode.INVOKE_DIRECT &&

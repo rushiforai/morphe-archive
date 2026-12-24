@@ -81,10 +81,14 @@ public final class SBrowserXWallpaperPickerDialog {
         private int mSelectedIndex = 0;
         private volatile boolean mDismissed = false;
         private volatile boolean mBusy = false;
+        private volatile int mLoadGen = 0;
+        private String mActiveSource = SBrowserXStartPageServer.ONLINE_SRC_BING;
+        private final List<TextView> mTabViews = new ArrayList<>();
 
         PickerSession(Context context, Runnable onApplied) {
             mContext = context;
             mOnApplied = onApplied;
+            mActiveSource = SBrowserXPrefs.getStartPageOnlineWallpaperSource(context);
         }
 
         private int dp(int v) {
@@ -131,11 +135,11 @@ public final class SBrowserXWallpaperPickerDialog {
                 return insets;
             });
 
-            // Header bar
+            // Header bar (centered title)
             FrameLayout header = new FrameLayout(mContext);
             LinearLayout.LayoutParams headerLp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            headerLp.setMargins(dp(20), dp(14), dp(16), dp(8));
+            headerLp.setMargins(dp(20), dp(2), dp(20), dp(2));
             header.setLayoutParams(headerLp);
 
             TextView titleView = new TextView(mContext);
@@ -143,21 +147,18 @@ public final class SBrowserXWallpaperPickerDialog {
             titleView.setTextColor(Color.WHITE);
             titleView.setTextSize(20f);
             titleView.setTypeface(Typeface.DEFAULT_BOLD);
+            titleView.setGravity(Gravity.CENTER_HORIZONTAL);
             titleView.setSingleLine(true);
             titleView.setEllipsize(TextUtils.TruncateAt.END);
             FrameLayout.LayoutParams titleLp = new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            titleLp.gravity = Gravity.CENTER_VERTICAL | Gravity.START;
-            titleLp.setMarginEnd(dp(48));
+            titleLp.gravity = Gravity.CENTER;
             header.addView(titleView, titleLp);
 
-            FrameLayout closeBtn = createIconCircleButton(dp(38), 0x26FFFFFF, 0, createCloseIcon());
-            closeBtn.setOnClickListener(v -> dismiss());
-            FrameLayout.LayoutParams closeLp = new FrameLayout.LayoutParams(dp(38), dp(38));
-            closeLp.gravity = Gravity.CENTER_VERTICAL | Gravity.END;
-            header.addView(closeBtn, closeLp);
-
             content.addView(header);
+
+            // Source tabs: Bing | Spotlight | NASA | Mix
+            content.addView(buildSourceTabs());
 
             // Center carousel container
             FrameLayout centerArea = new FrameLayout(mContext);
@@ -199,7 +200,7 @@ public final class SBrowserXWallpaperPickerDialog {
 
             content.addView(centerArea);
 
-            // Bottom action bar: Download + Apply (checkmark)
+            // Bottom action bar: Close (X) + Download + Apply (checkmark)
             FrameLayout bottomWrap = new FrameLayout(mContext);
             LinearLayout.LayoutParams bottomWrapLp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -209,17 +210,26 @@ public final class SBrowserXWallpaperPickerDialog {
             LinearLayout actions = new LinearLayout(mContext);
             actions.setOrientation(LinearLayout.HORIZONTAL);
             actions.setGravity(Gravity.CENTER);
-            actions.setVisibility(View.INVISIBLE);
             mBottomBar = actions;
+
+            FrameLayout closeBtn = createIconCircleButton(dp(56), 0x26FFFFFF, 0x44FFFFFF, createCloseIcon());
+            closeBtn.setOnClickListener(v -> dismiss());
+            LinearLayout.LayoutParams closeLp = new LinearLayout.LayoutParams(dp(56), dp(56));
+            closeLp.setMargins(0, 0, dp(22), 0);
+            actions.addView(closeBtn, closeLp);
 
             mDownloadBtn = createIconCircleButton(dp(56), 0x26FFFFFF, 0x44FFFFFF, createDownloadIcon());
             mDownloadBtn.setOnClickListener(v -> onDownloadClicked());
+            mDownloadBtn.setVisibility(View.INVISIBLE);
             LinearLayout.LayoutParams dlLp = new LinearLayout.LayoutParams(dp(56), dp(56));
             dlLp.setMargins(0, 0, dp(22), 0);
             actions.addView(mDownloadBtn, dlLp);
 
-            mApplyBtn = createIconCircleButton(dp(56), 0xFF0381FE, 0, createCheckIcon());
+            int applyAccent = SBrowserXHooks.getUiAccentColor(mContext);
+            if (applyAccent == 0) applyAccent = 0xFF0381FE;
+            mApplyBtn = createIconCircleButton(dp(56), applyAccent, 0, createCheckIcon());
             mApplyBtn.setOnClickListener(v -> onApplyClicked());
+            mApplyBtn.setVisibility(View.INVISIBLE);
             LinearLayout.LayoutParams applyLp = new LinearLayout.LayoutParams(dp(56), dp(56));
             actions.addView(mApplyBtn, applyLp);
 
@@ -261,13 +271,96 @@ public final class SBrowserXWallpaperPickerDialog {
             mCardViews.clear();
         }
 
+        private View buildSourceTabs() {
+            HorizontalScrollView hsv = new HorizontalScrollView(mContext);
+            hsv.setHorizontalScrollBarEnabled(false);
+            hsv.setOverScrollMode(View.OVER_SCROLL_NEVER);
+            hsv.setFillViewport(true);
+            hsv.setClipToPadding(false);
+            hsv.setPadding(dp(16), dp(12), dp(16), dp(4));
+
+            LinearLayout row = new LinearLayout(mContext);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER);
+
+            String[] keys = new String[] {
+                    SBrowserXStartPageServer.ONLINE_SRC_BING,
+                    SBrowserXStartPageServer.ONLINE_SRC_SPOTLIGHT,
+                    SBrowserXStartPageServer.ONLINE_SRC_NASA,
+                    SBrowserXStartPageServer.ONLINE_SRC_MIX
+            };
+            String[] labels = new String[] {
+                    "Bing",
+                    "Spotlight",
+                    "NASA",
+                    SBrowserXStrings.get(SBrowserXStrings.SP_ONLINE_TAB_MIX)
+            };
+
+            mTabViews.clear();
+            for (int i = 0; i < keys.length; i++) {
+                final String srcKey = keys[i];
+                TextView tv = new TextView(mContext);
+                tv.setTag(srcKey);
+                tv.setText(labels[i]);
+                tv.setTextSize(13f);
+                tv.setTypeface(Typeface.DEFAULT_BOLD);
+                tv.setSingleLine(true);
+                tv.setPadding(dp(16), dp(8), dp(16), dp(8));
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                if (i < keys.length - 1) lp.setMargins(0, 0, dp(8), 0);
+                tv.setOnClickListener(v -> {
+                    if (srcKey.equals(mActiveSource)) return;
+                    mActiveSource = srcKey;
+                    SBrowserXPrefs.setStartPageOnlineWallpaperSource(mContext, srcKey);
+                    updateTabStyles();
+                    loadGallery();
+                });
+                row.addView(tv, lp);
+                mTabViews.add(tv);
+            }
+            updateTabStyles();
+            hsv.addView(row);
+            return hsv;
+        }
+
+        private void updateTabStyles() {
+            int accent = SBrowserXHooks.getUiAccentColor(mContext);
+            if (accent == 0) accent = 0xFF0381FE;
+            for (TextView tv : mTabViews) {
+                boolean active = mActiveSource.equals(tv.getTag());
+                GradientDrawable bg = new GradientDrawable();
+                bg.setCornerRadius(dp(18));
+                if (active) {
+                    bg.setColor(accent);
+                    tv.setTextColor(Color.WHITE);
+                } else {
+                    bg.setColor(0x22FFFFFF);
+                    bg.setStroke(dp(1), 0x33FFFFFF);
+                    tv.setTextColor(0xCCFFFFFF);
+                }
+                tv.setBackground(bg);
+            }
+        }
+
         private void loadGallery() {
+            final int gen = ++mLoadGen;
+            final String src = mActiveSource;
+            mEntries.clear();
+            mCardViews.clear();
+            mTrack.removeAllViews();
+            mPreviewCache.clear();
+            mDownloadBtn.setVisibility(View.INVISIBLE);
+            mApplyBtn.setVisibility(View.INVISIBLE);
+            mEmptyText.setVisibility(View.GONE);
+            mLoadingSpinner.setVisibility(View.VISIBLE);
+
             mExecutor.execute(() -> {
                 List<SBrowserXStartPageServer.BingWallpaperEntry> list =
-                        SBrowserXStartPageServer.fetchBingWallpaperGallery(mContext, 16);
-                if (mDismissed) return;
+                        SBrowserXStartPageServer.fetchOnlineWallpaperGallery(mContext, src, 20);
+                if (mDismissed || gen != mLoadGen) return;
                 mMainHandler.post(() -> {
-                    if (mDismissed) return;
+                    if (mDismissed || gen != mLoadGen) return;
                     mLoadingSpinner.setVisibility(View.GONE);
                     if (list == null || list.isEmpty()) {
                         mEmptyText.setVisibility(View.VISIBLE);
@@ -276,7 +369,8 @@ public final class SBrowserXWallpaperPickerDialog {
                     mEntries.clear();
                     mEntries.addAll(list);
                     buildCards();
-                    mBottomBar.setVisibility(View.VISIBLE);
+                    mDownloadBtn.setVisibility(View.VISIBLE);
+                    mApplyBtn.setVisibility(View.VISIBLE);
                 });
             });
         }

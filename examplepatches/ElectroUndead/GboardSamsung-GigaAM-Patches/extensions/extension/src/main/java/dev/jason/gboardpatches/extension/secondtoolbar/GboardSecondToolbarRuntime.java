@@ -90,6 +90,8 @@ public final class GboardSecondToolbarRuntime {
     private static volatile float cachedOfficialIconDensity = -1f;
     private static volatile Integer cachedIconTintColor;
     private static volatile int cachedIconTintUiMode = -1;
+    private static volatile Integer lastValidLiquidGlassScrim;
+    private static volatile int lastValidLiquidGlassUiMode = -1;
     private static long sessionGeneration;
     private static WeakReference<InputMethodService> activeService = new WeakReference<>(null);
     private static WeakReference<EditorInfo> activeEditor = new WeakReference<>(null);
@@ -1104,17 +1106,31 @@ public final class GboardSecondToolbarRuntime {
         if (ctx != null && GboardLiquidGlassSettings.isEnabled(ctx)) {
             Integer scrim = resolveLiquidGlassScrimColor(headerHolder, ctx);
             int color = scrim != null ? scrim.intValue() : (isNightMode(ctx) ? 0x9E26323B : 0x9EEEF1F6);
+            Drawable currentBg = toolbarView.getBackground();
             if (positionAbove) {
                 float r = dp(ctx, 24);
-                GradientDrawable rounded = new GradientDrawable();
-                rounded.setColor(color);
-                rounded.setCornerRadii(new float[]{r, r, r, r, 0f, 0f, 0f, 0f});
-                toolbarView.setBackground(rounded);
+                if (currentBg instanceof GradientDrawable existing) {
+                    existing.setColor(color);
+                    existing.setCornerRadii(new float[]{r, r, r, r, 0f, 0f, 0f, 0f});
+                    toolbarView.invalidate();
+                } else {
+                    GradientDrawable rounded = new GradientDrawable();
+                    rounded.setColor(color);
+                    rounded.setCornerRadii(new float[]{r, r, r, r, 0f, 0f, 0f, 0f});
+                    toolbarView.setBackground(rounded);
+                }
             } else {
-                toolbarView.setBackground(new ColorDrawable(color));
+                if (currentBg instanceof ColorDrawable existing) {
+                    if (existing.getColor() != color) {
+                        existing.setColor(color);
+                        toolbarView.invalidate();
+                    }
+                } else {
+                    toolbarView.setBackground(new ColorDrawable(color));
+                }
             }
             View surfaceView = toolbarView.findViewWithTag(SURFACE_TAG);
-            if (surfaceView != null) {
+            if (surfaceView != null && surfaceView.getBackground() != null) {
                 surfaceView.setBackground(null);
             }
             return;
@@ -1227,26 +1243,41 @@ public final class GboardSecondToolbarRuntime {
         return uiMode == Configuration.UI_MODE_NIGHT_YES;
     }
 
+    private static boolean isSamplableThemeBackground(Drawable drawable) {
+        if (drawable == null || drawable instanceof RippleDrawable) {
+            return false;
+        }
+        String name = drawable.getClass().getName();
+        return !name.contains("GboardKeyEffectsBackgroundDrawable")
+                && !name.contains("GboardLiquidGlassKeyDrawable");
+    }
+
     private static Integer resolveLiquidGlassScrimColor(View headerHolder, Context ctx) {
-        Integer c = sampleRenderedColor(headerHolder.getBackground());
-        if (c != null && Color.alpha(c) > 8) return c;
-        Drawable area = findHeaderAreaBackground(headerHolder);
-        c = sampleRenderedColor(area);
-        if (c != null && Color.alpha(c) > 8) return c;
-        if (headerHolder.getParent() instanceof ViewGroup parent) {
-            for (int i = 0; i < parent.getChildCount(); i++) {
-                View sib = parent.getChildAt(i);
-                if (sib == headerHolder) continue;
-                Object tag = sib.getTag();
-                if (tag instanceof String s && s.startsWith("gboard-second-toolbar")) continue;
-                c = sampleRenderedColor(sib.getBackground());
-                if (c != null && Color.alpha(c) > 8) return c;
-                Drawable sibArea = findHeaderAreaBackground(sib);
-                c = sampleRenderedColor(sibArea);
-                if (c != null && Color.alpha(c) > 8) return c;
-            }
+        int uiMode = ctx.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+        Integer c = sampleValidScrim(findTaggedAreaBackground(headerHolder, HEADER_AREA_TAG_MARKER, 0));
+        if (c == null && headerHolder.getParent() instanceof ViewGroup parent) {
+            c = sampleValidScrim(findTaggedAreaBackground(parent, BODY_AREA_TAG_MARKER, 0));
+        }
+        if (c == null) {
+            c = sampleValidScrim(headerHolder.getBackground());
+        }
+        if (c != null) {
+            lastValidLiquidGlassScrim = c;
+            lastValidLiquidGlassUiMode = uiMode;
+            return c;
+        }
+        if (lastValidLiquidGlassScrim != null && lastValidLiquidGlassUiMode == uiMode) {
+            return lastValidLiquidGlassScrim;
         }
         return null;
+    }
+
+    private static Integer sampleValidScrim(Drawable drawable) {
+        if (!isSamplableThemeBackground(drawable)) {
+            return null;
+        }
+        Integer c = sampleRenderedColor(drawable);
+        return (c != null && Color.alpha(c) >= 0x40) ? c : null;
     }
 
     private static void applySampledBackground(View target, Drawable source, Resources resources) {
@@ -1254,7 +1285,7 @@ public final class GboardSecondToolbarRuntime {
             return;
         }
         if (source == null) {
-            target.setBackground(null);
+            // Preserve the last-good background across transient typing/layout frames.
             return;
         }
         Integer sampled = sampleRenderedColor(source);

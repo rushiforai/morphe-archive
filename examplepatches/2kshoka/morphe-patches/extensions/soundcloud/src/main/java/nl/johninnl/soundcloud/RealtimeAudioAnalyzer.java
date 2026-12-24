@@ -13,7 +13,6 @@ import java.util.Arrays;
 
 /**
  * Real-time Mel-spectrum & bass analyzer driven directly by AudioTrack PCM & interpolated playback head.
- * Tuned for smooth, stable wave motion without nervous jitter.
  */
 @SuppressWarnings("unused")
 public final class RealtimeAudioAnalyzer {
@@ -30,12 +29,12 @@ public final class RealtimeAudioAnalyzer {
     private static final float RUNNING_MAX_FLOOR = 3.0f;
     private static final double RUNNING_MAX_FALL_DB_PER_SEC = 0.6;
 
-    // Asymmetric temporal smoothing: responsive rise, calm/stable fall
     private static final double ATTACK_TAU_SEC = 0.065;
     private static final double RELEASE_TAU_SEC = 0.135;
     private static final double BASS_TAU_SEC = 0.025;
+    private static final long FRAME_COALESCE_NANOS = 4_000_000L;
 
-    private static final int RING_SIZE = 0x40000; // 262,144 mono samples
+    private static final int RING_SIZE = 0x40000;
     private static final int RING_MASK = RING_SIZE - 1;
 
     private static final float[] HANN_WINDOW = new float[N_FFT];
@@ -49,7 +48,6 @@ public final class RealtimeAudioAnalyzer {
     private static volatile boolean playing;
     private static volatile WeakReference<AudioTrack> activeTrackRef = new WeakReference<>(null);
 
-    // Guarded by RING_LOCK
     private static int sampleRate = 48000;
     private static int channels = 2;
     private static int encoding = AudioFormat.ENCODING_PCM_16BIT;
@@ -60,7 +58,6 @@ public final class RealtimeAudioAnalyzer {
     private static int segmentEpoch;
     private static long lastFeedElapsedMs;
 
-    // UI-thread FFT, head interpolation & smoothing state
     private static final float[] UI_RE = new float[N_FFT];
     private static final float[] UI_IM = new float[N_FFT];
     private static final float[] UI_RAW_BANDS = new float[NUM_BARS];
@@ -68,6 +65,7 @@ public final class RealtimeAudioAnalyzer {
     private static float runningMax = RUNNING_MAX_FLOOR;
     private static float bassLevel = 0f;
     private static long lastAnalyzeNanos;
+    private static boolean lastAnalyzeValid;
     private static int lastUiEpoch = -1;
     private static long lastObservedHead = -1L;
     private static long lastObservedHeadNanos;
@@ -229,28 +227,54 @@ public final class RealtimeAudioAnalyzer {
 
     public static boolean sampleBands(float[] outBars) {
         if (!enabled || outBars == null || outBars.length < NUM_BARS) return false;
+
+        long nowNanos = System.nanoTime();
+        if (lastAnalyzeNanos != 0L && (nowNanos - lastAnalyzeNanos) < FRAME_COALESCE_NANOS) {
+            if (lastAnalyzeValid) {
+                System.arraycopy(UI_SMOOTHED, 0, outBars, 0, NUM_BARS);
+            }
+            return lastAnalyzeValid;
+        }
+
         AudioTrack track = activeTrackRef.get();
-        if (track == null) return false;
+        if (track == null) {
+            lastAnalyzeNanos = nowNanos;
+            lastAnalyzeValid = false;
+            return false;
+        }
 
         boolean trackPlaying;
         long head;
         try {
-            if (track.getState() == AudioTrack.STATE_UNINITIALIZED) return false;
+            if (track.getState() == AudioTrack.STATE_UNINITIALIZED) {
+                lastAnalyzeNanos = nowNanos;
+                lastAnalyzeValid = false;
+                return false;
+            }
             trackPlaying = track.getPlayState() == AudioTrack.PLAYSTATE_PLAYING;
             head = Integer.toUnsignedLong(track.getPlaybackHeadPosition());
         } catch (Throwable ignored) {
+            lastAnalyzeNanos = nowNanos;
+            lastAnalyzeValid = false;
             return false;
         }
 
-        if (!trackPlaying && !playing) return false;
-        if (SystemClock.elapsedRealtime() - lastFeedElapsedMs > 1500L && !trackPlaying) return false;
+        if ((!trackPlaying && !playing)
+                || (SystemClock.elapsedRealtime() - lastFeedElapsedMs > 1500L && !trackPlaying)) {
+            lastAnalyzeNanos = nowNanos;
+            lastAnalyzeValid = false;
+            return false;
+        }
 
-        long nowNanos = System.nanoTime();
         int localSr;
         int localStep;
 
         synchronized (RING_LOCK) {
-            if (written <= segmentStart || sampleRate <= 0) return false;
+            if (written <= segmentStart || sampleRate <= 0) {
+                lastAnalyzeNanos = nowNanos;
+                lastAnalyzeValid = false;
+                return false;
+            }
             localSr = sampleRate;
             localStep = Math.max(1, (int) Math.round(localSr / TARGET_SR));
 
@@ -360,6 +384,7 @@ public final class RealtimeAudioAnalyzer {
             }
         }
 
+        lastAnalyzeValid = true;
         System.arraycopy(UI_SMOOTHED, 0, outBars, 0, NUM_BARS);
         return true;
     }
@@ -440,6 +465,8 @@ public final class RealtimeAudioAnalyzer {
         headBase = 0L;
         segmentEpoch++;
         lastFeedElapsedMs = 0L;
+        lastAnalyzeNanos = 0L;
+        lastAnalyzeValid = false;
         runningMax = RUNNING_MAX_FLOOR;
         bassLevel = 0f;
         Arrays.fill(UI_SMOOTHED, 0f);

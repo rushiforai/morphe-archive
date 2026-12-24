@@ -69,15 +69,15 @@ private fun identity(value: String?): String? =
 private fun Method.id() = name + "(" + parameterTypes.joinToString("") + ")" + returnType
 private fun requireInput(metadata: PackageMetadata) {
     if (metadata.packageName != ORIGINAL ||
-        metadata.versionName != "21.0.0.21.138" ||
-        metadata.versionCode != "1062601744") {
-        throw PatchException("Requires Muse 21.0.0.21.138 (1062601744).")
+        metadata.versionName != "21.0.0.28.138" ||
+        metadata.versionCode != "1062601821") {
+        throw PatchException("Requires Muse 21.0.0.28.138 (1062601821).")
     }
 }
 private val museCompatibility = Compatibility(
     packageName = ORIGINAL, name = "Muse", apkFileType = ApkFileType.APK_REQUIRED,
     targets = listOf(
-        AppTarget(version = "21.0.0.21.138", versionCode = 1062601744, minSdk = 29)
+        AppTarget(version = "21.0.0.28.138", versionCode = 1062601821, minSdk = 29)
     )
 )
 
@@ -163,9 +163,9 @@ private object McDebugFingerprint : Fingerprint(
         val refs = method.implementation?.instructions?.mapNotNull { ref(it) } ?: emptyList()
         classDef.fields.count { it.type.startsWith("LX/") } > 50 &&
             refs.size == 4 &&
-            refs[0].endsWith("->A00:LX/6Cp;") &&
+            refs[0].endsWith("->A00:LX/D70;") &&
             refs[2].startsWith("${classDef.type}->") &&
-            refs[3].contains("(Ljava/lang/Object;LX/AwN;)Z")
+            refs[3].contains("(Ljava/lang/Object;LX/AnR;)Z")
     }
 )
 private object OwnAppCallerFingerprint : Fingerprint(
@@ -213,8 +213,8 @@ private object HeaderButtonFingerprint : Fingerprint(
     parameters = listOf("L", "L", "L", "Lkotlin/jvm/functions/Function0;", "I", "I", "Z"),
     custom = { method, _ ->
         val refs = method.implementation?.instructions?.mapNotNull { ref(it) } ?: emptyList()
-        refs.any { it == "LX/16n;->A03:LX/16n;" } &&
-            refs.any { it.startsWith("LX/0T5;->A03(LX/2oH;LX/2Uh;LX/2Uh;") }
+        refs.any { it == "LX/15d;->A03:LX/15d;" } &&
+            refs.any { it.startsWith("LX/0T6;->A03(LX/3FT;LX/3du;LX/3du;") }
     }
 )
 private object IconSurfaceFingerprint : Fingerprint(
@@ -224,9 +224,9 @@ private object IconSurfaceFingerprint : Fingerprint(
         "Lkotlin/jvm/functions/Function0;", "F", "F", "I", "I", "I", "Z", "Z"
     ),
     custom = { method, classDef ->
-        classDef.type == "LX/0T5;" &&
+        classDef.type == "LX/0T6;" &&
             method.implementation?.instructions?.any {
-                ref(it)?.startsWith("LX/2XO;->A01(LX/2XL;LX/2PO;LX/2Uh;LX/472;") == true
+                ref(it)?.startsWith("LX/2So;->A01(LX/36X;LX/3b3;LX/3du;LX/3aQ;") == true
             } == true
     }
 )
@@ -462,12 +462,12 @@ val museCrashClipboard = bytecodePatch(
 
 private fun BytecodePatchContext.applyLongPress() {
     // Muse 21 header: forwards onClick to the icon surface (below).
-    // forwards onClick (v18) to the icon surface LX/0T5.A03 at one call site.
+    // forwards onClick (v18) to the icon surface LX/0T6.A03 at one call site.
     val header = HeaderButtonFingerprint.matchSingle()
     val headerMethod = method(header.originalClassDef.type, header.originalMethod.id())
     val headerImpl = headerMethod.implementation!!
     val surfaceCall = headerImpl.instructions.indices.singleOrNull { index ->
-        ref(headerImpl.instructions[index])?.startsWith("LX/0T5;->A03(LX/2oH;LX/2Uh;LX/2Uh;") == true
+        ref(headerImpl.instructions[index])?.startsWith("LX/0T6;->A03(LX/3FT;LX/3du;LX/3du;") == true
     } ?: throw PatchException("Side Panel icon surface call changed; unsupported build")
     val callRegisters = headerImpl.instructions[surfaceCall].registersUsed
     if (callRegisters.size != 16) throw PatchException("Side Panel icon surface registers changed")
@@ -476,7 +476,7 @@ private fun BytecodePatchContext.applyLongPress() {
     // Enum register: the move-object/from16 feeding parameter 2 (v24 in the
     // stock build), found via the SidePanel comparison operand instead.
     val sidePanelRead = headerImpl.instructions.indices.singleOrNull { index ->
-        ref(headerImpl.instructions[index]) == "LX/16n;->A03:LX/16n;"
+        ref(headerImpl.instructions[index]) == "LX/15d;->A03:LX/15d;"
     } ?: throw PatchException("Side Panel enum read changed; unsupported build")
     val compare = headerImpl.instructions.getOrNull(sidePanelRead + 1) as? TwoRegisterInstruction
         ?: throw PatchException("Side Panel enum comparison changed")
@@ -490,12 +490,12 @@ private fun BytecodePatchContext.applyLongPress() {
         "Side Panel onClick move target changed")
     val onClickSource = onClickMove.registerB
     headerMethod.addInstructions(surfaceCall, """
-        invoke-static {v$enumRegister, v$onClickSource, v$composerRegister}, Lcom/facebook/aura/settings/internal/mcdebug/SidePanelShortcutCallback;->maybeWrap(LX/16n;Lkotlin/jvm/functions/Function0;LX/2oH;)Lkotlin/jvm/functions/Function0;
+        invoke-static {v$enumRegister, v$onClickSource, v$composerRegister}, Lcom/facebook/aura/settings/internal/mcdebug/SidePanelShortcutCallback;->maybeWrap(LX/15d;Lkotlin/jvm/functions/Function0;LX/3FT;)Lkotlin/jvm/functions/Function0;
         move-result-object v$onClickRegister
     """.trimIndent())
 
-    // Icon surface LX/0T5.A02 builds its clickable modifier with
-    // LX/2XN.A01(indication, role, modifier, interaction, label, onClick,
+    // Icon surface LX/0T6.A02 builds its clickable modifier with
+    // LX/2So.A01(indication, role, modifier, interaction, label, onClick,
     // enabled). Swap that one call for maybeCombinedClickable, which
     // upgrades to combinedClickable only for the Side Panel callback.
     val surface = IconSurfaceFingerprint.matchSingle()
@@ -503,7 +503,7 @@ private fun BytecodePatchContext.applyLongPress() {
     val surfaceImpl = surfaceMethod.implementation!!
     val clickableCall = surfaceImpl.instructions.indices.singleOrNull { index ->
         ref(surfaceImpl.instructions[index])?.startsWith(
-            "LX/2XO;->A01(LX/2XL;LX/2PO;LX/2Uh;LX/472;"
+            "LX/2So;->A01(LX/36X;LX/3b3;LX/3du;LX/3aQ;"
         ) == true
     } ?: throw PatchException("Elevated icon clickable call changed; unsupported build")
     val clickableRegisters = surfaceImpl.instructions[clickableCall].registersUsed
@@ -514,7 +514,7 @@ private fun BytecodePatchContext.applyLongPress() {
     val first = clickableRegisters.first()
     val last = clickableRegisters.last()
     surfaceMethod.replaceInstructions(clickableCall, """
-        invoke-static/range {v$first .. v$last}, Lcom/facebook/aura/settings/internal/mcdebug/SidePanelShortcutCallback;->maybeCombinedClickable(LX/2XL;LX/2PO;LX/2Uh;LX/472;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Z)LX/2Uh;
+        invoke-static/range {v$first .. v$last}, Lcom/facebook/aura/settings/internal/mcdebug/SidePanelShortcutCallback;->maybeCombinedClickable(LX/36X;LX/3b3;LX/3du;LX/3aQ;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Z)LX/3du;
         move-result-object v$resultRegister
     """.trimIndent())
     println("Debug long-press added to the Side Panel menu; tap behavior remains delegated to the original callback.")
@@ -532,7 +532,7 @@ val museDebugLongPress = bytecodePatch(
 }
 
 // Muse 21 OptionsMenu: the menu builder and click handler are merged
-// lambdas (LX/0Ht / LX/17a in the stock build), so instead of replacing
+// lambdas (LX/0Hd / LX/1H4 in the stock build), so instead of replacing
 // whole bodies, hook the item array and the item id read and delegate to
 // JsonMenuHelper (jsonhelper group). Item ids 4/5: export/import.
 private fun BytecodePatchContext.applyJson() {

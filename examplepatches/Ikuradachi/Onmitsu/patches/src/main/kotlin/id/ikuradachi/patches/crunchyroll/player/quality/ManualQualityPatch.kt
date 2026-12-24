@@ -24,6 +24,8 @@ import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import id.ikuradachi.patches.crunchyroll.shared.Constants.COMPATIBILITY_CRUNCHYROLL
+import id.ikuradachi.patches.crunchyroll.shared.computeLiveInRegisters
+import id.ikuradachi.patches.crunchyroll.shared.findFreeLowRegister
 import java.util.function.Supplier
 
 @Volatile
@@ -434,10 +436,10 @@ private fun BytecodePatchContext.patchOnTracksChanged(ctx: QualityDiscovery) {
         "Expected const/4 3 register v$constThreeReg to be preserved in onTracksChanged"
     }
 
-    val scratchReg = findFreeScratchRegister(
+    val scratchReg = findFreeLowRegister(
         instructions = instructions,
         fromIndex = listResultIndex + 1,
-        registerCount = implementation.registerCount,
+        localRegisterLimit = implementation.registerCount,
         protectedRegs = setOf(selectorReg, tracksReg, stateReg, constThreeReg, listReg),
     )
 
@@ -562,10 +564,10 @@ private fun BytecodePatchContext.patchQualityApply(ctx: QualityDiscovery) {
         }
     }
 
-    val scratchB = findFreeScratchRegister(
+    val scratchB = findFreeLowRegister(
         instructions = instructions,
         fromIndex = mCheckIndex + 1,
-        registerCount = implementation.registerCount,
+        localRegisterLimit = implementation.registerCount,
         protectedRegs = setOf(selectorReg, stateReg, scratchA, selectedReg),
     )
 
@@ -765,6 +767,9 @@ private fun patchComposeTitleSite(
     }
 
     val callInstruction = instructions[callIdx]
+    check(callInstruction.location.labels.isEmpty()) {
+        "Unexpected branch label on stringResource call in $siteName"
+    }
     val afterInstruction = instructions[moveResultIdx + 1]
 
     if (resultReg != resReg && resultReg != composerReg && resultReg in 0..15) {
@@ -778,10 +783,10 @@ private fun patchComposeTitleSite(
             ExternalLabel("after_compose_str", afterInstruction),
         )
     } else {
-        val scratchReg = findFreeScratchRegister(
+        val scratchReg = findFreeLowRegister(
             instructions = instructions,
             fromIndex = callIdx,
-            registerCount = implementation.registerCount,
+            localRegisterLimit = implementation.registerCount,
             protectedRegs = setOf(resReg, composerReg, resultReg),
         )
         targetMethod.addInstructionsWithLabels(
@@ -848,144 +853,4 @@ private fun formatConstInstruction(reg: Int, value: Int): String {
         value in -32768..32767 -> "const/16 v$reg, $literal"
         else -> "const v$reg, $literal"
     }
-}
-
-private fun findFreeScratchRegister(
-    instructions: List<BuilderInstruction>,
-    fromIndex: Int,
-    registerCount: Int,
-    protectedRegs: Set<Int>,
-): Int {
-    val liveAtEntry = computeLiveInRegisters(instructions, fromIndex)
-    val maxReg = minOf(registerCount - 1, 15)
-    for (r in 0..maxReg) {
-        if (r !in liveAtEntry && r !in protectedRegs) {
-            return r
-        }
-    }
-    error("No free 4-bit scratch register available (registerCount=$registerCount, live=$liveAtEntry)")
-}
-
-internal fun computeLiveInRegisters(
-    instructions: List<BuilderInstruction>,
-    fromIndex: Int,
-): Set<Int> {
-    val size = instructions.size
-    val liveIn = Array(size) { mutableSetOf<Int>() }
-    val uses = Array(size) { mutableSetOf<Int>() }
-    val defs = Array(size) { mutableSetOf<Int>() }
-    val succs = Array(size) { emptyList<Int>() }
-
-    for (i in 0 until size) {
-        val instr = instructions[i]
-        val op = instr.opcode
-        val u = uses[i]
-        val d = defs[i]
-
-        when (instr) {
-            is FiveRegisterInstruction -> {
-                val regs = intArrayOf(
-                    instr.registerC,
-                    instr.registerD,
-                    instr.registerE,
-                    instr.registerF,
-                    instr.registerG,
-                )
-                for (r in 0 until instr.registerCount) u += regs[r]
-            }
-            is RegisterRangeInstruction -> {
-                for (r in instr.startRegister until instr.startRegister + instr.registerCount) u += r
-            }
-            is ThreeRegisterInstruction -> {
-                if (op.setsRegister()) {
-                    d += instr.registerA
-                    if (op.setsWideRegister()) d += instr.registerA + 1
-                    u += instr.registerB
-                    u += instr.registerC
-                    if (op.name.contains("_LONG") || op.name.contains("_DOUBLE") || op == Opcode.CMP_LONG) {
-                        u += instr.registerB + 1
-                        u += instr.registerC + 1
-                    }
-                } else {
-                    u += instr.registerA
-                    if (op == Opcode.APUT_WIDE) u += instr.registerA + 1
-                    u += instr.registerB
-                    u += instr.registerC
-                }
-            }
-            is TwoRegisterInstruction -> {
-                if (op.setsRegister()) {
-                    if (op.name.endsWith("_2ADDR")) {
-                        u += instr.registerA
-                        u += instr.registerB
-                        if (op.setsWideRegister()) {
-                            u += instr.registerA + 1
-                            u += instr.registerB + 1
-                        }
-                    } else {
-                        u += instr.registerB
-                        if (op == Opcode.MOVE_WIDE || op == Opcode.MOVE_WIDE_FROM16 || op == Opcode.MOVE_WIDE_16 ||
-                            op.name.startsWith("LONG_TO_") || op.name.startsWith("DOUBLE_TO_") ||
-                            op == Opcode.NEG_LONG || op == Opcode.NOT_LONG || op == Opcode.NEG_DOUBLE
-                        ) {
-                            u += instr.registerB + 1
-                        }
-                    }
-                    d += instr.registerA
-                    if (op.setsWideRegister()) d += instr.registerA + 1
-                } else {
-                    u += instr.registerA
-                    if (op == Opcode.IPUT_WIDE) u += instr.registerA + 1
-                    u += instr.registerB
-                }
-            }
-            is OneRegisterInstruction -> {
-                if (op == Opcode.CHECK_CAST) {
-                    u += instr.registerA
-                    d += instr.registerA
-                } else if (op.setsRegister()) {
-                    d += instr.registerA
-                    if (op.setsWideRegister()) d += instr.registerA + 1
-                } else {
-                    u += instr.registerA
-                    if (op == Opcode.RETURN_WIDE || op == Opcode.SPUT_WIDE) u += instr.registerA + 1
-                }
-            }
-        }
-
-        succs[i] = when {
-            op == Opcode.RETURN_VOID ||
-                op == Opcode.RETURN ||
-                op == Opcode.RETURN_WIDE ||
-                op == Opcode.RETURN_OBJECT ||
-                op == Opcode.THROW -> emptyList()
-            op == Opcode.GOTO || op == Opcode.GOTO_16 || op == Opcode.GOTO_32 ->
-                listOf((instr as BuilderOffsetInstruction).target.location.index)
-            instr is BuilderOffsetInstruction ->
-                listOfNotNull(
-                    (i + 1).takeIf { it < size },
-                    instr.target.location.index,
-                )
-            else -> listOfNotNull((i + 1).takeIf { it < size })
-        }
-    }
-
-    var changed = true
-    while (changed) {
-        changed = false
-        for (i in (size - 1) downTo 0) {
-            val newLive = mutableSetOf<Int>()
-            for (s in succs[i]) {
-                newLive += liveIn[s]
-            }
-            newLive -= defs[i]
-            newLive += uses[i]
-            if (newLive != liveIn[i]) {
-                liveIn[i] = newLive
-                changed = true
-            }
-        }
-    }
-
-    return liveIn[fromIndex]
 }

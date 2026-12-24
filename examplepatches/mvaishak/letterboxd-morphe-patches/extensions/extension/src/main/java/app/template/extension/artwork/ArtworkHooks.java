@@ -296,6 +296,10 @@ public final class ArtworkHooks {
         refreshProfiles();
     }
 
+    public static void refreshTitleLogos() {
+        refreshFilm(null, Type.LOGO);
+    }
+
     static void refreshFilm(String id, Type type) {
         if (type == null || type == Type.POSTER) {
             for (Map.Entry<View, Header> entry : new WeakHashMap<>(FILM_POSTERS).entrySet()) {
@@ -322,12 +326,17 @@ public final class ArtworkHooks {
                 if (poster.id.equals(current)) invokeDeclared(view, "applyState", state);
             }
         }
-        if (type == null || type == Type.BACKDROP) {
+        if (type == null || type == Type.BACKDROP || type == Type.LOGO) {
             for (Header header : new ArrayList<>(FILM_BACKDROPS.values())) {
                 if (id != null && !equal(id, header.id)) continue;
                 Fragment fragment = header.fragment.get();
                 Object binding = header.binding.get();
-                if (live(fragment, binding) && !equal(header.url, filmUrl(header.id, Type.BACKDROP))) {
+                if (!live(fragment, binding)) continue;
+                if (type != Type.BACKDROP) {
+                    Object title = field(binding, "titleViewMain");
+                    if (title instanceof TextView) TitleLogo.refresh((TextView) title);
+                }
+                if (type != Type.LOGO && !equal(header.url, filmUrl(header.id, Type.BACKDROP))) {
                     invokeDeclared(fragment, "configureBackdrop", binding, header.model);
                 }
             }

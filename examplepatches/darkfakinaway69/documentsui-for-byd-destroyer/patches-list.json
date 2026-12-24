@@ -1,0 +1,40 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
+  "version": "1.0.0",
+  "patches": [
+    {
+      "name": "Android 10 support",
+      "description": "Runs Google's Files (made for Android 12 and newer) on Android 10, as an ordinary app beside the system's file picker, with internal storage, Downloads, SD cards and USB drives.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.documentsui",
+          "name": "Files (Google DocumentsUI)",
+          "description": "Only version 17, build 370401260 (Android 12+, nodpi) is supported.",
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": "#1A73E8",
+          "signatures": [
+            "9a4b85344486ecf51ff805eb9d23179779beb7ec8191935aca67f0f409025297"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "17",
+              "versionCodes": {
+                "ARM64_V8A": 370401260,
+                "ARMEABI_V7A": 370401260,
+                "X86_64": 370401260,
+                "X86": 370401260
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": "Build 370401260"
+            }
+          ]
+        }
+      ],
+      "options": []
+    }
+  ]
+}

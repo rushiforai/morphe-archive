@@ -3,7 +3,6 @@ package xyz.urro.gboard;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.graphics.BitmapFactory;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
@@ -31,6 +30,10 @@ public final class ClipboardHooks {
     private static ClipCascadeClient client;
     private static final int REMOTE_HEADER = 127;
     private static final java.util.concurrent.ExecutorService IMAGE_IO = java.util.concurrent.Executors.newSingleThreadExecutor();
+    /** Must match the name the patch gives the original bind method. */
+    private static final String NATIVE_BIND = "urroNative_clipboardBind";
+    /** Native section headers by item type; index 0 is unused. */
+    private static final Map<Object, Object[]> headers = new WeakHashMap<>();
     private static final int SEND_TAG = 0x7e750002;
     private static volatile long ttl = 3600000;
     private static volatile int maximum = 5;
@@ -60,10 +63,17 @@ public final class ClipboardHooks {
         } catch (ReflectiveOperationException exception) { log(exception); }
     }
 
+    /** Connects as soon as the keyboard process runs, so clips arrive before the clipboard is opened. */
+    static void autostart(Context value) {
+        MAIN.postDelayed(() -> {
+            try { init(value); } catch (RuntimeException exception) { log(exception); }
+        }, 3000);
+    }
+
     private static Object field(Object value, String name) throws ReflectiveOperationException { return TranslationHooks.field(value, name); }
     private static Object call(Object value, String name, Class<?>[] types, Object... args) throws ReflectiveOperationException { return TranslationHooks.call(value, name, types, args); }
     private static void log(Exception exception) { android.util.Log.e("UrroGboard", "Clipboard integration failed", exception); }
-    private static int nativeSize(Object adapter) throws ReflectiveOperationException { return ((List<?>) field(adapter, "n")).size(); }
+    private static int nativeSize(Object adapter) throws ReflectiveOperationException { return ((List<?>) field(adapter, NativeApi.adapterItems())).size(); }
     private static List<ClipStore.Entry> snapshot(Object adapter) {
         List<ClipStore.Entry> value = adapters.get(adapter);
         if (value == null) { value = store.entries(ttl, maximum); adapters.put(adapter, value); }
@@ -71,10 +81,10 @@ public final class ClipboardHooks {
     }
 
     private static ClipboardRows rows(Object adapter) throws ReflectiveOperationException {
-        List<?> items = (List<?>) field(adapter, "n");
+        List<?> items = (List<?>) field(adapter, NativeApi.adapterItems());
         boolean visible = context != null && preferences(context).getBoolean("show_remote_clipboard", true);
         int[] types = new int[items.size()];
-        if (visible) for (int i = 0; i < types.length; i++) types[i] = ((Number) call(items.get(i), "g", new Class<?>[0])).intValue();
+        if (visible) for (int i = 0; i < types.length; i++) types[i] = ((Number) call(items.get(i), NativeApi.itemType(), new Class<?>[0])).intValue();
         return new ClipboardRows(types, visible ? snapshot(adapter).size() : 0, visible);
     }
 
@@ -104,7 +114,7 @@ public final class ClipboardHooks {
     /** Used by the patched getter, which keeps its stock registers. */
     public static int countOf(Object adapter) {
         try {
-            int stock = ((java.util.List<?>) field(adapter, "n")).size();
+            int stock = ((java.util.List<?>) field(adapter, NativeApi.adapterItems())).size();
             return count(adapter, stock);
         } catch (ReflectiveOperationException | RuntimeException exception) { log(exception); return 0; }
     }
@@ -113,7 +123,7 @@ public final class ClipboardHooks {
         try {
             long oldTtl = ttl;
             int oldMaximum = maximum;
-            init((Context) field(adapter, "e"));
+            init((Context) field(adapter, NativeApi.adapterContext()));
             if (oldTtl != ttl || oldMaximum != maximum) adapters.remove(adapter);
             if (!preferences(context).getBoolean("show_remote_clipboard", true)) return count;
             return rows(adapter).count();
@@ -140,29 +150,22 @@ public final class ClipboardHooks {
             ClipboardRows rows = rows(adapter);
             if (!rows.remote(position)) return false;
             if (position == rows.insertion) {
-                ((TextView) field(holder, "s")).setText(label(true));
-                call(holder, "F", new Class<?>[]{int.class}, View.VISIBLE);
-                ((View) field(holder, "t")).setVisibility(View.GONE);
+                ((TextView) field(holder, NativeApi.headerTitle())).setText(label(true));
+                call(holder, NativeApi.headerVisibility(), new Class<?>[]{int.class}, View.VISIBLE);
+                View edit = (View) field(holder, NativeApi.headerEdit());
+                if (edit != null) edit.setVisibility(View.GONE);
                 return true;
             }
             List<ClipStore.Entry> entries = snapshot(adapter);
             int index = position - rows.insertion - 1;
             if (index < 0 || index >= entries.size()) return true;
             ClipStore.Entry entry = entries.get(index);
-            TextView text = (TextView) field(holder, "t");
-            for (String name : new String[]{"E", "x", "D", "v", "w", "B"}) ((View) field(holder, name)).setVisibility(View.GONE);
-            ((View) field(holder, "u")).setVisibility(View.VISIBLE);
-            ((View) field(holder, "A")).setVisibility(View.VISIBLE);
-            ((View) field(holder, "z")).setVisibility(View.GONE);
-            if (entry.type.equals("image")) {
-                android.graphics.Bitmap preview = ClipImages.thumbnail(context, Uri.parse(entry.text));
-                ImageView image = (ImageView) field(holder, preview.getHeight() > preview.getWidth() ? "w" : "v");
-                image.setImageBitmap(preview);
-                image.setVisibility(View.VISIBLE);
-                ((View) field(holder, "x")).setVisibility(View.VISIBLE);
-                ((View) field(holder, "u")).setVisibility(View.INVISIBLE);
-            } else text.setText(entry.text);
-            View root = (View) field(holder, "a");
+            bindNatively(adapter, holder, nativeItem(adapter.getClass().getClassLoader(), entry), entry);
+            // Remote rows can't join native multi-select, which only knows its own list.
+            View checkbox = (View) field(holder, NativeApi.cardCheckbox());
+            View root = (View) field(holder, NativeApi.holderView());
+            if (checkbox != null && checkbox.getParent() instanceof View && checkbox.getParent() != root)
+                ((View) checkbox.getParent()).setVisibility(View.GONE);
             root.setContentDescription(entry.type.equals("image") ? "Image from other devices" : entry.text);
             root.setOnClickListener(view -> {
                 try {
@@ -178,75 +181,111 @@ public final class ClipboardHooks {
         } catch (Exception exception) { log(exception); return true; }
     }
 
+    /** Lends the item to Gboard's list for one bind, so remote cards look exactly like local ones. */
+    @SuppressWarnings("unchecked")
+    private static void bindNatively(Object adapter, Object holder, Object item, ClipStore.Entry entry) throws Exception {
+        if (entry.type.equals("image")) {
+            Map<Object, Object> thumbnails = (Map<Object, Object>) field(adapter, NativeApi.adapterBitmaps());
+            Object cached = thumbnails.get(entry.text);
+            if (!(cached instanceof android.graphics.Bitmap) || ((android.graphics.Bitmap) cached).isRecycled()) {
+                // A missing file still gets a card, so it can be deleted.
+                try { thumbnails.put(entry.text, ClipImages.thumbnail(context, Uri.parse(entry.text))); }
+                catch (java.io.IOException | RuntimeException exception) { log(exception); }
+            }
+        }
+        List<Object> items = (List<Object>) field(adapter, NativeApi.adapterItems());
+        int position = items.size();
+        items.add(item);
+        try {
+            for (Class<?> type = holder.getClass(); ; type = type.getSuperclass()) {
+                if (type == null) throw new NoSuchMethodException(NATIVE_BIND);
+                try { call(adapter, NATIVE_BIND, new Class<?>[]{type, int.class}, holder, position); break; }
+                catch (NoSuchMethodException ignored) { }
+            }
+        } finally { items.remove(position); }
+    }
+
     /** Called after native binding; header 1 remains Gboard's own header with just a new label. */
     public static void localBound(Object adapter, Object holder, int position) {
         try {
-            List<?> items = (List<?>) field(adapter, "n");
+            List<?> items = (List<?>) field(adapter, NativeApi.adapterItems());
             if (position >= items.size()) return;
             Object item = items.get(position);
-            if (((Number) call(item, "g", new Class<?>[0])).intValue() == 1) ((TextView) field(holder, "s")).setText(label(false));
+            int type = ((Number) call(item, NativeApi.itemType(), new Class<?>[0])).intValue();
+            if (type < 1 || type > 3) return;
+            Object[] sections = headers.get(adapter);
+            if (sections == null) { sections = new Object[4]; headers.put(adapter, sections); }
+            sections[type] = new java.lang.ref.WeakReference<>(holder);
+            if (type == 1) ((TextView) field(holder, NativeApi.headerTitle())).setText(label(false));
         } catch (ReflectiveOperationException exception) { log(exception); }
+    }
+
+    private static Object header(Object adapter, int type) {
+        Object[] sections = headers.get(adapter);
+        return sections == null || type < 1 || type > 3 || sections[type] == null ? null : ((java.lang.ref.WeakReference<?>) sections[type]).get();
     }
 
     public static void sticky(Object adapter) {
         try {
             if (context == null) return;
-            Object recycler = field(adapter, "j");
+            Object recycler = field(adapter, NativeApi.adapterRecycler());
             if (recycler == null) return;
-            Object layout = field(recycler, "l");
+            Object layout = field(recycler, NativeApi.recyclerLayout());
+            if (layout == null) return;
             String positionsMethod = NativeApi.visiblePositions();
             int[] positions = (int[]) (positionsMethod.endsWith("[]")
                     ? call(layout, positionsMethod.substring(0, positionsMethod.length() - 2), new Class<?>[]{int[].class}, (Object) null)
                     : call(layout, positionsMethod, new Class<?>[0]));
-            if (positions.length == 0 || positions[0] < 0) return;
+            if (positions == null || positions.length == 0 || positions[0] < 0) return;
             ClipboardRows rows = rows(adapter);
             boolean remote = rows.remote(positions[0]);
             int section = 0;
             if (!remote) {
-                List<?> items = (List<?>) field(adapter, "n");
+                List<?> items = (List<?>) field(adapter, NativeApi.adapterItems());
                 for (int i = Math.min(rows.nativePosition(positions[0]), items.size() - 1); i >= 0; i--) {
-                    section = ((Number) call(items.get(i), "g", new Class<?>[0])).intValue();
+                    section = ((Number) call(items.get(i), NativeApi.itemType(), new Class<?>[0])).intValue();
                     if (section != 0) break;
                 }
             }
-            Object selected = section >= 1 && section <= 3 ? field(adapter, section == 1 ? "B" : section == 2 ? "C" : "D") : null;
+            Object selected = header(adapter, section);
             Object keyboard = field(adapter, NativeApi.adapterKeyboard());
-            TextView sticky = (TextView) field(keyboard, "f");
+            TextView sticky = (TextView) field(keyboard, NativeApi.stickyTitle());
             if (sticky != null) {
                 if (remote) sticky.setText(label(true));
                 else if (section == 1) sticky.setText(label(false));
-                else if (selected != null) sticky.setText(((TextView) field(selected, "s")).getText());
+                else if (selected != null) sticky.setText(((TextView) field(selected, NativeApi.headerTitle())).getText());
             }
             boolean editing = false;
-            for (String name : new String[]{"B", "C", "D"}) {
-                Object header = field(adapter, name);
+            for (int type = 1; type <= 3; type++) {
+                Object header = header(adapter, type);
                 if (header != null) {
-                    View edit = (View) field(header, "t");
+                    View edit = (View) field(header, NativeApi.headerEdit());
                     if (edit != null) { editing |= edit.getVisibility() == View.VISIBLE; edit.setVisibility(View.GONE); }
                 }
             }
-            if (!remote && editing && selected != null) ((View) field(selected, "t")).setVisibility(View.VISIBLE);
-            Object recent = field(adapter, "B");
-            if (recent != null) ((TextView) field(recent, "s")).setText(label(false));
+            if (!remote && editing && selected != null) ((View) field(selected, NativeApi.headerEdit())).setVisibility(View.VISIBLE);
+            Object recent = header(adapter, 1);
+            if (recent != null) ((TextView) field(recent, NativeApi.headerTitle())).setText(label(false));
         } catch (ReflectiveOperationException | RuntimeException exception) { log(exception); }
     }
 
     private static Object nativeItem(ClassLoader loader, ClipStore.Entry entry) throws ReflectiveOperationException {
         Class<?> builderClass = Class.forName(NativeApi.builderClass(), true, loader);
         Object builder = builderClass.getConstructor().newInstance();
-        builderClass.getField("a").setLong(builder, entry.id);
-        Class<?> instant = Class.forName("j$.time.Instant", true, loader);
-        builderClass.getField("b").set(builder, instant.getMethod("ofEpochMilli", long.class).invoke(null, entry.time));
-        if (entry.type.equals("image")) call(builder, "g", new Class<?>[]{Uri.class}, Uri.parse(entry.text));
-        else call(builder, "f", new Class<?>[]{String.class}, entry.text);
+        builderClass.getField(NativeApi.builderId()).setLong(builder, entry.id);
+        java.lang.reflect.Field time = builderClass.getField(NativeApi.builderTime());
+        Class<?> instant = time.getType();
+        time.set(builder, instant.getMethod("ofEpochMilli", long.class).invoke(null, entry.time));
+        if (entry.type.equals("image")) call(builder, NativeApi.builderUri(), new Class<?>[]{Uri.class}, Uri.parse(entry.text));
+        else call(builder, NativeApi.builderText(), new Class<?>[]{String.class}, entry.text);
         Object item = Class.forName(NativeApi.itemClass(), true, loader).getConstructor(builderClass).newInstance(builder);
-        call(item, "k", new Class<?>[]{boolean.class}, entry.pinned);
+        call(item, NativeApi.itemPinned(), new Class<?>[]{boolean.class}, entry.pinned);
         return item;
     }
 
     public static void popup(Object popup, View root) {
         try {
-            Object item = field(popup, "a");
+            Object item = field(popup, NativeApi.popupItem());
             if (item == null) return;
             View delete = deleteRow(root);
             if (delete == null || !(delete.getParent() instanceof LinearLayout)) return;
@@ -286,8 +325,8 @@ public final class ClipboardHooks {
             row.addView(label, new LinearLayout.LayoutParams((LinearLayout.LayoutParams) nativeText.getLayoutParams()));
             row.setOnClickListener(view -> {
                 try {
-                    String text = (String) call(item, "i", new Class<?>[0]);
-                    String uri = (String) call(item, "j", new Class<?>[0]);
+                    String text = (String) call(item, NativeApi.itemText(), new Class<?>[0]);
+                    String uri = (String) call(item, NativeApi.itemUri(), new Class<?>[0]);
                     if (text.isEmpty() && !uri.isEmpty()) sendImage(view, Uri.parse(uri));
                     else send(view, text, "text");
                 } catch (ReflectiveOperationException exception) { log(exception); }
@@ -405,9 +444,9 @@ public final class ClipboardHooks {
         new ClipStore(value).clear();
         if (store != null) refresh();
     }
-    static String status() { return client == null ? "Open the clipboard to connect" : client.status; }
+    static String status() { return client == null ? "Not connected" : client.status; }
     static void settingsChanged() {
-        if (client != null) { if (preferences(context).getBoolean("clipcascade_enabled", true)) client.start(); else client.stop(); }
+        if (client != null) { if (preferences(context).getBoolean("clipcascade_enabled", true)) client.retry(); else client.stop(); }
         refresh();
     }
     private static void refresh() {

@@ -36,7 +36,7 @@ final class TsEnergyReader implements BydBatterySource {
     /** The DiLink 3 SDK's code for km and kWh/100 km, which the samples carry. */
     private static final int METRIC_UNIT = 1;
     /** TS's code for km (com.ts.lib.cluster's NaviDistanceUnit: 0 km, 1 miles) and, on the Sealion 7, kWh/100 km. */
-    private static final int TS_METRIC_UNIT = 0;
+    private static final int TS_METRIC_UNIT = 0, TS_MILES_UNIT = 1;
     /** Unbound polls (10 s each) between connect attempts. */
     private static final int RECONNECT_POLLS = 3;
     /** The offer's lists stay small in the report. */
@@ -130,7 +130,7 @@ final class TsEnergyReader implements BydBatterySource {
         // Its finer counter's meaning is not known on DiLink 5.
         sample.raw = -1;
         // In the DiLink 3 SDK's codes; with any other TS code nothing is learned and the car's average is unused.
-        sample.mileageUnit = mileageUnit == TS_METRIC_UNIT ? METRIC_UNIT : -1;
+        sample.mileageUnit = mileageUnit == TS_METRIC_UNIT ? METRIC_UNIT : mileageUnit == TS_MILES_UNIT ? BydCarUnits.MILES_CODE : -1;
         sample.consumptionUnit = consumptionUnit == TS_METRIC_UNIT ? METRIC_UNIT : -1;
         if (sample.consumptionUnit == METRIC_UNIT) sample.totalConsumptionKwhPer100Km = BydEnergyReader.validConsumption(consumption);
         sample.telemetryStatus = "source=ts_car_adapter;ts_consumption_unit=" + consumptionUnit + ";ts_mileage_unit=" + mileageUnit

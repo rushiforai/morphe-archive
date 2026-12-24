@@ -19,7 +19,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * An addon's audio, streamed (BitChord's AudioCache): read in 1 MB ranges as the player or the
+ * An addon's audio, streamed (upstream's AudioCache): read in 1 MB ranges as the player or the
  * fit asks for them, kept on disk across plays (a sparse file and which of its chunks are in), and
  * trimmed oldest first past MAX_BYTES. Nothing fetches the whole file: only what is read is fetched.
  */

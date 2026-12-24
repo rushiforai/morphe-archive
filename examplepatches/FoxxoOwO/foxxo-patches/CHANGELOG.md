@@ -1,3 +1,9 @@
+## [1.13.4](https://github.com/FoxxoOwO/foxxo-patches/compare/v1.13.3...v1.13.4) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* **vampiresurvivors:** update all-DLC unlock to 1.17.129 ([#19](https://github.com/FoxxoOwO/foxxo-patches/issues/19)) ([f7a72a2](https://github.com/FoxxoOwO/foxxo-patches/commit/f7a72a2f708a5ba6bcf7787d4747fddb8ed88c70))
+
 ## [1.13.3](https://github.com/FoxxoOwO/foxxo-patches/compare/v1.13.2...v1.13.3) (2026-12-15)
 
 ### 🐛 Bug Fixes

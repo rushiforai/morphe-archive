@@ -385,14 +385,13 @@ public final class ZaloEnv {
         try {
             Class<?> langCls = ZaloReflectCache.findClass("x8s");
             java.lang.reflect.Field langField = ZaloReflectCache.findPublicField(langCls, "b");
-            if (langField == null) {
-                throw new NoSuchFieldException("x8s.b");
+            if (langField != null) {
+                Object language = langField.get(null);
+                if ("vi".equals(language)) return true;
+                if ("en".equals(language) || "tr".equals(language)) return false;
             }
-            Object language = langField.get(null);
-            if ("vi".equals(language)) return true;
-            if ("en".equals(language) || "tr".equals(language)) return false;
         } catch (ReflectiveOperationException | SecurityException failure) {
-            ZaxorLog.swallowedOnce(caller, "ZaloEnv", "Zalo language unavailable (x8s.b), using system locale", failure);
+            ZaxorLog.swallowedOnce(caller, "ZaloEnv", "Zalo language unavailable, using system locale", failure);
         }
         java.util.Locale locale = primaryConfigLocale(context);
         if (locale != null && locale.getLanguage() != null && !locale.getLanguage().isEmpty()) {

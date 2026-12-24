@@ -14,6 +14,7 @@ import static app.morphe.extension.shared.utils.StringRef.str;
 import android.app.Activity;
 import android.content.Context;
 import android.net.Uri;
+import android.widget.ImageView;
 
 import androidx.annotation.Nullable;
 
@@ -38,6 +39,10 @@ public final class OfflineReplayHooks {
     /** Enabled by the patch only after every hook of the version is in place. */
     public static boolean supported() {
         return false;
+    }
+
+    public static void playerThumbnail(ImageView thumbnail) {
+        if (enabled()) OfflinePlayerCover.bind(thumbnail);
     }
 
     /** Schedule index loading before a tap or automatic resume can reach the playback gate. */

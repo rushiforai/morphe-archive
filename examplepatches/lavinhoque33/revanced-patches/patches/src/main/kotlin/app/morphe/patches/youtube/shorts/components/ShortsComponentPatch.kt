@@ -4,6 +4,7 @@
  * https://github.com/MorpheApp/morphe-patches
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
+ * Modified by lavin33, 2026-12-04
  */
 
 /*
@@ -132,6 +133,8 @@ import app.morphe.patches.youtube.utils.playservice.is_21_25_or_greater
 import app.morphe.patches.youtube.utils.playservice.is_21_39_or_greater
 import app.morphe.patches.youtube.utils.playservice.is_21_49_or_greater
 import app.morphe.patches.youtube.utils.playservice.versionCheckPatch
+import app.morphe.patches.youtube.utils.proto.elementProtoParserHookPatch
+import app.morphe.patches.youtube.utils.proto.hookElement
 import app.morphe.patches.youtube.utils.resourceid.bottomBarContainer
 import app.morphe.patches.youtube.utils.resourceid.likeTapFeedbackCairo
 import app.morphe.patches.youtube.utils.resourceid.reelDynRemix
@@ -1585,6 +1588,7 @@ val shortsComponentPatch = bytecodePatch(
         shortsToolBarPatch,
 
         commandRouterHookPatch,
+        elementProtoParserHookPatch,
         engagementPanelHookPatch,
         lithoFilterPatch,
         lithoLayoutPatch,
@@ -1918,12 +1922,13 @@ val shortsComponentPatch = bytecodePatch(
 
         // endregion
 
-        // region Disable experimental Shorts flags
+        // region Shorts overlay renderer
 
-        // Flags might be present in earlier targets, but they are not found in 19.47.53.
-        // If these flags are forced on, the experimental layout is still not used, and
-        // it appears the features requires additional server side data to fully use.
-        if (is_20_07_or_greater) {
+        // 21.49 uses native CSS templates. Leave both player flags under YouTube's control and
+        // filter the overlay model itself. Earlier versions still use the Litho filters.
+        if (is_21_49_or_greater) {
+            hookElement("$BUTTON_FILTER_CLASS_DESCRIPTOR->hidePlayerOverlayComponents([B)[B")
+        } else if (is_20_07_or_greater) {
             // Experimental Shorts player uses Android native buttons and not Litho,
             // and the layout is provided by the server.
             //
@@ -1938,7 +1943,7 @@ val shortsComponentPatch = bytecodePatch(
             renderNextUIFeatureFlagFingerprint.method.returnLate(false)
         }
 
-        // endregion Disable experimental Shorts flags.
+        // endregion Shorts overlay renderer
 
         addLithoFilter(BUTTON_FILTER_CLASS_DESCRIPTOR)
 

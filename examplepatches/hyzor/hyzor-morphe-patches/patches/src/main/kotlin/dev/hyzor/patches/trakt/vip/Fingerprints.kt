@@ -3,7 +3,7 @@
  * https://github.com/ineednotitle/Proteus-Patches
  *
  * Ported from the Trakt "Unlock VIP" patch in Proteus-Patches (GPLv3),
- * re-resolved for 3.32.0.
+ * re-resolved for 3.34.1.
  */
 
 package dev.hyzor.patches.trakt.vip
@@ -19,11 +19,11 @@ import dev.hyzor.patches.trakt.shared.Constants.USER_IS_VIP
  * from parsed data (`User.Companion.a(am6)` maps the API model through it; 3.28.0 called it
  * `UserKt.a(User.Companion, i86)`).
  *
- * 3.32.0's field layout, as spelled out by `User.toString()`:
+ * 3.34.1's field layout, as spelled out by `User.toString()`:
  *
  *   `a=Ids`, `b..f=Strings`, `g=isPrivate(Z)`, `h=isVip(Z)`, `i=isVipEp(Z)`,
  *   `j=isVipOg(Z)`, `k=vipYears(Integer)`, `l=isDirector(Z)`, `m=Images`,
- *   `n=Streamings`, `o=Settings`, `p=VipVeteran`
+ *   `n=Streamings`, `o=Settings`, `p=VipVeteran`, `q=joinedAt(String)`
  *
  * The parameter list is the anchor (the class name is kept by `@Serializable`), so a model
  * reshuffle fails the fingerprint rather than forcing the wrong boolean. `isVip` is the 8th
@@ -32,9 +32,8 @@ import dev.hyzor.patches.trakt.shared.Constants.USER_IS_VIP
  *
  * 3.32.0 inserted `k` (`vipYears`) between `j` and `l`, adding one `Integer` parameter to
  * both constructors and pushing every later field one letter on (`isDirector` is `l`, the
- * `VipVeteran` is `p`). It does not move `h`: the store the patch rewrites is unchanged
- * (still the fifth boolean parameter, still stored from `v8` in the primary constructor),
- * only the argument list grew after it.
+ * `VipVeteran` is `p`). 3.34.1 appends `q` (`joinedAt`, a `String`) after `p`; `h` does not
+ * move, only the argument list grows a trailing `String`.
  */
 object UserConstructorFingerprint : Fingerprint(
     definingClass = USER,
@@ -54,6 +53,7 @@ object UserConstructorFingerprint : Fingerprint(
         "Ltv/trakt/trakt/common/model/User\$Streamings;",
         "Ltv/trakt/trakt/common/model/User\$Settings;",
         "Ltv/trakt/trakt/common/model/VipVeteran;",
+        "Ljava/lang/String;",
     ),
     filters = listOf(
         // iput-boolean p8, p0, Ltv/trakt/trakt/common/model/User;->h:Z
@@ -96,6 +96,7 @@ object UserSerializerConstructorFingerprint : Fingerprint(
         "Ltv/trakt/trakt/common/model/User\$Streamings;",
         "Ltv/trakt/trakt/common/model/User\$Settings;",
         "Ltv/trakt/trakt/common/model/VipVeteran;",
+        "Ljava/lang/String;",
     ),
     filters = listOf(
         // iput-boolean p9, p0, Ltv/trakt/trakt/common/model/User;->h:Z

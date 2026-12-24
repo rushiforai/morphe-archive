@@ -6,7 +6,7 @@ import org.w3c.dom.Element
 import semicoloncolonel.mobilestream.patches.dealseek.shared.Constants
 
 // ─────────────────────────────────────────────────────────────────────────────
-// DealSeek 1.64.0 — Dark mode (OPT-IN, default OFF).
+// DealSeek 1.64.0 — Dark mode.
 //
 // DealSeek draws every screen with light colors and has no dark palette.
 // Android's Force Dark darkens a light app while the phone is in dark mode,
@@ -21,7 +21,6 @@ val darkModePatch = resourcePatch(
     name = "Dark mode",
     description = "Lets Android darken the app while the phone is in dark mode. " +
         "Android picks the colors, so some screens may look different from a designed dark theme.",
-    default = false,
 ) {
     category("Interface")
     compatibleWith(Constants.COMPATIBILITY)

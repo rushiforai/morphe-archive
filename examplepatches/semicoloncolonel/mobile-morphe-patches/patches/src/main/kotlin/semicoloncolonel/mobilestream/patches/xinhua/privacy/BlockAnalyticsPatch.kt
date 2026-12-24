@@ -20,9 +20,8 @@ import semicoloncolonel.mobilestream.patches.shared.privacy.blockTrackersAtDns
 
 @Suppress("unused")
 val blockAnalyticsPatch = bytecodePatch(
-    name = "Block analytics & tracking",
+    name = "Block Xinhua News analytics & tracking",
     description = "Stops the app's analytics, attribution, and audience-measurement services.",
-    default = false,
 ) {
     category("Privacy")
     compatibleWith(Constants.COMPATIBILITY)

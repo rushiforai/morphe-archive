@@ -15,7 +15,7 @@ html.inapp .menutitle { display: none; flex: 1; min-width: 0; padding-left: 0; f
 html.inapp.menupage .appbar:not(.barmorph) > .menutitle { display: block; }
 html.inapp.menupage .appbar:not(.barmorph) > :is(.secpill, #btnReset, .seg) { display: none; }
 html.inapp.menupage #pickScrim { display: none; }
-html.inapp.menupage .editor { visibility: hidden; }
+html.inapp.menupage .editor { content-visibility: hidden; }
 html.inapp #picker { left: 0; right: 0; top: var(--abh, 56px); bottom: 0; max-height: none; border-radius: 0; box-shadow: none; background: var(--m-bg); padding: 8px 12px 12px; transform: none; display: flex; flex-direction: column; overscroll-behavior: contain; }
 html.inapp #picker.open { transform: none; }
 html.inapp #pickGrid { flex: 1 0 auto; display: flex; flex-direction: column; gap: 8px; }
@@ -47,8 +47,14 @@ html.inapp .appbar > .baroff { margin-left: 0; } /* Disable redesign right of th
    menu Nov 29, the top bar Nov 30, the list Dec 6) and never on the emulator or a desktop, so the layers no longer
    depend on how fast a device draws: the screen (card growth, Back swipe), the card menu (its growth out of the Back
    arrow, the Back swipe), the preview and the list (tab slides, base.css) are layers at rest too. */
-html.inapp .editor, html.inapp #picker { will-change: transform; }
+html.inapp .editor, html.inapp #picker { will-change: opacity; }
+/* (opacity, not transform: either keeps the layer, but one kept for transform is painted at one place and size while it
+   rests, at others as a motion starts and again as it ends, and everything in it is painted anew each time: a Back painted
+   85 pieces of the menu and the bar, now 55) */
 html.inapp #stage { will-change: opacity, transform; }
+/* the menu's cards too: without it a press, and the end of the menu's own growth, put each card into the menu's picture
+   and took it out again, and the whole menu was painted two or three times in every tap (tools/regress/checks/24.js) */
+html.inapp #pickGrid .pick { will-change: opacity; }
 /* (what lies in the menu is reached from the menu, [data-still], not from <html>: a rule for "everything" under a class of
    <html> makes the browser work out the style of every element of the page each time that class comes or goes, 1766
    elements twice at the end of each Back, 11 ms and 7 ms headless) */
@@ -80,7 +86,7 @@ html.inapp.cardgrow .growlater { visibility: hidden; }
    bent as it lands. Its own mark (data-lite, never set at Full), for the reason given at peekreset */
 html.inapp .app[data-lite] :is(.editor, .appbar), html.inapp .app[data-lite] :is(.editor, .appbar) :is(*, *::before, *::after) { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 html.inapp .app[data-lite] :is(.editor, .appbar) .lenscopy { visibility: hidden !important; }
-html.inapp.menupage.menupop .editor { visibility: visible; } /* under the menu growing out of the Back arrow (setMenu) */
+html.inapp.menupage.menupop .editor { content-visibility: visible; } /* under the menu growing out of the Back arrow (setMenu) */
 /* the bar between the screen's and the menu's (barMorph, app-post.js): the screen's layout, Reset order at its menu place */
 html.inapp .appbar.barmorph > :is(.barord, .baroff) { display: inline-flex; position: absolute; }
 /* the top bar's parts keep a layer of their own: their fade-in with a card's growth ending used to change the
@@ -89,7 +95,9 @@ html.inapp .appbar.barmorph > :is(.barord, .baroff) { display: inline-flex; posi
 html.inapp .appbar > .secpill, html.inapp .appbar > #btnReset, html.inapp .appbar > .seg, html.inapp .appbar > .barord, html.inapp .appbar > .baroff, html.inapp .appbar > .menutitle { will-change: opacity; }
 /* a card's growth: the card's shape is cut on the content (cardGrow), so the content carries the background */
 html.inapp.cardgrow .phone .editor { background: none !important; }
-html.inapp.cardgrow #scroller { background: var(--m-bg); }
-html.inapp.cardgrow .phone.theme-glass #scroller { background-color: var(--g-bg); background-image: var(--g-bg-img); background-size: var(--g-art-w, 100%) var(--g-art-h, 100%); background-position: 0 calc(-1 * var(--g-art-y, 0px)); background-repeat: no-repeat; }
-html.inapp.cardgrow .phone.theme-glass .app > .editor > #scroller { --g-art-y: calc(var(--g-art-top, 0px) + var(--abh, 56px)); } /* (--g-art-y is not inherited, glass.css) */
-html.inapp.cardgrow .phone.theme-glass .app.barhidden > .editor > #scroller { --g-art-y: var(--g-art-top, 0px); }
+/* (on a part of its own, as big as the screen and with straight edges, cut by the content's round corners: painted on
+   #scroller itself the corners were part of its picture, and the whole screen was painted again when they go square) */
+html.inapp.cardgrow #scroller::before { content: ""; position: absolute; inset: 0; z-index: -1; will-change: transform; background: var(--m-bg); }
+html.inapp.cardgrow .phone.theme-glass #scroller::before { background-color: var(--g-bg); background-image: var(--g-bg-img); background-size: var(--g-art-w, 100%) var(--g-art-h, 100%); background-position: 0 calc(-1 * var(--g-art-y, 0px)); background-repeat: no-repeat; }
+html.inapp.cardgrow .phone.theme-glass .app > .editor > #scroller::before { --g-art-y: calc(var(--g-art-top, 0px) + var(--abh, 56px)); } /* (--g-art-y is not inherited, glass.css) */
+html.inapp.cardgrow .phone.theme-glass .app.barhidden > .editor > #scroller::before { --g-art-y: var(--g-art-top, 0px); }

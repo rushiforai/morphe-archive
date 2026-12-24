@@ -72,7 +72,7 @@ private fun MutableMethod.signalsStartup(): Boolean = implementation?.instructio
 
 @Suppress("unused")
 val blockAnalyticsPatch: BytecodePatch = bytecodePatch(
-    name = "Block analytics & tracking",
+    name = "Block CNN analytics & tracking",
     description = "Blocks the tracking you choose in the patch options.",
 ) {
     category("Privacy")

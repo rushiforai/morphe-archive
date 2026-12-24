@@ -38,6 +38,8 @@ internal val pluginGates = mapOf(
             "com.facebook.messaging.friending.plugins.friendrequestinboxunit.FriendingFriendrequestinboxunitKillSwitch",
         ),
     ),
+    // One gate since 591, the unit's item supplier. 590 also gave the unit's divider binder its own; 591 copied that one
+    // and the unit's other binders into the inbox's shared section binder, which only meets the unit the supplier made.
     "growth" to PluginGate(
         setOf(
             "com.facebook.messaging.friending.plugins.growthpromotioninboxunit.FriendingGrowthpromotioninboxunitKillSwitch",

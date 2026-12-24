@@ -19,12 +19,6 @@ Every patch is on by default. Morphe Manager groups them by category.
 | Theme | Material You | Uses your wallpaper's colors (Android 12+): the app's greens become the wallpaper accent, and its teal backgrounds and cards become the dark surface colors. |
 | Theme | Themed icon | Adds the themed (monochrome) app icon of Android 13 and later, which follows the wallpaper colors. |
 
-## How the unlock works
-
-The unlock happens on your phone only; no purchase is faked on the server. Features whose content
-the server only hands to paying accounts may not work, such as Qalbox videos and some Qur'an
-reciters and narrators: their rows can still show the Premium badge or do nothing when tapped.
-
 ## Material You
 
 The app is dark only, so only the dark palette is themed. Server-drawn content keeps its own

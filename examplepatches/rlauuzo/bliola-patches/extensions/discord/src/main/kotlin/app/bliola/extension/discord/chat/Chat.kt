@@ -7,6 +7,7 @@ package app.bliola.extension.discord.chat
 
 import android.text.format.DateFormat as AndroidDateFormat
 import android.text.format.DateUtils
+import app.bliola.extension.discord.phoenix.viewIdSet
 import app.bliola.extension.discord.settings.Switch
 import app.reseam.discord.phoenix.WireValue
 import app.reseam.discord.phoenix.snowflakeTime
@@ -24,7 +25,6 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
-import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 
 private const val REVEAL_SPOILERS = "reveal_spoilers"
@@ -36,7 +36,8 @@ internal val MESSAGE_LIST = view { kind("list"); contains(MESSAGE_ROW) }
 private val DELETE = view { accessibilityId("message.actions.delete") }
 private val MASKED_LINK_WARNING = view { matching(ALERT); contains(view { accessibilityId("masked-link-url") }) }
 private val SEARCH_RESULT_HEADER = view { precedes(view { accessibilityId("message-row-chat-item") }) }
-private val SEARCH_RESULT_TIME = SearchResult.part(view { matching(TEXT); follows(view { child(TEXT) }); within(SEARCH_RESULT_HEADER) })
+// Part tests its owner last, so it comes first here too, before sibling walks that would run for every text in the app.
+private val SEARCH_RESULT_TIME = SearchResult.part(view { matching(TEXT); within(SearchResult.match); follows(view { child(TEXT) }); within(SEARCH_RESULT_HEADER) })
 private val BIO = view { matching(TEXT); has(View::selectable, false); within(view { accessibilityId("profile-tab-pages") }) }
 private val STATUS = view { matching(TEXT); on("textTruncated"); within(view { accessibilityId("profile-scroll") }) }
 
@@ -52,10 +53,10 @@ fun instantChatJumps(switch: Switch) = switch.gated {
     }
 }
 
-// Performs Discord's own Reveal spoilers, the action its screen reader offers only on a message with spoilers.
+// Performs Discord's own Reveal spoilers, which a screen reader gets as an action of each row with spoilers.
 fun revealSpoilers(switch: Switch) = switch.gated {
-    val revealed = ConcurrentHashMap.newKeySet<Int>()
-    Views.edit(view { offers(REVEAL_SPOILERS); within(MESSAGE_ROW) }) {
+    val revealed = viewIdSet()
+    Views.edit(view { offers(REVEAL_SPOILERS) }) {
         if (revealed.add(id)) Views.perform(this, REVEAL_SPOILERS)
     }
 }

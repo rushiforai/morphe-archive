@@ -840,6 +840,8 @@ public final class ShoppingAdsFilter {
             "feature.pay.wPlusAcquisitionBanner.enabled",
             "feature.returns.lmd.wplusAcquisition.enabled",
             "account.nonMemberWPlusBanner.enabled",
+            "account.walmartPlus.flexibleNBA.enabled",
+            "feature.membership.benefitEngagementPage.enabled",
             "cxo.walmartPlus.eaOffer.signUpBanner.enabled",
             "bookSlot.walmartPlusIntegratedSignUp.enabled",
             "feature.membership.plusUpsCancellationSurvey.enabled");
@@ -861,6 +863,7 @@ public final class ShoppingAdsFilter {
             "tooltip.homepage.quickadd",
             "tooltip.myitems.nav",
             "tooltip.homepage.storeselector",
+            "tooltip.home.wellness",
             "cart.onboardingTooltip.enabled",
             "search.feature.instoreFilterCoachmark.enabled",
             "feature.search.onBoarding",

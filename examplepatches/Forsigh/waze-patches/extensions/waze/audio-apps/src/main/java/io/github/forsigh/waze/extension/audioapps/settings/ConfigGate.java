@@ -33,6 +33,9 @@ public final class ConfigGate {
 
     /** True when the row that owns [key] is still on. Unknown keys stay on: that is the old behaviour. */
     public static boolean isOn(String key) {
+        if (ForsighSettings.KEY_GOOGLE_TRAFFIC.equals("cfg_" + key) && !stockTrafficHidden) {
+            return false;
+        }
         try {
             // Keys of the driving assistant follow its own switches (off by default), not a patch row.
             Boolean drive = io.github.forsigh.waze.extension.audioapps.drive.DriveConfig.gate(key);
@@ -47,6 +50,23 @@ public final class ConfigGate {
         }
     }
 
+    /** True while the Google traffic layer is drawn; Waze's own layer is hidden only then. */
+    private static volatile boolean stockTrafficHidden;
+
+    /**
+     * Called by the Google traffic extension when its layer appears on or leaves the map (offline, a
+     * failed download, a wide zoom, the switch off): Waze's own traffic goes and comes back with it.
+     */
+    public static void hideStockTraffic(boolean hidden) {
+        stockTrafficHidden = hidden;
+        try {
+            Class.forName("com.waze.ConfigManager").getMethod("uaNativeOverrides").invoke(null);
+            Log.i(TAG, "Waze's own traffic " + (hidden ? "hidden" : "back"));
+        } catch (Throwable t) {
+            Log.w(TAG, "stock traffic: " + t);
+        }
+    }
+
     /** Whether [key]'s row applies before the user has touched its switch. */
     public static boolean defaultOn(String key) {
         String[] row = row(key);
@@ -55,7 +75,7 @@ public final class ConfigGate {
 
     public static Boolean boolOrNull(String key) {
         String[] row = row(key);
-        if (row == null || !isOn(key)) {
+        if (row == null || !isOn(key) || Boolean.TRUE.equals(READING.get())) {
             return null;
         }
         String chosen = ForsighSettings.value(key);
@@ -64,7 +84,7 @@ public final class ConfigGate {
 
     public static Long longOrNull(String key) {
         String[] row = row(key);
-        if (row == null || !isOn(key)) {
+        if (row == null || !isOn(key) || Boolean.TRUE.equals(READING.get())) {
             return null;
         }
         String chosen = ForsighSettings.value(key);
@@ -75,9 +95,14 @@ public final class ConfigGate {
         }
     }
 
+    /** Whether Waze's service is to be in the foreground: Waze's own answer, or always while the keep alive row is on. */
+    public static boolean foreground(boolean wanted) {
+        return wanted || longOrNull("CONFIG_VALUE_POWER_BACKGROUND_TIMEOUT_MS") != null;
+    }
+
     public static String stringOrNull(String key) {
         String[] row = row(key);
-        if (row == null || !isOn(key)) {
+        if (row == null || !isOn(key) || Boolean.TRUE.equals(READING.get())) {
             return null;
         }
         String chosen = ForsighSettings.value(key);
@@ -94,9 +119,13 @@ public final class ConfigGate {
      * The native sync writes a forced value into Waze's native config store, and Waze saves that store.
      * Leaving the key alone once its row is off kept the forced value for good: with "Keyboard while
      * driving" off, the 999 km/h threshold stayed and the "don't type while driving" warning never came
-     * back. So the sync asks here: the forced value while the row is on, Waze's own default once when
-     * the row has just been turned off (only for a key this build wrote), then nothing.
+     * back. So the sync asks here: the forced value while the row is on, the value Waze held before
+     * (from its server or the user's own setting) once when the row has just been turned off (only for
+     * a key this build wrote), then nothing. Without a value kept from before: Waze's default.
      */
+
+    /** Set while Waze's own value is read through its patched getter, which then answers unforced. */
+    private static final ThreadLocal<Boolean> READING = new ThreadLocal<>();
 
     public static Boolean nativeBool(String key) {
         Object value = nativeValue(key, boolOrNull(key));
@@ -119,6 +148,7 @@ public final class ConfigGate {
             boolean written = ForsighSettings.flag(mark, false);
             if (forced != null) {
                 if (!written) {
+                    ForsighSettings.storeText(BEFORE + key, current(key));
                     ForsighSettings.storeFlag(mark, true);
                 }
                 return forced;
@@ -128,16 +158,74 @@ public final class ConfigGate {
             }
             ForsighSettings.storeFlag(mark, false);
             Object config = Class.forName("com.waze.config.ConfigValues").getField(key).get(null);
-            // com.waze.config.f.f(): the value the config falls back to, as declared in ConfigValues.
-            java.lang.reflect.Method fallback = Class.forName("com.waze.config.f").getDeclaredMethod("f");
-            fallback.setAccessible(true);
-            Object value = fallback.invoke(config);
-            Log.i(TAG, "row off: " + key + " back to Waze's default " + value);
+            Object stock = defaultOf(config);
+            Object value = parsed(ForsighSettings.flagText(BEFORE + key, null), stock);
+            Log.i(TAG, "row off: " + key + " back to " + value + " (Waze's default " + stock + ")");
             return value;
         } catch (Throwable t) {
             Log.w(TAG, "native value for " + key + ": " + t);
             return null;
         }
+    }
+
+    /** Prefix of the value Waze held for a key before this build first wrote it. */
+    private static final String BEFORE = "nb_";
+
+    /** Waze's own value of [key] now, as text; null when it cannot be read. */
+    private static String current(String key) {
+        READING.set(Boolean.TRUE);
+        try {
+            Object config = Class.forName("com.waze.config.ConfigValues").getField(key).get(null);
+            java.lang.reflect.Method get = config.getClass().getMethod("b");
+            Object value = get.invoke(config);
+            return value == null ? null : String.valueOf(value);
+        } catch (Throwable t) {
+            Log.w(TAG, "current value of " + key + ": " + t);
+            return null;
+        } finally {
+            READING.remove();
+        }
+    }
+
+    /** [text] in the type of [stock] (Boolean, Long or String), else [stock]. Pure. */
+    static Object parsed(String text, Object stock) {
+        if (text == null) return stock;
+        if (stock instanceof Boolean) return Boolean.valueOf(text);
+        if (stock instanceof Long) {
+            try {
+                return Long.valueOf(text);
+            } catch (NumberFormatException e) {
+                return stock;
+            }
+        }
+        return stock instanceof String ? text : stock;
+    }
+
+    /**
+     * Reads a ConfigValues key's declared default across Waze versions:
+     * 5.29 defines non-primitive {@code f()} on {@code com.waze.config.f};
+     * 5.30 defines package-private {@code a()} on the concrete {@code b}/{@code c}/{@code d} subclass
+     * while {@code e.f()} returns the primitive int config ID.
+     */
+    static Object defaultOf(Object config) throws ReflectiveOperationException {
+        if (config == null) throw new IllegalArgumentException("null config");
+        Class<?> sup = config.getClass().getSuperclass();
+        if (sup != null) {
+            try {
+                java.lang.reflect.Method f = sup.getDeclaredMethod("f");
+                if (!f.getReturnType().isPrimitive()) {
+                    f.setAccessible(true);
+                    return f.invoke(config);
+                }
+            } catch (NoSuchMethodException ignored) {
+            }
+        }
+        java.lang.reflect.Method a = config.getClass().getDeclaredMethod("a");
+        if (!java.lang.reflect.Modifier.isPublic(a.getModifiers())) {
+            a.setAccessible(true);
+            return a.invoke(config);
+        }
+        throw new NoSuchMethodException("No default getter on " + config.getClass().getName());
     }
 
     /** Last chosen value logged per key, so the getter logs a change once instead of every read. */

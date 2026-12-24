@@ -98,8 +98,9 @@ public final class GboardAmoledBlackRuntime {
                 return;
             }
             apply(window);
-        } catch (Throwable ignored) {
-            // Never disrupt Gboard window configuration.
+        } catch (Throwable t) {
+            dev.jason.gboardpatches.extension.diagnostics.GboardLogManager.logError(
+                    "AMOLED", "afterConfigureWindow", t);
         }
     }
 
@@ -121,8 +122,9 @@ public final class GboardAmoledBlackRuntime {
                 return;
             }
             apply(window);
-        } catch (Throwable ignored) {
-            // Never disrupt showing the IME.
+        } catch (Throwable t) {
+            dev.jason.gboardpatches.extension.diagnostics.GboardLogManager.logError(
+                    "AMOLED", "onWindowShown", t);
         }
     }
 
@@ -136,11 +138,23 @@ public final class GboardAmoledBlackRuntime {
             }
             Dialog dialog = service.getWindow();
             Window window = dialog == null ? null : dialog.getWindow();
-            if (window != null && !shouldApply(service)) {
-                restore(window);
+            if (window == null) {
+                return;
             }
-        } catch (Throwable ignored) {
-            // Never disrupt hiding the IME.
+            if (!shouldApply(service)) {
+                restore(window);
+                return;
+            }
+            State state;
+            synchronized (STATES) {
+                state = STATES.get(window);
+            }
+            if (state != null) {
+                detachLayoutListeners(state);
+            }
+        } catch (Throwable t) {
+            dev.jason.gboardpatches.extension.diagnostics.GboardLogManager.logError(
+                    "AMOLED", "onWindowHidden", t);
         }
     }
 
@@ -166,7 +180,9 @@ public final class GboardAmoledBlackRuntime {
             }
             state.navRewritten = true;
             return rewriteNavBarParams(params);
-        } catch (Throwable ignored) {
+        } catch (Throwable t) {
+            dev.jason.gboardpatches.extension.diagnostics.GboardLogManager.logError(
+                    "AMOLED", "onApplyNavBarEntry", t);
             return params;
         }
     }
@@ -183,8 +199,9 @@ public final class GboardAmoledBlackRuntime {
                 return;
             }
             applyNavBarBlack(window, stateFor(window));
-        } catch (Throwable ignored) {
-            // Never disrupt stock nav bar styling.
+        } catch (Throwable t) {
+            dev.jason.gboardpatches.extension.diagnostics.GboardLogManager.logError(
+                    "AMOLED", "onApplyNavBarExit", t);
         }
     }
 
@@ -227,6 +244,10 @@ public final class GboardAmoledBlackRuntime {
         if (state.layoutListener == null) {
             View.OnLayoutChangeListener listener =
                     (v, l, t, r, b, ol, ot, or, ob) -> {
+                        if (state.applyingLayout) {
+                            return;
+                        }
+                        state.applyingLayout = true;
                         try {
                             if (shouldApply(window.getContext())) {
                                 applyToHierarchy(decor, state);
@@ -234,8 +255,11 @@ public final class GboardAmoledBlackRuntime {
                             } else {
                                 restore(window);
                             }
-                        } catch (Throwable ignored) {
-                            // Never disrupt layout passes.
+                        } catch (Throwable t1) {
+                            dev.jason.gboardpatches.extension.diagnostics.GboardLogManager.logError(
+                                    "AMOLED", "layoutListener", t1);
+                        } finally {
+                            state.applyingLayout = false;
                         }
                     };
             state.layoutListener = listener;
@@ -244,6 +268,10 @@ public final class GboardAmoledBlackRuntime {
         }
         if (state.globalLayoutListener == null) {
             ViewTreeObserver.OnGlobalLayoutListener globalListener = () -> {
+                if (state.applyingLayout) {
+                    return;
+                }
+                state.applyingLayout = true;
                 try {
                     if (shouldApply(window.getContext())) {
                         applyToHierarchy(decor, state);
@@ -251,8 +279,11 @@ public final class GboardAmoledBlackRuntime {
                     } else {
                         restore(window);
                     }
-                } catch (Throwable ignored) {
-                    // Never disrupt global layout passes.
+                } catch (Throwable t1) {
+                    dev.jason.gboardpatches.extension.diagnostics.GboardLogManager.logError(
+                            "AMOLED", "globalLayoutListener", t1);
+                } finally {
+                    state.applyingLayout = false;
                 }
             };
             ViewTreeObserver vto = decor.getViewTreeObserver();
@@ -261,6 +292,24 @@ public final class GboardAmoledBlackRuntime {
                 state.globalLayoutListener = globalListener;
                 state.observedDecor = decor;
             }
+        }
+    }
+
+    private static void detachLayoutListeners(State state) {
+        if (state.observedDecor != null && state.layoutListener != null) {
+            state.observedDecor.removeOnLayoutChangeListener(state.layoutListener);
+            state.layoutListener = null;
+        }
+        if (state.observedDecor != null && state.globalLayoutListener != null) {
+            try {
+                ViewTreeObserver vto = state.observedDecor.getViewTreeObserver();
+                if (vto != null && vto.isAlive()) {
+                    vto.removeOnGlobalLayoutListener(state.globalLayoutListener);
+                }
+            } catch (Throwable ignored) {
+                // Best-effort listener cleanup.
+            }
+            state.globalLayoutListener = null;
         }
     }
 
@@ -286,8 +335,9 @@ public final class GboardAmoledBlackRuntime {
             } finally {
                 REPLAYING.remove();
             }
-        } catch (Throwable ignored) {
-            // Best-effort nav strip replay.
+        } catch (Throwable t) {
+            dev.jason.gboardpatches.extension.diagnostics.GboardLogManager.logError(
+                    "AMOLED", "replayNavBarIfCaptured", t);
         }
     }
 
@@ -298,7 +348,11 @@ public final class GboardAmoledBlackRuntime {
             state.originalNavContrast = window.isNavigationBarContrastEnforced();
             state.navCaptured = true;
         }
-        window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+        WindowManager.LayoutParams attrs = window.getAttributes();
+        if (attrs == null
+                || (attrs.flags & WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS) == 0) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+        }
         if (window.getNavigationBarColor() != AMOLED_BACKGROUND_COLOR) {
             window.setNavigationBarColor(AMOLED_BACKGROUND_COLOR);
         }
@@ -309,7 +363,9 @@ public final class GboardAmoledBlackRuntime {
             window.setNavigationBarContrastEnforced(false);
         }
         WindowInsetsController controller = window.getInsetsController();
-        if (controller != null) {
+        if (controller != null
+                && (controller.getSystemBarsAppearance()
+                        & WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS) != 0) {
             controller.setSystemBarsAppearance(
                     0, WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
         }
@@ -527,6 +583,12 @@ public final class GboardAmoledBlackRuntime {
         if (current instanceof AmoledBlackDrawable) {
             return;
         }
+        if (current != null
+                && current.getClass().getName().contains("GboardKeyEffectsBackgroundDrawable")) {
+            dev.jason.gboardpatches.extension.diagnostics.GboardLogManager.log(
+                    "AMOLED", "preserved GboardKeyEffectsBackgroundDrawable on surface");
+            return;
+        }
         state.originalSurfaceBackgrounds.put(view, current);
         view.setBackground(new AmoledBlackDrawable());
     }
@@ -720,5 +782,6 @@ public final class GboardAmoledBlackRuntime {
         Method navMethod;
         Object navOriginalParams;
         boolean navRewritten;
+        boolean applyingLayout;
     }
 }

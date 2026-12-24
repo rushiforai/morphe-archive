@@ -17,6 +17,8 @@ import semicoloncolonel.mobilestream.patches.betamaniac.shared.Constants
 // does not touch Play Integrity attestation and unlocks no paid content. The
 // app cannot start without it on a re-signed install, so it is required there
 // and unavailable on a root mount (which keeps Google's signature).
+//
+// Credit for the approach: hoo-dles / kondratjev (license check).
 
 private const val LICENSE_CLIENT = "Lcom/pairip/licensecheck/LicenseClient;"
 private const val LICENSE_ACTIVITY = "Lcom/pairip/licensecheck/LicenseActivity;"

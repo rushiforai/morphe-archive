@@ -1,12 +1,12 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.0.0** (`main`) · **22 patches** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.1.0** (`main`) · **22 patches** across **1 app** · back to [README](README.md)
 
 ---
 
 ## Discord (com.discord)
 
-**Supported versions:** `359.20 - Stable`
+**Supported versions:** `359.24 - Stable`
 
 | Patch | Details |
 |---|---|
@@ -19,7 +19,7 @@
 | **Hide Phoenix switches** | Hides the setting that switches back to the old app, as it does nothing with Always use Phoenix. |
 | **Hide chat components** | Adds switches in the Bliola menu to hide activity invites, gift cards, link cards, reactions and reply previews in chat, and a server's top emoji in the emoji picker. |
 | **Hide message menu items** | Adds switches in the Bliola menu to hide actions in the menu of a message. |
-| **Hide promotions** | Hides Nitro, Shop and gift buttons, quests, the contact sync prompt, and Nitro promotions in group chats and emoji and sticker search. Each has a switch in the Bliola menu. |
+| **Hide promotions** | Hides Nitro, Shop and gift buttons, quests, the contact sync prompt, and Nitro promotions in group chats and the emoji and sticker pickers. Each has a switch in the Bliola menu. |
 | **Hide settings items** | Adds switches in the Bliola menu to hide rows of Discord's settings and the activity cards of the theme preview. |
 | **Hide upload menu items** | Adds switches in the Bliola menu to hide items in the upload menus of the message box. |
 | **Keep message history** | Adds switches in the Bliola menu to keep messages that others delete and to show earlier versions of edited messages. This saves both in the app's private storage until you log out. |

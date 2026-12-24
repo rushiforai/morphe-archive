@@ -24,6 +24,12 @@ internal fun MutableMethod.indexOfCall(name: String, from: Int = 0): Int =
         ((instructions[index] as? ReferenceInstruction)?.reference as? MethodReference)?.name == name
     } ?: throw PatchException("Call to $name not found in ${this.name}")
 
+/** Index of the first call at or after [from] whose target matches [predicate]. */
+internal fun MutableMethod.indexOfCall(from: Int, predicate: (MethodReference) -> Boolean): Int =
+    (from until instructions.size).firstOrNull { index ->
+        ((instructions[index] as? ReferenceInstruction)?.reference as? MethodReference)?.let(predicate) == true
+    } ?: throw PatchException("Matching call not found in ${this.name}")
+
 /**
  * Replaces the first call to [name] at or after [from] with a nop and returns its index.
  * Only for calls whose result is unused (composables, `List.add`), so no move-result follows.

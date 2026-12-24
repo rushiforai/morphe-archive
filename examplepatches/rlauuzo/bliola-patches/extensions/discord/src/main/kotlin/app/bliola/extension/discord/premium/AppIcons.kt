@@ -5,7 +5,6 @@ package app.bliola.extension.discord.premium
 
 import android.util.Log
 import app.bliola.extension.discord.chat.TEXT
-import app.bliola.extension.discord.layout.icon
 import app.reseam.discord.phoenix.WireValue
 import app.reseam.discord.phoenix.host.AppIcon
 import app.reseam.discord.phoenix.host.Host
@@ -16,6 +15,7 @@ import app.reseam.discord.phoenix.ui.Views
 import app.reseam.discord.phoenix.ui.accessibilitySelected
 import app.reseam.discord.phoenix.ui.copy
 import app.reseam.discord.phoenix.ui.hidden
+import app.reseam.discord.phoenix.ui.role
 import app.reseam.discord.phoenix.ui.view
 import app.reseam.discord.phoenix.wire
 
@@ -38,11 +38,12 @@ internal object AppIcons {
     private var confirmedToken = 0
     private val pending = LinkedHashMap<Int, String>()
     private val label = view { child(TEXT) }
-    private val content = AppIconRow.part(view { child(label) })
-    private val radio = AppIconRow.part(view { follows(label) })
+    // phoenix-runtime tests these on every changed view and its ancestors, and the row's role rules out most of them cheaply.
+    private val content = AppIconRow.part(view { has({ it.parent?.role }, "radio"); child(label) })
+    private val radio = AppIconRow.part(view { has({ it.parent?.parent?.role }, "radio"); follows(label) })
 
     fun install() {
-        Views.hide(view { kind("stack"); follows(view { contains(AppIconRow.match) }); contains(icon("ic_mana_nitro_wheel")) })
+        Views.hide(view { kind("stack"); child(view { accessibilityId("app-icons-nitro-upsell") }) })
         Views.on(AppIconRow, "press") { _, id, _ ->
             select(id, onError = { Log.w("Bliola", "app icon: $it") }) { onResult ->
                 Host.request(AppIcon.Set, AppIconResult, AppIconResult::id, { request -> AppIcon.Set(id, request) }) { result ->

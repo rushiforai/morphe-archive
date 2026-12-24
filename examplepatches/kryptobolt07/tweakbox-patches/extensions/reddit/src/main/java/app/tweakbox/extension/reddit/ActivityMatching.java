@@ -58,8 +58,9 @@ final class ActivityMatching {
             if (cell.optJSONObject("metadataCell") != null) cell = cell.optJSONObject("metadataCell");
             String label = cell.optString("detailsString", cell.optString("subredditName"));
             if (label.startsWith("r/")) return label.substring(2);
+            if (label.matches("u/[A-Za-z0-9_-]{2,30}")) return "u_" + label.substring(2);
         }
-        return "";
+        return CommentCommunities.of(node.optString("id"));
     }
 
     private static boolean matchesActivity(State state, boolean isNative, ActivityBadges.Kind badge) {

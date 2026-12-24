@@ -27,9 +27,9 @@ public class AnimatedArtworkTest {
         ArtworkTrackIdentity previous = new ArtworkTrackIdentity("aaaaaaaaaaa", "Same title", "Luna");
         ArtworkTrackIdentity next = new ArtworkTrackIdentity("bbbbbbbbbbb", "Same title", "Luna");
 
-        assertFalse(next.matchesMetadata("aaaaaaaaaaa", "bbbbbbbbbbb", previous));
-        assertTrue(next.matchesMetadata("bbbbbbbbbbb", "aaaaaaaaaaa", previous));
-        assertFalse(next.matchesMetadata(null, "bbbbbbbbbbb", previous));
+        assertFalse(next.matchesMetadata("aaaaaaaaaaa", "bbbbbbbbbbb", previous, null));
+        assertTrue(next.matchesMetadata("bbbbbbbbbbb", "aaaaaaaaaaa", previous, null));
+        assertFalse(next.matchesMetadata(null, "bbbbbbbbbbb", previous, null));
     }
 
     @Test
@@ -39,10 +39,21 @@ public class AnimatedArtworkTest {
         ArtworkTrackIdentity newVideoOldTitle = new ArtworkTrackIdentity("bbbbbbbbbbb", "First", "Luna");
         ArtworkTrackIdentity next = new ArtworkTrackIdentity("bbbbbbbbbbb", "Second", "Luna");
 
-        assertFalse(oldVideoNewTitle.matchesMetadata(null, "aaaaaaaaaaa", previous));
-        assertFalse(newVideoOldTitle.matchesMetadata(null, "bbbbbbbbbbb", previous));
-        assertFalse(next.matchesMetadata(null, "aaaaaaaaaaa", previous));
-        assertTrue(next.matchesMetadata(null, "bbbbbbbbbbb", previous));
+        assertFalse(oldVideoNewTitle.matchesMetadata(null, "aaaaaaaaaaa", previous, null));
+        assertFalse(newVideoOldTitle.matchesMetadata(null, "bbbbbbbbbbb", previous, null));
+        assertFalse(next.matchesMetadata(null, "aaaaaaaaaaa", previous, null));
+        assertTrue(next.matchesMetadata(null, "bbbbbbbbbbb", previous, null));
+    }
+
+    @Test
+    public void restoredSongRejectsStaleAnonymousMetadataAndCanCorrectAnEarlyWrongTitle() {
+        var stale = new ArtworkTrackIdentity("song", "Previous", "Artist");
+        var actual = new ArtworkTrackIdentity("song", "Current", "Artist");
+
+        assertFalse(stale.matchesMetadata(null, "song", null, "Current"));
+        assertTrue(actual.matchesMetadata(null, "song", stale, "Current"));
+        assertFalse(actual.matchesMetadata("other", "song", stale, "Current"));
+        assertFalse(actual.matchesMetadata(null, "other", stale, "Current"));
     }
 
     @Test

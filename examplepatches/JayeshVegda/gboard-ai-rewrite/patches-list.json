@@ -1,0 +1,17 @@
+{
+  "version": "1.0.9",
+  "patches": [
+    {
+      "name": "One-Tap AI Rewrite Button",
+      "description": "Adds a permanent ✨ AI Rewrite button beside Gboard\u0027s microphone icon (all languages), a Material You settings hub inside Patches \u0026 Rambler Enhancements, synced Rambler prompts, and optional Auto-Send.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    }
+  ]
+}

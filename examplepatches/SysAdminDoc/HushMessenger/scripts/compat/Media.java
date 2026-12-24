@@ -60,18 +60,16 @@ final class Media {
     static final String QUICKSNAP_VIEWER = "Lcom/facebook/messaging/quicksnap/consumption/viewer/MsgrQuicksnapViewerFragment;";
     static final String WINDOW = "Landroid/view/Window;";
     static final String SET_FLAGS = WINDOW + "->setFlags(II)V", ADD_FLAGS = WINDOW + "->addFlags(I)V";
-    // "Generate AI stickers" as 590 numbers it, as in NativeMediaControls.kt
-    static final int GENERATE_AI_LABEL = 0x7f14054c;
+    // "Generate AI stickers" as 591 numbers it, as in NativeMediaControls.kt
+    static final int GENERATE_AI_LABEL = 0x7f14054d;
     // "Generate": the same cell's label when its tap opens the custom, AI and music sticker menu
-    static final int GENERATE_MENU_LABEL = 0x7f141cad;
-    // The same label in 590's 348023504 string pack, three resources on
-    static final int GENERATE_MENU_LABEL_504 = 0x7f141cb0;
-    // The cell constructor's parameter count and label field, as in NativeMediaControls.kt (589: 11 and A00)
+    static final int GENERATE_MENU_LABEL = 0x7f141cc8;
+    // The same string in 591's armeabi-v7a packs
+    static final int GENERATE_MENU_LABEL_V7A = 0x7f141cca;
+    // The cell constructor's parameter count and label field, as in NativeMediaControls.kt
     static final int AI_CELL_PARAMETERS = 13;
     static final String AI_CELL_LABEL_FIELD = "A01";
-    // The viewer's onCreateDialog override: A1Z in 590 (A1O in 589)
-    static final Set<String> EPHEMERAL_DIALOGS = Set.of("A1Z");
-    // The Quicksnap viewer's onCreateView frame: 40 registers in 590 and 589
+    // The Quicksnap viewer's onCreateView frame: 40 registers in 591
     static final Set<Integer> QUICKSNAP_FRAMES = Set.of(40);
 
     static int mediaTarget(List<Instruction> code, int at) {
@@ -738,6 +736,11 @@ final class Media {
         return mediaCall(c, at, owner + "->getWindow()" + WINDOW, source) && mediaOp(c, at + 1, Opcode.MOVE_RESULT_OBJECT) &&
             register(c.get(at + 1)) == result && mediaNull(c, at + 2, result, target);
     }
+    /** The viewer's onCreateDialog override by its signature, as in NativeMediaControls.kt: each 591 build group names it its own way. */
+    static boolean ephemeralDialog(Method m) {
+        return EPHEMERAL_VIEWER.equals(m.getDefiningClass()) && bubbleParameters(m).equals(List.of("Landroid/os/Bundle;")) && "Landroid/app/Dialog;".equals(m.getReturnType());
+    }
+
     /**
      * Mirrors NativeMediaControls.kt. No lifecycle body is eligible for an entry return, and no try block may cover a
      * guarded prefix: the Ephemeral viewer's bodies have none, and the Quicksnap viewer's all start past its site.
@@ -747,17 +750,16 @@ final class Media {
         var impl = method.getImplementation(); var c = instructions(method); var p = bubbleParameters(method);
         if (impl == null || AccessFlags.STATIC.isSet(method.getAccessFlags())) return List.of();
         List<Integer> sites; boolean valid, resume = false, hoisted = false; int reentry = -1, reentrySource = -1;
-        if (method.getDefiningClass().equals(EPHEMERAL_VIEWER) && EPHEMERAL_DIALOGS.contains(method.getName()) &&
-                p.equals(List.of("Landroid/os/Bundle;")) && method.getReturnType().equals("Landroid/app/Dialog;")) {
+        if (ephemeralDialog(method)) {
             sites = List.of(9);
             valid = impl.getTryBlocks().isEmpty() && impl.getRegisterCount() == 5 && c.size() == 15 && mediaResult(c, 4, "Landroid/app/Dialog;", 2) &&
                 mediaWindow(c, 5, "Landroid/app/Dialog;", 2, 1, 10) && mediaLiteral(c, 8, 0) && mediaCall(c, 9, SET_FLAGS, 1, 0, 0);
         } else if (method.getDefiningClass().equals(EPHEMERAL_VIEWER) && method.getName().equals("onResume") && p.isEmpty() && method.getReturnType().equals("V")) {
-            // 590 casts the activity holder once more than 589, so each piece sits one later (47 instructions, 589 had 46).
+            // 591's tail also names the screenshot observer: 52 instructions in 6 registers (590 had 47 in 5).
             sites = List.of(15, 22); resume = true;
-            valid = impl.getTryBlocks().isEmpty() && impl.getRegisterCount() == 5 && c.size() == 47 && mediaResult(c, 9, "Landroid/app/Activity;", 0) && mediaLiteral(c, 10, 1) &&
+            valid = impl.getTryBlocks().isEmpty() && impl.getRegisterCount() == 6 && c.size() == 52 && mediaResult(c, 9, "Landroid/app/Activity;", 0) && mediaLiteral(c, 10, 1) &&
                 mediaNull(c, 11, 0, 16) && mediaWindow(c, 12, "Landroid/app/Activity;", 0, 0, 16) && mediaCall(c, 15, SET_FLAGS, 0, 1, 1) &&
-                mediaOp(c, 16, Opcode.INVOKE_VIRTUAL) && bubbleArgs(c.get(16)).equals(List.of(4)) &&
+                mediaOp(c, 16, Opcode.INVOKE_VIRTUAL) && bubbleArgs(c.get(16)).equals(List.of(5)) &&
                 c.get(16) instanceof ReferenceInstruction ri && ri.getReference() instanceof MethodReference mr && mr.getReturnType().equals("Landroid/app/Dialog;") &&
                 mediaOp(c, 17, Opcode.MOVE_RESULT_OBJECT) && register(c.get(17)) == 0 && mediaNull(c, 18, 0, 23) &&
                 mediaWindow(c, 19, "Landroid/app/Dialog;", 0, 0, 23) && mediaCall(c, 22, SET_FLAGS, 0, 1, 1);
@@ -806,7 +808,7 @@ final class Media {
     static final List<String> QUICKSNAP_SECURE_PARAMS = List.of(WINDOW, "Lcom/facebook/auth/usersession/FbUserSession;", "Z");
 
     /**
-     * 588's Quicksnap viewer hands its dialog's window to a helper with yes, and has no window flag call of its own: the
+     * The Quicksnap viewer hands its dialog's window to a helper with yes, and has no window flag call of its own: the
      * helper's id, when the viewer makes that one call on the window Dialog.getWindow() gave it and a yes every path
      * sets, or null. Mirrors quicksnapSecureHelper in NativeMediaControls.kt.
      */
@@ -832,7 +834,7 @@ final class Media {
         boolean fromDialog = false;
         for (int w : windows) {
             boolean dialog = w >= 1 && c.get(w).getOpcode() == Opcode.MOVE_RESULT_OBJECT && ("Landroid/app/Dialog;->getWindow()" + WINDOW).equals(ref(c.get(w - 1)));
-            // 590 asks a static helper given the viewer for it (QHC.A0C: the dialog's window, or null without a dialog).
+            // armeabi-v7a asks a static helper given the viewer for it (Sqw.A0C: the dialog's window, or null without a dialog).
             boolean helper = w >= 1 && c.get(w).getOpcode() == Opcode.MOVE_RESULT_OBJECT && c.get(w - 1).getOpcode() == Opcode.INVOKE_STATIC &&
                 c.get(w - 1) instanceof ReferenceInstruction hr && hr.getReference() instanceof MethodReference hm && WINDOW.equals(hm.getReturnType()) &&
                 hm.getParameterTypes().size() == 1 && bubbleArgs(c.get(w - 1)).size() == 1 && holdsViewer(viewer, c, w - 1, bubbleArgs(c.get(w - 1)).get(0));
@@ -1064,10 +1066,10 @@ final class Media {
 
     static final String COMPOSER_EVENT = "Lcom/facebook/xapp/messaging/composer/event/ComposerEvent;";
 
-    /** The older handler given the event's class name, or the composer plugin given the event. Mirrors galleryHandlerKind. */
+    /** The older handler given the composer, the event and its class name, or the composer plugin given the event. Mirrors galleryHandlerKind. */
     static String galleryHandlerKind(Method m) {
         var params = m.getParameterTypes().stream().map(Object::toString).toList();
-        if (params.size() == 2 && "Ljava/lang/String;".equals(params.get(1))) return "by name";
+        if (params.size() == 3 && "Ljava/lang/String;".equals(params.get(2))) return "by name";
         if (params.size() == 4 && COMPOSER_EVENT.equals(params.get(3))) return "plugin";
         return null;
     }
@@ -1545,8 +1547,8 @@ final class Media {
         return TRAY_NULLS.contains(i.getOpcode()) && ((NarrowLiteralInstruction) i).getNarrowLiteral() == 0;
     }
 
-    /** The tray gate's single return, when no branch lands on it and its register is below v16. Mirrors traySite. */
-    static int traySite(Method m) {
+    /** The return of the tray gate's answer for this factory, when no branch lands on it and its register is below v16. Mirrors traySite. */
+    static int traySite(Method m, String factory) {
         if (!m.getParameterTypes().isEmpty() || !"Z".equals(m.getReturnType()) || m.getImplementation() == null) return -1;
         var code = instructions(m);
         int at = -1, ends = 0;
@@ -1555,39 +1557,42 @@ final class Media {
                 ends++;
                 at = i;
             }
-        if (ends != 1) at = trayDispatchReturn(m);
+        if (ends != 1) at = trayDispatches(m).getOrDefault(factory, -1);
         if (at < 0 || code.get(at).getOpcode() != Opcode.RETURN || register(code.get(at)) > 15 || mediaTargets(m).contains(at)) return -1;
         return at;
     }
 
     /**
-     * 588's base tray gate, which answers for one factory behind instance-of on this and false for every other: the
-     * index of that factory's branch's return, or -1. Mirrors trayDispatch in GalleryToChat.kt.
+     * The base tray gate, which answers for one factory after another behind instance-of on this (588 had one in there, 591
+     * two) and false for every other: each factory with the index of its branch's return, or empty. Mirrors
+     * trayDispatches in GalleryToChat.kt.
      */
-    static int trayDispatchReturn(Method m) {
-        if (AccessFlags.STATIC.isSet(m.getAccessFlags()) || m.getImplementation() == null) return -1;
+    static Map<String, Integer> trayDispatches(Method m) {
+        if (AccessFlags.STATIC.isSet(m.getAccessFlags()) || m.getImplementation() == null) return Map.of();
         var code = instructions(m);
-        if (code.size() < 5 || code.get(0).getOpcode() != Opcode.INSTANCE_OF || code.get(1).getOpcode() != Opcode.IF_EQZ) return -1;
-        var test = (TwoRegisterInstruction) code.get(0);
-        if (test.getRegisterB() != parameterRegister(m, 0) || register(code.get(1)) != test.getRegisterA()) return -1;
-        int other = mediaTarget(code, 1);
-        if (other < 3 || other + 2 != code.size() || code.get(other).getOpcode() != Opcode.CONST_4 ||
-            ((NarrowLiteralInstruction) code.get(other)).getNarrowLiteral() != 0 || register(code.get(other)) != register(code.get(other + 1)) ||
-            code.get(other + 1).getOpcode() != Opcode.RETURN || code.get(other - 1).getOpcode() != Opcode.RETURN) return -1;
-        for (int i = 2; i < other - 1; i++)
-            if (code.get(i) instanceof OffsetInstruction || CHAT_RUN_ENDS.contains(code.get(i).getOpcode())) return -1;
-        return other - 1;
-    }
-
-    /** The factory a base tray gate answers for, or null. */
-    static String trayDispatchType(Method m) {
-        return trayDispatchReturn(m) < 0 ? null : typeOf(instructions(m).get(0));
+        int self = parameterRegister(m, 0), at = 0;
+        var answers = new LinkedHashMap<String, Integer>();
+        while (at + 1 < code.size() && code.get(at).getOpcode() == Opcode.INSTANCE_OF) {
+            var test = (TwoRegisterInstruction) code.get(at);
+            if (test.getRegisterB() != self || test.getRegisterA() == self || code.get(at + 1).getOpcode() != Opcode.IF_EQZ ||
+                register(code.get(at + 1)) != test.getRegisterA()) return Map.of();
+            int next = mediaTarget(code, at + 1);
+            if (next < at + 3 || code.get(next - 1).getOpcode() != Opcode.RETURN) return Map.of();
+            for (int i = at + 2; i < next - 1; i++)
+                if (code.get(i) instanceof OffsetInstruction || CHAT_RUN_ENDS.contains(code.get(i).getOpcode())) return Map.of();
+            if (answers.put(typeOf(code.get(at)), next - 1) != null) return Map.of();
+            at = next;
+        }
+        if (answers.isEmpty() || at + 2 != code.size() || code.get(at).getOpcode() != Opcode.CONST_4 ||
+            ((NarrowLiteralInstruction) code.get(at)).getNarrowLiteral() != 0 || code.get(at + 1).getOpcode() != Opcode.RETURN ||
+            register(code.get(at)) != register(code.get(at + 1))) return Map.of();
+        return answers;
     }
 
     /**
      * The composer factory's override of the base call it asks before building the tray plugin, the one whose event set
      * takes the tray insert. A false answer jumps to a zero for the plugin (on 588 a copy of a register only zeros reach)
-     * and a goto past where it's built. Only a factory that overrides its gate counts, or on 588 the base gate that
+     * and a goto past where it's built. Only a factory that overrides its gate counts, or on 588 and 591 the base gate that
      * answers for that factory behind an instance-of. Mirrors trayGate in GalleryToChat.kt.
      */
     static Method trayGate(List<ClassDef> classes) {
@@ -1596,7 +1601,7 @@ final class Media {
             if (!m.getParameterTypes().isEmpty() || !"Ljava/util/Set;".equals(m.getReturnType()) || m.getImplementation() == null) continue;
             for (var i : instructions(m)) if (i.getOpcode() == Opcode.CONST_CLASS && INSERT_PREVIEW.equals(typeOf(i))) trays.add(cls.getType());
         }
-        var gates = new LinkedHashSet<String>();
+        var gates = new LinkedHashSet<List<String>>();
         ClassDef base = null;
         for (var cls : classes) if (COMPOSER_FACTORY.equals(cls.getType())) base = cls;
         for (var factory : classes) {
@@ -1622,20 +1627,26 @@ final class Media {
                         }
                         for (int guard = 2; guard < code.size(); guard++) {
                             if (code.get(guard).getOpcode() != Opcode.IF_EQZ || mediaTarget(code, guard) != none) continue;
-                            var call = code.get(guard - 2);
-                            if (code.get(guard - 1).getOpcode() != Opcode.MOVE_RESULT || register(code.get(guard - 1)) != register(code.get(guard)) ||
+                            // 591 saves another register between the answer and its test.
+                            var answers = definitionsAt(m, guard, register(code.get(guard)));
+                            if (answers == null || answers.size() != 1) continue;
+                            int answer = answers.iterator().next();
+                            if (answer < 1) continue;
+                            var call = code.get(answer - 1);
+                            if (code.get(answer).getOpcode() != Opcode.MOVE_RESULT ||
                                 (call.getOpcode() != Opcode.INVOKE_VIRTUAL && call.getOpcode() != Opcode.INVOKE_VIRTUAL_RANGE) ||
                                 !(((ReferenceInstruction) call).getReference() instanceof MethodReference asked) ||
                                 !COMPOSER_FACTORY.equals(asked.getDefiningClass()) || !asked.getParameterTypes().isEmpty() || !"Z".equals(asked.getReturnType())) continue;
                             boolean overridden = false;
                             for (var own : factory.getMethods())
                                 overridden |= own.getName().equals(asked.getName()) && own.getParameterTypes().isEmpty() && "Z".equals(own.getReturnType());
-                            if (overridden) gates.add(factory.getType() + "->" + asked.getName() + "()Z");
+                            if (overridden) gates.add(List.of(factory.getType() + "->" + asked.getName() + "()Z", factory.getType()));
                             else if (base != null) {
                                 Method folded = null; int same = 0;
                                 for (var own : base.getMethods())
                                     if (own.getName().equals(asked.getName()) && own.getParameterTypes().isEmpty() && "Z".equals(own.getReturnType())) { same++; folded = own; }
-                                if (same == 1 && factory.getType().equals(trayDispatchType(folded))) gates.add(COMPOSER_FACTORY + "->" + asked.getName() + "()Z");
+                                if (same == 1 && trayDispatches(folded).containsKey(factory.getType()))
+                                    gates.add(List.of(COMPOSER_FACTORY + "->" + asked.getName() + "()Z", factory.getType()));
                             }
                         }
                     }
@@ -1643,12 +1654,13 @@ final class Media {
             }
         }
         if (gates.size() != 1) return null;
+        var found = gates.iterator().next();
         Method gate = null;
-        for (var cls : classes) for (var m : cls.getMethods()) if (hookId(m).equals(gates.iterator().next())) {
+        for (var cls : classes) for (var m : cls.getMethods()) if (hookId(m).equals(found.get(0))) {
             if (gate != null) return null;
             gate = m;
         }
-        return gate != null && traySite(gate) >= 0 ? gate : null;
+        return gate != null && traySite(gate, found.get(1)) >= 0 ? gate : null;
     }
 
     /**
@@ -2750,6 +2762,36 @@ final class Media {
             instructions(m).stream().anyMatch(i -> i.getOpcode() == Opcode.CONST_CLASS && builder.equals(ref(i)));
     }
 
+    /**
+     * CustomFont.kt isFontRobotoEntry: 591's per-weight instance ()Typeface getter whose one typeface call is
+     * create(String, int) on a "sans-serif" name, returned as is at its one return.
+     */
+    static boolean robotoEntry(Method m) {
+        if (AccessFlags.STATIC.isSet(m.getAccessFlags()) || !TYPEFACE.equals(m.getReturnType()) || !m.getParameterTypes().isEmpty() ||
+            m.getImplementation() == null) return false;
+        var code = instructions(m);
+        int at = -1;
+        for (int i = 0; i < code.size(); i++)
+            if (code.get(i) instanceof ReferenceInstruction r && r.getReference() instanceof MethodReference mr && TYPEFACE.equals(mr.getReturnType())) {
+                if (at >= 0) return false;
+                at = i;
+            }
+        if (at < 0 || !(TYPEFACE + "->create(Ljava/lang/String;I)" + TYPEFACE).equals(ref(code.get(at))) ||
+            code.get(at).getOpcode() != Opcode.INVOKE_STATIC || at + 1 >= code.size() || code.get(at + 1).getOpcode() != Opcode.MOVE_RESULT_OBJECT) return false;
+        int name = ((FiveRegisterInstruction) code.get(at)).getRegisterC();
+        var named = new ArrayList<Instruction>();
+        for (int i = 0; i < at; i++) if (writes(code.get(i), name)) named.add(code.get(i));
+        if (named.size() != 1 || !(named.get(0) instanceof ReferenceInstruction r) || !(r.getReference() instanceof StringReference s) ||
+            !s.getString().startsWith("sans-serif")) return false;
+        int result = ((OneRegisterInstruction) code.get(at + 1)).getRegisterA();
+        int returns = 0;
+        for (int i = 0; i < code.size(); i++) {
+            if (code.get(i).getOpcode() == Opcode.RETURN_OBJECT && (returns++ > 0 || ((OneRegisterInstruction) code.get(i)).getRegisterA() != result)) return false;
+            if (i > at + 1 && writes(code.get(i), result)) return false;
+        }
+        return returns == 1;
+    }
+
     static List<String> fontParameters(Method m) {
         return m.getParameterTypes().stream().map(Object::toString).toList();
     }
@@ -2770,11 +2812,18 @@ final class Media {
         for (var anchor : List.of(FONT_LAYOUT_ANCHOR, FONT_REPOSITORY_ANCHOR, FONT_ROBOTO_ANCHOR)) holders.put(anchor, new LinkedHashSet<>());
         var byName = new ArrayList<Method>();
         var inputs = new ArrayList<Method>();
+        var entries = new ArrayList<Method>();
+        var entryClasses = new LinkedHashMap<String, String>();
+        boolean entryTwice = false;
         for (var cls : classes) for (var m : cls.getMethods()) {
             if (m.getImplementation() == null) continue;
             for (var i : m.getImplementation().getInstructions())
                 if (i instanceof ReferenceInstruction r && r.getReference() instanceof StringReference sr && holders.containsKey(sr.getString()))
                     holders.get(sr.getString()).add(m);
+            if (robotoEntry(m)) {
+                entries.add(m);
+                if (entryClasses.put(cls.getType(), cls.getSuperclass()) != null) entryTwice = true;
+            }
             if (!AccessFlags.STATIC.isSet(m.getAccessFlags())) continue;
             var params = fontParameters(m);
             if (TYPEFACE.equals(m.getReturnType()) && params.equals(List.of("Landroid/content/Context;", "Ljava/lang/String;", "I"))) {
@@ -2802,7 +2851,16 @@ final class Media {
             TYPEFACE.equals(m.getReturnType()) && (fontParameters(m).equals(List.of("Landroid/content/Context;", "Ljava/lang/Integer;")) ||
             // 590 dropped the builder's unused Context.
             fontParameters(m).equals(List.of("Ljava/lang/Integer;")))).toList();
-        if (builders.size() == 1) {
+        if (!entries.isEmpty()) {
+            // 591's per-weight entries (CustomFont.kt robotoEntries): one each on an enum and its direct subclasses, and
+            // only when no builder holds the log string.
+            var bases = new HashSet<String>();
+            entryClasses.forEach((type, parent) -> bases.add("Ljava/lang/Enum;".equals(parent) ? type : parent));
+            String base = bases.size() == 1 ? bases.iterator().next() : null;
+            String baseSuper = base == null ? null : entryClasses.containsKey(base) ? entryClasses.get(base) :
+                classes.stream().filter(c -> c.getType().equals(base)).map(ClassDef::getSuperclass).findFirst().orElse(null);
+            if (holders.get(FONT_ROBOTO_ANCHOR).isEmpty() && !entryTwice && "Ljava/lang/Enum;".equals(baseSuper)) robotos.addAll(entries);
+        } else if (builders.size() == 1) {
             var builder = builders.get(0);
             robotos.add(builder);
             for (var m : holders.get(FONT_ROBOTO_ANCHOR)) if (m != builder) {

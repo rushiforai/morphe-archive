@@ -77,12 +77,14 @@ final class DateSheet {
     }
 
     private final Context context;
+    private final DateSheetViews views;
     private final ViewGroup overlayHost;
     private FrameLayout scrim;
     private Runnable onBackAction;
 
     DateSheet(Context context, ViewGroup overlayHost) {
         this.context = context;
+        this.views = new DateSheetViews(context);
         this.overlayHost = overlayHost;
     }
 
@@ -121,20 +123,10 @@ final class DateSheet {
         final LocalDate today = LocalDate.now();
         final Locale locale = context.getResources().getConfiguration().getLocales().get(0);
 
-        final Mode[] mode = {Mode.ON};
         final Screen[] screen = {Screen.CALENDAR};
-        final LocalDate[] primary = {null};
-        final LocalDate[] secondary = {null};
-
-        final TreeSet<LocalDate> picked = new TreeSet<>();
-        if (current != null) {
-            mode[0] = current.mode;
-            primary[0] = current.first();
-            secondary[0] = current.end;
-            if (current.mode == Mode.ON) picked.addAll(current.days);
-        }
+        final DateSelection sel = new DateSelection(current);
         final YearMonth first = YearMonth.from(earliest), last = YearMonth.from(latest);
-        final YearMonth[] shownMonth = {clamp(YearMonth.from(primary[0] != null ? primary[0] : latest), first, last)};
+        final YearMonth[] shownMonth = {clamp(YearMonth.from(sel.primary != null ? sel.primary : latest), first, last)};
 
         scrim = new FrameLayout(context);
         scrim.setBackgroundColor(Color.argb(0x66, 0, 0, 0));
@@ -224,23 +216,23 @@ final class DateSheet {
         navBar.setGravity(Gravity.CENTER_VERTICAL);
         navBar.setPaddingRelative(dp(context, 10), 0, dp(context, 10), dp(context, 4));
 
-        ImageButton prevMonthBtn = navButton("icon_chevron_left", fg);
+        ImageButton prevMonthBtn = views.navButton("icon_chevron_left", fg);
         navBar.addView(prevMonthBtn, new LinearLayout.LayoutParams(dp(context, 44), dp(context, 44)));
 
         LinearLayout centerSelectors = new LinearLayout(context);
         centerSelectors.setOrientation(LinearLayout.HORIZONTAL);
         centerSelectors.setGravity(Gravity.CENTER);
 
-        TextView monthChip = selectorButton(fg, field);
+        TextView monthChip = views.selectorButton(fg, field);
         centerSelectors.addView(monthChip, new LinearLayout.LayoutParams(-2, dp(context, 36), 1f));
 
-        TextView yearChip = selectorButton(fg, field);
+        TextView yearChip = views.selectorButton(fg, field);
         LinearLayout.LayoutParams yearLp = new LinearLayout.LayoutParams(-2, dp(context, 36));
         yearLp.setMarginStart(dp(context, 8));
         centerSelectors.addView(yearChip, yearLp);
         navBar.addView(centerSelectors, new LinearLayout.LayoutParams(0, -2, 1));
 
-        ImageButton nextMonthBtn = navButton("icon_chevron_right", fg);
+        ImageButton nextMonthBtn = views.navButton("icon_chevron_right", fg);
         navBar.addView(nextMonthBtn, new LinearLayout.LayoutParams(dp(context, 44), dp(context, 44)));
         calendarScreen.addView(navBar);
 
@@ -342,7 +334,7 @@ final class DateSheet {
         subHeader.setGravity(Gravity.CENTER_VERTICAL);
         subHeader.setPaddingRelative(dp(context, 6), dp(context, 2), dp(context, 18), dp(context, 6));
 
-        ImageButton backBtn = navButton("icon_arrow_back_24", fg);
+        ImageButton backBtn = views.navButton("icon_arrow_back_24", fg);
         backBtn.setContentDescription(context.getText(string(context, "action_back")));
         subHeader.addView(backBtn, new LinearLayout.LayoutParams(dp(context, 48), dp(context, 48)));
 
@@ -362,7 +354,7 @@ final class DateSheet {
         subNav.setGravity(Gravity.CENTER_VERTICAL);
         subNav.setPaddingRelative(dp(context, 10), dp(context, 12), dp(context, 10), dp(context, 8));
 
-        ImageButton subPrevBtn = navButton("icon_chevron_left", fg);
+        ImageButton subPrevBtn = views.navButton("icon_chevron_left", fg);
         subNav.addView(subPrevBtn, new LinearLayout.LayoutParams(dp(context, 44), dp(context, 44)));
 
         TextView subRangeLabel = text(context, "Body");
@@ -371,7 +363,7 @@ final class DateSheet {
         subRangeLabel.setGravity(Gravity.CENTER);
         subNav.addView(subRangeLabel, new LinearLayout.LayoutParams(0, -2, 1));
 
-        ImageButton subNextBtn = navButton("icon_chevron_right", fg);
+        ImageButton subNextBtn = views.navButton("icon_chevron_right", fg);
         subNav.addView(subNextBtn, new LinearLayout.LayoutParams(dp(context, 44), dp(context, 44)));
         subScreen.addView(subNav);
 
@@ -435,7 +427,7 @@ final class DateSheet {
                             : YearMonth.of(year, i + 1);
                     boolean outside = !years && (target.isBefore(first) || target.isAfter(last));
                     boolean chosen = target.equals(shownMonth[0]);
-                    TextView cell = gridChoiceCell(years ? String.valueOf(target.getYear())
+                    TextView cell = views.gridChoiceCell(years ? String.valueOf(target.getYear())
                             : target.getMonth().getDisplayName(TextStyle.SHORT_STANDALONE, locale),
                             chosen, outside, brand, fg, field);
                     if (!outside) {
@@ -460,9 +452,9 @@ final class DateSheet {
 
             // Render Main Calendar Screen
             for (int i = 0; i < allModes.length; i++) {
-                boolean sel = allModes[i] == mode[0];
+                boolean active = allModes[i] == sel.mode;
                 TextView btn = modeButtons[i];
-                if (sel) {
+                if (active) {
                     GradientDrawable activeBg = new GradientDrawable();
                     activeBg.setColor(brand);
                     activeBg.setCornerRadius(dp(context, 17));
@@ -474,24 +466,24 @@ final class DateSheet {
                 }
             }
 
-            if (mode[0] == Mode.BETWEEN) {
-                if (primary[0] == null) statusView.setText(string(context, "pick_start"));
-                else if (secondary[0] == null) {
-                    statusView.setText(formatDate(primary[0], locale) + " → "
+            if (sel.mode == Mode.BETWEEN) {
+                if (sel.primary == null) statusView.setText(string(context, "pick_start"));
+                else if (sel.secondary == null) {
+                    statusView.setText(formatDate(sel.primary, locale) + " → "
                             + context.getString(string(context, "select_end_date")));
                 } else {
-                    statusView.setText(formatDate(primary[0], locale) + " → " + formatDate(secondary[0], locale));
+                    statusView.setText(formatDate(sel.primary, locale) + " → " + formatDate(sel.secondary, locale));
                 }
-            } else if (primary[0] == null) {
+            } else if (sel.primary == null) {
                 statusView.setText(string(context, "pick_day"));
             } else {
                 String pfx = context.getString(string(context,
-                        mode[0] == Mode.BEFORE ? "before" : (mode[0] == Mode.AFTER ? "after" : "on")));
-                statusView.setText(pfx + " " + formatDate(primary[0], locale)
-                        + (mode[0] == Mode.ON && picked.size() > 1 ? " +" + (picked.size() - 1) : ""));
+                        sel.mode == Mode.BEFORE ? "before" : (sel.mode == Mode.AFTER ? "after" : "on")));
+                statusView.setText(pfx + " " + formatDate(sel.primary, locale)
+                        + (sel.mode == Mode.ON && sel.picked.size() > 1 ? " +" + (sel.picked.size() - 1) : ""));
             }
 
-            boolean canApply = primary[0] != null;
+            boolean canApply = sel.primary != null;
             applyBtn.setEnabled(canApply);
             applyBtn.setAlpha(canApply ? 1f : 0.4f);
 
@@ -517,17 +509,8 @@ final class DateSheet {
                     if (dayNum >= 1 && dayNum <= daysInMonth) {
                         LocalDate cellDate = shownMonth[0].atDay(dayNum);
                         boolean outside = cellDate.isAfter(latest) || cellDate.isBefore(earliest);
-                        boolean isPrimary = mode[0] == Mode.ON ? picked.contains(cellDate) : cellDate.equals(primary[0]);
-                        boolean isSecondary = mode[0] == Mode.BETWEEN && cellDate.equals(secondary[0]);
-                        boolean isEndpoint = isPrimary || isSecondary;
-                        boolean isInRange = false;
-                        if (mode[0] == Mode.BETWEEN && primary[0] != null && secondary[0] != null) {
-                            isInRange = cellDate.isAfter(primary[0]) && cellDate.isBefore(secondary[0]);
-                        } else if (mode[0] == Mode.BEFORE && primary[0] != null) {
-                            isInRange = cellDate.isBefore(primary[0]) && !outside;
-                        } else if (mode[0] == Mode.AFTER && primary[0] != null) {
-                            isInRange = cellDate.isAfter(primary[0]) && !outside;
-                        }
+                        boolean isEndpoint = sel.endpoint(cellDate);
+                        boolean isInRange = sel.inRange(cellDate, outside);
                         boolean isToday = cellDate.equals(today);
 
                         if (isInRange) {
@@ -564,23 +547,7 @@ final class DateSheet {
                             cell.setBackgroundResource(attribute(context, android.R.attr.selectableItemBackgroundBorderless));
                             if (Diagnostics.RECORDING) Diagnostics.watch(cell, "date.period");
                             cell.setOnClickListener(v -> {
-                                if (mode[0] == Mode.ON) {
-                                    if (!picked.add(cellDate)) picked.remove(cellDate);
-                                    primary[0] = picked.isEmpty() ? null : picked.first();
-                                } else if (mode[0] == Mode.BETWEEN) {
-                                    if (primary[0] == null || secondary[0] != null) {
-                                        primary[0] = cellDate;
-                                        secondary[0] = null;
-                                    } else if (cellDate.isBefore(primary[0])) {
-                                        secondary[0] = primary[0];
-                                        primary[0] = cellDate;
-                                    } else {
-                                        secondary[0] = cellDate;
-                                    }
-                                } else {
-                                    primary[0] = cellDate;
-                                    secondary[0] = null;
-                                }
+                                sel.tap(cellDate);
                                 render[0].run();
                             });
                         }
@@ -600,31 +567,26 @@ final class DateSheet {
             btn.setSingleLine(true);
             if (Diagnostics.RECORDING) Diagnostics.watch(btn, "date.shortcut");
             btn.setOnClickListener(v -> {
-                if (target == Mode.ON && mode[0] != Mode.ON) {
-                    if (picked.isEmpty() && primary[0] != null) picked.add(primary[0]);
-                    primary[0] = picked.isEmpty() ? null : picked.first();
-                }
-                mode[0] = target;
-                if (target != Mode.BETWEEN) secondary[0] = null;
+                sel.switchTo(target);
                 render[0].run();
             });
             modeButtons[i] = btn;
             modeRow.addView(btn, new LinearLayout.LayoutParams(0, -1, 1f));
         }
 
-        addPresetChip(presetsRow, context.getString(string(context, "today")), field, fg, () -> {
+        views.addPresetChip(presetsRow, context.getString(string(context, "today")), field, fg, () -> {
             dismiss();
             callback.onDateApplied(Choice.between(today, today));
         });
-        addPresetChip(presetsRow, context.getString(string(context, "yesterday")), field, fg, () -> {
+        views.addPresetChip(presetsRow, context.getString(string(context, "yesterday")), field, fg, () -> {
             dismiss();
             callback.onDateApplied(Choice.between(today.minusDays(1), today.minusDays(1)));
         });
-        addPresetChip(presetsRow, context.getString(string(context, "last_7_days")), field, fg, () -> {
+        views.addPresetChip(presetsRow, context.getString(string(context, "last_7_days")), field, fg, () -> {
             dismiss();
             callback.onDateApplied(Choice.between(today.minusDays(6), today));
         });
-        addPresetChip(presetsRow, context.getString(string(context, "last_30_days")), field, fg, () -> {
+        views.addPresetChip(presetsRow, context.getString(string(context, "last_30_days")), field, fg, () -> {
             dismiss();
             callback.onDateApplied(Choice.between(today.minusDays(29), today));
         });
@@ -663,11 +625,8 @@ final class DateSheet {
 
         if (Diagnostics.RECORDING) Diagnostics.watch(applyBtn, "date.apply");
         applyBtn.setOnClickListener(v -> {
-            if (primary[0] == null) return;
-            Choice choice = mode[0] == Mode.BEFORE ? Choice.before(primary[0])
-                    : mode[0] == Mode.AFTER ? Choice.after(primary[0])
-                    : mode[0] == Mode.ON ? Choice.on(picked)
-                    : Choice.between(primary[0], secondary[0] != null ? secondary[0] : primary[0]);
+            Choice choice = sel.choice();
+            if (choice == null) return;
             dismiss();
             callback.onDateApplied(choice);
         });
@@ -680,82 +639,6 @@ final class DateSheet {
         sheet.setTranslationY(dp(context, 260));
         sheet.animate().translationY(0f).setDuration(220)
                 .setInterpolator(new DecelerateInterpolator()).start();
-    }
-
-    private ImageButton navButton(String iconName, int tint) {
-        ImageButton btn = new ImageButton(context);
-        btn.setImageResource(icon(context, iconName));
-        btn.setImageTintList(ColorStateList.valueOf(tint));
-        btn.setBackgroundResource(attribute(context, android.R.attr.selectableItemBackgroundBorderless));
-        return btn;
-    }
-
-    private TextView selectorButton(int fg, int bgColor) {
-        TextView btn = text(context, "Body.Small");
-        btn.setTypeface(btn.getTypeface(), Typeface.BOLD);
-        btn.setTextColor(fg);
-        btn.setGravity(Gravity.CENTER);
-        btn.setSingleLine(true);
-        btn.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        btn.setPaddingRelative(dp(context, 10), 0, dp(context, 8), 0);
-        android.graphics.drawable.Drawable arrow = context.getDrawable(icon(context, "icon_chevron_down")).mutate();
-        arrow.setTint(fg);
-        arrow.setBounds(0, 0, dp(context, 16), dp(context, 16));
-        btn.setCompoundDrawablesRelative(null, null, arrow, null);
-        btn.setCompoundDrawablePadding(dp(context, 4));
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(bgColor);
-        bg.setCornerRadius(dp(context, 18));
-        bg.setStroke(Math.max(1, dp(context, 1)), (fg & 0x00ffffff) | 0x24000000);
-        btn.setBackground(bg);
-        btn.setClipToOutline(true);
-        btn.setForeground(context.getDrawable(attribute(context, android.R.attr.selectableItemBackground)));
-        return btn;
-    }
-
-    private TextView gridChoiceCell(String label, boolean selected, boolean disabled,
-                                    int brand, int fg, int fieldBg) {
-        TextView cell = text(context, "Body");
-        cell.setText(label);
-        cell.setGravity(Gravity.CENTER);
-        cell.setTypeface(cell.getTypeface(), selected ? Typeface.BOLD : Typeface.NORMAL);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setCornerRadius(dp(context, 14));
-        if (selected) {
-            bg.setColor(brand);
-            cell.setBackground(bg);
-            cell.setTextColor(Color.WHITE);
-        } else {
-            bg.setColor(disabled ? Color.TRANSPARENT : fieldBg);
-            cell.setBackground(bg);
-            cell.setTextColor(fg);
-            cell.setAlpha(disabled ? 0.28f : 1f);
-            if (!disabled) {
-                cell.setForeground(context.getDrawable(attribute(context, android.R.attr.selectableItemBackground)));
-            }
-        }
-        return cell;
-    }
-
-    private void addPresetChip(LinearLayout parent, String label, int bgColor, int textColor, Runnable onClick) {
-        TextView chip = text(context, "Meta");
-        chip.setText(label);
-        chip.setTextColor(textColor);
-        chip.setTypeface(chip.getTypeface(), Typeface.BOLD);
-        chip.setGravity(Gravity.CENTER);
-        chip.setSingleLine(true);
-        chip.setMinHeight(dp(context, 34));
-        chip.setPaddingRelative(dp(context, 8), dp(context, 4), dp(context, 8), dp(context, 4));
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(bgColor);
-        bg.setCornerRadius(dp(context, 17));
-        chip.setBackground(bg);
-        chip.setForeground(context.getDrawable(attribute(context, android.R.attr.selectableItemBackground)));
-        if (Diagnostics.RECORDING) Diagnostics.watch(chip, "date.chip");
-        chip.setOnClickListener(v -> onClick.run());
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(context, 34), 1f);
-        if (parent.getChildCount() > 0) lp.setMarginStart(dp(context, 6));
-        parent.addView(chip, lp);
     }
 
     static YearMonth clamp(YearMonth month, YearMonth first, YearMonth last) {

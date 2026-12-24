@@ -23,7 +23,7 @@ private val applyMember = Fingerprint(
 @Suppress("unused")
 val profileBadgePatch = bytecodePatch(
     name = "Profile badge",
-    description = "Preview a Pro, Patron, or custom badge on your own profile on this device.",
+    description = "Choose a badge for your profile. Only visible on this device.",
     default = false,
 ) {
     compatibleWith(
@@ -31,7 +31,7 @@ val profileBadgePatch = bytecodePatch(
             name = "Letterboxd",
             packageName = "com.letterboxd.letterboxd",
             apkFileType = ApkFileType.APK,
-            targets = listOf(AppTarget(version = "3.6.7"), AppTarget(version = "3.6.9")),
+            targets = listOf(AppTarget(version = "3.6.7"), AppTarget(version = "3.6.9"), AppTarget(version = "3.6.14"), AppTarget(version = "3.6.15")),
         ),
     )
     dependsOn(modSettingsPatch)

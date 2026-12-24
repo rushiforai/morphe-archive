@@ -1,0 +1,7 @@
+{
+  "created_at": "2026-12-20T12:48:35",
+  "description": "## 1.0.0 (2026-12-20)\n\n### ✨ New Features\n\n* Add \"Disable toolbar swipe up\" patch for Bare 2.2.0 ([9dd8943](https://github.com/blankspace/bare-patches/commit/9dd894354c2dd97b76cb7b20bbb805a022f0f324))\n\n### 🐛 Bug Fixes\n\n* Make gradlew executable for the release workflow ([48b8bca](https://github.com/blankspace/bare-patches/commit/48b8bca433630a484d344df13f974aed564039c3))",
+  "download_url": "https://github.com/blankspace/bare-patches/releases/download/v1.0.0/patches-1.0.0.mpp",
+  "signature_download_url": "",
+  "version": "1.0.0"
+}

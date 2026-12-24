@@ -1,6 +1,6 @@
 // Opens the web shop instead of Crack's in-app Cracker shop.
 //
-// Crack 2.2.12 sells Crackers in two places:
+// Crack sells Crackers in two places:
 //   - SuperChatScreen, the "크래커" shop screen, which the super-chat/... deep link also opens.
 //   - IapSheet, the purchase bottom sheet chats open. It shows while useIapStore's iapSheetVisible is set.
 import type { StoreApi } from 'zustand';

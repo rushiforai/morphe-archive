@@ -4,15 +4,19 @@
 package app.bliola.extension.discord.layout
 
 import app.bliola.extension.discord.settings.Switch
+import app.reseam.discord.phoenix.Phoenix
 import app.reseam.discord.phoenix.ui.CloneEdit
 import app.reseam.discord.phoenix.ui.Copy
 import app.reseam.discord.phoenix.ui.View
+import app.reseam.discord.phoenix.ui.ViewProps.FloatOrString
 import app.reseam.discord.phoenix.ui.ViewMatch
 import app.reseam.discord.phoenix.ui.Views
+import app.reseam.discord.phoenix.ui.accessibilityId
 import app.reseam.discord.phoenix.ui.borderColor
 import app.reseam.discord.phoenix.ui.borderSides
 import app.reseam.discord.phoenix.ui.borderWidth
 import app.reseam.discord.phoenix.ui.copy
+import app.reseam.discord.phoenix.ui.height
 import app.reseam.discord.phoenix.ui.hidden
 import app.reseam.discord.phoenix.ui.radius
 import app.reseam.discord.phoenix.ui.radiusBottomLeft
@@ -23,44 +27,51 @@ import app.reseam.discord.phoenix.ui.role
 import app.reseam.discord.phoenix.ui.uri
 import app.reseam.discord.phoenix.ui.view
 
-// Discord's grouped lists, in settings, sheets and menus. A row has a role, and rows are separated by a view
-// between them or by their bottom border.
+// Discord's grouped lists, in settings, sheets and menus. A row has a role, and rows are separated by a view one
+// point high between them or by their bottom border.
 internal val ROW = view { has(View::role, "button") }
 
-private val SEPARATOR = view { has(View::role, null) }
+private val SEPARATOR = view { has(View::height, FloatOrString.Float(1f)); has(View::role, null) }
 
 internal fun iconUri(name: String) = "res://$name"
 
 internal fun icon(name: String) = view { has(View::uri, iconUri(name)) }
 
-/** A row of Discord's settings, by the [icon] it shows, since its id is its translated label. */
-internal fun settingsRow(icon: ViewMatch) = view { matching(ROW); within(view { accessibilityId("settings-phone") }); contains(icon) }
+/** Whether this row is in Discord's settings and shows [icon], since a row's id there is its translated label. */
+internal fun View.isSettingsRow(icon: ViewMatch) = isInSettings() && find(icon) != null
 
-private val hiddenRows = mutableListOf<Pair<ViewMatch, Switch?>>()
+internal fun View.isInSettings() = ancestors.any { it.accessibilityId == "settings-phone" }
 
-/** Whether this list hides every row from [first] on. */
-private fun View.hidesRowsFrom(first: View?): Boolean {
-    val hidden = hiddenRows.filter { (_, switch) -> switch == null || switch.enabled }.flatMap { findAll(it.first) }.mapTo(HashSet()) { it.id }
-    return generateSequence(first) { it.next }.filter { it.role == "button" || it.role == "switch" }.all { it.id in hidden }
+private class HiddenRow(private val switch: Switch?, val matches: (View) -> Boolean) {
+    val on get() = switch?.enabled != false
 }
 
+private val hiddenRows = mutableListOf<HiddenRow>()
+
+private fun View.isHiddenRow() = role == "button" && hiddenRows.any { it.on && it.matches(this) }
+
+/** Whether every row from [first] on is hidden. */
+private fun hidesRowsFrom(first: View?) = generateSequence(first) { it.next }.filter { it.role == "button" || it.role == "switch" }.all { it.isHiddenRow() }
+
 /**
- * Hides a [row] with the separator after it, gated by [switch] when given. The separator before it goes once
- * every row after it is hidden, and a list left without rows goes with its header.
+ * Hides the row that [isRow] knows among Discord's buttons, while [switch] is on when given, with the separator after
+ * it. The separator before it goes once every row after it is hidden, and a list left without rows goes with its header.
  */
-internal fun hideRow(row: ViewMatch, switch: Switch? = null) {
-    hiddenRows += row to switch
-    val register = {
-        val list = view { child(row) }
-        Views.hide(row)
-        Views.hide(view { matching(SEPARATOR); follows(row) })
-        Views.edit(view { matching(SEPARATOR); precedes(row) }) { if (parent?.hidesRowsFrom(next) == true) hidden = true }
-        Views.edit(list) { if (hidesRowsFrom(children.firstOrNull())) hidden = true }
-        Views.edit(view { child(view { kind("text"); precedes(list) }) }) {
-            if (find(list)?.run { hidesRowsFrom(children.firstOrNull()) } == true) hidden = true
-        }
-    }
-    if (switch != null) switch.gated(register) else register()
+internal fun hideRow(switch: Switch? = null, isRow: (View) -> Boolean) {
+    // One set of rules serves every hidden row, since phoenix-runtime tests each rule on every changed view and its ancestors.
+    if (hiddenRows.isEmpty()) Phoenix.gated({ hiddenRows.any { it.on } }, ::hideRows)
+    hiddenRows += HiddenRow(switch, isRow)
+}
+
+private fun hideRows() {
+    val row = view { has(View::isHiddenRow, true) }
+    val list = view { child(row) }
+    val header = view { kind("text"); precedes(list) }
+    Views.hide(row)
+    Views.hide(view { matching(SEPARATOR); follows(row) })
+    Views.edit(view { matching(SEPARATOR); precedes(row) }) { if (hidesRowsFrom(next)) hidden = true }
+    Views.edit(list) { if (hidesRowsFrom(children.firstOrNull())) hidden = true }
+    Views.edit(view { childCount(2); child(header) }) { if (hidesRowsFrom(children.last().children.firstOrNull())) hidden = true }
 }
 
 /** Styles this row as its list's last, after another: square top corners, no separator, and the list's rounded bottom corners. */

@@ -75,7 +75,7 @@ fun patch(
 
 - `bytecodePatch`, `resourcePatch`, `rawResourcePatch`, `fingerprint { }` DSL, `get(path)`는 deprecated입니다. 쓰지 않습니다.
 - `name = null`인 패치는 PatchLoader가 목록에 올리지 않습니다. `dependsOn`으로만 실행됩니다(내부 배관용).
-- 위험하거나 부작용이 있는 패치는 `default = false`로 둡니다.
+- 위험하거나 실험적인 패치는 `default = false`로 둡니다 (AGENTS.md §5.1).
 - 의도적인 실패는 `throw PatchException("...")`로 냅니다. 생성자: `(String)`, `(String, Throwable?)`, `(Throwable)`.
 
 ```kotlin
@@ -89,7 +89,7 @@ import app.morphe.patcher.patch.patch
 val exampleFeaturePatch = patch(
     name = "Example feature",                     // sentence case, 동작 이름
     description = "예시 이벤트를 보내지 않고 로그로만 남깁니다.",  // 한국어 현재형 문장 (AGENTS.md §5.1)
-    default = false,
+    default = true,                               // 위험하거나 실험적이면 false (AGENTS.md §5.1)
 ) {
     compatibleWith(COMPATIBILITY_LAFTEL)
     dependsOn(sharedExtensionPatch)

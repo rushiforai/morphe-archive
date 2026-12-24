@@ -99,6 +99,8 @@ public final class AdPlayerProbe {
         int backupEarlier = 0;
         /** Whether a picture-by-picture playlist carries the break's cues without its ads. */
         boolean backupCues = false;
+        /** The segment from which on the picture-by-picture stream has the break's ads too. */
+        int backupAdsFrom = Integer.MAX_VALUE;
         final List<String> events = Collections.synchronizedList(new ArrayList<>());
         final Set<String> asked = Collections.synchronizedSet(new java.util.TreeSet<>());
 
@@ -115,6 +117,13 @@ public final class AdPlayerProbe {
         int[] breakAt(int index) {
             for (int[] each : breaks) if (index >= each[0] && index < each[0] + each[1]) return each;
             return null;
+        }
+
+        /** The break that segment [index] of [track]'s stream is in, or null. */
+        int[] adsAt(String track, int index) {
+            int[] in = breakAt(index);
+            if (in == null || !track.equals("backup")) return in;
+            return index < backupAdsFrom ? null : new int[]{Math.max(in[0], backupAdsFrom), in[0] + in[1] - Math.max(in[0], backupAdsFrom)};
         }
 
         void event(String what) {
@@ -137,13 +146,13 @@ public final class AdPlayerProbe {
     /** The recorded segment at [index] of [track], or during a break of the own session the ad in its place. */
     private static Item item(String track, int index) {
         List<Item> live = tracks.get(track + "-live");
-        int[] in = track.equals("backup") ? null : now.breakAt(index);
+        int[] in = now.adsAt(track, index);
         if (in == null) return index < live.size() ? live.get(index) : null;
         return tracks.get(track + "-ads").get(index - in[0]);
     }
 
     private static String cues(String track, int index) {
-        int[] in = now.breakAt(index);
+        int[] in = track.equals("backup") && !now.backupCues ? now.adsAt(track, index) : now.breakAt(index);
         long at = tracks.get("main-live").get(0).time + index * SEGMENT_MS;
         String id = "-" + at / 1000;
         if (in == null) {
@@ -166,21 +175,21 @@ public final class AdPlayerProbe {
         int edge = Math.min(now.edge(), tracks.get(track + "-live").size() - 3);
         int start = Math.max(0, edge - WINDOW + 1 - (backup ? now.backupEarlier : 0));
         // Ads stay listed until a whole window of the stream follows them.
-        int[] top = backup ? null : now.breakAt(start);
+        int[] top = now.adsAt(track, start);
         if (top != null) start = top[0];
         StringBuilder out = new StringBuilder("#EXTM3U\n#EXT-X-VERSION:6\n#EXT-X-TARGETDURATION:5\n");
         out.append("#EXT-X-MEDIA-SEQUENCE:").append(firstNumber + start).append('\n');
         out.append("#EXT-X-TWITCH-ELAPSED-SECS:").append(1000 + start * 2).append(".000\n");
         // Where the source of the first segment began: Twitch keeps listing that cue.
         int since = start;
-        while (since > 0 && (backup || (now.breakAt(since) == null) == (now.breakAt(since - 1) == null))) since--;
+        while (since > 0 && (now.adsAt(track, since) == null) == (now.adsAt(track, since - 1) == null)) since--;
         String init = null;
         for (int i = start; i <= edge + 2; i++) {
             Item item = item(track, i);
-            boolean change = i > 0 && !backup && (now.breakAt(i) == null) != (now.breakAt(i - 1) == null);
+            boolean change = i > 0 && (now.adsAt(track, i) == null) != (now.adsAt(track, i - 1) == null);
             // Twitch lists no prefetch of an ad but the first one.
-            if (i > edge && !backup && now.breakAt(i) != null && !change) break;
-            if (i == start) out.append(cues(track, backup ? 0 : since));
+            if (i > edge && now.adsAt(track, i) != null && !change) break;
+            if (i == start) out.append(cues(track, backup && now.backupCues ? 0 : since));
             else if (change) out.append(cues(track, i));
             else if (backup && now.backupCues && now.breakAt(i) != null && now.breakAt(i - 1) == null) out.append(cues(track, i));
             if (change) out.append("#EXT-X-DISCONTINUITY\n");
@@ -227,7 +236,7 @@ public final class AdPlayerProbe {
         if (query >= 0) {
             String[] values = path.substring(query + 1).split("[=&]");
             int index = Integer.parseInt(values[1]);
-            now.asked.add(values[3] + " " + index + (now.breakAt(index) != null && !values[3].equals("backup") ? " ad" : ""));
+            now.asked.add(values[3] + " " + index + (now.adsAt(values[3], index) != null ? " ad" : ""));
             for (Scenario playing = now; playing == now && index > now.edge(); ) Thread.sleep(50);
         }
         return Files.readAllBytes(new File(recording, new File(file).getName()).toPath());
@@ -369,6 +378,12 @@ public final class AdPlayerProbe {
 
     /** What the app would show: Twitch's ad mode, the picture's height, and how the video moves. */
     private static final class Watch extends Player.Listener {
+        volatile Object player;
+        /** Ads the player started to show, by its cues, while the sound was on half a second later. */
+        int loud;
+        /** Times the sound came back while the app was still told that an ad plays. */
+        int early;
+        boolean mutedAtEnd;
         boolean adMode;
         int adStarts;
         int height;
@@ -389,12 +404,19 @@ public final class AdPlayerProbe {
                     adMode = true;
                     adStarts++;
                     now.event("cue: ad starts (" + json.optString("START-DATE").substring(14, 19) + ")");
+                    if (switches.get("mute_stitched_ads") == Boolean.TRUE) main.postDelayed(() -> {
+                        try {
+                            if (adMode && !(boolean) call(player, "isMuted")) loud++;
+                        } catch (Exception e) { throw new RuntimeException(e); }
+                    }, 500);
                 } else if (type.equals("twitch-stream-source")) {
                     String source = json.optString("X-TV-TWITCH-STREAM-SOURCE");
                     if (source.equals("live")) adMode = false;
                     now.event("cue: source " + source + " (" + json.optString("START-DATE").substring(14, 19) + ")");
                 }
-            } catch (org.json.JSONException other) { /* Not one of Twitch's. */ }
+                method(Class.forName(TWITCH + "TwitchAds"), "onNativeCue", Object.class, JSONObject.class).invoke(null, player, json);
+            } catch (org.json.JSONException other) { /* Not one of Twitch's. */
+            } catch (Exception e) { throw new RuntimeException(e); }
         }
 
         @Override public void onDurationChanged(long duration) { }
@@ -481,6 +503,7 @@ public final class AdPlayerProbe {
             Object builder = Class.forName(IVS + "MediaPlayer$Builder").getConstructor(Context.class).newInstance(app);
             call(builder, "sessionConfig", session);
             player[0] = call(builder, "build");
+            watch.player = player[0];
             call(player[0], "addListener", watch);
             call(player[0], "setLiveLowLatencyEnabled", true);
             call(player[0], "setSurface", reader.getSurface());
@@ -489,8 +512,15 @@ public final class AdPlayerProbe {
         });
         String source = "own";
         String wanted = startQuality;
+        boolean silent = false;
         while (now.edge() < untilSegment) {
             Thread.sleep(100);
+            boolean[] muted = new boolean[1];
+            onMain(() -> muted[0] = (boolean) call(player[0], "isMuted"));
+            if (muted[0] != silent) {
+                now.event((silent = muted[0]) ? "muted" : "sound on");
+                if (!silent && watch.adMode) watch.early++;
+            }
             String current = lurkSource();
             if (!current.equals(source)) now.event("Lurk serves: " + (source = current));
             if (wanted != null) {
@@ -512,7 +542,10 @@ public final class AdPlayerProbe {
         long[] position = new long[2];
         onMain(() -> position[0] = (long) call(player[0], "getPosition"));
         Thread.sleep(3000);
-        onMain(() -> position[1] = (long) call(player[0], "getPosition"));
+        onMain(() -> {
+            position[1] = (long) call(player[0], "getPosition");
+            watch.mutedAtEnd = (boolean) call(player[0], "isMuted");
+        });
         now.event("at the end: " + (watch.frames - before) + " pictures and " + (position[1] - position[0]) + " ms in 3 s, picture "
             + watch.height + "p, ad mode " + watch.adMode + ", Lurk serves " + lurkSource());
         watch.frames -= before;
@@ -634,6 +667,18 @@ public final class AdPlayerProbe {
             cues.backupCues = true;
             Watch watch = play(cues, 34, own);
             check(watch.adStarts <= 1, "Its cues must not start the ad mode, " + watch.adStarts + " starts");
+            rejoined(watch, "main");
+        });
+        scenario(args, "joined", () -> {
+            switches.put("mute_stitched_ads", true);
+            Scenario joined = new Scenario("A picture-by-picture stream that gets the break's ads two segments in");
+            joined.breaks = new int[][]{{14, 9}};
+            joined.backupAdsFrom = 16;
+            Watch watch = play(joined, 38, own);
+            switches.remove("mute_stitched_ads");
+            check(joined.asked.contains("backup 15") && joined.asked.contains("backup 17 ad"), "The ads must be in the small picture: " + joined.asked);
+            check(watch.adStarts > 0 && watch.loud == 0, "The app must know about the ad, and Mute live ads mute it");
+            check(!watch.mutedAtEnd && watch.early == 0, "The sound must be back with the stream, not before");
             rejoined(watch, "main");
         });
         scenario(args, "quality", () -> {

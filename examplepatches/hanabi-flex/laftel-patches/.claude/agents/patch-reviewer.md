@@ -17,7 +17,7 @@ You review Morphe patch code for the Laftel patches repository.
 - Internal helpers are unnamed `patch { }`.
 - Any patch whose smali calls `Lapp/laftel/extension/...` must declare `dependsOn(sharedExtensionPatch)`.
 - Option factories pass `key` first.
-- Risky, experimental or side-effect patches use `default = false`.
+- Risky or experimental patches use `default = false`; others use `default = true` (AGENTS.md §5.1).
 
 **Fingerprints**
 - No obfuscated identifiers anywhere: short R8 packages/classes such as `La/b;` or `LUh/s;`, and short method or field names.

@@ -159,6 +159,8 @@ final class ProfilePages {
 
     private int failed;
 
+    private boolean deferredNative() { return !deferredNative.isEmpty(); }
+
     private boolean needs(Lane lane, long floor) {
         return !lane.done && (lane.floor == 0 || lane.floor >= floor);
     }
@@ -205,7 +207,11 @@ final class ProfilePages {
                 }
             }
             rows.addAll(take(nativeFloor));
-            if (failed && rows.isEmpty() && continuation && nativeFloor == 0) throw new ActivityRecovery.Unavailable();
+            if (failed && rows.isEmpty() && continuation && nativeFloor == 0) {
+                // An archive that never answered is only an extra: Reddit's own list is already whole.
+                throw new ActivityRecovery.Unavailable(history.after == null && !history.done && !deferredNative()
+                        && pending.isEmpty() && (!publicLookup || live.done));
+            }
             if (failed || work.isEmpty() || !rows.isEmpty() || !more()
                     || order.ranked() && !pending.isEmpty()) break;
         }

@@ -12,7 +12,7 @@ import java.io.FileNotFoundException;
 
 /** Read grants let Gboard paste a received image without exposing the rest of its private files. */
 public final class ClipImages extends ContentProvider {
-    @Override public boolean onCreate() { return true; }
+    @Override public boolean onCreate() { ClipboardHooks.autostart(getContext()); return true; }
     static File directory(android.content.Context context) {
         File directory = new File(context.getFilesDir(), "urro_clipcascade_images");
         if (!directory.exists() && !directory.mkdirs()) throw new IllegalStateException("Cannot create image cache");

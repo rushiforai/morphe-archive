@@ -1,10 +1,9 @@
 package app.hushmessenger.patches.controls
 
+import app.hushmessenger.patches.stockApksByProfile
 import app.morphe.patcher.patch.PatchException
 import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.DexFileFactory
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -13,14 +12,13 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.immutable.ImmutableField
-import java.nio.file.Files
-import java.nio.file.Path
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import org.junit.jupiter.api.Tag
+import app.hushmessenger.patches.StockFixtureCache
 
 private const val REPLY = "LX/ArReply;"
 private const val SESSIONS = "LX/ArSessions;"
@@ -59,6 +57,10 @@ private const val FACTORY_BUILD = "$AUTO_REPLY_FACTORY->A00(Landroid/content/Con
 /** 590's factory: an instance method without the app attribution and the second String. */
 private const val FACTORY_BUILD_590 = "$AUTO_REPLY_FACTORY->A02(Landroid/content/Context;$FB_USER_SESSION$KIND$THREAD_KEY_TYPE" +
     "Lcom/facebook/messaging/model/threads/ThreadSummary;$AUTO_REPLY_CAPABILITIES$MAP$MAP${STRING}Ljava/util/List;I)LX/ArBuilt;"
+/** 591's send: a static that takes the sender second and the options read from the trigger. */
+private const val OPTIONS = "LX/ArOptions;"
+private const val SEND_591 = "$SENDER->A00($KIND$SENDER$MESSAGE$TRIGGER${OPTIONS}Z)$SENDING"
+private const val OPTIONS_OF = "LX/ArOptionsOf;->A00($TRIGGER)$OPTIONS"
 private const val NULL_BODY = "const/4 v0, 0x0\nreturn-object v0"
 private val PUBLIC = AccessFlags.PUBLIC.value
 private val STATIC = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value
@@ -260,6 +262,37 @@ class AutoReplyPictureTest {
         assertEquals(1, (code[code.indexOf(call as Instruction) - 1] as NarrowLiteralInstruction).narrowLiteral)
     }
 
+    /** 591's reply sends through a static, gives it the trigger's options and moves the flag twice. */
+    @Test fun the591SendTakesTheSenderAndTheTriggersOptions() {
+        fun classes(optionsOf: String = "invoke-static {v5}, $OPTIONS_OF") = pictureClasses(reply = """
+            invoke-static {v8}, $READ
+            move-result-object v1
+            invoke-static {v12}, $TRIGGER_OF
+            move-result-object v5
+            new-instance v3, $SENDER
+            invoke-direct {v3, v9}, $SENDER_INIT
+            const/4 v4, 0x0
+            sget-object v2, $KIND_FIELD
+            $optionsOf
+            move-result-object v6
+            move/from16 v0, v13
+            move v7, v0
+            invoke-static/range {v2 .. v7}, $SEND_591
+            move-result-object v0
+            return-object v0
+        """.trimIndent()).map {
+            if (it.type == SENDER) fixtureClass(SENDER, listOf(ctor(SENDER_INIT, 2), nullMethod(SEND_591, 6, STATIC))) else it
+        } + fixtureClass("LX/ArOptionsOf;", listOf(nullMethod(OPTIONS_OF, 2, STATIC)))
+        val found = recipe.copy(send = SEND_591, sendOptions = OPTIONS_OF)
+        assertEquals(found, resolveAutoReplyPictureRecipe(classes()))
+        assertNull(resolveAutoReplyPictureRecipe(classes("invoke-static {}, LX/ArOther;->A00()$OPTIONS")))
+        val code = autoReplySendBuilder(autoReplySendStub(), found).code()
+        assertEquals(listOf(MESSAGE, SESSION_GET, SENDER, SENDER_INIT, KIND_FIELD, MESSAGE, "direct_reply_intent", TRIGGER_OF, OPTIONS_OF, SEND_591),
+            code.mapNotNull { it.ref() })
+        val call = code.single { it.ref() == SEND_591 } as RegisterRangeInstruction
+        assertEquals(0 to 6, call.startRegister to call.registerCount)
+    }
+
     /** The reply handler has to be the service's own; one on its abstract parent or on an unrelated class isn't read. */
     @Test fun aHandlerAnywhereButTheServiceItselfLeavesThePictureOut() {
         assertNull(resolveAutoReplyPictureRecipe(pictureClasses(handlerOn = "LX/GAt;")))
@@ -320,15 +353,11 @@ class AutoReplyPictureTest {
         assertFailsWith<PatchException> { autoReplyPicturesFlag(autoReplyPicturesStub(body = "const/4 v0, 0x1\nreturn v0")) }
     }
 
-    @Test fun everySupportedBuildGivesThePictureItsRecipe() {
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        assertEquals(controlProfiles.size, apks.size)
+    @Tag("native") @Test fun everySupportedBuildGivesThePictureItsRecipe() {
+        val apks = stockApksByProfile()
         for (apk in apks) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
-            val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val classes = dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes }
+            val classes = StockFixtureCache.classes(apk)
             val found = resolveAutoReplyPictureRecipe(classes, redexStringTables(classes))
             assertNotNull(found, code)
             assertEquals("direct_reply_intent" to 1, found.triggerName to found.flag, code)

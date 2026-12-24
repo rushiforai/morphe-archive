@@ -6,6 +6,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.opcode
+import app.tweakbox.patches.shared.body
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -71,7 +72,7 @@ private fun hookHeader() {
     val types = constructor.parameterTypes.map { it.toString() }
     // Parameters sit in the last registers; p0 is this. The state's first strings are displayName, displayNamePrefixed,
     // kindWithId (the t5_ id) in constructor order, stored by the first iput of each parameter register.
-    val firstParameter = constructor.implementation!!.registerCount - (1 + types.size)
+    val firstParameter = constructor.body.registerCount - (1 + types.size)
     fun stored(parameter: Int): FieldReference {
         val register = firstParameter + 1 + parameter
         check(types[parameter] == "Ljava/lang/String;") { "Unexpected header constructor shape in $header" }

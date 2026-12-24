@@ -25,8 +25,7 @@ internal object HomeFeaturedTrailerFingerprint : Fingerprint(
 @Suppress("unused")
 val hideSponsoredContentPatch = bytecodePatch(
     name = "Hide sponsored content",
-    description = "Hides Letterboxd's sponsored Spotlight / featured-trailer card on the Films " +
-        "home tab, including its space. Toggle it in Mod settings. On by default.",
+    description = "Hide the sponsored Spotlight trailer on Home. Adjustable in Letterboxd Mods.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LETTERBOXD)

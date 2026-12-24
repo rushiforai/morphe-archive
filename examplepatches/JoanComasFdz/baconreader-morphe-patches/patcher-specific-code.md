@@ -152,6 +152,7 @@ The other repo's `patcher-specific-code.md` has these recipes for Reseam. Portin
 3. The preferences in `settings/BaconReaderPreferenceFragment.java`, in their section, inside `if (IncludedPatches.userAvatars())`: `switchPreference`, `listPreference(context, setting, entryCount)`, `multiLineTextPreference`, `singleLineTextPreference`, `textPreference` (title and summary only), or `addCustomPreference` with the class name of a `Preference` that saves its setting itself (`CommentLimitPreference`, `OpenLinksPreference`), or `actionPreference(context, key, action)` for a row that runs code (Export and import settings).
 4. Their strings in `strings.xml`.
 5. In the patch, `dependsOn(sharedExtensionPatch, settingsPatch)` and, first in `execute`, `markPatchIncluded("userAvatars")`, which makes that method return `true`. A section without settings is removed from the screen.
+6. The settings in `patchSettings()` of `backup/SettingsBackupPatch.java`, inside `if (IncludedPatches.userAvatars())`, or "Export settings" leaves them out. Their name and values in the file are the Reseam patches', which its `name` and `exportedValue` map when they differ here. A list's number of entries goes in `CHOICES`.
 
 `settingsPatch` adds the "Patches" entry and the drawer's version footer. It has no name: patches with settings bring it.
 

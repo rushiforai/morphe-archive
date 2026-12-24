@@ -563,6 +563,19 @@ final class BydForecast {
             sampleWh = batteryWh;
         }
 
+        /** The odometer's scale changed (BydCarUnits): what was stored of it no longer compares with the readings. */
+        synchronized void forgetOdometer() {
+            sampleMileage = standMileage = standMinWh = -1;
+            List<Guided> trips = new ArrayList<>(closed);
+            trips.addAll(rerouted);
+            if (open != null) trips.add(open);
+            if (preview != null) trips.add(preview);
+            for (Guided g : trips) {
+                for (int point = START; point <= END; point++) g.setMileage(point, -1);
+            }
+            changed = true;
+        }
+
         // The battery 300 Wh above its lowest at an odometer that has not moved since, however long between the readings,
         // is a charge: it marks the open trip charged, or a paused one charged since its pause. Unknown readings change
         // nothing.

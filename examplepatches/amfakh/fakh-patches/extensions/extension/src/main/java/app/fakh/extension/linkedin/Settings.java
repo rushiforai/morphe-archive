@@ -377,6 +377,10 @@ public final class Settings {
         return false;
     }
 
+    public static boolean isAddToGoogleWalletIncluded() {
+        return false;
+    }
+
     static boolean disableDoubleTapLike() {
         return Features.on(DISABLE_DOUBLE_TAP_LIKE);
     }

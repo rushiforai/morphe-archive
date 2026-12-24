@@ -1,0 +1,214 @@
+name: CI
+
+on:
+  # Feature work is checked on the PR to dev. The dev -> main PR is an aggregate of
+  # already-checked commits; Release runs the Gradle gates on the dev/main push.
+  pull_request:
+    branches:
+      - dev
+  # Push runs only keep the Gradle dependency graph current when dependencies change.
+  push:
+    branches:
+      - dev
+      - main
+    paths:
+      - '**/build.gradle.kts'
+      - 'build.gradle.kts'
+      - 'settings.gradle.kts'
+      - 'gradle/**'
+      - 'gradle.properties'
+      - 'buildSrc/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gradle:
+    name: Gradle build, tests and lint
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Validate Gradle wrapper
+        uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
+
+      - name: Setup Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: '27'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
+
+      - name: Build, test and lint
+        run: >-
+          ./gradlew
+          :patches:buildAndroid
+          :patches:check
+          :extensions:chesscom:check
+          :extensions:imdb:check
+          :extensions:notesnook:check
+
+      - name: Upload reports
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: gradle-reports
+          path: |
+            patches/build/reports
+            extensions/*/build/reports
+          if-no-files-found: ignore
+          retention-days: 7
+
+  python:
+    name: Python tools, workflows and docs
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.13'
+
+      - name: Install shell/YAML/typo linters
+        uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2
+        with:
+          tool: shellcheck@0.12.0,typos@1.53.0,zizmor@1.33.1
+
+      - name: Install ruff and actionlint
+        run: |
+          python3 -m pip install --disable-pip-version-check ruff==0.17.8
+          go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
+      - name: Python tests
+        run: python3 -m unittest discover -s tools/tests -t . -v
+
+      - name: Generated README and PATCHES are current
+        env:
+          BASE_BRANCH: ${{ github.base_ref || github.ref_name }}
+        run: |
+          branch="$BASE_BRANCH"
+          if [ "$branch" != "main" ]; then
+            branch=dev
+          fi
+          python3 .github/scripts/generate_patches_readme.py \
+            hyzor/hyzor-morphe-patches "$branch" --check
+
+      - name: Ruff
+        run: ruff check tools .github/scripts
+
+      - name: Typos
+        run: typos .
+
+      - name: ShellCheck
+        run: shellcheck tools/*.sh .github/scripts/*.sh
+
+      - name: actionlint
+        run: actionlint
+
+      - name: zizmor
+        run: zizmor --format plain .github/workflows
+
+      - name: Secret scan
+        uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_COMMENTS: 'false'
+
+  release-dry-run:
+    name: semantic-release dry run
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 'lts/*'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Dry run semantic-release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BASE_BRANCH: ${{ github.base_ref }}
+        run: |
+          branch="$BASE_BRANCH"
+          if [ "$branch" != "main" ]; then
+            branch=dev
+          fi
+          # Point git's remote operations at a local bare mirror so semantic-release's
+          # push-access check succeeds with the read-only PR token; the GitHub URL stays
+          # in place for @semantic-release/github's API verification.
+          bare="$RUNNER_TEMP/repo.git"
+          git clone --bare . "$bare"
+          git --git-dir="$bare" update-ref "refs/heads/$branch" HEAD
+          git --git-dir="$bare" update-ref refs/heads/dev HEAD
+          git --git-dir="$bare" update-ref refs/heads/main HEAD
+          remote="https://github.com/${GITHUB_REPOSITORY}.git"
+          git remote set-url origin "$remote"
+          git config --global url."file://${bare}".insteadOf "$remote"
+          GITHUB_REF="refs/heads/$branch" GITHUB_EVENT_NAME=push GITHUB_HEAD_REF='' GITHUB_BASE_REF='' \
+            npx semantic-release --dry-run --no-ci --branches "$branch"
+
+  dependency-review:
+    name: Dependency review
+    if: github.event_name == 'pull_request'
+    permissions:
+      contents: read
+      pull-requests: write
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Review dependency changes
+        uses: actions/dependency-review-action@05fe4576374b728f0c523d6a13d64c25081e0803 # v4.8.3
+        with:
+          fail-on-severity: high
+
+  dependency-submission:
+    name: Submit Gradle dependency graph
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/main')
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: '27'
+
+      - name: Submit dependency graph
+        uses: gradle/actions/dependency-submission@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6

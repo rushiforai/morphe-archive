@@ -20,6 +20,7 @@ import app.template.extension.zalo.buglog.Patch;
  * <li>the one-time catch-up after updating to this version: since the last upload, minus an hour;</li>
  * <li>{@link VaultConfig#HOOK_FAILING_SINCE}: since hooks started failing, minus an hour.</li>
  * </ul>
+ * "Back up now" runs the same scan on demand, since the feature was turned on.
  * Never further back than 30 days. Each eligible conversation is read page by page and every media
  * message goes through the same {@link ZVault#describe} path as the hook; the store skips media
  * already queued or uploaded, so an interrupted scan simply runs again from the start next time.
@@ -33,7 +34,7 @@ final class VaultBackfill {
     private static final long START_DELAY_S = 30;
     private static final int PAGE = 200;
     /** Same types as {@link ZVault#isMediaType}: photo, photo, voice, video, file. */
-    private static final long[] MEDIA_TYPES = {3, 4, 6, 19, 22};
+    static final long[] MEDIA_TYPES = {3, 4, 6, 19, 22};
 
     private static boolean scheduled;
     /** A scan is running in this process (the stored start time may be left over from a killed one). */
@@ -61,8 +62,31 @@ final class VaultBackfill {
         Context context = VaultServices.context();
         if (context == null || !VaultServices.isMainProcess()) return;
         SharedPreferences prefs = VaultConfig.prefs(context);
+        guarded(prefs, () -> run(context, prefs));
+    }
+
+    /**
+     * For "Back up now", on the backfill thread: everything since the feature was turned on, at most 30 days.
+     * Rows are stamped {@code enqueued}. The automatic triggers stay as they are. True when it covered everything.
+     */
+    static boolean runManual(long enqueued) {
+        Context context = VaultServices.context();
+        if (context == null || !VaultServices.isMainProcess()) return false;
+        SharedPreferences prefs = VaultConfig.prefs(context);
+        return guarded(prefs, () -> {
+            long floor = System.currentTimeMillis() - MAX_AGE;
+            scan(context, prefs, Math.max(prefs.getLong(VaultConfig.ENABLED_AT, floor), floor), "manual", enqueued);
+        });
+    }
+
+    private interface Scan {
+        void run() throws Aborted;
+    }
+
+    private static boolean guarded(SharedPreferences prefs, Scan scan) {
         try {
-            run(context, prefs);
+            scan.run();
+            return true;
         } catch (Aborted aborted) {
             NezumiLog.i(Patch.CHAT_FILE_KEEPER, TAG, "backfill aborted: " + aborted.getMessage());
         } catch (LinkageError failure) {
@@ -80,6 +104,7 @@ final class VaultBackfill {
                 // Status only.
             }
         }
+        return false;
     }
 
     private static void run(Context context, SharedPreferences prefs) throws Aborted {
@@ -101,6 +126,22 @@ final class VaultBackfill {
         }
         if (since == 0) return;
         String reason = upgradeDone ? "hook failures" : hookFailingSince > 0 ? "update, hook failures" : "update";
+        long started = scan(context, prefs, since, reason, 0);
+
+        SharedPreferences.Editor editor = prefs.edit().putBoolean(VaultConfig.BACKFILL_UPGRADE_DONE, true);
+        // A hook that failed during the scan may have missed media after it: keep the trigger.
+        boolean hooksClean = ZVault.lastHookFailure() < started;
+        if (hookFailingSince > 0 && hooksClean) editor.putLong(VaultConfig.HOOK_FAILING_SINCE, 0);
+        editor.apply();
+        if (hookFailingSince > 0 && hooksClean) ZVault.hookFailureCleared();
+        if (hookFailingSince > 0 && !hooksClean) NezumiLog.i(Patch.CHAT_FILE_KEEPER, TAG, "hooks still failing");
+    }
+
+    /**
+     * Queues the media received since {@code since} that is not queued yet, stamped {@code enqueued} (0: when found).
+     * Returns when the scan started.
+     */
+    private static long scan(Context context, SharedPreferences prefs, long since, String reason, long enqueued) throws Aborted {
         if (!VaultServices.active()) throw new Aborted("not set up (" + reason + ")");
         if (!ZVaultBridge.chatReady()) throw new Aborted("chat database not ready (" + reason + ")");
         String uid = ZVaultBridge.currentUid();
@@ -147,7 +188,7 @@ final class VaultBackfill {
             if (!uid.equals(ZVaultBridge.currentUid())) throw new Aborted("account changed");
             scanned++;
             found += batch.size();
-            if (!batch.isEmpty()) added += VaultWorker.enqueueAll(batch);
+            if (!batch.isEmpty()) added += VaultWorker.enqueueAll(batch, enqueued > 0 ? enqueued : System.currentTimeMillis());
         }
         // Empty pages also mean "database closed": only a still-open database for the same account
         // proves the scan saw everything.
@@ -156,20 +197,15 @@ final class VaultBackfill {
             throw new Aborted("chat database closed during the scan, " + added + " queued so far");
         }
 
-        SharedPreferences.Editor editor = prefs.edit()
-            .putBoolean(VaultConfig.BACKFILL_UPGRADE_DONE, true)
+        prefs.edit()
             .putLong(VaultConfig.BACKFILL_DONE_AT, System.currentTimeMillis())
             .putInt(VaultConfig.BACKFILL_ADDED, added)
-            .putLong(VaultConfig.BACKFILL_RUNNING_SINCE, 0);
-        // A hook that failed during the scan may have missed media after it: keep the trigger.
-        boolean hooksClean = ZVault.lastHookFailure() < started;
-        if (hookFailingSince > 0 && hooksClean) editor.putLong(VaultConfig.HOOK_FAILING_SINCE, 0);
-        editor.apply();
-        if (hookFailingSince > 0 && hooksClean) ZVault.hookFailureCleared();
+            .putLong(VaultConfig.BACKFILL_RUNNING_SINCE, 0)
+            .apply();
         if (added > 0) VaultWorker.kick(30_000);
         NezumiLog.i(Patch.CHAT_FILE_KEEPER, TAG, "backfill done: " + threads.size() + " threads, " + scanned
-            + " scanned, " + skipped + " skipped, " + found + " media, " + added + " queued"
-            + (hookFailingSince > 0 && !hooksClean ? " (hooks still failing)" : ""));
+            + " scanned, " + skipped + " skipped, " + found + " media, " + added + " queued");
+        return started;
     }
 
     /** {@code group_<id>} for groups (flag 1), else the user id; null for an unusable pair. */

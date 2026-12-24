@@ -135,6 +135,7 @@ final class GboardLiquidGlassPopup {
                 && curTarget.getBackground() instanceof GboardLiquidGlassKeyDrawable kd) {
             kd.updateConfig(cfg.edgePct, cfg.tintPct, cfg.dispPct, false, false);
             kd.updateFineTune(cfg.thicknessPct, cfg.depthPct);
+            kd.updatePopupOpacity(cfg.popupOpacityEnabled, cfg.popupOpacityPct);
             if (isPicker) {
                 updateMarkers(curTarget, dark, cfg);
             }
@@ -215,6 +216,7 @@ final class GboardLiquidGlassPopup {
                 ? Math.min(24f * dp, Math.min(target.getWidth(), target.getHeight()) * 0.5f)
                 : Math.min(22f * dp, Math.min(target.getWidth(), target.getHeight()) / 2.0f);
         kd.updateFineTune(cfg.thicknessPct, cfg.depthPct);
+        kd.updatePopupOpacity(cfg.popupOpacityEnabled, cfg.popupOpacityPct);
         kd.setPopupPanelMode(panelRadius);
         target.setBackground(kd);
 

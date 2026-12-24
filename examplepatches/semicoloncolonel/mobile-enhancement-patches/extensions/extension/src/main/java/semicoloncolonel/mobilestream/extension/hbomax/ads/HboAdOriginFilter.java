@@ -1,8 +1,8 @@
 /*
  * From ajstrick81's HBO Max Android TV patch (GPL-3.0):
  * https://github.com/ajstrick81/morphe-androidtv-patches/tree/main/extensions/extension/src/main/java/ajstrick81/morphe/extension/hbomax/ads
- * ALL CREDIT FOR THIS FILTER GOES TO ajstrick81. Only the package name and
- * the log tag have changed.
+ * ALL CREDIT FOR THIS FILTER GOES TO ajstrick81. The package name and the
+ * log tag have changed, and it now runs only as Skip ads' fallback.
  */
 
 package semicoloncolonel.mobilestream.extension.hbomax.ads;
@@ -18,8 +18,12 @@ import java.util.Set;
 
 /**
  * Fails media3 data-source opens for HBO's server-side ad origins, the way a
- * DNS ad blocker would. HBO's player then falls back to its clean stream, so
- * the stitched ad video does not play.
+ * DNS ad blocker would. HBO's player then falls back to its backup stream, so
+ * the stitched ad video does not play, but the title plays in stereo at a
+ * lower resolution.
+ *
+ * It runs only when the "Use the backup stream" option is on and
+ * HboManifestFilter could not remove the ads from the title playing now.
  *
  * The request URL is read from the DataSpec by field type (its one public
  * android.net.Uri field), so media3's renaming does not matter.
@@ -41,9 +45,15 @@ public final class HboAdOriginFilter {
     private HboAdOriginFilter() {
     }
 
+    /** The "Use the backup stream" option. The patch rewrites this stub. */
+    public static boolean useBackupStream() {
+        return false;
+    }
+
     /** Called at the top of every media3 data source's open(DataSpec). */
     public static void guard(Object dataSpec) throws IOException {
         if (dataSpec == null) return;
+        if (!useBackupStream() || !HboManifestFilter.adsLeftIn()) return;
         Uri uri = extractUri(dataSpec);
         if (uri == null) return;
         String host = uri.getHost();

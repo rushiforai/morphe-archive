@@ -16,9 +16,8 @@ import semicoloncolonel.mobilestream.patches.shared.privacy.blockTrackersAtDns
 
 @Suppress("unused")
 val blockAnalyticsPatch = bytecodePatch(
-    name = "Block analytics & tracking",
+    name = "Block Al Jazeera analytics & tracking",
     description = "Stops the app's analytics and video measurement services.",
-    default = false,
 ) {
     category("Privacy")
     compatibleWith(Constants.COMPATIBILITY)

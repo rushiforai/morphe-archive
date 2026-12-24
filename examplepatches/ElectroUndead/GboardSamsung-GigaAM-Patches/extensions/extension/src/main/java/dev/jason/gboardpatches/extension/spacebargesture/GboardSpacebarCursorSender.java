@@ -108,17 +108,39 @@ public final class GboardSpacebarCursorSender {
      * Never emits vertical DPAD keycodes and never leaves touch mode.
      */
     public static boolean sendHorizontalSteps(InputConnection connection, int signedSteps) {
+        return sendHorizontalStepsInternal(connection, signedSteps, null);
+    }
+
+    public static boolean sendHorizontalStepsDidMove(InputConnection connection, int signedSteps) {
+        boolean[] moved = new boolean[1];
+        sendHorizontalStepsInternal(connection, signedSteps, moved);
+        return moved[0];
+    }
+
+    private static boolean sendHorizontalStepsInternal(
+            InputConnection connection, int signedSteps, boolean[] didMoveOut) {
         if (connection == null || signedSteps == 0) {
             return false;
         }
-        return moveHorizontalWithAdapter(new InputConnectionAdapter(connection), signedSteps);
+        return moveHorizontalWithAdapter(new InputConnectionAdapter(connection), signedSteps, didMoveOut);
     }
 
     public static boolean sendHorizontalSteps(EditText editText, int signedSteps) {
+        return sendHorizontalStepsInternal(editText, signedSteps, null);
+    }
+
+    public static boolean sendHorizontalStepsDidMove(EditText editText, int signedSteps) {
+        boolean[] moved = new boolean[1];
+        sendHorizontalStepsInternal(editText, signedSteps, moved);
+        return moved[0];
+    }
+
+    private static boolean sendHorizontalStepsInternal(
+            EditText editText, int signedSteps, boolean[] didMoveOut) {
         if (editText == null || signedSteps == 0) {
             return false;
         }
-        return moveHorizontalWithAdapter(new InternalEditTextAdapter(editText), signedSteps);
+        return moveHorizontalWithAdapter(new InternalEditTextAdapter(editText), signedSteps, didMoveOut);
     }
 
     public static boolean sendVerticalSteps(EditText editText, int signedSteps) {
@@ -269,6 +291,11 @@ public final class GboardSpacebarCursorSender {
     }
 
     static boolean moveHorizontalWithAdapter(CursorEditorAdapter adapter, int signedSteps) {
+        return moveHorizontalWithAdapter(adapter, signedSteps, null);
+    }
+
+    static boolean moveHorizontalWithAdapter(
+            CursorEditorAdapter adapter, int signedSteps, boolean[] didMoveOut) {
         if (adapter == null || signedSteps == 0) {
             return false;
         }
@@ -278,13 +305,13 @@ public final class GboardSpacebarCursorSender {
         }
 
         // Primary path: direct selection update (impossible to exit touch mode or steal focus).
-        Boolean selectionResult = tryMoveViaSelection(adapter, clampedSignedSteps);
+        Boolean selectionResult = tryMoveViaSelection(adapter, clampedSignedSteps, didMoveOut);
         if (selectionResult != null) {
             return selectionResult;
         }
 
         // Fallback path (WebView, RTL, password/custom editors): boundary-guarded soft-keyboard DPAD.
-        return sendBoundaryGuardedDpad(adapter, clampedSignedSteps);
+        return sendBoundaryGuardedDpad(adapter, clampedSignedSteps, didMoveOut);
     }
 
     /**
@@ -295,6 +322,11 @@ public final class GboardSpacebarCursorSender {
      *         fall back to boundary-guarded DPAD.
      */
     static Boolean tryMoveViaSelection(CursorEditorAdapter adapter, int signedSteps) {
+        return tryMoveViaSelection(adapter, signedSteps, null);
+    }
+
+    static Boolean tryMoveViaSelection(
+            CursorEditorAdapter adapter, int signedSteps, boolean[] didMoveOut) {
         if (adapter == null || signedSteps == 0) {
             return null;
         }
@@ -318,19 +350,31 @@ public final class GboardSpacebarCursorSender {
                     computeTargetSelectionOffset(text, selStart, selEnd, signedSteps);
             if (selStart == selEnd && targetLocalOffset == selStart) {
                 // Already at the start (0) or end (textLength) boundary: safe no-op, zero KeyEvents.
+                if (didMoveOut != null && didMoveOut.length > 0) {
+                    didMoveOut[0] = false;
+                }
                 return Boolean.TRUE;
             }
 
             int absoluteTarget = snapshot.startOffset + targetLocalOffset;
-            return adapter.setSelection(absoluteTarget, absoluteTarget)
-                    ? Boolean.TRUE
-                    : null;
+            if (adapter.setSelection(absoluteTarget, absoluteTarget)) {
+                if (didMoveOut != null && didMoveOut.length > 0) {
+                    didMoveOut[0] = true;
+                }
+                return Boolean.TRUE;
+            }
+            return null;
         } catch (Throwable ignored) {
             return null;
         }
     }
 
     static boolean sendBoundaryGuardedDpad(CursorEditorAdapter adapter, int signedSteps) {
+        return sendBoundaryGuardedDpad(adapter, signedSteps, null);
+    }
+
+    static boolean sendBoundaryGuardedDpad(
+            CursorEditorAdapter adapter, int signedSteps, boolean[] didMoveOut) {
         int keyCode = signedSteps < 0
                 ? KeyEvent.KEYCODE_DPAD_LEFT
                 : KeyEvent.KEYCODE_DPAD_RIGHT;
@@ -339,12 +383,19 @@ public final class GboardSpacebarCursorSender {
         int boundedCount = clampStepsToEditorBoundary(adapter, signedSteps < 0, requestedCount);
         if (boundedCount <= 0) {
             // Already at the text boundary: suppress DPAD to prevent ViewRootImpl focusSearch.
+            if (didMoveOut != null && didMoveOut.length > 0) {
+                didMoveOut[0] = false;
+            }
             return true;
         }
-        return sendHorizontalStepCount(
+        boolean sent = sendHorizontalStepCount(
                 keyCode,
                 boundedCount,
                 (action, code) -> adapter.sendDpadKeyEvent(action, code, CURSOR_KEY_EVENT_FLAGS));
+        if (sent && didMoveOut != null && didMoveOut.length > 0) {
+            didMoveOut[0] = true;
+        }
+        return sent;
     }
 
     static int clampStepsToEditorBoundary(

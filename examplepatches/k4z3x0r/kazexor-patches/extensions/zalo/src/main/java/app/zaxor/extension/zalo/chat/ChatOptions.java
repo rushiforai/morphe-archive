@@ -107,6 +107,8 @@ public final class ChatOptions {
     }
 
     public static String photoQualityMode(Context context) {
+        String adaptive = app.zaxor.extension.zalo.settings.LocalPolicy.quality(context);
+        if (adaptive != null) return adaptive;
         if (context == null) return PHOTO_QUALITY_ORIGINAL;
         String stored = ZaxorPrefs.of(context).getString(ZaxorPrefs.DEFAULT_PHOTO_QUALITY, null);
         boolean legacy = ZaxorPrefs.bool(context, ZaxorPrefs.SEND_ORIGINAL_PHOTOS, true);

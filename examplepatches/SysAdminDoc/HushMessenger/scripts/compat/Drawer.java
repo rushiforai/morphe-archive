@@ -405,83 +405,34 @@ final class Drawer {
             int rowAt = origin(add, rowCallAt, rowArgs.get(0));
             if (addCode.get(rowAt).getOpcode() != Opcode.NEW_INSTANCE || !row.equals(ref(addCode.get(rowAt)))) throw changed("settings row receiver changed");
             int iconResult = origin(add, rowCallAt, rowArgs.get(3));
-            String iconType;
-            List<String> iconCtorParams;
-            boolean iconCtorPublic;
-            FieldReference settingsGlyph;
-            if (addCode.get(iconResult).getOpcode() == Opcode.NEW_INSTANCE) {
-                // 584.1 builds the Settings icon in place, straight into the row constructor's icon argument.
-                if (!(reference(addCode.get(iconResult)) instanceof TypeReference allocated)) throw changed("settings icon construction changed");
-                iconType = allocated.getType();
-                type(iconType);
-                if (!subtype(iconType, rowParams.get(2))) throw changed("settings icon type changed");
-                int ctorAt = iconResult + 1;
-                var ctorInsn = ctorAt < addCode.size() ? addCode.get(ctorAt) : null;
-                if (ctorInsn == null || ctorInsn.getOpcode() != Opcode.INVOKE_DIRECT || !(reference(ctorInsn) instanceof MethodReference ctor) ||
-                    !ctor.getDefiningClass().equals(iconType) || !"<init>".equals(ctor.getName())) throw changed("settings icon construction changed");
-                var ctorArgs = callArgs(ctorInsn);
-                iconCtorParams = params(ctor);
-                if (iconCtorParams.size() != 2 || ctorArgs.size() != 3 || ctorArgs.get(0) != register(addCode.get(iconResult)))
-                    throw changed("settings icon construction changed");
-                int glyphAt = origin(add, ctorAt, ctorArgs.get(1));
-                int colorAt = origin(add, ctorAt, ctorArgs.get(2));
-                if (!(reference(addCode.get(glyphAt)) instanceof FieldReference glyph)) throw changed("settings glyph changed");
-                if (!(reference(addCode.get(colorAt)) instanceof FieldReference color)) throw changed("settings icon color changed");
-                if (addCode.get(glyphAt).getOpcode() != Opcode.SGET_OBJECT || addCode.get(colorAt).getOpcode() != Opcode.SGET_OBJECT ||
-                    !glyph.getType().equals(iconCtorParams.get(0)) || !subtype(color.getType(), iconCtorParams.get(1)))
-                    throw changed("settings icon contract changed");
-                field(glyph, true);
-                field(color, true);
-                settingsGlyph = glyph;
-                iconCtorPublic = true;
-            } else {
-                // 584 calls the icon's static factory with the glyph.
-                var factoryCall = iconResult >= 1 ? addCode.get(iconResult - 1) : null;
-                if (factoryCall == null || !(reference(factoryCall) instanceof MethodReference icon)) throw changed("settings icon factory changed");
-                if (addCode.get(iconResult).getOpcode() != Opcode.MOVE_RESULT_OBJECT || factoryCall.getOpcode() != Opcode.INVOKE_STATIC ||
-                    icon.getParameterTypes().size() != 1 || !subtype(icon.getReturnType(), rowParams.get(2))) throw changed("settings icon flow changed");
-                String iconId = icon.toString();
-                var factories = methods(type(icon.getDefiningClass())).stream().filter(m -> hookId(m).equals(iconId)).toList();
-                if (factories.size() != 1) throw changed("settings icon factory is missing");
-                var iconFactory = factories.get(0);
-                var factoryArgs = callArgs(factoryCall);
-                if (factoryArgs.size() != 1) throw changed("settings icon flow changed");
-                int glyphAt = origin(add, iconResult - 1, factoryArgs.get(0));
-                if (!(reference(addCode.get(glyphAt)) instanceof FieldReference glyph)) throw changed("settings glyph changed");
-                if (addCode.get(glyphAt).getOpcode() != Opcode.SGET_OBJECT || !glyph.getType().equals(params(icon).get(0)) ||
-                    !is(AccessFlags.PUBLIC, iconFactory.getAccessFlags()) || !is(AccessFlags.STATIC, iconFactory.getAccessFlags()) ||
-                    (iconFactory.getImplementation() != null && !iconFactory.getImplementation().getTryBlocks().isEmpty()))
-                    throw changed("settings icon contract changed");
-                var iconCode = code(iconFactory);
-                var builds = new ArrayList<Integer>();
-                for (int i = 0; i < iconCode.size(); i++) if (iconCode.get(i).getOpcode() == Opcode.INVOKE_DIRECT) builds.add(i);
-                if (builds.size() != 1) throw changed("settings icon construction changed");
-                if (!(reference(iconCode.get(builds.get(0))) instanceof MethodReference iconCtor)) throw changed("settings icon constructor changed");
-                var iconArgs = callArgs(iconCode.get(builds.get(0)));
-                var ctorParams = params(iconCtor);
-                // 589 gives the icon a third, nullable Integer, which the factory loads as a zero before anything else.
-                boolean padded = ctorParams.size() == 3;
-                int from = padded ? 1 : 0;
-                if (padded && (iconCode.get(0).getOpcode() != Opcode.CONST_4 || ((NarrowLiteralInstruction) iconCode.get(0)).getNarrowLiteral() != 0 ||
-                    !"Ljava/lang/Integer;".equals(ctorParams.get(2)) || iconArgs.size() != 4 || iconArgs.get(3) != register(iconCode.get(0)) ||
-                    new HashSet<>(iconArgs).size() != 4)) throw changed("settings icon is not freshly constructed");
-                // 584.1's second arm64 family keeps the factory on the icon's parent type (G7K.A00 returns a new G7P).
-                if (!subtype(icon.getReturnType(), icon.getDefiningClass()) || !iconCtor.getDefiningClass().equals(icon.getReturnType()) ||
-                    !"<init>".equals(iconCtor.getName()) || ctorParams.size() != 2 + from || !ctorParams.get(0).equals(glyph.getType()) ||
-                    iconArgs.size() != 3 + from || iconArgs.get(1) != iconFactory.getImplementation().getRegisterCount() - 1 ||
-                    iconCode.size() != 4 + from || iconCode.get(from).getOpcode() != Opcode.SGET_OBJECT || iconCode.get(from + 1).getOpcode() != Opcode.NEW_INSTANCE ||
-                    !icon.getReturnType().equals(ref(iconCode.get(from + 1))) || register(iconCode.get(from + 1)) != iconArgs.get(0) ||
-                    iconCode.get(from + 3).getOpcode() != Opcode.RETURN_OBJECT || register(iconCode.get(from + 3)) != iconArgs.get(0) ||
-                    register(iconCode.get(from)) != iconArgs.get(2)) throw changed("settings icon is not freshly constructed");
-                if (!(reference(iconCode.get(from)) instanceof FieldReference color)) throw changed("settings icon color changed");
-                if (!subtype(color.getType(), ctorParams.get(1))) throw changed("settings icon color type changed");
-                field(color, true);
-                iconType = icon.getReturnType();
-                iconCtorParams = ctorParams;
-                iconCtorPublic = false;
-                settingsGlyph = glyph;
-            }
-            constructor(iconType, iconCtorParams, List.of("A00", "A01", "A02").subList(0, iconCtorParams.size()), Set.of(0, 1), iconCtorPublic, true);
+            // 591 builds the Settings icon in place from the glyph, a color base and a null Integer. The null is loaded near the
+            // top of the builder, across a branch from here, so it's proven with the whole flow rather than a straight-line walk.
+            if (addCode.get(iconResult).getOpcode() != Opcode.NEW_INSTANCE ||
+                !(reference(addCode.get(iconResult)) instanceof TypeReference allocated)) throw changed("settings icon construction changed");
+            String iconType = allocated.getType();
+            type(iconType);
+            if (!subtype(iconType, rowParams.get(2))) throw changed("settings icon type changed");
+            int iconAt = iconResult + 1;
+            var iconInsn = iconAt < addCode.size() ? addCode.get(iconAt) : null;
+            if (iconInsn == null || iconInsn.getOpcode() != Opcode.INVOKE_DIRECT || !(reference(iconInsn) instanceof MethodReference iconCtor) ||
+                !iconCtor.getDefiningClass().equals(iconType) || !"<init>".equals(iconCtor.getName())) throw changed("settings icon construction changed");
+            var iconArgs = callArgs(iconInsn);
+            var iconParams = params(iconCtor);
+            if (iconParams.size() != 3 || !"Ljava/lang/Integer;".equals(iconParams.get(2)) || iconArgs.size() != 4 ||
+                iconArgs.get(0) != register(addCode.get(iconResult))) throw changed("settings icon construction changed");
+            int glyphAt = origin(add, iconAt, iconArgs.get(1));
+            int colorAt = origin(add, iconAt, iconArgs.get(2));
+            if (!(reference(addCode.get(glyphAt)) instanceof FieldReference settingsGlyph)) throw changed("settings glyph changed");
+            if (!(reference(addCode.get(colorAt)) instanceof FieldReference color)) throw changed("settings icon color changed");
+            if (addCode.get(glyphAt).getOpcode() != Opcode.SGET_OBJECT || addCode.get(colorAt).getOpcode() != Opcode.SGET_OBJECT ||
+                !settingsGlyph.getType().equals(iconParams.get(0)) || !subtype(color.getType(), iconParams.get(1)))
+                throw changed("settings icon contract changed");
+            var nulls = TopBar.definitionsAt(add, iconAt, iconArgs.get(3));
+            int nullAt = nulls != null && nulls.size() == 1 ? nulls.iterator().next() : -1;
+            if (nullAt < 0 || addCode.get(nullAt).getOpcode() != Opcode.CONST_4 ||
+                ((NarrowLiteralInstruction) addCode.get(nullAt)).getNarrowLiteral() != 0) throw changed("settings icon is not freshly constructed");
+            field(color, true);
+            constructor(iconType, iconParams, List.of("A00", "A01", "A02"), Set.of(0, 1), true, true);
             // Obfuscated glyph names move between versions; the enum's own name for the Settings gear doesn't.
             if (!"SETTINGS".equals(enumName(settingsGlyph))) throw changed("settings glyph is not the Settings gear");
             field(settingsGlyph, true);
@@ -491,14 +442,20 @@ final class Drawer {
             var keyCtor = keyCtors.get(0);
             var keyCode = code(keyCtor);
             int keyRegisters = keyCtor.getImplementation().getRegisterCount();
+            // 591's arm64 builds take the key's name from a string table: the number, the lookup, then the super call. The
+            // armeabi-v7a ones load the string itself.
+            String named = !keyCode.isEmpty() && reference(keyCode.get(0)) instanceof StringReference label ? label.getString() : null;
+            var table = keyCode.size() > 1 && reference(keyCode.get(1)) instanceof MethodReference lookup ? classes.get(lookup.getDefiningClass()) : null;
+            var names = stringTables(table == null ? List.of() : List.of(table));
+            int superAt = named != null ? 1 : 3;
             if (!KEY.equals(key.getSuperclass()) || !key.getInterfaces().contains("Landroid/os/Parcelable;") ||
                 !is(AccessFlags.PUBLIC, keyCtor.getAccessFlags()) || is(AccessFlags.STATIC, keyCtor.getAccessFlags()) ||
                 !"V".equals(keyCtor.getReturnType()) || !keyCtor.getImplementation().getTryBlocks().isEmpty() ||
-                keyCode.size() != 3 || keyCode.get(0).getOpcode() != Opcode.CONST_STRING ||
-                !(reference(keyCode.get(0)) instanceof StringReference label && "Settings".equals(label.getString())) ||
-                keyCode.get(1).getOpcode() != Opcode.INVOKE_DIRECT || !(KEY + "-><init>(" + STRING + ")V").equals(ref(keyCode.get(1))) ||
-                keyCode.get(2).getOpcode() != Opcode.RETURN_VOID ||
-                !callArgs(keyCode.get(1)).equals(List.of(keyRegisters - 1, register(keyCode.get(0)))) ||
+                keyCode.size() != superAt + 2 || !"Settings".equals(named != null ? named : tableLookupAt(keyCode, 1, names)) ||
+                keyCode.get(superAt - 1).getOpcode() != (named != null ? Opcode.CONST_STRING : Opcode.MOVE_RESULT_OBJECT) ||
+                keyCode.get(superAt).getOpcode() != Opcode.INVOKE_DIRECT || !(KEY + "-><init>(" + STRING + ")V").equals(ref(keyCode.get(superAt))) ||
+                !callArgs(keyCode.get(superAt)).equals(List.of(keyRegisters - 1, register(keyCode.get(superAt - 1)))) ||
+                keyCode.get(superAt + 1).getOpcode() != Opcode.RETURN_VOID ||
                 definesEquality(key) || definesEquality(type(KEY))) throw changed("settings key is not independently constructible");
             constructor(KEY, List.of(STRING), List.of("A00"), Set.of(), false, false);
             constructor(METADATA, List.of("Ljava/util/Map;"), List.of("A00"), Set.of(), true, true);

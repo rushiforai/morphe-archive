@@ -442,5 +442,64 @@ public final class BackendServices {
         /** Starts a 1:1 audio or video call via the host calling navigator. */
         void startCall(String conversationId, String peerUserId, boolean audioOnly,
                        BackendTypes.Callback<Boolean> callback);
+
+        /** Accepts a 1:1 incoming message request on the server (XChat l7.b). */
+        void acceptMessageRequest(String conversationId, BackendTypes.Callback<Boolean> callback);
+
+        /** Deletes/declines a 1:1 message request on the server (XChat l7.a). */
+        void deleteMessageRequest(String conversationId, BackendTypes.Callback<Boolean> callback);
+
+        /** Blocks a 1:1 message request on the server (XChat l7.c). */
+        void blockMessageRequest(String conversationId, BackendTypes.Callback<Boolean> callback);
+
+        /** Pins or edits a pinned message on the server (XChat y1.c). */
+        void pinMessage(String conversationId, long sequenceNumber, boolean isEdit,
+                        BackendTypes.Callback<Boolean> callback);
+
+        /** Unpins a message on the server (XChat n3.h). */
+        void unpinMessage(String conversationId, long sequenceNumber,
+                          BackendTypes.Callback<Boolean> callback);
+
+        /** Adds an emoji reaction to a message on the server (XChat d2.a). */
+        void addReaction(String conversationId, long sequenceNumber, String emoji,
+                         BackendTypes.Callback<Boolean> callback);
+
+        /** Removes an emoji reaction from a message on the server (XChat c2). */
+        void removeReaction(String conversationId, long sequenceNumber, String emoji,
+                            BackendTypes.Callback<Boolean> callback);
+
+        /** Sends a structured reply referencing replyTarget (falls back to quoted text if unavailable). */
+        void sendReplyText(String conversationId, String text, MessagesModel.Message replyTarget,
+                           BackendTypes.Callback<Boolean> callback);
+
+        /** Forwards a message (including encrypted media attachment when present). */
+        void forwardMessage(android.content.Context context, String targetConversationId,
+                            MessagesModel.Message message,
+                            BackendTypes.Callback<Boolean> callback);
+
+        /** Fetches message read receipts via GraphQL GetMessageReadTimestampsQuery. */
+        void fetchReadReceipts(String conversationId, long sequenceNumber,
+                               BackendTypes.Callback<List<BackendTypes.DmReadReceipt>> callback);
+
+        /** Mutes or unmutes a conversation via GraphQL Mute/UnmuteConversationMutation. */
+        void setConversationMuted(String conversationId, boolean muted,
+                                  BackendTypes.Callback<Boolean> callback);
+
+        /** Fetches selectable server chat themes via GraphQL GetChatThemesQuery. */
+        void fetchChatThemes(BackendTypes.Callback<List<BackendTypes.ChatThemeItem>> callback);
+
+        /** Sets the conversation chat theme via GraphQL SetChatThemeMutation. */
+        void setChatTheme(String conversationId, String themeId,
+                          BackendTypes.Callback<Boolean> callback);
+
+        /** Sets disappearing message TTL (seconds <= 0 removes TTL) via GraphQL. */
+        void setDisappearingTimer(String conversationId, int ttlSeconds,
+                                  BackendTypes.Callback<Boolean> callback);
+
+        /** Creates a shareable XChat invite link via GraphQL CreateXChatInviteLinkMutation. */
+        void createInviteLink(BackendTypes.Callback<String> callback);
+
+        /** Disables a group invite link via GraphQL DisableGroupInviteMutation. */
+        void disableGroupInvite(String conversationId, BackendTypes.Callback<Boolean> callback);
     }
 }

@@ -27,7 +27,7 @@ function VersionRow(props: {
 }) {
   const { ui, version } = props;
   const { Button, Typo, View } = crack();
-  // The version's entry, or why it cannot be read: one from a backup may be stored gzipped.
+  // The version's entry, or why it cannot be read: a saved one is gzipped.
   const [entry, setEntry] = useState<EntryDraft | string | null>(null);
   useEffect(() => {
     entryVersionData(ui.app.binary, version).then(setEntry, (error: unknown) =>

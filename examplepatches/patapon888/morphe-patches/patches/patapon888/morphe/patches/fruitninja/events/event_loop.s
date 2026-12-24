@@ -1,12 +1,12 @@
     .text
     .global _start
-_start:                         // 0x1e9fdec: DEBUG_SetEventScore now returns at once
+_start:                         // 0x1e9fec8: DEBUG_SetEventScore now returns at once
     ret
 
 // now_looped(DateTime) -> epoch seconds, like ConvertDateTimeToEpochTimestamp.
 // When now is past the end of the whole bundled schedule, every listing is moved
 // forward by whole loops of the schedule (its span rounded up to whole weeks).
-now_looped:                     // 0x1e9fdf0
+now_looped:                     // 0x1e9fecc
     stp  x29, x30, [sp, #-16]!
     mov  x29, sp
     bl   ToEpoch              // Utils.ConvertDateTimeToEpochTimestamp

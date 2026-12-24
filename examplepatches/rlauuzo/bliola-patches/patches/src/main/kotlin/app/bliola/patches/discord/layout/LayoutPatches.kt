@@ -11,7 +11,7 @@ import app.bliola.patches.discord.misc.phoenix.phoenixFeaturePatch
 val hidePromotionsPatch = phoenixFeaturePatch(
     name = "Hide promotions",
     description = "Hides Nitro, Shop and gift buttons, quests, the contact sync prompt, and Nitro promotions " +
-            "in group chats and emoji and sticker search. Each has a switch in the Bliola menu.",
+            "in group chats and the emoji and sticker pickers. Each has a switch in the Bliola menu.",
     group = "Promotions",
     features = listOf(
         SwitchedFeature(
@@ -40,7 +40,7 @@ val hidePromotionsPatch = phoenixFeaturePatch(
         ),
         SwitchedFeature(
             label = "Hide picker promotions",
-            description = "Hides the Nitro promotions in emoji and sticker search.",
+            description = "Hides the Nitro promotions in the emoji, sticker and reaction pickers.",
             feature = "layout/Layout;->hidePickerPromotions",
             applies = Applies.AT_ONCE
         ),
@@ -74,10 +74,10 @@ val hideChatComponentsPatch = phoenixFeaturePatch(
         ),
         SwitchedFeature(
             label = "Hide gift cards",
-            description = "Hides the cards of gift links in chat.",
+            description = "Hides the cards of Nitro gift links in chat.",
             feature = "layout/Layout;->hideGiftCards",
             default = false,
-            applies = Applies.AFTER_RESTART
+            applies = Applies.AT_ONCE
         ),
         SwitchedFeature(
             label = "Hide link cards",

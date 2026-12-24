@@ -8,5 +8,5 @@ android {
 
 dependencies {
     // Signatures of the OkHttp classes the extension calls. Compile only, never packaged.
-    compileOnly(project(":extensions:rtpmobile:stub"))
+    compileOnly(project(":extensions:extension:stub"))
 }

@@ -2,6 +2,7 @@
 const assert = require('node:assert/strict'), fs = require('node:fs'), vm = require('node:vm');
 const source = process.argv[2];
 assert.ok(fs.existsSync(source), 'compiled RN chat consumer source exists');
+let formatArgs;
 let stageOverride,afterOverride,stockStage;
 let config = {version:1}, rowProps, bodyProps, effects = [], state = {lines:[]}, providerCalls=[];
 const rowRef={current:0};let refreshes=0, catalogRevision=1, providerActive=true;const providerLeases=new Map();const timers=new Map();let timerId=0;
@@ -17,7 +18,7 @@ const modules = {
    NativeModules:{TwitchRNFeedSettings:{getLurkChatData:raw=>{const q=JSON.parse(raw);providerCalls.push(q);if(q.op==='acquire')providerLeases.set(q.id,q);if(q.op==='release')providerLeases.delete(q.id);const lease=providerLeases.get(q.id)||{};return JSON.stringify(q.op==='revision'?{active:providerActive&&!!config.providers,token:String(catalogRevision)}:q.op==='catalog'?{id:q.id,channel:lease.channel,user:lease.user,userId:lease.userId,generation:1,emotes:{Kappa:'lurk7s_abc'},badges:[{title:'he/him',url:'data:image/png;base64,AA=='}]}:(q.op==='acquire'||q.op==='watch')?{active:true}:q.op==='config'?config:q.op==='verdict'?{verdict:q.body.includes('hide')?2:q.body.includes('bright')?1:0}:{});}}}},
   row:{ChatMessageRow:React.memo(p=>{rowProps=p;return element('Row',p);})},
   body:{MessageBody:p=>{bodyProps=p;return element('Text',{style:{fontSize:14},children:element('Text',{style:{fontSize:14},children:p.body})});}},
-  time:{formatTimestamp:()=> '13:05',TimestampPart:p=>element('Text',{style:{fontSize:12},children:['13:05','\u00a0']})},
+  time:{formatTimestamp:(...args)=>{formatArgs=args;return '13:05';},TimestampPart:p=>element('Text',{style:{fontSize:12},children:['13:05','\u00a0']})},
   store:{useChatStore:()=>store,useChatSelector:(s,select)=>select(s.getState())},
   badges:{badgeKey:(set,v)=>set+'/'+v},
   // Twitch 32.5.0's split of the screen between video and chat.
@@ -53,6 +54,19 @@ assert.equal(rowProps.showTimestamp,true);
 assert.equal(rowProps.message,msg);
 assert.equal(modules.time.formatTimestamp(msg.tmiSentTs,{}),'1:05');
 assert.equal(modules.time.TimestampPart({tmiSentTs:msg.tmiSentTs}).props.children[0],'1:05');
+{
+ // The 24-hour choice is Lurk's to write too: Twitch's formatter follows the phone's setting.
+ const chosen=config, midnight=new Date(2026,0,1,0,7).valueOf(), time=ts=>[modules.time.formatTimestamp(ts,'intl',true,'options'),modules.time.TimestampPart({tmiSentTs:ts}).props.children[0]];
+ assert.deepEqual(time(midnight),['12:07','12:07']);
+ config={...chosen,clock:0};global.LurkTwitchChat.invalidate();
+ assert.deepEqual(time(midnight),['0:07','0:07'],'24-hour clock');
+ assert.deepEqual(time(undefined),['13:05','13:05'],'a line without a time stays as Twitch draws it');
+ // With timestamps off Twitch formats by itself, and needs all it was given: the third value is the phone's 24-hour setting.
+ config={...chosen,timestamps:false};global.LurkTwitchChat.invalidate();formatArgs=undefined;
+ assert.deepEqual(time(midnight),['13:05','13:05']);
+ assert.deepEqual(formatArgs,[midnight,'intl',true,'options']);
+ config=chosen;global.LurkTwitchChat.invalidate();
+}
 render({message:{...msg,deleted:true},channelID:'42',chatStore:store});
 assert.equal(rowProps.message.deleted,true);
 assert.equal(rowProps.message.modActionType,'delete','received ordinary viewer line uses stock deleted presentation');

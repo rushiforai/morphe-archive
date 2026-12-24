@@ -34,7 +34,7 @@ import java.lang.reflect.Method;
  * Shown once on first launch after updating SBrowserX.
  */
 public final class SBrowserXChangelogDialog {
-    public static final String CURRENT_VERSION = "1.6.4";
+    public static final String CURRENT_VERSION = "1.6.5";
     private static final String ACK_KEY_VERSION = CURRENT_VERSION + "-release";
     private static volatile boolean sShowing = false;
 
@@ -523,6 +523,7 @@ public final class SBrowserXChangelogDialog {
                                 isWide ? FrameLayout.LayoutParams.MATCH_PARENT : FrameLayout.LayoutParams.WRAP_CONTENT,
                                 FrameLayout.LayoutParams.WRAP_CONTENT,
                                 Gravity.CENTER));
+                        imgBox.addView(makeExpandBadge(act, d), makeExpandBadgeLp(d));
                         imgBox.setOnClickListener(v -> showZoomedMedia(act, mKey, bmp, d));
 
                         LinearLayout.LayoutParams boxLp = new LinearLayout.LayoutParams(
@@ -829,6 +830,16 @@ public final class SBrowserXChangelogDialog {
 
     private static String[] getHistoryMediaKeys(String ver, boolean night) {
         if (ver == null) return null;
+        if (ver.startsWith("v1.6.5")) {
+            return new String[] {
+                "v165_wp_settings", "v165_wp_gallery"
+            };
+        }
+        if (ver.startsWith("v1.6.4")) {
+            return new String[] {
+                "v164_tile_row", "v164_tile_dialog"
+            };
+        }
         if (ver.startsWith("v1.6.1")) {
             return new String[] {
                 "v161_va_mute", "v161_tabs_longpress", "v161_pip_audio", "v161_shortcuts_anim"

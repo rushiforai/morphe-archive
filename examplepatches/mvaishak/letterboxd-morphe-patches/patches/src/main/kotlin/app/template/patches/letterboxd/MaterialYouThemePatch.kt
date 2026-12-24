@@ -49,12 +49,7 @@ private val CHROME = mapOf(
 @Suppress("unused")
 val materialYouThemePatch = resourcePatch(
     name = "Material You theme",
-    description = "Repaints Letterboxd's dark chrome — window background, surfaces, cards, the top " +
-        "bar, tab strip, bottom nav and sheets — from the device's Material You palette on " +
-        "Android 12+ (no effect below). No accent or OLED options here; those live in the " +
-        "\"Mod settings\" screen — but that screen's \"Pure black (OLED)\" and \"Match bottom nav\" " +
-        "switches turn themselves off while this patch is applied, since it already repaints those " +
-        "surfaces on its own. No effect on Jetpack Compose screens.",
+    description = "Use wallpaper colours on Android 12+. Replaces OLED and navigation bar colour controls.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_LETTERBOXD)

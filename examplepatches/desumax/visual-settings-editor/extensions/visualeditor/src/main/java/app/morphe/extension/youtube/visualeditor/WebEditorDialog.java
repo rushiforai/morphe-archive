@@ -25,6 +25,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowInsets;
+import android.view.WindowInsetsAnimation;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
@@ -109,6 +110,8 @@ final class WebEditorDialog extends Dialog {
     private boolean importRan;
     /** The editor's whole screen (dark background and page): invisible until the page is ready. */
     private final FrameLayout root;
+    /** The keyboard is sliding in or out; and it is on its way up with the page still at its full height. */
+    private boolean keyboardMoving, keyboardRising;
     /** Morphe's own simple dialogs (a row's "reset?", a text to enter), shown by the page in its design. */
     private final NativeDialogMirror mirror;
     /**
@@ -146,9 +149,37 @@ final class WebEditorDialog extends Dialog {
                 top = insets.getSystemWindowInsetTop(); bottom = insets.getSystemWindowInsetBottom();
                 left = insets.getSystemWindowInsetLeft(); right = insets.getSystemWindowInsetRight();
             }
-            v.setPadding(left, top, right, bottom);
+            // Android reports the keyboard's full height as it starts to rise. The page keeps its height until the
+            // keyboard stands: ended at once, it left an empty block of background where the keyboard was still to come.
+            // The page is told, so what is being typed in moves up at once. A keyboard going away gives its room back at once.
+            int now = v.getPaddingBottom(), rising = keyboardMoving ? Math.max(0, bottom - now) : 0;
+            if (rising > 0 || (keyboardRising && bottom == now)) {
+                js("window.morpheKeyboard && morpheKeyboard(" + Math.round(rising / v.getResources().getDisplayMetrics().density) + ")");
+            }
+            keyboardRising = rising > 0;
+            v.setPadding(left, top, right, keyboardRising ? now : bottom);
             return insets;
         });
+        if (Build.VERSION.SDK_INT >= 30) {
+            root.setWindowInsetsAnimationCallback(new WindowInsetsAnimation.Callback(WindowInsetsAnimation.Callback.DISPATCH_MODE_CONTINUE_ON_SUBTREE) {
+                @Override
+                public void onPrepare(WindowInsetsAnimation animation) {
+                    if ((animation.getTypeMask() & WindowInsets.Type.ime()) != 0) keyboardMoving = true;
+                }
+
+                @Override
+                public WindowInsets onProgress(WindowInsets insets, java.util.List<WindowInsetsAnimation> running) {
+                    return insets;
+                }
+
+                @Override
+                public void onEnd(WindowInsetsAnimation animation) {
+                    if ((animation.getTypeMask() & WindowInsets.Type.ime()) == 0) return;
+                    keyboardMoving = false;
+                    root.requestApplyInsets();
+                }
+            });
+        }
 
         // Remote debugging only on the Android emulator (ro.kernel.qemu), never on a phone: the
         // development loop drives and screenshots the editor through Chrome DevTools.

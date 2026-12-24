@@ -1,8 +1,10 @@
 package nl.johninnl.soundcloud.audio;
 
+import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Outline;
 import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -13,6 +15,9 @@ import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewOutlineProvider;
+import android.view.animation.DecelerateInterpolator;
+import android.view.animation.OvershootInterpolator;
 import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
@@ -22,8 +27,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Infinite circular Snap-Center EQ preset carousel with smooth gradient edge fades
- * and pixel-matched vector Delete (X) and Add (+) buttons.
+ * Infinite circular iOS-like Snap-Center EQ preset carousel with dynamic center expansion,
+ * soft multi-stop edge fades, localized built-in names, and tactile spring feedback.
  */
 final class PresetCarouselView extends LinearLayout {
 
@@ -55,9 +60,13 @@ final class PresetCarouselView extends LinearLayout {
     private final List<TextView> itemViews = new ArrayList<>();
     private boolean circularMode;
     private int centeredPhysIdx = -1;
+    private boolean presetMatched = true;
     private boolean pendingInitialJump;
     private boolean suppressSnapCallback;
     private long lastHapticAt;
+    private int lastHapticLogical = -1;
+
+    private ValueAnimator snapAnimator;
 
     PresetCarouselView(Context context, boolean dark, int cardBgColor) {
         super(context);
@@ -79,6 +88,13 @@ final class PresetCarouselView extends LinearLayout {
         addView(deleteBtn, new LayoutParams(dp(34), dp(34)));
 
         FrameLayout scrollContainer = new FrameLayout(context);
+        scrollContainer.setClipToOutline(true);
+        scrollContainer.setOutlineProvider(new ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view, Outline outline) {
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), dp(12));
+            }
+        });
 
         scrollView = new SnapScrollView(context);
         scrollView.setHorizontalScrollBarEnabled(false);
@@ -96,26 +112,27 @@ final class PresetCarouselView extends LinearLayout {
         scrollContainer.addView(scrollView, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(40)));
 
-        int transparentBg = cardBgColor & 0x00FFFFFF;
+        int fadeRgb = cardBgColor & 0x00FFFFFF;
+        int midFade = fadeRgb | 0xD8000000;
         View leftFade = new View(context);
         leftFade.setBackground(new GradientDrawable(
                 GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[]{cardBgColor, transparentBg}
+                new int[]{cardBgColor, midFade, fadeRgb}
         ));
         scrollContainer.addView(leftFade, new FrameLayout.LayoutParams(
-                dp(26), dp(40), Gravity.START));
+                dp(38), dp(40), Gravity.START));
 
         View rightFade = new View(context);
         rightFade.setBackground(new GradientDrawable(
                 GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[]{transparentBg, cardBgColor}
+                new int[]{fadeRgb, midFade, cardBgColor}
         ));
         scrollContainer.addView(rightFade, new FrameLayout.LayoutParams(
-                dp(26), dp(40), Gravity.END));
+                dp(38), dp(40), Gravity.END));
 
         LayoutParams scrollLp = new LayoutParams(0, dp(40), 1f);
-        scrollLp.leftMargin = dp(4);
-        scrollLp.rightMargin = dp(4);
+        scrollLp.leftMargin = dp(6);
+        scrollLp.rightMargin = dp(6);
         addView(scrollContainer, scrollLp);
 
         addBtn = new VectorActionButton(context, true, dark ? 0xFFFFFFFF : 0xFF1A1A1A);
@@ -131,7 +148,15 @@ final class PresetCarouselView extends LinearLayout {
         this.listener = listener;
     }
 
+    void setPresetMatched(boolean matched) {
+        if (this.presetMatched != matched) {
+            this.presetMatched = matched;
+            updateVisualEmphasis();
+        }
+    }
+
     void setPresets(List<AudioProfileStore.EqPreset> list, String selectedId) {
+        cancelSnapAnim();
         items.clear();
         if (list != null) items.addAll(list);
         itemViews.clear();
@@ -157,29 +182,34 @@ final class PresetCarouselView extends LinearLayout {
                 targetLogical = i;
             }
         }
+        presetMatched = selectedId != null && !selectedId.isEmpty() && targetLogical >= 0;
         if (targetLogical < 0) {
             targetLogical = flatLogical >= 0 ? flatLogical : 0;
         }
 
+        Context ctx = getContext();
         circularMode = n >= 2;
         if (circularMode) {
             int totalCopies = COPIES * n;
             for (int phys = 0; phys < totalCopies; phys++) {
                 final int physIdx = phys;
                 AudioProfileStore.EqPreset p = items.get(phys % n);
-                TextView tv = buildItemView(p.name, physIdx);
+                String displayName = AudioProfileStore.getPresetDisplayName(ctx, p);
+                TextView tv = buildItemView(displayName, physIdx);
                 trackRow.addView(tv, makeItemLp());
                 itemViews.add(tv);
             }
             centeredPhysIdx = MID_COPY * n + targetLogical;
         } else {
             trackRow.addView(leftSpacer, new LinearLayout.LayoutParams(dp(100), dp(36)));
-            TextView tv = buildItemView(items.get(0).name, 0);
+            String displayName = AudioProfileStore.getPresetDisplayName(ctx, items.get(0));
+            TextView tv = buildItemView(displayName, 0);
             trackRow.addView(tv, makeItemLp());
             itemViews.add(tv);
             trackRow.addView(rightSpacer, new LinearLayout.LayoutParams(dp(100), dp(36)));
             centeredPhysIdx = 0;
         }
+        lastHapticLogical = centeredPhysIdx % n;
 
         pendingInitialJump = true;
         post(() -> {
@@ -196,18 +226,15 @@ final class PresetCarouselView extends LinearLayout {
         tv.setText(name);
         tv.setSingleLine(true);
         tv.setGravity(Gravity.CENTER);
-        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        tv.setPadding(dp(14), dp(6), dp(14), dp(6));
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        // Compact horizontal padding so unselected items sit tight together.
+        tv.setPadding(dp(11), dp(6), dp(11), dp(6));
         tv.setOnClickListener(v -> smoothCenterIndex(physIdx, true));
         return tv;
     }
 
     private LinearLayout.LayoutParams makeItemLp() {
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, dp(34));
-        lp.leftMargin = dp(3);
-        lp.rightMargin = dp(3);
-        return lp;
+        return new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(34));
     }
 
     AudioProfileStore.EqPreset getCenteredPreset() {
@@ -230,8 +257,31 @@ final class PresetCarouselView extends LinearLayout {
         }
     }
 
+    private void cancelSnapAnim() {
+        if (snapAnimator != null) {
+            snapAnimator.cancel();
+            snapAnimator = null;
+        }
+    }
+
+    private void animateScrollTo(int targetX) {
+        cancelSnapAnim();
+        int startX = scrollView.getScrollX();
+        if (Math.abs(targetX - startX) <= 1) {
+            scrollView.scrollTo(targetX, 0);
+            updateVisualEmphasis();
+            return;
+        }
+        snapAnimator = ValueAnimator.ofInt(startX, targetX);
+        snapAnimator.setDuration(260L);
+        snapAnimator.setInterpolator(new DecelerateInterpolator(2.0f));
+        snapAnimator.addUpdateListener(anim -> scrollView.scrollTo((Integer) anim.getAnimatedValue(), 0));
+        snapAnimator.start();
+    }
+
     private void jumpCenterIndex(int physIdx) {
         if (physIdx < 0 || physIdx >= itemViews.size() || scrollView.getWidth() <= 0) return;
+        cancelSnapAnim();
         centeredPhysIdx = physIdx;
         int x = targetScrollXFor(physIdx);
         suppressSnapCallback = true;
@@ -247,9 +297,11 @@ final class PresetCarouselView extends LinearLayout {
         int nextLogical = physIdx % n;
 
         centeredPhysIdx = physIdx;
+        presetMatched = true;
+        lastHapticLogical = nextLogical;
         int x = targetScrollXFor(physIdx);
         suppressSnapCallback = !notify;
-        scrollView.smoothScrollTo(x, 0);
+        animateScrollTo(x);
         updateVisualEmphasis();
         if (notify && prevLogical != nextLogical) {
             tick();
@@ -258,7 +310,7 @@ final class PresetCarouselView extends LinearLayout {
             }
         }
         if (!notify) {
-            postDelayed(() -> suppressSnapCallback = false, 260L);
+            postDelayed(() -> suppressSnapCallback = false, 280L);
         }
     }
 
@@ -294,15 +346,18 @@ final class PresetCarouselView extends LinearLayout {
             bestIdx = canonicalIdx;
         }
 
-        int targetX = targetScrollXFor(bestIdx);
-        if (Math.abs(scrollView.getScrollX() - targetX) > 2) {
-            scrollView.smoothScrollTo(targetX, 0);
-        }
         centeredPhysIdx = bestIdx;
+        if (prevLogical != nextLogical) {
+            presetMatched = true;
+        }
+        animateScrollTo(targetScrollXFor(bestIdx));
         updateVisualEmphasis();
 
         if (prevLogical != nextLogical && !suppressSnapCallback) {
-            tick();
+            if (lastHapticLogical != nextLogical) {
+                lastHapticLogical = nextLogical;
+                tick();
+            }
             if (listener != null) {
                 listener.onPresetCentered(items.get(nextLogical));
             }
@@ -325,18 +380,49 @@ final class PresetCarouselView extends LinearLayout {
     private void updateVisualEmphasis() {
         int svW = scrollView.getWidth();
         int viewCenter = scrollView.getScrollX() + svW / 2;
+        float halfW = Math.max(1f, svW * 0.44f);
+        float maxSpread = 5.5f * density;
+
+        int nearestIdx = -1;
+        float nearestDist = Float.MAX_VALUE;
+
         for (int i = 0; i < itemViews.size(); i++) {
             TextView tv = itemViews.get(i);
-            int c = (tv.getLeft() + tv.getRight()) / 2;
-            float distNorm = svW > 0
-                    ? Math.min(1f, Math.abs(c - viewCenter) / (svW * 0.45f))
-                    : (i == centeredPhysIdx ? 0f : 1f);
-            boolean selected = (i == centeredPhysIdx);
+            float c = (tv.getLeft() + tv.getRight()) * 0.5f;
+            float dx = c - viewCenter;
+            float absDx = Math.abs(dx);
+            if (absDx < nearestDist) {
+                nearestDist = absDx;
+                nearestIdx = i;
+            }
+            float distNorm = svW > 0 ? Math.min(1f, absDx / halfW) : (i == centeredPhysIdx ? 0f : 1f);
+            float focus = 1f - distNorm;
+            float smoothFocus = focus * focus * (3f - 2f * focus);
 
-            tv.setScaleX(1.06f - 0.14f * distNorm);
-            tv.setScaleY(1.06f - 0.14f * distNorm);
+            float scale = 0.87f + 0.17f * smoothFocus;
+            tv.setScaleX(scale);
+            tv.setScaleY(scale);
+            tv.setAlpha(0.50f + 0.50f * smoothFocus);
 
-            if (selected) {
+            // Push immediate neighbors slightly outward while keeping distant items tight.
+            float spread = (float) Math.sin(distNorm * Math.PI) * maxSpread;
+            tv.setTranslationX(dx < 0 ? -spread : (dx > 0 ? spread : 0f));
+        }
+
+        // Haptic tick as items glide past center during drag/fling.
+        if (nearestIdx >= 0 && !items.isEmpty() && !suppressSnapCallback && scrollView.isUserInteracting()) {
+            int logical = nearestIdx % items.size();
+            if (logical != lastHapticLogical) {
+                lastHapticLogical = logical;
+                tick();
+            }
+        }
+
+        int pillIdx = (nearestIdx >= 0 && svW > 0) ? nearestIdx : centeredPhysIdx;
+        for (int i = 0; i < itemViews.size(); i++) {
+            TextView tv = itemViews.get(i);
+            boolean activeCenter = (i == pillIdx);
+            if (activeCenter && presetMatched) {
                 tv.setTextColor(ACCENT_TEXT);
                 tv.setTypeface(Typeface.DEFAULT_BOLD);
                 GradientDrawable bg = new GradientDrawable();
@@ -344,11 +430,16 @@ final class PresetCarouselView extends LinearLayout {
                 bg.setCornerRadius(dp(16));
                 bg.setStroke(dp(1), 0xB8FF6214);
                 tv.setBackground(bg);
+            } else if (activeCenter) {
+                tv.setTextColor(dark ? 0xEEFFFFFF : 0xDD1A1A1E);
+                tv.setTypeface(Typeface.DEFAULT_BOLD);
+                GradientDrawable bg = new GradientDrawable();
+                bg.setColor(dark ? 0x14FFFFFF : 0x10000000);
+                bg.setCornerRadius(dp(16));
+                bg.setStroke(dp(1), dark ? 0x2EFFFFFF : 0x20000000);
+                tv.setBackground(bg);
             } else {
-                int baseAlpha = Math.round((1f - 0.55f * distNorm) * 205f);
-                tv.setTextColor(dark
-                        ? Color.argb(baseAlpha, 255, 255, 255)
-                        : Color.argb(baseAlpha, 30, 30, 34));
+                tv.setTextColor(dark ? 0xCCFFFFFF : 0xBB1E1E24);
                 tv.setTypeface(Typeface.DEFAULT);
                 tv.setBackground(null);
             }
@@ -387,6 +478,21 @@ final class PresetCarouselView extends LinearLayout {
         }
 
         @Override
+        public boolean onTouchEvent(MotionEvent event) {
+            switch (event.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    animate().scaleX(0.88f).scaleY(0.88f).setDuration(80L).start();
+                    break;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    animate().scaleX(1.0f).scaleY(1.0f).setDuration(140L)
+                            .setInterpolator(new OvershootInterpolator(1.2f)).start();
+                    break;
+            }
+            return super.onTouchEvent(event);
+        }
+
+        @Override
         protected void onDraw(Canvas canvas) {
             float w = getWidth();
             float h = getHeight();
@@ -411,21 +517,27 @@ final class PresetCarouselView extends LinearLayout {
     private final class SnapScrollView extends HorizontalScrollView {
         private int lastScrollCheckX;
         private boolean touching;
+        private boolean flinging;
         private final Runnable scrollerTask = new Runnable() {
             @Override
             public void run() {
                 int newX = getScrollX();
                 if (Math.abs(lastScrollCheckX - newX) <= 1) {
+                    flinging = false;
                     snapToNearest();
                 } else {
                     lastScrollCheckX = newX;
-                    postDelayed(this, 75L);
+                    postDelayed(this, 60L);
                 }
             }
         };
 
         SnapScrollView(Context context) {
             super(context);
+        }
+
+        boolean isUserInteracting() {
+            return touching || flinging;
         }
 
         @Override
@@ -465,6 +577,8 @@ final class PresetCarouselView extends LinearLayout {
             int action = ev.getActionMasked();
             if (action == MotionEvent.ACTION_DOWN) {
                 touching = true;
+                flinging = false;
+                cancelSnapAnim();
                 pendingInitialJump = false;
                 removeCallbacks(scrollerTask);
                 recenterIfNeededOnTouchDown();
@@ -475,20 +589,21 @@ final class PresetCarouselView extends LinearLayout {
                 touching = false;
                 lastScrollCheckX = getScrollX();
                 removeCallbacks(scrollerTask);
-                postDelayed(scrollerTask, 80L);
+                postDelayed(scrollerTask, 65L);
             }
             return super.onTouchEvent(ev);
         }
 
         @Override
         public void fling(int velocityX) {
-            int maxFling = Math.max(1200, getWidth() * 6);
+            int maxFling = Math.max(1200, getWidth() * 5);
             int clamped = Math.max(-maxFling, Math.min(maxFling, velocityX));
+            flinging = true;
             super.fling(clamped);
             if (!touching) {
                 lastScrollCheckX = getScrollX();
                 removeCallbacks(scrollerTask);
-                postDelayed(scrollerTask, 90L);
+                postDelayed(scrollerTask, 70L);
             }
         }
     }

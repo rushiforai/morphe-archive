@@ -1,24 +1,22 @@
 package app.hushmessenger.patches.controls
 
+import app.hushmessenger.patches.stockApksByProfile
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.DexFileFactory
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
-import java.nio.file.Files
-import java.nio.file.Path
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
+import app.hushmessenger.patches.StockFixtureCache
 
 internal const val SYNTHETIC_DWELL_REPORT = "LX/S5K;->A02(LX/S5K;Ljava/lang/String;J)V"
 private val DWELL_STATIC = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value
@@ -89,7 +87,7 @@ class DwellTrackingTest {
     }
 
     @Test fun everyProfileHooksTheReport() {
-        assertEquals(setOf("LX/90d;->A04(LX/90d;Ljava/lang/String;J)V"), BASE_PROFILE.hooks.getValue(DWELL_TRACKING))
+        assertEquals(setOf("LX/8nb;->A04(LX/8nb;Ljava/lang/String;J)V"), BASE_PROFILE.hooks.getValue(DWELL_TRACKING))
         assertEquals(setOf(SYNTHETIC_DWELL_REPORT), SYNTHETIC_PROFILE.hooks.getValue(DWELL_TRACKING))
         for ((code, profile) in controlProfiles) {
             assertEquals(1, profile.hooks.getValue(DWELL_TRACKING).size, code.toString())
@@ -184,16 +182,12 @@ class DwellTrackingTest {
         }
     }
 
-    @Test fun everySupportedBuildDropsTheReport() {
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        assertEquals(controlProfiles.size, apks.size)
+    @Tag("native") @Test fun everySupportedBuildDropsTheReport() {
+        val apks = stockApksByProfile()
         for (apk in apks) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
             activeProfile = controlProfileFor(code)
-            val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val reports = findDwellTracking(dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes })
+            val reports = findDwellTracking(StockFixtureCache.classes(apk))
             assertEquals(activeProfile.hooks.getValue(DWELL_TRACKING), reports.map { it.hookId() }.toSet(), code)
             validateControls(mapOf(DWELL_TRACKING to reports), setOf(DWELL_TRACKING))
             val method = MutableMethod(reports.single())

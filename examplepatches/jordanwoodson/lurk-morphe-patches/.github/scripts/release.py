@@ -26,10 +26,16 @@ creates the GitHub release with the .mpp. If that last step fails, the next run 
 Release workflow) publishes the missing release from its own commit before anything else. A stable
 release is then merged back into dev; reruns finish that merge even if publication already succeeded.
 
-    python3 .github/scripts/release.py [--dry-run] [--branch dev]
+    python3 .github/scripts/release.py [--dry-run | --build-to DIR | --publish-from DIR] [--branch dev]
 
 --dry-run prints what would be published, with the release notes, and changes nothing. It reads the
 branch as origin/<branch>, so fetch first.
+
+release.yml does a release in two jobs, so that no build, test or build dependency ever runs with
+permission to change the repository. --build-to checks and builds what is due and leaves it in DIR, one
+folder per release, without pushing or publishing anything. --publish-from works out by itself which
+releases are due, takes only their files from DIR, and commits, tags, pushes and publishes; it runs no
+build and no test. Without either option one run does both.
 """
 
 from __future__ import annotations
@@ -40,6 +46,7 @@ import datetime
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -53,6 +60,8 @@ LIBS = ROOT / "patches" / "build" / "libs"
 STABLE_BRANCH = "main"
 PRERELEASE_BRANCHES = {"dev": "dev"}  # branch: pre-release name
 BACKMERGE_BRANCH = "dev"
+# The title open_pull_request.yml gives the pull request of dev into main; a squash merge keeps it as its subject.
+PULL_REQUEST = "chore: Merge branch `dev` to `main`"
 GENERATED = ["CHANGELOG.md", "gradle.properties", "patches-bundle.json", "patches-list.json", "README.md"]
 # Release and merge commits are made as the Actions bot.
 AS_BOT = ["-c", "user.name=github-actions[bot]",
@@ -166,10 +175,25 @@ class Progress:
     def __init__(self) -> None:
         self.assets: list[Path] = []
         self.built = False
+        self.pending = False
 
-    def write_output(self) -> None:
-        output(published=str(bool(self.assets)).lower(), built=str(self.built).lower(),
-               assets="\n".join(str(path) for path in self.assets))
+    def write_output(self, stage: Stage) -> None:
+        if stage.publish_from is None:
+            output(built=str(self.built).lower())
+        if stage.build_to is None:
+            output(published=str(bool(self.assets)).lower(), assets="\n".join(str(path) for path in self.assets))
+        else:
+            output(pending=str(self.pending).lower())
+            if self.pending:
+                # A stable release that only still has to be merged back leaves no other file to hand over.
+                stage.build_to.mkdir(parents=True, exist_ok=True)
+                (stage.build_to / "README.txt").write_text("What release.py --publish-from publishes.\n", encoding="utf-8")
+
+
+class Stage(NamedTuple):
+    """The half of a release this run does: build into a folder, publish from it, or (neither) both at once."""
+    build_to: Path | None = None
+    publish_from: Path | None = None
 
 
 class HostVerificationError(SystemExit):
@@ -493,6 +517,30 @@ def build(version: Version, *tasks: str) -> Path:
     return mpp
 
 
+def shelve(folder: Path, version: Version, source: str, text: str, mpp: Path, generated: list[str]) -> None:
+    """Leaves a built release for the publishing job: its bundle, its notes and the files its commit changes."""
+    shelf = folder / version.tag
+    shutil.rmtree(shelf, ignore_errors=True)
+    (shelf / "files").mkdir(parents=True)
+    shutil.copyfile(mpp, shelf / mpp.name)
+    for name in generated:
+        shutil.copyfile(ROOT / name, shelf / "files" / name)
+    (shelf / "notes.md").write_text(text, encoding="utf-8")
+    # Last: without it the release counts as not built.
+    (shelf / "source").write_text(source, encoding="utf-8")
+
+
+def shelved(folder: Path, version: Version, source: str) -> Path:
+    """The folder of a release the build job made from exactly the commit `source`."""
+    shelf = folder / version.tag
+    built = (shelf / "source").read_text(encoding="utf-8") if (shelf / "source").is_file() else None
+    if built != source:
+        made = f"was built from {built[:7]}" if built else "wasn't built"
+        sys.exit(f"{version.tag} {made}, and {source[:7]} is what would be released: the build failed or the "
+                 f"branch moved. Run the workflow again")
+    return shelf
+
+
 def publish(repo: str, version: Version, text: str, mpp: Path) -> None:
     flags = ["--prerelease", "--latest=false"] if version.pre else ["--latest"]
     command = ["gh", "release", "create", version.tag, str(mpp), "--repo", repo, "--verify-tag",
@@ -507,6 +555,11 @@ def publish(repo: str, version: Version, text: str, mpp: Path) -> None:
     sys.exit(f"Couldn't create the {version.tag} release; the next run publishes it")
 
 
+def merged_back(sha: str) -> bool:
+    return git_ok("fetch", "--quiet", "origin", f"+refs/heads/{BACKMERGE_BRANCH}:refs/remotes/origin/{BACKMERGE_BRANCH}") \
+        and git_ok("merge-base", "--is-ancestor", sha, f"origin/{BACKMERGE_BRANCH}")
+
+
 def finalize(repo: str, sha: str, version: Version, text: str, mpp: Path | None,
              progress: Progress) -> None:
     """Publish once, then complete the retryable stable backmerge."""
@@ -518,14 +571,16 @@ def finalize(repo: str, sha: str, version: Version, text: str, mpp: Path | None,
 
 
 def finish_unpublished(repo: str, branch: str, pre: str | None, head: str, dry_run: bool,
-                       progress: Progress) -> Path | None:
+                       progress: Progress, stage: Stage = Stage()) -> Path | None:
     """Recover publication and stable finalization independently, even without new commits."""
     pending = latest_release(pre, head)
     if not pending:
         return None
     sha, version, text = pending
     if release_exists(repo, version.tag):
-        if not dry_run:
+        if stage.build_to:
+            progress.pending = version.pre is None and not merged_back(sha)
+        elif not dry_run:
             finalize(repo, sha, version, text, None, progress)
         return None
     print(f"{version.tag}: release commit {sha[:7]} has no GitHub release yet, publishing it", flush=True)
@@ -535,12 +590,21 @@ def finish_unpublished(repo: str, branch: str, pre: str | None, head: str, dry_r
     tagged = git("rev-list", "-n", "1", version.tag, "--", check=False)
     if tagged and tagged != sha:
         sys.exit(f"{version.tag} points at {tagged[:7]}, not at its release commit {sha[:7]}")
-    with restore_checkout():
-        git("checkout", "--quiet", "--detach", sha)
-        verify_source()
-        mpp = build(version)
+    if stage.publish_from:
+        mpp = shelved(stage.publish_from, version, sha) / f"patches-{version}.mpp"
+    else:
+        with restore_checkout():
+            git("checkout", "--quiet", "--detach", sha)
+            verify_source()
+            mpp = build(version)
     if not tagged:
+        # The next release counts from it, also in the job that only builds; the publishing job pushes it.
         git("tag", version.tag, sha)
+    if stage.build_to:
+        shelve(stage.build_to, version, sha, text, mpp, [])
+        progress.pending = True
+        return mpp
+    if not tagged:
         git("push", "origin", f"refs/tags/{version.tag}")
     finalize(repo, sha, version, text, mpp, progress)
     return mpp
@@ -621,6 +685,19 @@ def copied_without_history(head: str, source: str) -> str | None:
     return None
 
 
+def squashed_pull_request(head: str, source: str) -> str | None:
+    """
+    The commit a squash merge of the pull request from `source` left on `head`, also when conflicts were resolved
+    in it and its files are no commit's of `source`. None once `source` was merged after it, which repairs it.
+    """
+    base = git("merge-base", head, source, check=False)
+    for line in git("log", "--no-merges", "--format=%H %s", f"{source}..{head}", check=False).splitlines():
+        sha, subject = line.split(" ", 1)
+        if subject.startswith(PULL_REQUEST) and git("merge-base", sha, source, check=False) == base:
+            return sha
+    return None
+
+
 def refuse_copied_history(head: str, dry_run: bool) -> None:
     """
     Stops a stable release from a squash or rebase merge of dev. Such a merge gives main dev's files
@@ -632,9 +709,14 @@ def refuse_copied_history(head: str, dry_run: bool) -> None:
     if not dry_run and not git_ok("fetch", "--quiet", "origin", f"+refs/heads/{source}:refs/remotes/origin/{source}"):
         print(f"::warning::Couldn't fetch {source} to check how it was merged into {STABLE_BRANCH}", flush=True)
     copied = copied_without_history(head, f"origin/{source}")
-    if copied is None:
+    squashed = None if copied else squashed_pull_request(head, f"origin/{source}")
+    if copied is None and squashed is None:
         return
-    message = (f"{STABLE_BRANCH} has the files of {source}'s {copied[:7]} but not its commits: the pull request "
+    message = (f"{STABLE_BRANCH}'s {squashed[:7]} is the pull request of {source} squashed into one commit, without "
+               f"{source}'s own commits, so no stable release is made from it. Repair it with a merge commit: "
+               f"git checkout {STABLE_BRANCH} && git pull && git merge --no-ff origin/{source}, keep "
+               f"{STABLE_BRANCH}'s side of any conflict, and push. Then this workflow releases as usual. Merge "
+               f"{source} into {STABLE_BRANCH} with \"Create a merge commit\" only.") if squashed else (f"{STABLE_BRANCH} has the files of {source}'s {copied[:7]} but not its commits: the pull request "
                f"was squashed or rebased instead of merged, so no stable release is made from it. Repair it "
                f"with a merge commit (it changes no file): git checkout {STABLE_BRANCH} && git pull && "
                f"git merge --no-ff {copied[:7]} && git push. Then this workflow releases as usual. "
@@ -644,7 +726,7 @@ def refuse_copied_history(head: str, dry_run: bool) -> None:
 
 
 def release(repo: str, branch: str, pre: str | None, head: str, dry_run: bool,
-            progress: Progress) -> Path | None:
+            progress: Progress, stage: Stage = Stage()) -> Path | None:
     """Publishes a new release when the commits since the last one call for it."""
     if pre is None:
         refuse_copied_history(head, dry_run)
@@ -668,14 +750,28 @@ def release(repo: str, branch: str, pre: str | None, head: str, dry_run: bool,
     if git("status", "--porcelain", "--untracked-files=all", "--", *GENERATED):
         sys.exit("Generated release files have local changes; commit or stash them before releasing")
     original = git("rev-parse", "HEAD")
-    verify_source()
+    if stage.publish_from:
+        shelf = shelved(stage.publish_from, version, original)
+        text = (shelf / "notes.md").read_text(encoding="utf-8")  # as in its CHANGELOG.md, also after midnight
+    else:
+        verify_source()
     try:
-        write_files(repo, version, text)
-        mpp = build(version, "generatePatchesList")
-        progress.built = True
-        patch_list = ROOT / "patches-list.json"
-        write_json(patch_list, {**json.loads(patch_list.read_text(encoding="utf-8")), "version": str(version)})
-        run(sys.executable, ".github/scripts/generate_patches_readme.py", repo, branch, "patches-list.json", "README.md")
+        if stage.publish_from:
+            mpp = shelf / f"patches-{version}.mpp"
+            for name in GENERATED:
+                shutil.copyfile(shelf / "files" / name, ROOT / name)
+        else:
+            write_files(repo, version, text)
+            mpp = build(version, "generatePatchesList")
+            progress.built = True
+            patch_list = ROOT / "patches-list.json"
+            write_json(patch_list, {**json.loads(patch_list.read_text(encoding="utf-8")), "version": str(version)})
+            run(sys.executable, ".github/scripts/generate_patches_readme.py", repo, branch, "patches-list.json", "README.md")
+        if stage.build_to:
+            shelve(stage.build_to, version, original, text, mpp, GENERATED)
+            git("restore", f"--source={original}", "--staged", "--worktree", "--", *GENERATED)
+            progress.pending = True
+            return mpp
 
         git("add", *GENERATED)
         git(*AS_BOT, "commit", "--quiet", "-m", f"chore: Release {version.tag}", "-m", text)
@@ -712,14 +808,18 @@ def output(**values: str) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0].strip())
-    parser.add_argument("--dry-run", action="store_true", help="print what would be published, change nothing")
+    half = parser.add_mutually_exclusive_group()
+    half.add_argument("--dry-run", action="store_true", help="print what would be published, change nothing")
+    half.add_argument("--build-to", type=Path, metavar="DIR", help="check and build what is due into DIR, publish nothing")
+    half.add_argument("--publish-from", type=Path, metavar="DIR", help="publish what is due from DIR, build nothing")
     parser.add_argument("--branch", default=os.environ.get("GITHUB_REF_NAME"), help="default: GITHUB_REF_NAME")
     args = parser.parse_args()
 
     branch = args.branch or git("rev-parse", "--abbrev-ref", "HEAD")
+    stage = Stage(args.build_to and args.build_to.resolve(), args.publish_from and args.publish_from.resolve())
     if branch != STABLE_BRANCH and branch not in PRERELEASE_BRANCHES:
         print(f"No releases from {branch}")
-        output(published="false", built="false", assets="")
+        Progress().write_output(stage)
         return
     pre = PRERELEASE_BRANCHES.get(branch)
     repo = repository()
@@ -742,17 +842,17 @@ def main() -> None:
             # A recovery failure mustn't hold up a newer release, but the run still fails.
             unfinished = None
             try:
-                finish_unpublished(repo, branch, pre, head, args.dry_run, progress)
+                finish_unpublished(repo, branch, pre, head, args.dry_run, progress, stage)
             except HostVerificationError:
                 raise
             except SystemExit as error:
                 unfinished = error
                 print(f"::error::{error}", flush=True)
-            release(repo, branch, pre, head, args.dry_run, progress)
+            release(repo, branch, pre, head, args.dry_run, progress, stage)
             if unfinished:
                 sys.exit(1)
     finally:
-        progress.write_output()
+        progress.write_output(stage)
 
 
 if __name__ == "__main__":

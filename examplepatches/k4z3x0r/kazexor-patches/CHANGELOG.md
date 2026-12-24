@@ -1,3 +1,108 @@
+## [1.160.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.159.0...v1.160.0) (2026-12-23)
+
+### ✨ New Features
+
+* **Locket:** add local media studio, ZIP bulk save and native configuration controls ([660a6e7](https://github.com/k4z3x0r/kazexor-patches/commit/660a6e78d3280e2015f5964c33135539c6446fca))
+* **photos:** localize PhotosI18n labels in zh-CN ([ba67d90](https://github.com/k4z3x0r/kazexor-patches/commit/ba67d9072fa4a278534b24f0852891fad90d48f3))
+* restore Google Photos and Netflix with four-app attribution and opt-in controls ([ed53db1](https://github.com/k4z3x0r/kazexor-patches/commit/ed53db18354c85eb3ccac14e51956375a9621568))
+* **zalo:** include all 14 Lab selections in the standard 26.12.01 bundle ([5f8a317](https://github.com/k4z3x0r/kazexor-patches/commit/5f8a31735e1c3a340513d5a8649f8d1cbac8c8ac))
+* **zalo:** restore 26.12.01 Lab integrations and research catalog [zalo-901-preview] ([9c20bf7](https://github.com/k4z3x0r/kazexor-patches/commit/9c20bf7bdeea2c9d44c43bcc20882534fe4bddcb))
+
+### 🐛 Bug Fixes
+
+* **ci,zalo:** sync 2-app catalog files and harden Zalo 26.12.02 menu & monogram ([#343](https://github.com/k4z3x0r/kazexor-patches/issues/343)) ([6d5d674](https://github.com/k4z3x0r/kazexor-patches/commit/6d5d674c80cd837f339ded9819e8dcf232badd07))
+* credit and quarantine two launcher edits and verify the 85-patch catalog ([43d9127](https://github.com/k4z3x0r/kazexor-patches/commit/43d9127dec75b92d3a2aad2ae9153f179b85beea))
+* **locket:** align Android requirements and gate live studio controls ([94bad88](https://github.com/k4z3x0r/kazexor-patches/commit/94bad88888e18329cfb612ecff003d6e7053f6c1))
+* **locket:** hide disconnected switches and verify the attribution screen ([19abbf7](https://github.com/k4z3x0r/kazexor-patches/commit/19abbf7a9596743780c2dd60c8237a4308a168b5))
+* **locket:** keep attribution in repository and bundle notices outside Settings ([9472849](https://github.com/k4z3x0r/kazexor-patches/commit/947284909f0a8e23acf74566d9dc5de4bb98eb96))
+* **locket:** launch quick settings tile on Android 14 and newer ([cd6c3e3](https://github.com/k4z3x0r/kazexor-patches/commit/cd6c3e3095948ee89d595564fc9fe1b93aeeecb8))
+* **locket:** match minimum SDK to stock 2.6.0 build 684 ([832415c](https://github.com/k4z3x0r/kazexor-patches/commit/832415c2395b492336f874a0d44e3f7bbea98007))
+* **Locket:** open Aurora from the profile dialog and handle widget updates ([104949d](https://github.com/k4z3x0r/kazexor-patches/commit/104949d1522d9be5172cbd63335a8ae0bee07ae9))
+* **locket:** reject already patched APKs before adding a second settings hub ([36530bd](https://github.com/k4z3x0r/kazexor-patches/commit/36530bddb9412e2f2ac22bcd214c16346d997ba3))
+* **locket:** replace stale language pack and honor selected feature language ([cb325c6](https://github.com/k4z3x0r/kazexor-patches/commit/cb325c642f5d7e13c0f87c4a0acec88b3a9497aa))
+* **locket:** restore feature registry attribution and enforce strict provenance in CI ([d6c2c6c](https://github.com/k4z3x0r/kazexor-patches/commit/d6c2c6c3d5e748714a92f5a6048b53167975fa1e))
+* **locket:** restore historical credits and hold distribution pending source review ([bfa8983](https://github.com/k4z3x0r/kazexor-patches/commit/bfa89834bc408fcacab44af9d75575f5af67ce92))
+* **locket:** restore host window settings and preserve secret notification visibility ([dbc59be](https://github.com/k4z3x0r/kazexor-patches/commit/dbc59be0db862e19f628227007ca37a0e58a9ffa))
+* narrow the Morphe catalog and quarantine unverified patches ([d09ba3c](https://github.com/k4z3x0r/kazexor-patches/commit/d09ba3c57dc7c0c01c2bd4293159f429c2320ec7))
+* **notices:** package license texts and verify historical release sources ([1789b5f](https://github.com/k4z3x0r/kazexor-patches/commit/1789b5ff3a4f7be5762d6921d12d49c56a9e7eb6))
+* **photos:** align remaining zh-CN product terms ([9df9b6e](https://github.com/k4z3x0r/kazexor-patches/commit/9df9b6e1eb4d2ae3f02b03a91a43af1109b8d14c))
+* **photos:** resolve zh-CN translation review findings ([fc2b491](https://github.com/k4z3x0r/kazexor-patches/commit/fc2b491030d2d527c18827f513392df40fc6368e))
+* **photos:** WAL-aware DB selection, exact dedup-key delta, and analytics totals ([603aed9](https://github.com/k4z3x0r/kazexor-patches/commit/603aed9c0cd196f9735c7d0083ad29e4c2b80a03))
+* preserve Locket controls and PIN checks and select live Zalo menu hosts ([ca7d342](https://github.com/k4z3x0r/kazexor-patches/commit/ca7d342f3f43deb774f4207602def8b042f691bf))
+* preserve Morphe notices in both apps and document historical Locket credits ([97ba122](https://github.com/k4z3x0r/kazexor-patches/commit/97ba122ece7be9fecdc385569ca6010a2bc44279))
+* restore four-app catalog, credit Locket sources and target Zalo 26.12.01 ([23c3a28](https://github.com/k4z3x0r/kazexor-patches/commit/23c3a2822ba87dd1a6c69d8ac3a863d1efc0475c))
+* **spotify,duolingo:** expand OLED surface palette ([#324](https://github.com/k4z3x0r/kazexor-patches/issues/324)) and fix Dalvik localRegs register clobber ([#296](https://github.com/k4z3x0r/kazexor-patches/issues/296)) ([f55181e](https://github.com/k4z3x0r/kazexor-patches/commit/f55181ed815e0966f931d5874618caccfe95075f)), references [#121212](https://github.com/k4z3x0r/kazexor-patches/issues/121212) [#121212](https://github.com/k4z3x0r/kazexor-patches/issues/121212) [d9/#e6121212](https://github.com/k4z3x0r/kazexor-patches/issues/e6121212)
+* **tests:** exercise opt-in Photos and Zalo settings explicitly ([2b52c9b](https://github.com/k4z3x0r/kazexor-patches/commit/2b52c9b2322964778da64cc12a73f94d7bc8d778))
+* verify patch provenance and device launches, correct Photos 8.4 minimum SDK ([6adc797](https://github.com/k4z3x0r/kazexor-patches/commit/6adc7972b76dff863c73af3e1479a0f515f2d756))
+* **zalo:** bind call prompts to floating chats and refine call filtering and glass [zalo-901-preview] ([1c5aa82](https://github.com/k4z3x0r/kazexor-patches/commit/1c5aa824260707ae31b37e2e57bfbf3d5c72122b))
+* **zalo:** harden MessageMenuRegistry Activity extraction, main-thread click dispatch, and dismiss fallback ([#314](https://github.com/k4z3x0r/kazexor-patches/issues/314)) ([b3960b3](https://github.com/k4z3x0r/kazexor-patches/commit/b3960b31c207b969bdbc98ced936d3a5dc09e490))
+* **zalo:** open emoji picker from chat heads, brighten sheet, add "All" tab ([#252](https://github.com/k4z3x0r/kazexor-patches/issues/252)) ([9e4d425](https://github.com/k4z3x0r/kazexor-patches/commit/9e4d42503ef4bfccad6ea8a8d13c33002d37ee29))
+* **zalo:** verify 65 restored patches and 14 research selections [zalo-901-preview] ([fcc2d05](https://github.com/k4z3x0r/kazexor-patches/commit/fcc2d05bb270719dafd3d5bf0a011e1c5eae6429))
+
+## [1.163.0-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.162.0...v1.163.0-dev.1) (2026-12-23)
+
+### ✨ New Features
+
+* **zalo:** include all 14 Lab selections in the standard 26.12.01 bundle ([71cc45c](https://github.com/k4z3x0r/kazexor-patches/commit/71cc45cd51ac8f8ef5296ee625c23f16c6217c83))
+
+## [1.162.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.161.0...v1.162.0) (2026-12-23)
+
+### ✨ New Features
+
+* **zalo:** restore 26.12.01 Lab integrations and research catalog [zalo-901-preview] ([cb1a588](https://github.com/k4z3x0r/kazexor-patches/commit/cb1a5884f9f6508e2ba39c112cd47020f8057914))
+
+### 🐛 Bug Fixes
+
+* restore four-app catalog, credit Locket sources and target Zalo 26.12.01 ([ec51f34](https://github.com/k4z3x0r/kazexor-patches/commit/ec51f34f7518e318a46a3140f6af83056e126e36))
+* **zalo:** verify 65 restored patches and 14 research selections [zalo-901-preview] ([d4f51db](https://github.com/k4z3x0r/kazexor-patches/commit/d4f51db25d61e069cde883b8c20a69f126a39070))
+
+## [1.161.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.160.0...v1.161.0) (2026-12-23)
+
+### ✨ New Features
+
+* **photos:** localize PhotosI18n labels in zh-CN ([6edadab](https://github.com/k4z3x0r/kazexor-patches/commit/6edadab9c14238bfd0ffb1d4db134cab9dd54050))
+
+### 🐛 Bug Fixes
+
+* credit and quarantine two launcher edits and verify the 85-patch catalog ([25c1d9b](https://github.com/k4z3x0r/kazexor-patches/commit/25c1d9b861767b5df2b23eefda3dd6c49ed55439))
+* narrow the Morphe catalog and quarantine unverified patches ([214b85f](https://github.com/k4z3x0r/kazexor-patches/commit/214b85f9e482b3dabde08234aa21ef4fcf1ee667))
+* **photos:** align remaining zh-CN product terms ([9f7114c](https://github.com/k4z3x0r/kazexor-patches/commit/9f7114c68aabedef83f3677534926b9ad4cf878d))
+* **photos:** resolve zh-CN translation review findings ([d715635](https://github.com/k4z3x0r/kazexor-patches/commit/d7156359af9a167b8057dd3219d2bbd0ee67fd79))
+* verify patch provenance and device launches, correct Photos 8.4 minimum SDK ([31a2ef1](https://github.com/k4z3x0r/kazexor-patches/commit/31a2ef14f841f9407ace7de56dd3d51d8590fc28))
+* **zalo:** bind call prompts to floating chats and refine call filtering and glass [zalo-901-preview] ([573c8b4](https://github.com/k4z3x0r/kazexor-patches/commit/573c8b4c48cb6cce87ef7c702b7d30f977deabe2))
+
+## [1.161.0-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.160.1-dev.4...v1.161.0-dev.1) (2026-12-23)
+
+### ✨ New Features
+
+* **photos:** localize PhotosI18n labels in zh-CN ([6edadab](https://github.com/k4z3x0r/kazexor-patches/commit/6edadab9c14238bfd0ffb1d4db134cab9dd54050))
+
+### 🐛 Bug Fixes
+
+* **photos:** align remaining zh-CN product terms ([9f7114c](https://github.com/k4z3x0r/kazexor-patches/commit/9f7114c68aabedef83f3677534926b9ad4cf878d))
+* **photos:** resolve zh-CN translation review findings ([d715635](https://github.com/k4z3x0r/kazexor-patches/commit/d7156359af9a167b8057dd3219d2bbd0ee67fd79))
+
+## [1.160.1-dev.4](https://github.com/k4z3x0r/kazexor-patches/compare/v1.160.1-dev.3...v1.160.1-dev.4) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* **zalo:** bind call prompts to floating chats and refine call filtering and glass [zalo-901-preview] ([573c8b4](https://github.com/k4z3x0r/kazexor-patches/commit/573c8b4c48cb6cce87ef7c702b7d30f977deabe2))
+
+## [1.160.1-dev.3](https://github.com/k4z3x0r/kazexor-patches/compare/v1.160.1-dev.2...v1.160.1-dev.3) (2026-12-23)
+
+## [1.160.1-dev.2](https://github.com/k4z3x0r/kazexor-patches/compare/v1.160.1-dev.1...v1.160.1-dev.2) (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* credit and quarantine two launcher edits and verify the 85-patch catalog ([25c1d9b](https://github.com/k4z3x0r/kazexor-patches/commit/25c1d9b861767b5df2b23eefda3dd6c49ed55439))
+* narrow the Morphe catalog and quarantine unverified patches ([214b85f](https://github.com/k4z3x0r/kazexor-patches/commit/214b85f9e482b3dabde08234aa21ef4fcf1ee667))
+
+## [1.160.1-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.160.0...v1.160.1-dev.1) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* verify patch provenance and device launches, correct Photos 8.4 minimum SDK ([31a2ef1](https://github.com/k4z3x0r/kazexor-patches/commit/31a2ef14f841f9407ace7de56dd3d51d8590fc28))
+
 ## [1.160.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.159.0...v1.160.0) (2026-12-21)
 
 ### ✨ New Features

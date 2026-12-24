@@ -1,3 +1,63 @@
+## v2.6.2 (2026-12-24)
+
+### ✨ New Features
+
+- nicoid: Add an option to continue video playback when switching tabs, enabled by default
+- nicoid: Add independent continuous playback and shuffle controls for playlists
+- nicoid: Add a split playback button to playlists with normal, popup, background, and fullscreen playback options
+- nicoid: Add direct playback from the playlist list
+- nicoid: Add search functionality for playlists and folders
+- nicoid: Add video search within playlists by title, uploader, and video ID
+- nicoid: Add playback of filtered playlist search results
+- nicoid: Add playlist cover thumbnails, video counts, and total playback duration
+- nicoid: Add an alternative local settings export option for Amazon devices
+
+### 🐛 Bug Fixes
+
+- nicoid: Fix a compatibility issue that could prevent patches from appearing in Morphe Manager on Android 8
+- nicoid: Fix overflow and cascading menu compatibility issues affecting older Android versions and foldable devices
+- nicoid: Fix missing video publication dates when adding multiple videos to playlists
+- nicoid: Fix incorrect playlist sorting by video publication date
+- nicoid: Fix incorrect navigation through the uncategorized folder when returning from playlists
+- nicoid: Fix incorrect playlist tab titles and icons when navigating between folders
+- nicoid: Fix playlist scroll position and navigation state restoration
+- nicoid: Fix missing, duplicated, or outdated multi-selection icons in My Lists, Watch Later, and watch history
+- nicoid: Fix playlist items being obscured by the floating action button
+- nicoid: Fix playback crashes when switching between tabs
+- nicoid: Fix playback stopping when tab playback continuity is enabled
+- nicoid: Fix unintended playback resumption when switching tabs while paused
+- nicoid: Fix playback initialization issues when opening videos in new tabs
+- nicoid: Fix playback initialization for directly playable HLS streams
+- nicoid: Fix continuous playback and shuffle settings not being applied correctly from playlist entries
+- nicoid: Fix incorrect playback queue handling when switching playback modes
+- nicoid: Fix incorrect video selection and duplicate entries in general playback queues
+- nicoid: Fix unintended playlist looping when continuous playback reaches the end
+- nicoid: Fix incorrect playback positions when the same video appears multiple times in a playlist
+- nicoid: Fix playback conflicts caused by delayed events from previous videos
+
+### 🔧 Improvements
+
+- nicoid: Redesign the playlist and folder interface with a more compact and modern layout
+- nicoid: Redesign playlist detail screens with compact headers and improved playback controls
+- nicoid: Redesign playlist creation menus with Material 3 Expressive-inspired styling
+- nicoid: Add animated transitions to playlist creation buttons and menus
+- nicoid: Improve playlist video cards with consistent thumbnail sizes, metadata, and statistics
+- nicoid: Improve playlist sorting, searching, selection, and reordering controls
+- nicoid: Improve playlist and folder item count displays
+- nicoid: Unify multi-selection interfaces, icons, selection indicators, and action buttons across supported screens
+- nicoid: Extend glass effects to the bottom tab bar on playlist screens
+- nicoid: Improve glass effects during side menu gestures and transitions
+- nicoid: Improve split playback button colors and visibility across light, dark, and AMOLED themes
+- nicoid: Refine playback button sizes and spacing for a more compact interface
+- nicoid: Unify auxiliary action buttons across video details, related works, series, activity feeds, shorts, channels, and follower lists
+- nicoid: Improve button spacing and visual consistency across supported screens
+- nicoid: Improve playlist playback integration with the multi-tab system
+- nicoid: Preserve playback queues and positions when switching between normal, popup, background, and fullscreen playback
+- nicoid: Improve playback queue stability when searching, sorting, or modifying playlists
+- nicoid: Improve manual playback queue handling and transitions between videos
+- nicoid: Improve playback state restoration and lifecycle management
+- nicoid: Improve compatibility with older Android versions
+
 ## v2.6.1 (2026-12-23)
 
 ### ✨ New Features

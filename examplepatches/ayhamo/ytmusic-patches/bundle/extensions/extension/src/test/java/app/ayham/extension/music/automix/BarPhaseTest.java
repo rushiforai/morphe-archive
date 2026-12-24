@@ -54,7 +54,7 @@ public class BarPhaseTest {
         assertEquals(3.0, Analysis.votedDownbeat(0.5, 3.0, null), 0);
     }
 
-    /** analysis-cases.md "A weak grid at the other end's tempo" (the PC's test of 5e103a5, No Wahala's end). */
+    /** analysis-cases.md "A weak grid at the other end's tempo" (the PC's test of 09e6970, No Wahala's end). */
     @Test
     public void aWeakGridIsFittedAtTheOtherEndsTempo() {
         double iv = 0.5714;

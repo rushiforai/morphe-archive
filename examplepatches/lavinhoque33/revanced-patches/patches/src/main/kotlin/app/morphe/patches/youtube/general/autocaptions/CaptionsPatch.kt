@@ -2,6 +2,7 @@ package app.morphe.patches.youtube.general.autocaptions
 
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patches.youtube.utils.compatibility.Constants.COMPATIBILITY_YOUTUBE
+import app.morphe.patches.youtube.utils.playservice.is_21_15_or_greater
 import app.morphe.patches.youtube.utils.patch.PatchList.CAPTIONS
 import app.morphe.patches.youtube.utils.settings.ResourceUtils.addPreference
 import app.morphe.patches.youtube.utils.settings.settingsPatch
@@ -28,5 +29,6 @@ val captionsPatch = bytecodePatch(
     compatibleWith(COMPATIBILITY_YOUTUBE)
     execute {
         addPreference(arrayOf("PREFERENCE_SCREEN: PLAYER", "SETTINGS: BILINGUAL_CAPTIONS"), CAPTIONS)
+        if (is_21_15_or_greater) addPreference(arrayOf("SETTINGS: HIDE_CAPTIONS_ON_FULLSCREEN_DRAG"))
     }
 }

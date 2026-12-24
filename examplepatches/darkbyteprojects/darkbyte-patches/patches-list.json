@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "patches": [
     {
       "name": "Disable ads and trackers",
@@ -65,6 +65,140 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "Disable ads and trackers",
+      "description": "Removes ads and restores reminder receivers for Hindu Calendar.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.alokmandavgane.hinducalendar",
+          "name": "Hindu Calendar",
+          "description": null,
+          "apkFileType": "APKS_REQUIRED",
+          "appIconColor": "#F89532",
+          "signatures": [
+            "1dc3da6664982c69c3c7326282beaf0c6f153daa7da36bd7ec4cd4313e664651"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.4.0",
+              "versionCodes": {
+                "ARM64_V8A": 177,
+                "ARMEABI_V7A": 177,
+                "X86_64": 177,
+                "X86": 177
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "MicroG support",
+      "description": "Redirects Google Play Services and Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) so Google Sign-In works on re-signed builds.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "in.cricketexchange.app.cricketexchange",
+          "name": "CREX",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#A8805C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.05",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "gmsCoreVendorGroupId",
+          "title": "GmsCore vendor group ID",
+          "description": "Package prefix of the installed GmsCore / MicroG provider (e.g. app.revanced -> app.revanced.android.gms).",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "app.revanced",
+          "values": {
+            "MicroG-RE (app.revanced)": "app.revanced",
+            "Vanced microG (com.mgoogle)": "com.mgoogle",
+            "Upstream microG (org.microg)": "org.microg"
+          }
+        },
+        {
+          "key": "spoofedSignatureSha1",
+          "title": "Original signing certificate SHA-1",
+          "description": "SHA-1 of CREX's original signing certificate, presented by MicroG for Google Sign-In.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "6f9e505d730a0922cab55cae561e7876b845c053",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "MicroG support",
+      "description": "Redirects Google Play Services and Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) so Google Sign-In works on re-signed builds — needed for HabitKit's Google Drive backup/restore.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.roehl.habitkit",
+          "name": "HabitKit",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#4CAF50",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.19.5",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "gmsCoreVendorGroupId",
+          "title": "GmsCore vendor group ID",
+          "description": "Package prefix of the installed GmsCore / MicroG provider (e.g. app.revanced -> app.revanced.android.gms).",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "app.revanced",
+          "values": {
+            "MicroG-RE (app.revanced)": "app.revanced",
+            "Vanced microG (com.mgoogle)": "com.mgoogle",
+            "Upstream microG (org.microg)": "org.microg"
+          }
+        },
+        {
+          "key": "spoofedSignatureSha1",
+          "title": "Original signing certificate SHA-1",
+          "description": "SHA-1 of HabitKit's original Play-signed certificate, presented by MicroG for Google Sign-In.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "e99936cd53ce81341729bdd0b608e29e299dc332",
+          "values": null
+        }
+      ]
     },
     {
       "name": "Remove Screenshot Detection",
@@ -163,7 +297,34 @@
       "options": []
     },
     {
-      "name": "Unlock premium",
+      "name": "Unlock Premium",
+      "description": "Unlocks fancode 5-minute stream limit and removes ads.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "in.cricketexchange.app.cricketexchange",
+          "name": "CREX",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#A8805C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.05",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Premium",
       "description": "Unlocks e-paper access on login, unlock full news and video without login and adds manual premium switching in news feed.",
       "default": true,
       "category": null,
@@ -195,7 +356,7 @@
       "options": []
     },
     {
-      "name": "Unlock premium",
+      "name": "Unlock Premium",
       "description": "Unlocks e-paper access on login, unlock full news and video without login and adds manual premium switching in news feed.",
       "default": true,
       "category": null,
@@ -217,6 +378,33 @@
                 "X86_64": 706,
                 "X86": 706
               },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Premium",
+      "description": "Unlocks lifetime subscription.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.roehl.habitkit",
+          "name": "HabitKit",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#4CAF50",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.19.5",
+              "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null

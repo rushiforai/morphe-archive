@@ -673,12 +673,12 @@ public enum PhotosPatchFeature {
     ),
     IMMICH_WEBDAV_NAS_BRIDGE(
             "immich_webdav_nas_bridge",
-            "Immich & WebDAV local NAS backup bridge",
-            "Cầu nối sao lưu Immich / NAS cục bộ",
-            "Enables redundant LAN/HTTPS backup mirroring of camera media to a self-hosted Immich server or local WebDAV/NAS with strict private-network validation.",
-            "Cho phép sao lưu dự phòng song song ảnh Camera lên máy chủ Immich hoặc ổ NAS WebDAV trong mạng LAN nội bộ an toàn.",
-            "Keeps all backup operations scoped solely to Google Photos without local NAS mirroring.",
-            "Tắt cầu nối đồng bộ dự phòng sang máy chủ Immich hoặc NAS cục bộ.",
+            "Immich and WebDAV Configuration Preview",
+            "Xem trước cấu hình Immich và WebDAV",
+            "Preview local settings without connecting to a server or uploading media.",
+            "Xem trước cấu hình cục bộ, không kết nối máy chủ hay tải ảnh lên.",
+            "Hide the configuration preview.",
+            "Ẩn bản xem trước cấu hình.",
             false,
             Section.SYSTEM_COEXIST,
             true

@@ -12,10 +12,12 @@ import app.morphe.patcher.patch.readXml
 import app.morphe.patcher.patch.resourceXml
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.findFreeRegister
+import app.morphe.patcher.util.p0Register
 import app.morphe.patcher.util.registersUsed
 import app.tweakbox.patches.reddit.settings.enablePatch
 import app.tweakbox.patches.reddit.settings.tweakboxSettingsPatch
 import app.tweakbox.patches.shared.Constants.COMPATIBILITY_REDDIT
+import app.tweakbox.patches.shared.executeNamed
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -37,7 +39,7 @@ internal val chatCorePatch = patch {
     extendWith("extensions/reddit.mpe")
     dependsOn(tweakboxSettingsPatch, redditImagesPatch)
 
-    execute {
+    executeNamed("Chat support") {
         checkNotNull(SearchResources::class.java.getResourceAsStream("/reddit/chat/values/strings.xml")).use { source ->
             readXml(source).use { strings ->
                 resourceXml("res/values/strings.xml").use { destination ->
@@ -115,7 +117,11 @@ internal val chatCorePatch = patch {
         ).match()
         val stateReturn = builder.instructionMatches[1]
         val builtState = (stateReturn.instruction as OneRegisterInstruction).registerA
-        val (scratchState, scratchModel) = listOf(0, 1, 2).filter { it != builtState }.let { it[0] to it[1] }
+        val builderMethod = builder.method
+        val modelRegister = builderMethod.p0Register
+        val scratchState = builderMethod.findFreeRegister(stateReturn.index, builtState, modelRegister)
+        val scratchModel = builderMethod.findFreeRegister(stateReturn.index, builtState, modelRegister, scratchState)
+        check(scratchState <= 15 && scratchModel <= 15) { "Scratch registers do not fit a 4-bit invoke" }
         builder.method.addInstructions(
             stateReturn.index,
             """
@@ -257,7 +263,7 @@ val chatSearchPatch = patch(
     extendWith("extensions/reddit.mpe")
     dependsOn(chatCorePatch)
 
-    execute {
+    executeNamed("Search chat messages") {
         val room = RoomStateFingerprint.match().instructionMatches
         val roomId = room[1].fieldReference
         val roomName = room[3].fieldReference

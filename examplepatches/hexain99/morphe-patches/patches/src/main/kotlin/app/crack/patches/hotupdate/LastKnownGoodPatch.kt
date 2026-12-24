@@ -20,17 +20,22 @@ internal object LaunchesApkBundleFingerprint : Fingerprint(
     parameters = listOf(),
 )
 
-/** The record of a last-known-good bundle, the `lkg.json` that `fetch-lkg.mjs` writes to `crack/hot-updates/`. */
+/**
+ * The record of a last-known-good bundle, the `lkg.json` that `fetch-lkg.mjs` writes to `crack/hot-updates/`.
+ * It has no [bundleId] while the server serves its app version no hot update.
+ */
 private class LastKnownGood(private val record: String) {
     val appVersion = field("appVersion")
-    val bundleId = field("bundleId")
-    val fileUrl = field("fileUrl")
-    val fileHash = field("fileHash")
-    val bytecodeVersion = Regex(""""hermesBytecodeVersion"\s*:\s*(\d+)""").find(record)?.groupValues?.get(1)?.toLong()
-        ?: throw PatchException("lkg.json has no hermesBytecodeVersion")
+    val bundleId = optionalField("bundleId")
+    val fileUrl get() = field("fileUrl")
+    val fileHash get() = field("fileHash")
+    val bytecodeVersion
+        get() = Regex(""""hermesBytecodeVersion"\s*:\s*(\d+)""").find(record)?.groupValues?.get(1)?.toLong()
+            ?: throw PatchException("lkg.json has no hermesBytecodeVersion")
 
-    private fun field(name: String) = Regex(""""$name"\s*:\s*"([^"]+)"""").find(record)?.groupValues?.get(1)
-        ?: throw PatchException("lkg.json has no $name")
+    private fun optionalField(name: String) = Regex(""""$name"\s*:\s*"([^"]+)"""").find(record)?.groupValues?.get(1)
+
+    private fun field(name: String) = optionalField(name) ?: throw PatchException("lkg.json has no $name")
 }
 
 /** The record an option names: `lkg.json` itself or its directory, such as `crack/hot-updates`. */
@@ -81,6 +86,12 @@ val lastKnownGoodPatch = patch(
         if (lkg.appVersion != appVersion) {
             throw PatchException("The last-known-good bundle is for Crack ${lkg.appVersion}, not $appVersion")
         }
+        val bundleId = lkg.bundleId
+        if (bundleId == null) {
+            Logger.getLogger(this::class.java.name)
+                .info("Crack $appVersion has no hot update yet; it will run the bundle in the APK")
+            return@execute
+        }
         if (!lkg.fileUrl.startsWith("https://")) throw PatchException("lkg.json's fileUrl is not an https URL")
         val apkBundleHeader = ByteArray(12).also { header ->
             DataInputStream(resourceFile("assets/index.android.bundle").inputStream()).use { it.readFully(header) }
@@ -96,7 +107,7 @@ val lastKnownGoodPatch = patch(
         // hot-updater downloads the archive, checks it against the hash, and launches it from its own store.
         embedPalacePlugin(
             HOT_UPDATE_PLUGIN,
-            mapOf("bundleId" to lkg.bundleId, "fileUrl" to lkg.fileUrl, "fileHash" to lkg.fileHash),
+            mapOf("bundleId" to bundleId, "fileUrl" to lkg.fileUrl, "fileHash" to lkg.fileHash),
         )
         LaunchesApkBundleFingerprint.method.returnEarly(false)
     }

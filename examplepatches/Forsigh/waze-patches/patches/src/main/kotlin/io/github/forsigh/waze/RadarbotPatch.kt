@@ -1,12 +1,13 @@
 package io.github.forsigh.waze
 
+import io.github.forsigh.waze.WazeConstants.COMPATIBILITY_WAZE
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
-import io.github.forsigh.waze.WazeConstants.COMPATIBILITY_WAZE_529
 
 /**
  * Radarbot's fixed speed cameras, drawn by the extension in `extensions/waze/audio-apps`.
@@ -18,6 +19,7 @@ import io.github.forsigh.waze.WazeConstants.COMPATIBILITY_WAZE_529
  */
 private const val RADARS = "Lio/github/forsigh/waze/extension/audioapps/radars/Radars;"
 private const val CAR_CARD = "Lio/github/forsigh/waze/extension/audioapps/radars/CarCard;"
+private const val NAV_WATCH = "Lio/github/forsigh/waze/extension/audioapps/radars/NavWatch;"
 
 @Suppress("unused")
 val radarbotPatch = bytecodePatch(
@@ -25,7 +27,7 @@ val radarbotPatch = bytecodePatch(
     description = "Shows fixed speed cameras from Radarbot, on the phone and Android Auto.",
     default = true,
 ) {
-    compatibleWith(COMPATIBILITY_WAZE_529)
+    compatibleWith(COMPATIBILITY_WAZE)
     category("Map & Alerts")
 
     // The extension dex, the panel and the switch all come from the settings patch.
@@ -74,6 +76,13 @@ private fun app.morphe.patcher.patch.BytecodePatchContext.hookRoute() {
         cleared++
     }
     println("radarbotPatch: route geometry hooked, $cleared clear callback(s)")
+
+    // Waze's own word on a navigation in progress (a route alone may be a preview): alerts and the
+    // driving assistant, which depends on this row, go on in the background only then.
+    val state = mutableClassDefBy("Lcom/waze/navigate/NavigationSessionEtaNativeManagerBase;").methods.singleOrNull { m ->
+        m.name == "onNavigationStateChangedJNI" && m.parameterTypes.joinToString("") == "ZI" && m.implementation != null
+    } ?: throw PatchException("radarbotPatch: no onNavigationStateChangedJNI(ZI)")
+    state.addInstructions(0, "invoke-static {p1, p2}, $NAV_WATCH->onNavigationState(ZI)V")
 }
 
 /** Android Auto: Waze draws its own car map, so the card has to be one of its alerts. */

@@ -11,18 +11,18 @@ import android.view.View;
 
 import java.util.Locale;
 
+import nl.johninnl.soundcloud.PatchStrings;
+
 /**
- * Interactive 3D perspective acoustic room visualizer placed under Room Size.
- * Scales cleanly with Room Size (2.5m .. 32.0m), reflects Reverb intensity with
- * animated acoustic ripples, and shows Stereo Width / Mono / Balance source nodes.
- * Strictly clipped inside its rounded frame so it never overflows.
+ * Interactive 3D perspective acoustic room visualizer.
  */
 final class RoomVisualizer3DView extends View {
 
     private static final int ACCENT = 0xFFFF6214;
     private final float density;
     private final boolean dark;
-    private final boolean ru;
+    private final String dimFmt;
+    private final Locale dimLocale;
 
     private float roomSize = 0.5f;
     private float reverbWet = 0f;
@@ -49,7 +49,6 @@ final class RoomVisualizer3DView extends View {
     private final Path backPath = new Path();
     private final Path waveOvalPath = new Path();
 
-    // 8 vertices of 3D room box projected to 2D
     private final float[] vx = new float[8];
     private final float[] vy = new float[8];
 
@@ -67,7 +66,6 @@ final class RoomVisualizer3DView extends View {
             long now = SystemClock.uptimeMillis();
             float dt = lastPhaseMs == 0L ? 0.016f : Math.min(0.08f, (now - lastPhaseMs) / 1000f);
             lastPhaseMs = now;
-            // Larger rooms echo slower, small rooms echo faster
             float speed = 0.85f - 0.40f * roomSize;
             wavePhase = (wavePhase + dt * speed) % 1.0f;
             invalidate();
@@ -75,10 +73,11 @@ final class RoomVisualizer3DView extends View {
         }
     };
 
-    RoomVisualizer3DView(Context context, boolean dark, boolean ru) {
+    RoomVisualizer3DView(Context context, boolean dark) {
         super(context);
         this.dark = dark;
-        this.ru = ru;
+        this.dimFmt = PatchStrings.get(context, "morphe_audio_room_dim_fmt", "%1$.1f × %2$.1f m");
+        this.dimLocale = PatchStrings.getActiveLocale(context);
         this.density = context.getResources().getDisplayMetrics().density;
 
         bgPaint.setStyle(Paint.Style.FILL);
@@ -158,7 +157,7 @@ final class RoomVisualizer3DView extends View {
         int w = MeasureSpec.getSize(widthMeasureSpec);
         int hMode = MeasureSpec.getMode(heightMeasureSpec);
         int hSize = MeasureSpec.getSize(heightMeasureSpec);
-        int minH = (int) (112f * density);
+        int minH = (int) (118f * density);
         int h = (hMode == MeasureSpec.EXACTLY) ? Math.max(minH, hSize) : minH;
         setMeasuredDimension(w, resolveSize(h, heightMeasureSpec));
     }
@@ -179,27 +178,22 @@ final class RoomVisualizer3DView extends View {
 
         canvas.save();
         canvas.clipPath(clipPath);
-
-        // Background & subtle frame
         canvas.drawRect(boxRect, bgPaint);
 
-        float pad = 12f * density;
+        float pad = 10f * density;
         float availW = Math.max(20f, w - pad * 2f);
-        float availH = Math.max(20f, h - pad * 2f);
+        float availH = Math.max(20f, h - pad * 2f - 14f * density);
         float cx = w * 0.5f;
-        float cy = h * 0.49f;
+        float cy = (h - 10f * density) * 0.5f;
 
-        // Room physical scale: 0.40 (2.5m) .. 0.94 (32.0m) strictly bounded inside frame
-        float s = 0.40f + 0.54f * roomSize;
-        float hw = s * 1.15f;
-        float hh = s * 0.58f;
-        float hd = s * 0.88f;
+        float s = 0.42f + 0.54f * roomSize;
+        float hw = s * 1.12f;
+        float hh = s * 0.72f;
+        float hd = s * 0.90f;
 
-        // Camera tilt down ~18 deg, perspective scale fitted safely to availW/availH
-        float fov = Math.min(availW * 0.96f, availH * 1.25f);
+        float fov = Math.min(availW * 1.02f, availH * 1.38f);
         projectBox(cx, cy, fov, hw, hh, hd);
 
-        // Back wall polygon (indices 4..7)
         backPath.reset();
         backPath.moveTo(vx[4], vy[4]);
         backPath.lineTo(vx[5], vy[5]);
@@ -208,7 +202,6 @@ final class RoomVisualizer3DView extends View {
         backPath.close();
         canvas.drawPath(backPath, backWallPaint);
 
-        // Floor polygon (bottom: front=2,3 back=6,7 -> FL=3, FR=2, BR=6, BL=7)
         floorPath.reset();
         floorPath.moveTo(vx[3], vy[3]);
         floorPath.lineTo(vx[2], vy[2]);
@@ -217,7 +210,6 @@ final class RoomVisualizer3DView extends View {
         floorPath.close();
         canvas.drawPath(floorPath, floorPaint);
 
-        // Floor perspective grid (3x3)
         for (int i = 1; i <= 2; i++) {
             float t = i / 3f;
             float fx = lerp(vx[3], vx[2], t), fy = lerp(vy[3], vy[2], t);
@@ -229,33 +221,28 @@ final class RoomVisualizer3DView extends View {
             canvas.drawLine(lx, ly, rx, ry, gridPaint);
         }
 
-        // Room wireframe edges tinted softly by reverb activity
-        int edgeAlpha = reverbWet > 0.01f ? Math.round(90 + 130 * reverbWet) : (dark ? 85 : 70);
+        int edgeAlpha = reverbWet > 0.01f ? Math.round(90 + 130 * reverbWet) : (dark ? 88 : 72);
         if (reverbWet > 0.01f) {
             wallEdgePaint.setColor((ACCENT & 0x00FFFFFF) | (edgeAlpha << 24));
         } else {
             wallEdgePaint.setColor(dark ? (edgeAlpha << 24) | 0xFFFFFF : (edgeAlpha << 24) | 0x222228);
         }
 
-        // Back rectangle
         drawEdge(canvas, 4, 5);
         drawEdge(canvas, 5, 6);
         drawEdge(canvas, 6, 7);
         drawEdge(canvas, 7, 4);
-        // Front rectangle
         drawEdge(canvas, 0, 1);
         drawEdge(canvas, 1, 2);
         drawEdge(canvas, 2, 3);
         drawEdge(canvas, 3, 0);
-        // Side depth connectors
         drawEdge(canvas, 0, 4);
         drawEdge(canvas, 1, 5);
         drawEdge(canvas, 2, 6);
         drawEdge(canvas, 3, 7);
 
-        // Acoustic reverb wave rings expanding on the 3D floor plane
         float srcX = balance * hw * 0.48f;
-        float srcY = -hh * 0.40f;
+        float srcY = -hh * 0.36f;
         float srcZ = 0f;
         if (reverbWet > 0.005f) {
             for (int ring = 0; ring < 3; ring++) {
@@ -267,7 +254,6 @@ final class RoomVisualizer3DView extends View {
             }
         }
 
-        // Virtual stereo source node(s)
         float spread = mono ? 0f : (stereoWidth * 0.34f * hw);
         if (spread < 0.03f) {
             drawSourceDot(canvas, cx, cy, fov, srcX, srcY, srcZ);
@@ -276,10 +262,8 @@ final class RoomVisualizer3DView extends View {
             drawSourceDot(canvas, cx, cy, fov, srcX + spread, srcY, srcZ);
         }
 
-        // Room physical dimensions in meters badge (bottom-right)
         float meters = (float) (2.5 + 29.5 * Math.pow(roomSize, 1.35));
-        String dimTxt = String.format(Locale.ROOT,
-                ru ? "%.1f × %.1f м" : "%.1f × %.1f m", meters, meters);
+        String dimTxt = String.format(dimLocale != null ? dimLocale : Locale.ROOT, dimFmt, meters, meters);
         float tw = badgeTextPaint.measureText(dimTxt) + 12f * density;
         float th = 18f * density;
         float bx2 = w - 8f * density;
@@ -295,7 +279,6 @@ final class RoomVisualizer3DView extends View {
     }
 
     private void projectBox(float cx, float cy, float fov, float hw, float hh, float hd) {
-        // 0:FTL, 1:FTR, 2:FBR, 3:FBL, 4:BTL, 5:BTR, 6:BBR, 7:BBL
         float[] px = {-hw, hw, hw, -hw, -hw, hw, hw, -hw};
         float[] py = {hh, hh, -hh, -hh, hh, hh, -hh, -hh};
         float[] pz = {-hd, -hd, -hd, -hd, hd, hd, hd, hd};
@@ -307,16 +290,16 @@ final class RoomVisualizer3DView extends View {
 
     private static float projX(float cx, float fov, float x, float y, float z) {
         float camZ = 3.25f;
-        float sinP = 0.30f;
-        float cosP = 0.954f;
+        float sinP = 0.28f;
+        float cosP = 0.960f;
         float zRot = y * sinP + z * cosP + camZ;
         return cx + (x / Math.max(0.5f, zRot)) * fov;
     }
 
     private static float projY(float cy, float fov, float x, float y, float z) {
         float camZ = 3.25f;
-        float sinP = 0.30f;
-        float cosP = 0.954f;
+        float sinP = 0.28f;
+        float cosP = 0.960f;
         float yRot = y * cosP - z * sinP;
         float zRot = y * sinP + z * cosP + camZ;
         return cy - (yRot / Math.max(0.5f, zRot)) * fov;

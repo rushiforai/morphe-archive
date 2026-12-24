@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.StringJoiner;
 
 import app.morphe.extension.music.settings.Settings;
+import app.morphe.extension.music.shared.VideoInformation;
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.Utils;
 
@@ -378,6 +379,13 @@ public final class AudioFirst {
             if (AudioFirstLogic.OMV_PREFERRED.equals(name) && Settings.START_DOWNLOADED_IN_AUDIO.get()) {
                 long now = SystemClock.elapsedRealtime();
                 synchronized (lock) {
+                    // Restoring the queue bypasses the watch tap. By the first automatic mode reset the
+                    // player has accepted the pair, so use the loaded song, never a prefetched response.
+                    if (!songPreferred) {
+                        String id = VideoInformation.getVideoId();
+                        songPreferred = AudioFirstLogic.restoredSong(currentMode(), id,
+                                StreamSwapSources.selectedPairId(id));
+                    }
                     String decided = AudioFirstLogic.decide(name, armedId, armedAt, now,
                             AudioFirstLogic.ARM_TTL_MILLIS, songPreferred);
                     forced = !name.equals(decided);

@@ -592,6 +592,12 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         if (list != null) {
             // Our saved position belongs to the restored page, not the previous search results.
             list.setSaveEnabled(false);
+            list.setOnItemLongClickListener((parent, itemView, position, id) -> {
+                Object item = parent.getItemAtPosition(position);
+                if (!(item instanceof Preference)) return false;
+                LivePreview.show(itemView.getContext(), (Preference) item);
+                return true;
+            });
             list.setItemsCanFocus(true);
             list.setDivider(null);
             list.setDividerHeight(0);
@@ -12717,6 +12723,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             super.onBindView(view);
             showAllText(view);
             ScreenColors.row(view, this);
+            view.setOnLongClickListener(v -> { LivePreview.show(v.getContext(), this); return true; });
             // A slider with a picture of what it changes gets its "?" for it, greyed out too, with its reason in sight.
             DescriptionInfo.bind(view, null, getKey());
             SeekBar slider = slider(view);

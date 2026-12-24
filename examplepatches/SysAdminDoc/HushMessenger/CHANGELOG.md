@@ -4,11 +4,18 @@
 
 ### Changed and fixed
 
-- `Paste a photo into the chat` now hooks Messenger's keyboard `onCommitContent` listener (`paste_photo_keyboard`) in addition to the view receive-content listener, so pasting photos from Gboard or Samsung Keyboard clipboard panels waits in the chat tray instead of sending immediately on Android 17 and Messenger 590. Refs #394, #180.
-- `Blur behind menus` and `Floating message menu` now keep non-clickable Messenger 590 text, link, and forwarded message bubbles sharp above the blur instead of lifting only the tiny sender avatar or forward icon beside them; `Translucent chat bars` also fades spanning opaque theme children inside chat bars and blurs themed wallpaper siblings cleanly. Refs #407, #403, #364.
-- `Jump to the first message or a date` no longer opens the date picker when tapping non-clickable Messenger 590 text message rows, holding a message, or tapping while a message menu is open. Refs #381.
-- Fixed several runtime edge cases in the settings and media helpers: call recording pause timing now updates atomically and unregisters prior notification receivers before re-registering; `SettingsActivity.rowIcon` now derives every sub-switch icon from `Settings.SUB_SWITCHES`; `ChoiceCodec.clean` validates bounds and allowed choices across all backed-up keys; `MaterialYouTheme.bind` caps repeated host failures instead of retrying on every layout pass; `MessageLogAttachment` checks 64-bit content lengths and enforces HTTPS-only bounded redirects; and `UpdateCheck` disconnects off the UI thread and guards detached release buttons.
-- The patches are built with Morphe patcher 2.9.1 now, the one that comes with Morphe Manager 2.12.0 and Morphe Desktop 2.8.0. It fixes shared patch dependency resolution across all controls and updates ARSCLib (`07bc67108b`) for faster resource indexing and safe parallel reads.
+- With `Jump to the first message or a date` on, tapping a date between the messages opens the day picker again. Messenger 591 puts the date in the same row as the message under it, and that row was left alone because messages take taps of their own.
+
+## 0.34.0 (2026-12-23)
+
+### Changed and fixed
+
+- Works with Messenger 591.1.0.72.94, and 590 is retired. All 23 APK builds APKMirror has for 591 are covered, so it no longer matters which one you download. Until now a build that wasn't on the list stopped the patch before it began, and Morphe Manager has no way to say which ones are. The 32-bit (armeabi-v7a) builds are back too, so a phone that had to stay on Messenger 588 can move up.
+- `Paste a photo into the chat` covers the clipboard panels in Gboard and Samsung Keyboard too. A photo pasted from there waits in the chat tray, where it used to send right away on Messenger 590 and Android 17. Refs #394, #180.
+- `Blur behind menus` and `Floating message menu` keep the message you're holding sharp when it's text, a link or a forward. On Messenger 590 only the small picture or the forward arrow beside it stayed clear. `Translucent chat bars` also handles themed chats better at the top and bottom, where a solid strip could show. Refs #407, #403, #364.
+- `Jump to the first message or a date` doesn't open the calendar anymore when you tap or hold a message, or tap while a message's menu is open. Refs #381.
+- Smaller fixes: pausing a call recording keeps its time right, every switch under another one has its icon, and a choices backup with a value that isn't allowed gets that value left out. Saving a photo or voice message to the log follows secure links only, and leaving the settings while an update check runs is safe now.
+- The patches are built with Morphe patcher 2.9.1, the one that comes with Morphe Manager 2.12.0 and Morphe Desktop 2.8.0.
 - `Hide Meta AI` hides the round Muse button at the bottom right of the chat list too. Messenger 590 added it as a second AI button, apart from the Meta AI one the switch already hid. Found and patched by csagataj2 in pull request #402. Refs #371.
 - A cloned Messenger 590 installs again. Android stopped it with "Failed to install app", because 590 brought a screen whose task name starts with a colon and the clone put its own name in front of that. Names like that are left alone now, since Android already ties them to the clone. Refs #366, #374.
 - Only Messenger itself can open the message log or the Schedule a message sheet now. Settings opened from outside Messenger take a page and a section and nothing more, and only a section that really exists gets remembered as open. The app drawer icon, the shortcuts and the logo long press work as before.
@@ -18,6 +25,7 @@
 - Read a file stops as soon as a backup unpacks past its size limit, counting the parts this version doesn't use too. A restored auto reply picture is saved again as a fresh copy of the picture alone, the way picking it does.
 - Save to a file builds its zip in Messenger's cache instead of holding all of it in memory. The file it writes is the same as before.
 - `Keep a message log` patched in without Hide chosen chats, Scheduled messages or Special contacts now puts its row in the menu you get when you press and hold a chat. That row needs details about the chat list that only those other controls handed over.
+- `Show turn off and delete for secure storage` is gone. Messenger 591 took both rows off its Message storage page, so the switch had nothing left to show. Refs #197.
 
 ### Checks
 

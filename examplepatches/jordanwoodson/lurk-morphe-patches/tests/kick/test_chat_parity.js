@@ -1,6 +1,6 @@
 'use strict';
 // The page side of tests/kick/test_chat_parity.py: the times Kick's chat page shows with Chat timestamps and its
-// clock, and Twitch's React Native chat's 12-hour clock, for the same moments.
+// clock, and those Twitch's React Native chat shows with its clock, for the same moments.
 // Usage: node test_chat_parity.js <kick chat-page.js> <twitch runtime chat.js> <moments.json> <out.json>
 // moments.json lists [hour, minute] pairs. out.json gets {kick: {<locale>: {"0": [...], "1": [...]}}, twitchRn: {...}}.
 const assert = require('node:assert/strict'), fs = require('node:fs'), vm = require('node:vm');
@@ -34,8 +34,8 @@ function kickPage(locale, clock) {
     return stamps.map((stamp) => stamp.textContent);
 }
 
-// Twitch's React Native chat formats a 12-hour time itself (chat.js clock()); its 24-hour time is Twitch's own
-// formatTimestamp, which Lurk leaves alone. The module doubles are the ones tests/twitch/test_chat.js uses.
+// Lurk writes the times in Twitch's React Native chat itself (chat.js clock()): Twitch's own formatTimestamp follows the
+// phone's 12 or 24-hour setting, not the choice. The module doubles are the ones tests/twitch/test_chat.js uses.
 function twitchRn(clock) {
     const element = (type, props) => ({type, props});
     const React = {createElement: element, cloneElement: (e, p) => ({...e, props: {...e.props, ...p}}), isValidElement: (e) => !!(e && e.props),
@@ -66,6 +66,5 @@ function twitchRn(clock) {
 const kick = {};
 for (const locale of ['en', 'en-GB', 'de', 'fr', 'ja', 'ar']) kick[locale] = {0: kickPage(locale, 0), 1: kickPage(locale, 1)};
 const rn = {0: twitchRn(0), 1: twitchRn(1)};
-assert.deepEqual(rn[0], moments.map((date) => 'twitch-' + date.valueOf()), "Twitch's 24-hour clock is its own formatter");
-fs.writeFileSync(outFile, JSON.stringify({kick, twitchRn: {1: rn[1]}}));
-console.log('page side: Kick chat page times for ' + Object.keys(kick).length + ' locales, Twitch React Native 12-hour times');
+fs.writeFileSync(outFile, JSON.stringify({kick, twitchRn: rn}));
+console.log('page side: Kick chat page times for ' + Object.keys(kick).length + ' locales, Twitch React Native times');

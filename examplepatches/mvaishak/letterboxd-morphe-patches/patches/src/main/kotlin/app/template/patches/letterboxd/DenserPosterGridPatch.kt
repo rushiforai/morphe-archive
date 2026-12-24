@@ -20,8 +20,7 @@ private val SPACING = mapOf(
 @Suppress("unused")
 val denserPosterGridPatch = resourcePatch(
     name = "Denser poster grid",
-    description = "Tightens the spacing around posters in grids so they render larger and closer " +
-        "together. Does not change the number of columns.",
+    description = "Reduce poster spacing for larger, closer grids.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LETTERBOXD)

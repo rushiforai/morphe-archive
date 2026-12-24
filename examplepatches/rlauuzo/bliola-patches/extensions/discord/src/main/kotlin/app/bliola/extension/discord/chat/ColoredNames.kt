@@ -28,8 +28,8 @@ fun coloredNames(switch: Switch) = switch.gated {
         val spans = spans ?: return@edit
         var colored = false
         for (span in spans) {
-            val user = span.mentioned(server, mentions) ?: continue
-            val color = Members.inServer(server, user)?.let { (roles, member) -> roles.color(member.roles) } ?: continue
+            val (roles, member) = span.mentioned(server, mentions) ?: continue
+            val color = roles.color(member.roles) ?: continue
             span.color = opaque(color).toDouble()
             colored = true
         }
@@ -37,9 +37,12 @@ fun coloredNames(switch: Switch) = switch.gated {
     }
 }
 
-// A mention shows @ and the member's server nickname, else the user's display name or username.
-private fun ViewProps.Span.mentioned(server: String, mentions: List<Mention>): String? {
+// A mention shows @ and the member's server nickname, else the user's display name or username. The nickname of a member
+// not seen yet matches once Members, which asks for them here, has them.
+private fun ViewProps.Span.mentioned(server: String, mentions: List<Mention>): Pair<ServerRoles, Member>? {
     val shown = text?.trim(*ISOLATES)?.takeIf { it.startsWith('@') } ?: return null
     val name = shown.substring(1).trim(*ISOLATES)
-    return mentions.firstOrNull { name == Members.memberOf(server, it.id)?.nick || name == it.globalName || name == it.username }?.id
+    return mentions.firstNotNullOfOrNull { user ->
+        Members.inServer(server, user.id)?.takeIf { (_, member) -> name == member.nick || name == user.globalName || name == user.username }
+    }
 }

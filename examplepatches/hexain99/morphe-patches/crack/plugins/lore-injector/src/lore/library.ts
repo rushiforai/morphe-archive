@@ -323,8 +323,8 @@ export function listSnapshots(store: Store): Array<SnapshotRow> {
 }
 
 /**
- * A snapshot's or an entry version's data. The userscript gzips long data where it stores it, and
- * a backup brings it as stored.
+ * A snapshot's or an entry version's data. The store gzips it when it saves it
+ * (packHistory), and so does the userscript, whose backup brings it as stored.
  */
 async function storedData(
   binary: Binary,

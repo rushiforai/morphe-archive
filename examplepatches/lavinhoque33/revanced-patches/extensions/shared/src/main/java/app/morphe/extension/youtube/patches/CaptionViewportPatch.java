@@ -5,6 +5,7 @@
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  *
  * Modified by lavinhoque33, 2026-12-04
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.extension.youtube.patches;
@@ -31,6 +32,16 @@ import app.morphe.extension.youtube.shared.PlayerType;
 public final class CaptionViewportPatch {
     private static final CaptionViewportPolicy policy = new CaptionViewportPolicy();
     private static volatile WeakReference<View> latestView = new WeakReference<>(null);
+    /** The overlay's layout is authoritative even before the player type changes or a cue is measured. */
+    public static boolean hideDuringDrag(Enum<?> layout) {
+        if (layout == null) return false;
+        return switch (layout.name()) {
+            case "SLIDING_MAXIMIZED_FULLSCREEN", "WATCH_WHILE_SLIDING_MAXIMIZED_FULLSCREEN" ->
+                    Settings.HIDE_CAPTIONS_ON_FULLSCREEN_DRAG.get();
+            default -> false;
+        };
+    }
+
     private static boolean lastFullscreen;
     private static VideoScaleMode lastScale;
     private static int lastCustomKey;
@@ -96,6 +107,7 @@ public final class CaptionViewportPatch {
     public static int normalizeHeight(View view, float scale, int width, int height) {
         try {
             if (latestView.get() != view) latestView = new WeakReference<>(view);
+
             PlayerType type = PlayerType.getCurrent();
             final boolean landscapeTransition = type == PlayerType.WATCH_WHILE_SLIDING_MAXIMIZED_FULLSCREEN
                     && view.getResources().getConfiguration().orientation
@@ -116,6 +128,7 @@ public final class CaptionViewportPatch {
 
     /** A paused cue must be resized even when no new subtitle or format arrives. */
     public static synchronized void onPresentationChanged() {
+
         final boolean fullscreen = PlayerType.getCurrent() == PlayerType.WATCH_WHILE_FULLSCREEN;
         VideoScaleMode scale = Settings.FULLSCREEN_VIDEO_SCALE.get();
         final int customKey = FullscreenVideoScalePatch.customScaleKey();

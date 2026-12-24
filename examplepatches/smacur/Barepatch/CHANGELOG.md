@@ -1,3 +1,70 @@
+## [1.1.1](https://github.com/smacur/Barepatch/compare/v1.1.0...v1.1.1) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* Enhance immersive status bar functionality ([85188ea](https://github.com/smacur/Barepatch/commit/85188ead6692d46e8e38e7ee3b8fda3543a4f45a))
+
+## [1.1.0](https://github.com/smacur/Barepatch/compare/v1.0.47...v1.1.0) (2026-12-23)
+
+### ✨ New Features
+
+* Add AlwaysImmersiveStatusBarPatch for Bare Browser ([002d58f](https://github.com/smacur/Barepatch/commit/002d58f919defcb43106ee3b974dc730f5f56f8d))
+
+## [1.0.47](https://github.com/smacur/Barepatch/compare/v1.0.46...v1.0.47) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* Enhance SnackbarManager with fullscreen handling ([3f9d9d4](https://github.com/smacur/Barepatch/commit/3f9d9d4c0cf2e36ce5244d1b07777a68e5437ba7))
+
+## [1.0.46](https://github.com/smacur/Barepatch/compare/v1.0.45...v1.0.46) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* Refactor AutoFullscreenLandscapePatch for video handling ([6b676bd](https://github.com/smacur/Barepatch/commit/6b676bd4d8af49f0ec3ef1c6bb0078bd27f3cd61))
+
+## [1.0.45](https://github.com/smacur/Barepatch/compare/v1.0.44...v1.0.45) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* Enhance auto fullscreen functionality for landscape mode ([191cdc7](https://github.com/smacur/Barepatch/commit/191cdc73113be889d561ac3379b88460b863b820))
+
+## [1.0.44](https://github.com/smacur/Barepatch/compare/v1.0.43...v1.0.44) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* Add long press speed control for video playback ([2bfb1f4](https://github.com/smacur/Barepatch/commit/2bfb1f4415c0f10bb1d88245339259553b472d59))
+* Enhance LongPressSpeedPatch with auto fullscreen and gestures ([e55a670](https://github.com/smacur/Barepatch/commit/e55a67032b6d9103f44c7fa1eccad8592e8b84f4))
+
+## [1.0.43](https://github.com/smacur/Barepatch/compare/v1.0.42...v1.0.43) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* Refactor fullscreen handling in AutoFullscreenLandscapePatch ([525c804](https://github.com/smacur/Barepatch/commit/525c8046f6be28255df49ce89980e77b44e6421d))
+
+## [1.0.42](https://github.com/smacur/Barepatch/compare/v1.0.41...v1.0.42) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* Refactor fullscreen handling in AutoFullscreenLandscapePatch ([2154f8d](https://github.com/smacur/Barepatch/commit/2154f8d0ba6d234728dbdb80b4ca991835691871))
+
+## [1.0.41](https://github.com/smacur/Barepatch/compare/v1.0.40...v1.0.41) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* Refactor click event tracking in AutoFullscreenLandscapePatch ([256667d](https://github.com/smacur/Barepatch/commit/256667d601a3a2dcd05f8447bab0d06c6eed44db))
+
+## [1.0.40](https://github.com/smacur/Barepatch/compare/v1.0.39...v1.0.40) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* Refactor fullscreen handling in AutoFullscreenLandscapePatch ([18e7b87](https://github.com/smacur/Barepatch/commit/18e7b87c26f4a3d99e246d4b751c05afc20822dc))
+
+## [1.0.39](https://github.com/smacur/Barepatch/compare/v1.0.38...v1.0.39) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* Remove unused TabExitFullscreenFingerprint and related code ([de45760](https://github.com/smacur/Barepatch/commit/de457601296b3db01555f190d56e9c757ece7772))
+
 ## [1.0.38](https://github.com/smacur/Barepatch/compare/v1.0.37...v1.0.38) (2026-12-22)
 
 ### 🐛 Bug Fixes

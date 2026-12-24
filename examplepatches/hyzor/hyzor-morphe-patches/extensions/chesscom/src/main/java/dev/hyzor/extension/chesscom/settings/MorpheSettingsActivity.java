@@ -63,7 +63,7 @@ public final class MorpheSettingsActivity extends Activity {
     private static final int TEXT_SECONDARY = 0xFFB4B2B0;
     /** Features that take effect when the app starts. */
     private static final List<String> NEED_RESTART = Arrays.asList(
-        Features.AMOLED, Features.ACCENT, Features.NO_ADS, Features.CUSTOM_TABS);
+        Features.AMOLED, Features.ACCENT, Features.NO_ADS, Features.CUSTOM_TABS, Features.THEME_UNLOCK);
 
     /** A change waits for the app to restart; kept across these screens until it does. */
     private static boolean restartPending;

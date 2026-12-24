@@ -594,11 +594,11 @@ public final class Mix {
         } else {
             planned(m, p);
         }
-        String name = p.v3 || m.v2 ? "Automix v2" : "Automix";
+        String name = "Automix v2";
         String kind = "dropin".equals(p.shape) ? " · drop-in" : "muffle".equals(p.shape) ? " · muffle" : "echo".equals(p.shape) ? " · echo out"
                 : p.glide != null ? " · glide" : "";
         m.title = p.style.equals("blend") ? name + kind : p.style.equals("filter") ? name + " · filter mix"
-                : p.handoff ? "Automix v2 · hand-over" : p.bridge ? "Automix v2 · beatless bridge" : "Automix · crossfade";
+                : p.handoff ? "Automix v2 · hand-over" : p.bridge ? "Automix v2 · beatless bridge" : "Automix v2 · crossfade";
         m.sub = p.style.equals("crossfade")
                 ? String.format(Locale.US, "%.1f s%s", m.D, p.reason != null ? " · " + p.reason : "")
                 : String.format(Locale.US, "%d bars · %.1f s · %d BPM%s", p.bars, m.D, Math.round(p.bpm),
@@ -791,7 +791,7 @@ public final class Mix {
         m.askAt = Math.min(Math.min(x.handoffAt, x.elementAt - 1.5 - NEXT_LEAD), m.outEnd - 1.5);
 
         double cut = Planner.BASS_CUT_DB;
-        // the baseline's gains (the extension's d26dc16): A 1 through the enter bars, to 0.6 over the
+        // the baseline's gains (the extension's 320b20f): A 1 through the enter bars, to 0.6 over the
         // ramp, to 0 at the release; B to 0.55 over the enter bars, to 1 over the ramp
         m.out.gain.set(0, -H).lin(1, 0).set(1, x.enterEnd).lin(0.6, x.rampEnd).lin(0, x.releaseAt);
         m.in.gain.set(0, 0).lin(0.55, x.enterEnd).lin(1, x.rampEnd);
@@ -799,7 +799,7 @@ public final class Mix {
         m.out.lowDb.set(0, x.mid - x.bar / 2).lin(cut, x.mid + x.bar / 2);
         m.out.hpHz.set(20, x.rampEnd).exp(1500, x.releaseAt);
 
-        m.title = "Automix · loop mix";
+        m.title = "Automix v2 · loop mix";
         m.sub = String.format(Locale.US, "%d-bar loop · %d→%d BPM · %.1f s", lp.out.bars, Math.round(lp.out.bpm), Math.round(lp.in.bpm), m.D);
         m.note = lp.toString();
         return m;

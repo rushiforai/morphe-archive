@@ -1,7 +1,7 @@
 # Radio Indonesia
 
-Patches for **Radio Indonesia** (`com.appmind.radios.id`, "Radio Streaming Indonesia" on APKPure),
-version `4.2.30`, as an XAPK.
+Patches for **Radio Indonesia** (`com.appmind.radios.id`, "Radio Streaming Indonesia" on APKCube),
+version `4.4.0`, as an APKS.
 
 ## Patches
 
@@ -119,5 +119,5 @@ java -jar morphe-desktop-1.19.1-all.jar patch -p patches/build/libs/patches-<ver
 ## Getting the APK
 
 Morphe Manager looks the app up through its own API, which only knows APKMirror and Uptodown
-pages. It has none for this app and falls back to a web search. Download the XAPK from APKPure by
+pages. It has none for this app and falls back to a web search. Download the APKS from APKCube by
 hand.

@@ -499,6 +499,7 @@ private val rvxPreferenceKey = mapOf(
     "morphe_classic_channel_header" to "morphe_open_channel_of_live_avatar",
     // Feed video actions: tap and hold, and the clock of Watch later.
     "morphe_feed_long_press_menu" to "revanced_disable_haptic_feedback_tap_and_hold",
+    "morphe_show_full_feed_titles" to "morphe_restore_original_titles",
     "morphe_feed_watch_later_button" to "morphe_save_to_watch_later_kids_flyout_button",
     "morphe_mark_as_watched_flyout_button" to "history_key",
     "morphe_force_animations" to "M 418.08 609.23 L 602.69 479.77 L 418.08 350.77 L 418.08 609.23 Z M 480 840 Q 405.46 840 339.77 811.96 Q 274.08 783.92 225.46 735.31 Q 176.85 686.69 148.42 621.38 Q 120 556.08 120 481.54 Q 120 445.41 126.46 411.44 Q 132.92 377.46 145.31 344.85 L 168.77 368.31 Q 160 395.54 155.38 423.39 Q 150.77 451.24 150.77 480 Q 150.77 617.87 246.43 713.55 T 479.93 809.23 Q 617.76 809.23 713.5 713.57 Q 809.23 617.91 809.23 480.07 Q 809.23 342.24 713.43 246.5 Q 617.62 150.77 479.58 150.77 Q 451.77 150.77 424.02 155.15 Q 396.27 159.53 369.85 168.77 L 345.38 145.08 Q 376.46 134.15 408.42 127.08 Q 440.38 120 473.69 120 Q 548.98 120 615.43 148.04 T 731.96 225.08 Q 782.05 274.08 811.02 339.77 Q 840 405.46 840 480 Q 840 554.54 811.58 620.23 Q 783.15 685.92 734.54 734.54 Q 685.92 783.15 620.23 811.58 Q 554.54 840 480 840 Z M 233.61 263.31 Q 221.23 263.31 212.12 254.03 Q 203 244.75 203 232.38 Q 203 220 212.28 210.88 Q 221.56 201.77 233.93 201.77 Q 246.31 201.77 255.42 211.05 Q 264.54 220.33 264.54 232.7 Q 264.54 245.08 255.26 254.19 Q 245.98 263.31 233.61 263.31 Z M 480 480 Z",
@@ -701,6 +702,7 @@ private val rvxPreferenceKey = mapOf(
     "revanced_fix_hype_button_icon" to "M 721.15 822 L 451.62 552 Q 427.85 562.31 403.67 568.85 Q 379.5 575.38 352.13 575.38 Q 261.91 575.38 198.76 512.21 Q 135.62 449.03 135.62 358.77 Q 135.62 335.46 140.55 312.94 Q 145.49 290.42 155.08 269.69 L 296.23 408.54 L 405.15 302.54 L 265.38 161.23 Q 286.04 151.54 307.78 145.77 Q 329.53 140 352.46 140 Q 443.94 140 507.97 203.79 Q 572 267.58 572 358.7 Q 572 387.38 565.85 411.54 Q 559.69 435.69 548.62 457.92 L 818.38 727.46 Q 826.31 735.61 826.31 748.3 Q 826.31 761 818.56 768.75 L 760.68 823.71 Q 753.23 831.46 741.15 830.69 Q 729.08 829.92 721.15 822 Z M 742.23 800.38 L 794.54 748.08 L 510 463.54 Q 525.23 441 533.23 413.65 Q 541.23 386.31 541.23 358.77 Q 541.23 279.15 476.5 217.92 Q 411.77 156.69 316.92 171.08 L 429.69 284.31 Q 437.92 292.47 437.42 303.85 Q 436.92 315.23 428.69 323.46 L 315.69 433.08 Q 307.26 441.08 296.01 441.08 Q 284.77 441.08 276.77 433.08 L 166.46 323 Q 154.85 429.23 216.84 486.92 Q 278.83 544.62 352.46 544.62 Q 378.74 544.62 406.1 537 T 456 513.38 L 742.23 800.38 Z M 473.69 476.77 Z",
     "revanced_fix_swipe_tap_and_hold_speed" to "M 721.15 822 L 451.62 552 Q 427.85 562.31 403.67 568.85 Q 379.5 575.38 352.13 575.38 Q 261.91 575.38 198.76 512.21 Q 135.62 449.03 135.62 358.77 Q 135.62 335.46 140.55 312.94 Q 145.49 290.42 155.08 269.69 L 296.23 408.54 L 405.15 302.54 L 265.38 161.23 Q 286.04 151.54 307.78 145.77 Q 329.53 140 352.46 140 Q 443.94 140 507.97 203.79 Q 572 267.58 572 358.7 Q 572 387.38 565.85 411.54 Q 559.69 435.69 548.62 457.92 L 818.38 727.46 Q 826.31 735.61 826.31 748.3 Q 826.31 761 818.56 768.75 L 760.68 823.71 Q 753.23 831.46 741.15 830.69 Q 729.08 829.92 721.15 822 Z M 742.23 800.38 L 794.54 748.08 L 510 463.54 Q 525.23 441 533.23 413.65 Q 541.23 386.31 541.23 358.77 Q 541.23 279.15 476.5 217.92 Q 411.77 156.69 316.92 171.08 L 429.69 284.31 Q 437.92 292.47 437.42 303.85 Q 436.92 315.23 428.69 323.46 L 315.69 433.08 Q 307.26 441.08 296.01 441.08 Q 284.77 441.08 276.77 433.08 L 166.46 323 Q 154.85 429.23 216.84 486.92 Q 278.83 544.62 352.46 544.62 Q 378.74 544.62 406.1 537 T 456 513.38 L 742.23 800.38 Z M 473.69 476.77 Z",
     "revanced_fix_transcript" to "M 215.38 760 Q 192.33 760 176.16 743.84 Q 160 727.67 160 704.62 L 160 255.38 Q 160 232.33 176.16 216.16 Q 192.33 200 215.38 200 L 744.62 200 Q 767.67 200 783.84 216.16 Q 800 232.33 800 255.38 L 800 704.62 Q 800 727.67 783.84 743.84 Q 767.67 760 744.62 760 L 215.38 760 Z M 215.38 729.23 L 744.62 729.23 Q 753.85 729.23 761.54 721.54 Q 769.23 713.85 769.23 704.62 L 769.23 255.38 Q 769.23 246.15 761.54 238.46 Q 753.85 230.77 744.62 230.77 L 215.38 230.77 Q 206.15 230.77 198.46 238.46 Q 190.77 246.15 190.77 255.38 L 190.77 704.62 Q 190.77 713.85 198.46 721.54 Q 206.15 729.23 215.38 729.23 Z M 306.15 587.46 L 405.85 587.46 Q 421.65 587.46 432.98 576.13 Q 444.31 564.81 444.31 549 L 444.31 532.38 L 413.54 532.38 L 413.54 544.38 Q 413.54 549 409.69 552.85 Q 405.85 556.69 401.23 556.69 L 310.77 556.69 Q 306.15 556.69 302.31 552.85 Q 298.46 549 298.46 544.38 L 298.46 415.62 Q 298.46 411 302.31 407.15 Q 306.15 403.31 310.77 403.31 L 401.23 403.31 Q 405.85 403.31 409.69 407.15 Q 413.54 411 413.54 415.62 L 413.54 429.15 L 444.31 429.15 L 444.31 411 Q 444.31 395.19 432.98 383.87 Q 421.65 372.54 405.85 372.54 L 306.15 372.54 Q 290.35 372.54 279.02 383.87 Q 267.69 395.19 267.69 411 L 267.69 549 Q 267.69 564.81 279.02 576.13 Q 290.35 587.46 306.15 587.46 Z M 555.15 587.46 L 654.08 587.46 Q 669.92 587.46 681.23 575.76 Q 692.54 564.06 692.54 549 L 692.54 532.38 L 661.77 532.38 L 661.77 544.38 Q 661.77 549 657.92 552.85 Q 654.08 556.69 649.46 556.69 L 559.77 556.69 Q 555.15 556.69 551.31 552.85 Q 547.46 549 547.46 544.38 L 547.46 415.62 Q 547.46 411 551.31 407.15 Q 555.15 403.31 559.77 403.31 L 649.46 403.31 Q 654.08 403.31 657.92 407.15 Q 661.77 411 661.77 415.62 L 661.77 429.15 L 692.54 429.15 L 692.54 411 Q 692.54 395.94 681.23 384.24 Q 669.92 372.54 654.08 372.54 L 555.15 372.54 Q 539.31 372.54 528 384.24 Q 516.69 395.94 516.69 411 L 516.69 549 Q 516.69 564.06 528 575.76 Q 539.31 587.46 555.15 587.46 Z M 190.77 729.23 L 190.77 230.77 L 190.77 729.23 Z",
+    "morphe_restore_old_youtube_font" to "morphe_custom_branding_name",
     "revanced_font_source" to "morphe_custom_branding_name",
     "revanced_custom_font_file" to "morphe_custom_branding_name",
     "revanced_custom_font_reset" to "morphe_reload_video",
@@ -1174,6 +1176,7 @@ private val rvxPreferenceKey = mapOf(
     "morphe_aislist_submit_username" to "account_switcher_key",
     "morphe_app_refresh_rate_type" to "morphe_app_refresh_rate",
     "morphe_auto_translate_additional_languages" to "vot_source_language",
+    "morphe_hide_captions_on_fullscreen_drag" to "captions_key",
     "morphe_caption_scale" to "captions_key",
     "morphe_caption_timing_apply_all" to "captions_key",
     "morphe_caption_timing_offset" to "captions_key",
@@ -1286,12 +1289,14 @@ private val rvxPreferenceKey = mapOf(
     "morphe_hide_post_comments_preview" to "morphe_post_buttons_screen",
     "morphe_hide_post_share_button" to "morphe_post_buttons_screen",
     "morphe_proxy_auth_username" to "account_switcher_key",
+    "morphe_move_you_button_to_toolbar" to "account_switcher_key",
     "morphe_you_button_account_switcher" to "account_switcher_key",
     "morphe_proxy_host" to "sb_api_url",
     "morphe_replace_links_with_shortener" to "revanced_bypass_url_redirects",
     "morphe_ryd_feed_counts_position" to "morphe_ryd_feed_like_count",
     "morphe_save_to_watch_later_shorts_flyout_button" to "morphe_save_to_watch_later_button",
     "morphe_playlist_wide_drag_handles" to "morphe_save_to_watch_later_button",
+    "morphe_keep_playlist_panel_position" to "morphe_save_to_watch_later_button",
     "morphe_playlist_hide_removal_snackbar" to "morphe_save_to_watch_later_button",
     "morphe_playlist_long_press_drag" to "morphe_save_to_watch_later_button",
     "morphe_restore_old_playlist_button" to "morphe_save_to_watch_later_button",
@@ -1504,6 +1509,7 @@ private val rvxPreferenceKey = mapOf(
         "M 740 220 L 310 460 L 740 700 Z M 709 273 L 709 647 L 373 460 Z " +
         "M 220 220 L 251 220 L 251 700 L 220 700 Z " +
         "M 180 780 L 780 780 L 780 811 L 180 811 Z M 449 720 L 480 720 L 480 840 L 449 840 Z",
+    "morphe_disable_double_tap_seek_pill" to "morphe_seek_notification_media_fast_forward_length",
     "revanced_double_tap_seek_backward" to "morphe_seek_notification_media_rewind_length",
     "revanced_double_tap_seek_forward" to "morphe_seek_notification_media_fast_forward_length",
     "morphe_vot_mymemory_email" to

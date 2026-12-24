@@ -219,6 +219,52 @@ private fun robotoBuilders(holders: Set<Method>): List<Method> {
 private fun Method.copiesProfiledRoboto() = activeProfile.hooks.getValue(FONT_ROBOTO)
     .filter { it.endsWith("Ljava/lang/Integer;)$TYPEFACE") }.any { isFontRobotoCopy(it.substringBefore("->")) }
 
+private const val ENUM = "Ljava/lang/Enum;"
+
+/**
+ * 591 has no builder and no log string. Each weight's entry makes its own typeface: the family's enum
+ * (`LX/2j9;->A00()`, medium) and its subclasses (`LX/2jA;` regular, `LX/2jC;` bold) each hold a no-parameter
+ * instance getter that asks Android for "sans-serif" or "sans-serif-medium" by name, throws when there's none and
+ * returns it at its one return:
+ *
+ *     const-string/jumbo v1, "sans-serif"
+ *     const/4 v0, 0x1
+ *     invoke-static {v1, v0}, Landroid/graphics/Typeface;->create(Ljava/lang/String;I)Landroid/graphics/Typeface;
+ *     move-result-object v1
+ *     if-nez v1, :done
+ *     ...throw
+ *     :done
+ *     return-object v1
+ */
+internal fun Method.isFontRobotoEntry(): Boolean {
+    if (AccessFlags.STATIC.isSet(accessFlags) || returnType != TYPEFACE || parameterTypes.isNotEmpty()) return false
+    val code = fontCode()
+    val calls = code.indices.filter { code[it].fontCall()?.returnType == TYPEFACE }
+    val at = calls.singleOrNull()?.takeIf { code[it].fontCall()?.toString() == CREATE_BY_NAME } ?: return false
+    val name = (code[at] as? FiveRegisterInstruction)?.takeIf { code[at].opcode == Opcode.INVOKE_STATIC }?.registerC ?: return false
+    val named = (0 until at).filter { code[it].writesRegister(name) }
+    if (named.size != 1 || code[named[0]].fontString()?.startsWith("sans-serif") != true) return false
+    if (code.getOrNull(at + 1)?.opcode != Opcode.MOVE_RESULT_OBJECT) return false
+    val result = (code[at + 1] as OneRegisterInstruction).registerA
+    val returns = code.indices.filter { code[it].opcode == Opcode.RETURN_OBJECT }
+    return returns.size == 1 && (code[returns[0]] as OneRegisterInstruction).registerA == result &&
+        (at + 2 until code.size).none { code[it].writesRegister(result) }
+}
+
+/**
+ * 591's entries, when they all belong to one enum: the enum itself and its direct subclasses, one entry each. Nothing
+ * when one sits anywhere else, or when an anchored builder is still there, since then it's no longer clear which is
+ * Messenger's.
+ */
+private fun robotoEntries(entries: List<Pair<ClassDef, Method>>, classes: Iterable<ClassDef>): List<Method> {
+    if (entries.isEmpty()) return emptyList()
+    val base = entries.map { (cls, _) -> if (cls.superclass == ENUM) cls.type else cls.superclass }.toSet().singleOrNull()
+        ?: return emptyList()
+    val baseSuper = entries.firstOrNull { it.first.type == base }?.first?.superclass ?: classes.firstOrNull { it.type == base }?.superclass
+    val one = entries.map { it.first.type }.toSet().size == entries.size
+    return if (baseSuper == ENUM && one) entries.map { it.second } else emptyList()
+}
+
 /** MIG's typeface by name: a repository family by its constant's name, else Android's family of that name. */
 internal fun Method.isFontByName() = AccessFlags.STATIC.isSet(accessFlags) && returnType == TYPEFACE &&
     fontParameters() == listOf(CONTEXT, "Ljava/lang/String;", "I") && fontCode().mapNotNull { it.fontCall()?.toString() }
@@ -241,11 +287,15 @@ internal fun Method.isFontInput() = AccessFlags.STATIC.isSet(accessFlags) && ret
  */
 private val FONT_ANCHORS = setOf(FONT_LAYOUT_ANCHOR, FONT_REPOSITORY_ANCHOR, FONT_ROBOTO_ANCHOR)
 
-/** The methods the loop in [findCustomFont] adds anywhere: an anchor's holders, the by-name lookups, the inputs and the monospace makers. */
+/**
+ * The methods the loop in [findCustomFont] adds anywhere: an anchor's holders, the by-name lookups, the inputs, the
+ * monospace makers and 591's Roboto entries.
+ */
 internal val fontSites = MethodCheck {
     val anchors = FONT_ANCHORS.map(::StringMatch)
     val test: MethodTest = { _, method ->
-        anchors.any { it.inCode(method) } || method.isFontByName() || method.isFontInput() || method.isMonospaceMaker()
+        anchors.any { it.inCode(method) } || method.isFontByName() || method.isFontInput() || method.isMonospaceMaker() ||
+            method.isFontRobotoEntry()
     }
     test
 }
@@ -255,12 +305,14 @@ internal fun findCustomFont(classes: Iterable<ClassDef>): Map<String, List<Metho
     val byName = mutableListOf<Method>()
     val inputs = mutableListOf<Method>()
     val makers = mutableSetOf<String>()
-    for (method in fontSites.methods(classes)) {
+    val entries = mutableListOf<Pair<ClassDef, Method>>()
+    for ((cls, method) in fontSites.sites(classes)) {
         val code = method.implementation?.instructions ?: continue
         for (insn in code) insn.fontString()?.let { holders[it]?.add(method) }
         if (method.isFontByName()) byName.add(method)
         if (method.isFontInput()) inputs.add(method)
         if (method.isMonospaceMaker()) makers.add(method.hookId())
+        if (method.isFontRobotoEntry()) entries.add(cls to method)
     }
     monospaceMakers = makers
     fun only(anchor: String, shape: Method.() -> Boolean) = holders.getValue(anchor).singleOrNull()?.takeIf { it.shape() }
@@ -273,7 +325,13 @@ internal fun findCustomFont(classes: Iterable<ClassDef>): Map<String, List<Metho
     return mapOf(
         FONT_LAYOUT to listOfNotNull(only(FONT_LAYOUT_ANCHOR) { isFontLayout() }),
         FONT_REPOSITORY to listOfNotNull(repository),
-        FONT_ROBOTO to robotoBuilders(holders.getValue(FONT_ROBOTO_ANCHOR)),
+        FONT_ROBOTO to holders.getValue(FONT_ROBOTO_ANCHOR).let { anchored ->
+            when {
+                anchored.isEmpty() -> robotoEntries(entries, classes)
+                entries.isEmpty() -> robotoBuilders(anchored)
+                else -> emptyList()
+            }
+        },
         FONT_BY_NAME to repository?.let { found -> byName.filter { it.asksRepository(found) } }.orEmpty(),
         FONT_INPUT to inputs,
     )
@@ -338,9 +396,9 @@ private fun Method.fontRepository(): FontRepositorySite {
     return FontRepositorySite(at, handed)
 }
 
-/** The Roboto builder's one return, a branch target, so the return itself becomes the call. A copy's return too. */
+/** The Roboto builder's one return, a branch target, so the return itself becomes the call. A copy's or 591 entry's return too. */
 internal fun Method.fontRobotoSite(): Int {
-    if (!isFontRoboto() && !copiesProfiledRoboto()) fontChanged("Roboto builder")
+    if (!isFontRoboto() && !copiesProfiledRoboto() && !isFontRobotoEntry()) fontChanged("Roboto builder")
     return fontReturn("Roboto builder")
 }
 

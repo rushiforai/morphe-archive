@@ -92,7 +92,7 @@ val locketQuickTileLauncherPatch = bytecodePatch(
 @Suppress("unused")
 val locketPlayStoreUpdateShieldPatch = resourcePatch(
     name = "Locket Play Store Update Shield",
-    description = "Raises the APK versionCode so Google Play Store never auto-overwrites your patched Locket build.",
+    description = "Raises the APK version code to discourage automatic replacement by the Play Store.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)

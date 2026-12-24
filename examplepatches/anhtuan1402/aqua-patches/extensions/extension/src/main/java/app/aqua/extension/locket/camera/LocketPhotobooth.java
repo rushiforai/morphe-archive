@@ -1074,6 +1074,14 @@ public final class LocketPhotobooth {
 
     static Bitmap composePhotobooth(List<Bitmap> frames) {
         if (frames == null || frames.isEmpty()) return null;
+        String savedThemeId = LocketSettings.getPhotoboothFrameColor();
+        if (LocketElingoFrames.isElingoId(savedThemeId)) {
+            Bitmap elingoOut = LocketElingoFrames.composePhotobooth(
+                LocketSettings.getAppContext(), savedThemeId, frames);
+            if (elingoOut != null) {
+                return elingoOut;
+            }
+        }
         int count = frames.size();
         // layoutMode: 0=auto, 1=strip(vertical 1 col), 2=grid(2 cols), 3=asym3(2 left + 1 tall right), 4=side-by-side(2 cols wide)
         int layoutMode = LocketSettings.getPhotoboothLayout();
@@ -1932,12 +1940,24 @@ public final class LocketPhotobooth {
         LinearLayout frameRow = new LinearLayout(activity);
         frameRow.setOrientation(LinearLayout.HORIZONTAL);
 
+        final int[] recomposeGen = {0};
         Runnable recompose = () -> {
-            Bitmap next = composePhotobooth(shots);
-            Bitmap old = currentRef[0];
-            currentRef[0] = next;
-            preview.setImageBitmap(next);
-            if (old != null && !old.isRecycled()) old.recycle();
+            final int gen = ++recomposeGen[0];
+            new Thread(() -> {
+                Bitmap next = composePhotobooth(shots);
+                MAIN.post(() -> {
+                    if (!dialog.isShowing() || gen != recomposeGen[0]) {
+                        if (next != null && !next.isRecycled()) next.recycle();
+                        return;
+                    }
+                    if (next != null && !next.isRecycled()) {
+                        Bitmap old = currentRef[0];
+                        currentRef[0] = next;
+                        preview.setImageBitmap(next);
+                        if (old != null && !old.isRecycled()) old.recycle();
+                    }
+                });
+            }, "AquaPhotoboothRecompose").start();
         };
 
         layoutToggle.setOnClickListener(v -> {
@@ -1948,13 +1968,37 @@ public final class LocketPhotobooth {
         });
 
         final List<TextView> themePills = new ArrayList<>();
+        String currentThemeId = LocketSettings.getPhotoboothFrameColor();
+        layoutToggle.setVisibility(LocketElingoFrames.isElingoId(currentThemeId) ? View.GONE : View.VISIBLE);
+
+        // Include matching shot-count Elingo WebP frames first so user can switch live!
+        List<LocketElingoFrames.ElingoItem> matchingElingo = LocketElingoFrames.filter(activity, null, shots.size());
+        for (LocketElingoFrames.ElingoItem item : matchingElingo) {
+            TextView pill = chipButton(activity, "🖼 " + item.name, item.id.equals(currentThemeId));
+            pill.setTag(item.id);
+            themePills.add(pill);
+            pill.setOnClickListener(v -> {
+                LocketSettings.setString(LocketSettings.KEY_PHOTOBOOTH_FRAME_COLOR, item.id);
+                layoutToggle.setVisibility(View.GONE);
+                for (TextView other : themePills) {
+                    styleChipButton(activity, other, item.id.equals(other.getTag()));
+                }
+                recompose.run();
+            });
+            LinearLayout.LayoutParams fp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            fp.rightMargin = dp(activity, 8);
+            frameRow.addView(pill, fp);
+        }
+
         for (FrameTheme theme : FRAME_THEMES) {
             TextView pill = chipButton(activity, theme.label,
-                theme.id.equals(LocketSettings.getPhotoboothFrameColor()));
+                theme.id.equals(currentThemeId));
             pill.setTag(theme.id);
             themePills.add(pill);
             pill.setOnClickListener(v -> {
                 LocketSettings.setString(LocketSettings.KEY_PHOTOBOOTH_FRAME_COLOR, theme.id);
+                layoutToggle.setVisibility(View.VISIBLE);
                 for (TextView other : themePills) {
                     styleChipButton(activity, other, theme.id.equals(other.getTag()));
                 }

@@ -3,6 +3,7 @@ package app.x70ny0.patches.tvi
 import app.morphe.patcher.patch.ApkFileType
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
+import app.morphe.patcher.patch.FormFactor
 
 // TVI Player for Android TV is a small Cordova WebView wrapper. Its class names are not
 // obfuscated, and the web app it shows is loaded from TVI's server at run time, so the patches
@@ -12,6 +13,7 @@ val COMPATIBILITY_TVI_TV = Compatibility(
     name = "TVI Player",
     packageName = "pt.iol.tviplayer.androidtv",
     apkFileType = ApkFileType.APKM,
+    formFactor = FormFactor.TV,
     appIconColor = 0xE4002B,
     targets = listOf(
         AppTarget(version = "2.0.12", minSdk = 28),

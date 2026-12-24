@@ -123,7 +123,11 @@ function Consolidate(props: { ui: Ui }) {
       const packs = merger.undo();
       setPicked([]);
       setPreview(null);
-      ui.alert(`복원 완료. ${await merger.reembed(packs, setBusy)}`);
+      ui.alert(
+        packs.length
+          ? `복원 완료. ${await merger.reembed(packs, setBusy)}`
+          : '병합 후 로어가 변경되어 병합을 취소할 수 없습니다.',
+      );
     } catch (error) {
       ui.alert(`복원 실패: ${errorMessage(error)}`);
     }

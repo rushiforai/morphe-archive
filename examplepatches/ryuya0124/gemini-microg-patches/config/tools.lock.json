@@ -1,8 +1,8 @@
 {
   "morphe": {
-    "version": "2.6.3",
-    "url": "https://github.com/MorpheApp/morphe-desktop/releases/download/v2.6.3/morphe-desktop-2.6.3-all.jar",
-    "sha256": "21f8c7a3f92a809d1d0f1927e6cd132eb3c0b5cc044341f55a3892ae90254628",
+    "version": "2.8.0",
+    "url": "https://github.com/MorpheApp/morphe-desktop/releases/download/v2.8.0/morphe-desktop-2.8.0-all.jar",
+    "sha256": "75553a93e8fe8e12032a0e0ce1129191a8acd6e8198362e43dc2611214e5ead0",
     "file": "morphe-desktop.jar"
   },
   "morpheApi": {

@@ -12,8 +12,8 @@ import android.os.SystemClock;
 import android.util.Log;
 import android.view.KeyEvent;
 
-import com.music.bitchord.playback.loopmix.LoopMixRenderer;
-import com.music.bitchord.playback.smart.MelSpectrogram;
+import app.ayham.extension.music.natives.LoopMixRenderer;
+import app.ayham.extension.music.natives.MelSpectrogram;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -25,7 +25,7 @@ import app.ayham.extension.music.features.SeekAccess;
 import app.ayham.extension.music.features.PlayerTap;
 
 /**
- * Plays a {@link Mix}: BitChord's loop-mix renderer (Signalsmith Stretch, beat knots) for each deck,
+ * Plays a {@link Mix}: upstream's loop-mix renderer (Signalsmith Stretch, beat knots) for each deck,
  * one renderer per deck so each gets its own filters (the extension's: gain, 250 Hz shelf, 4 kHz
  * shelf, high-pass, low-pass, in Java), summed into our own AudioTrack.
  *

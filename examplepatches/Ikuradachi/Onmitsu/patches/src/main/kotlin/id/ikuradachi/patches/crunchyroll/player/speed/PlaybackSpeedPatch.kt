@@ -56,7 +56,7 @@ val playbackSpeedPatch = bytecodePatch(
         )
 
         // ── 1. Unhide the menu ──
-        val configClassName = PlaybackSpeedConfigToStringFingerprint.classDef.type
+        val configClassName = PlaybackSpeedConfigToStringFingerprint.matchAll(1..1).single().originalClassDef.type
 
         val isEnabledFingerprint = Fingerprint(
             returnType = "Z",
@@ -65,7 +65,7 @@ val playbackSpeedPatch = bytecodePatch(
             custom = { _, classDef -> classDef.type == configClassName },
         )
 
-        isEnabledFingerprint.method.addInstructions(
+        isEnabledFingerprint.matchAll(1..1).single().method.addInstructions(
             0,
             """
                 const/4 v0, 0x1
@@ -74,8 +74,11 @@ val playbackSpeedPatch = bytecodePatch(
         )
 
         // ── 2. Widen the speed table ──
-        val method = PlayerSettingsViewModelConstructorFingerprint.method
-        val instructions = method.implementation!!.instructions.toList()
+        val method = PlayerSettingsViewModelConstructorFingerprint.matchAll(1..1).single().method
+        val impl = requireNotNull(method.implementation) {
+            "Missing implementation for PlayerSettingsViewModel.<init>"
+        }
+        val instructions = impl.instructions.toList()
 
         var filledArrayIndex = -1
 
@@ -98,7 +101,9 @@ val playbackSpeedPatch = bytecodePatch(
             break
         }
 
-        if (filledArrayIndex == -1) return@execute
+        check(filledArrayIndex != -1) {
+            "Failed to locate [Ljava/lang/Float; playback speed table in PlayerSettingsViewModel.<init>"
+        }
 
         // Find iput-object after filled-new-array (stores the LiveData field)
         var iputIndex = -1
@@ -109,15 +114,18 @@ val playbackSpeedPatch = bytecodePatch(
             }
         }
 
-        if (iputIndex == -1) return@execute
+        check(iputIndex != -1) {
+            "Failed to locate speed list IPUT_OBJECT after filled-new-array in PlayerSettingsViewModel.<init>"
+        }
 
         // Inject after the iput-object: call SpeedHelper to replace the list
         // p0 = this (PlayerSettingsViewModelImpl)
-        method.addInstructions(
-            iputIndex + 1,
-            """
-                invoke-static {p0}, Lid/ikuradachi/onmitsu/extension/crunchyroll/SpeedHelper;->replaceSpeedList(Ljava/lang/Object;)V
-            """,
-        )
+        val p0Reg = impl.registerCount - (method.parameterTypes.size + 1)
+        val helperCall = if (p0Reg in 0..15) {
+            "invoke-static {p0}, Lid/ikuradachi/onmitsu/extension/crunchyroll/SpeedHelper;->replaceSpeedList(Ljava/lang/Object;)V"
+        } else {
+            "invoke-static/range {p0 .. p0}, Lid/ikuradachi/onmitsu/extension/crunchyroll/SpeedHelper;->replaceSpeedList(Ljava/lang/Object;)V"
+        }
+        method.addInstructions(iputIndex + 1, helperCall)
     }
 }

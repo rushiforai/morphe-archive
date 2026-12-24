@@ -56,27 +56,36 @@ import static compat.Drawer.*;
 final class Looks {
 
     // 589's numbering (588 read 0x010105590001470e, 0x01010390000333f8 and 0x01010390000033f7).
-    static final long FLOATING_TAB_BAR_FLAG = 0x0101055400014977L;
-    static final long CHATS_SCROLL_AWAY_FLAG = 0x0101038a0003344cL;
+    static final long FLOATING_TAB_BAR_FLAG = 0x0101055000014a46L;
+    static final long CHATS_SCROLL_AWAY_FLAG = 0x0101038800033443L;
     // The Chats page's slide answer, which the bar's frame asks before a scroll may move the bar at all.
-    static final long CHATS_SLIDE_FLAG = 0x0101038a0000344bL;
+    static final long CHATS_SLIDE_FLAG = 0x0101038800003442L;
     static final String FUNCTION0 = "Lkotlin/jvm/functions/Function0;";
     static final List<String> TAB_BAR_BUILDER_PARAMETERS =
         List.of("Landroid/content/Context;", "Lcom/facebook/auth/usersession/FbUserSession;", "Z");
     static final List<String> TAB_BAR_FRAGMENT_PARAMETERS =
         List.of("Landroid/view/LayoutInflater;", "Landroid/view/ViewGroup;", "Landroid/os/Bundle;");
 
-    /** 586's singleton (Context, FbUserSession, boolean) builder, or 587's tab fragment onCreateView. */
+    /** 586's singleton (Context, FbUserSession, boolean) builder (static on 591), or 587's tab fragment onCreateView. */
     static boolean tabBarBuilder(Method method) {
-        return !AccessFlags.STATIC.isSet(method.getAccessFlags()) && method.getReturnType().startsWith("L") &&
-            (params(method).equals(TAB_BAR_BUILDER_PARAMETERS) ||
-                "onCreateView".equals(method.getName()) && params(method).equals(TAB_BAR_FRAGMENT_PARAMETERS));
+        return method.getReturnType().startsWith("L") && (params(method).equals(TAB_BAR_BUILDER_PARAMETERS) ||
+            !AccessFlags.STATIC.isSet(method.getAccessFlags()) && "onCreateView".equals(method.getName()) && params(method).equals(TAB_BAR_FRAGMENT_PARAMETERS));
+    }
+
+    /** The floating flag's read in the builder (586 to 590), or 591's call to the fragment's own static pill builder, or -1. */
+    static int overlayAnchor(Method method, List<? extends Instruction> code) {
+        for (int i = 0; i < code.size(); i++)
+            if (code.get(i).getOpcode() == Opcode.CONST_WIDE && Long.valueOf(FLOATING_TAB_BAR_FLAG).equals(wide(code.get(i)))) return i;
+        for (int i = 0; i < code.size(); i++)
+            if (code.get(i).getOpcode() == Opcode.INVOKE_STATIC && code.get(i) instanceof ReferenceInstruction ri && ri.getReference() instanceof MethodReference m &&
+                m.getDefiningClass().equals(method.getDefiningClass()) && m.getReturnType().startsWith("L") && refParams(m).equals(TAB_BAR_BUILDER_PARAMETERS)) return i;
+        return -1;
     }
 
     /**
      * The floating pill's gate in the tab bar builder: its flag loaded once, read through Messenger's config with only a
-     * move or a cast in between, then an if-eqz on the answer jumping forward, with nothing landing on it. The if-eqz's
-     * index, or -1. Mirrors TabBar.kt.
+     * move or a cast in between, then an if-eqz on the answer jumping forward, or (591) an if-nez on it past a return of
+     * no pill, with nothing landing on it. The branch's index, or -1. Mirrors TabBar.kt.
      */
     static int floatingTabBarGate(Method method) {
         if (!tabBarBuilder(method)) return -1;
@@ -107,7 +116,9 @@ final class Looks {
             args.get(2) != flag + 1) return -1;
         int answer = register(code.get(read + 1));
         int gate = read + 2;
-        if (code.get(read + 1).getOpcode() != Opcode.MOVE_RESULT || answer > 15 || code.get(gate).getOpcode() != Opcode.IF_EQZ ||
+        var op = code.get(gate).getOpcode();
+        boolean skips = op == Opcode.IF_EQZ || op == Opcode.IF_NEZ && gate + 1 < code.size() && code.get(gate + 1).getOpcode() == Opcode.RETURN_OBJECT;
+        if (code.get(read + 1).getOpcode() != Opcode.MOVE_RESULT || answer > 15 || !skips ||
             register(code.get(gate)) != answer || mediaTarget(code, gate) <= gate) return -1;
         return mediaTargets(method).contains(gate) ? -1 : gate;
     }
@@ -121,9 +132,7 @@ final class Looks {
     static int tabBarOverlayGate(Method method) {
         if (!tabBarBuilder(method)) return -1;
         var code = instructions(method);
-        int flag = -1;
-        for (int i = 0; i < code.size() && flag < 0; i++)
-            if (code.get(i).getOpcode() == Opcode.CONST_WIDE && Long.valueOf(FLOATING_TAB_BAR_FLAG).equals(wide(code.get(i)))) flag = i;
+        int flag = overlayAnchor(method, code);
         if (flag < 0) return -1;
         int gate = -1;
         for (int at = flag + 2; at < code.size() - 2; at++) {
@@ -270,10 +279,23 @@ final class Looks {
         if (code.get(at + 3).getOpcode() != Opcode.MOVE_RESULT || code.get(gate).getOpcode() != Opcode.IF_NEZ ||
             register(code.get(gate)) != register(code.get(at + 3)) || register(code.get(gate)) > 15 || mediaTargets(method).contains(gate)) return -1;
         int yes = mediaTarget(code, gate);
-        if (yes <= gate || yes + 1 >= code.size() || code.get(yes).getOpcode() != Opcode.CONST_4 ||
-            ((NarrowLiteralInstruction) code.get(yes)).getNarrowLiteral() != 1 || code.get(yes + 1).getOpcode() != Opcode.RETURN ||
-            register(code.get(yes + 1)) != register(code.get(yes))) return -1;
+        if (yes <= gate || yes >= code.size()) return -1;
+        if (isConstOne(code.get(yes))) {
+            if (yes + 1 >= code.size() || code.get(yes + 1).getOpcode() != Opcode.RETURN || register(code.get(yes + 1)) != register(code.get(yes))) return -1;
+        } else {
+            // 591's slide answer returns a register the method writes once, with that const/4 1.
+            if (code.get(yes).getOpcode() != Opcode.RETURN) return -1;
+            int returned = register(code.get(yes));
+            Instruction only = null;
+            int writes = 0;
+            for (var i : code) if (writesRegister(i, returned)) { only = i; writes++; }
+            if (writes != 1 || !isConstOne(only)) return -1;
+        }
         return gate;
+    }
+
+    static boolean isConstOne(Instruction i) {
+        return i.getOpcode() == Opcode.CONST_4 && ((NarrowLiteralInstruction) i).getNarrowLiteral() == 1;
     }
 
     /** The flag a Chats page answer reads, or null when the method isn't one. */

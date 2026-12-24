@@ -3,6 +3,7 @@ package app.x70ny0.patches.expresso
 import app.morphe.patcher.patch.ApkFileType
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
+import app.morphe.patcher.patch.FormFactor
 
 // Expresso is a React Native phone app that shows its articles in a WebView. It ships as one APK.
 //
@@ -13,6 +14,7 @@ val COMPATIBILITY_EXPRESSO = Compatibility(
     name = "Expresso",
     packageName = "pt.impresapub.expresso",
     apkFileType = ApkFileType.APK,
+    formFactor = FormFactor.MOBILE,
     appIconColor = 0x1A1A1A,
     targets = listOf(
         AppTarget(version = "7.0.4", minSdk = 25),
@@ -20,5 +22,3 @@ val COMPATIBILITY_EXPRESSO = Compatibility(
 )
 
 internal const val EXTENSION = "extensions/expresso.mpe"
-internal const val STRING = "Ljava/lang/String;"
-internal const val READABLE_MAP = "Lcom/facebook/react/bridge/ReadableMap;"

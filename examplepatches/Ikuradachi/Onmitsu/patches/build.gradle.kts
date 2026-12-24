@@ -1,11 +1,10 @@
 group = "io.github.ikuradachi.onmitsu"
 
 patches {
-    // TODO: Update this section with your project details.
     about {
         name = "Onmitsu"
         description = "Patches for the Crunchyroll Android app, for use with Morphe."
-        source = "git@github.com:Ikuradachi/Onmitsu.git"
+        source = "https://github.com/Ikuradachi/Onmitsu.git"
         author = "Ikuradachi"
         contact = "https://github.com/Ikuradachi/Onmitsu/issues"
         website = "https://github.com/Ikuradachi/Onmitsu"

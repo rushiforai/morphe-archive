@@ -233,19 +233,32 @@ jobs:
             "$NAI64_DOWNLOAD_URL" -o bundles/nai64.mpp
           test -s bundles/nai64.mpp
 
-      - name: Download kveld9 bundle and hosts blocklist (mirror)
+      - name: Download kveld9 bundle and hosts blocklist
         run: |
           set -euo pipefail
           mkdir -p bundles build
-          KVELD9_URL=$(curl --fail --show-error --silent --location \
-            "https://git.kvkdns.org/kveld9/kveld-morphe-patches/raw/branch/main/patches-bundle.json" |
-            jq -er '.download_url')
-          curl --fail --show-error --location -o bundles/kveld9.mpp "$KVELD9_URL"
 
+          # Fetch metadata from kveld9's Codeberg repository
+          KVELD9_META=$(curl --fail --show-error --silent --location \
+            "https://codeberg.org/kveld9/kveld-morphe-patches/raw/branch/main/patches-bundle.json")
+          KVELD9_URL=$(echo "$KVELD9_META" | jq -er '.download_url // empty')
+          KVELD9_VER=$(echo "$KVELD9_META" | jq -er '.version // "unknown"')
+
+          if [ -z "$KVELD9_URL" ]; then
+            echo "::error::Could not extract download_url from kveld9 patches-bundle.json"
+            exit 1
+          fi
+
+          curl --fail --show-error --location -o bundles/kveld9.mpp "$KVELD9_URL"
+          test -s bundles/kveld9.mpp
+          echo "kveld9 v$KVELD9_VER downloaded successfully"
+
+          # Download HaGeZi TikTok blocklist
           curl --fail --show-error --silent --location \
             -o build/hosts-blocklist.txt \
             https://hagezi-mirror.dnsbunker.org/hosts/native.tiktok.extended.txt
           test -s build/hosts-blocklist.txt
+
           echo "kveld9 bundle ready; hosts blocklist: $(wc -l < build/hosts-blocklist.txt) rules"
 
       - name: Generate options
@@ -356,23 +369,36 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p build bundles
+          
+          # Download Morphe CLI
           CLI_URL=$(curl --fail --show-error --silent --location \
             https://api.github.com/repos/MorpheApp/morphe-desktop/releases/latest |
             jq -er '.assets[] | select(.name | endswith("-all.jar")) | .browser_download_url')
           curl --fail --show-error --location -o build/cli.jar "$CLI_URL"
 
+          # Download Hushfeed bundle
           curl --fail --show-error --location \
             -o bundles/hushfeed.mpp \
             "https://github.com/${{ github.repository }}/releases/download/v${{ needs.build-mpp.outputs.VERSION }}/patches-${{ needs.build-mpp.outputs.VERSION }}.mpp"
 
+          # Download Nai64 bundle
           curl --fail --show-error --silent --location \
             "$NAI64_DOWNLOAD_URL" -o bundles/nai64.mpp
           test -s bundles/nai64.mpp
 
-          KVELD9_URL=$(curl --fail --show-error --silent --location \
-            "https://git.kvkdns.org/kveld9/kveld-morphe-patches/raw/branch/main/patches-bundle.json" |
-            jq -er '.download_url')
+          # Download kveld9 bundle from Codeberg (NEW)
+          KVELD9_META=$(curl --fail --show-error --silent --location \
+            "https://codeberg.org/kveld9/kveld-morphe-patches/raw/branch/main/patches-bundle.json")
+          KVELD9_URL=$(echo "$KVELD9_META" | jq -er '.download_url // empty')
+          
+          if [ -z "$KVELD9_URL" ]; then
+            echo "::error::Could not extract download_url from kveld9 patches-bundle.json"
+            exit 1
+          fi
+          
           curl --fail --show-error --location -o bundles/kveld9.mpp "$KVELD9_URL"
+          test -s bundles/kveld9.mpp
+          echo "kveld9 bundle downloaded successfully"
 
       - name: Regenerate options for notes
         run: |

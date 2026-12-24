@@ -158,6 +158,14 @@ public class CommentsPreferenceCategory extends ConditionalPreferenceCategory {
                     "Lower this to see the full-size video behind comments. At 100 the sheet keeps its usual look.",
                     Settings.COMMENT_SHEET_OPACITY, "%1$s%%"
             ).withSlider());
+            addPreference(new NumberInputPreference(
+                    context,
+                    "Comment sheet blur",
+                    "Blurs the video behind the comments, more as you raise it. It shows best with a "
+                            + "lower Comment sheet opacity. If that's at 100, the sheet turns a little "
+                            + "see-through while this is above 0. Needs Android 12 and up.",
+                    Settings.COMMENT_SHEET_BLUR, "%1$s%%"
+            ).withSlider().zeroMeansOff());
         }
         if (SettingsStatus.commentsFullHeightEnabled) {
             addPreference(new TogglePreference(
@@ -515,6 +523,12 @@ public class CommentsPreferenceCategory extends ConditionalPreferenceCategory {
                             + "rewrite of it and a Post to feed button, and the Post to get answers "
                             + "line it leaves once closed. Your comment posts as usual.",
                     Settings.HIDE_COMMENT_TO_POST_PROMPT
+            ));
+            addPreference(new TogglePreference(
+                    context,
+                    "Hide the First comment label",
+                    "Hide the label TikTok puts under the first comment on a video. The comment stays.",
+                    Settings.HIDE_FIRST_COMMENT_LABEL
             ));
             addPreference(new TogglePreference(
                     context,

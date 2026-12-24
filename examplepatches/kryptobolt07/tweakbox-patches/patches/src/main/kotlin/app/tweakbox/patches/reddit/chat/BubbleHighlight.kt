@@ -4,6 +4,7 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.literal
 import app.morphe.patcher.newInstance
+import app.tweakbox.patches.shared.body
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -43,7 +44,7 @@ internal fun installHighlights(timeline: FieldReference, id: FieldReference) {
         it.name == "<init>" && it.parameterTypes.size == 15 && it.parameterTypes.last().toString() == "I"
     }
     val factory = StateFactoryFingerprint.originalMethod
-    val state = factory.implementation!!.instructions.filterIsInstance<ReferenceInstruction>()
+    val state = factory.body.instructions.filterIsInstance<ReferenceInstruction>()
         .map { it.reference }.filterIsInstance<MethodReference>().single { it.name == "<init>" }.definingClass
     replaceBridge(HIGHLIGHT, "create", 1) {
         """
@@ -126,7 +127,7 @@ internal fun installHighlights(timeline: FieldReference, id: FieldReference) {
             return-object v0
         """
     }
-    val code = hook.method.implementation!!.instructions
+    val code = hook.method.body.instructions
     val end = code.last()
     check(end.opcode == Opcode.RETURN_OBJECT)
     val result = (end as OneRegisterInstruction).registerA

@@ -1,12 +1,11 @@
 package app.hushmessenger.patches.controls
 
+import app.hushmessenger.patches.stockApksByProfile
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.DexFileFactory
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -14,14 +13,14 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
-import java.nio.file.Files
 import java.nio.file.Path
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
+import app.hushmessenger.patches.StockFixtureCache
 
 private const val OPTIONS = "LX/Av1;"
 private const val LAYER = "LX/Av3;"
@@ -193,9 +192,9 @@ class AvatarShapeTest {
             "LX/$placeholder;->draw(Landroid/graphics/Canvas;)V")
         fun ring(spec: String, drawable: String) = setOf("LX/$spec;->onCreateMountContent(Landroid/content/Context;)Ljava/lang/Object;",
             "LX/$drawable;->draw(Landroid/graphics/Canvas;)V")
-        assertEquals(setOf("LX/4uT;-><init>([FFZZZ)V", "LX/ZOt;->A04(LX/cCa;LX/4xs;)V") + tile("2xY", "2w2", "2xi", "2y3"),
+        assertEquals(setOf("LX/6f6;-><init>([FFZZZ)V", "LX/Pte;->A04(LX/SYS;LX/5YN;)V") + tile("2uX", "2so", "2ue", "2vT"),
             BASE_PROFILE.hooks.getValue(AVATAR_SHAPE))
-        assertEquals(ring("4hd", "4us"), BASE_PROFILE.hooks.getValue(STORY_RING))
+        assertEquals(ring("4iq", "4oo"), BASE_PROFILE.hooks.getValue(STORY_RING))
     }
 
     // Only some pictures changing would look broken, so anything we can't prove about either path gets no hook at all.
@@ -409,18 +408,14 @@ class AvatarShapeTest {
         }
     }
 
-    @Test fun everySupportedBuildRoundsThroughTheSameFiveHooksAndRing() {
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        assertEquals(controlProfiles.size, apks.size)
+    @Tag("native") @Test fun everySupportedBuildRoundsThroughTheSameFiveHooksAndRing() {
+        val apks = stockApksByProfile()
         val expected = mutableMapOf<String, Set<String>>()
         val actual = mutableMapOf<String, Set<String>>()
         for (apk in apks) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
             activeProfile = controlProfileFor(code)
-            val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val classes = dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes }
+            val classes = StockFixtureCache.classes(apk)
             val hooks = findAvatarShape(classes)
             val rings = findStoryRing(classes)
             expected[code] = activeProfile.hooks.getValue(AVATAR_SHAPE) + activeProfile.hooks.getValue(STORY_RING)

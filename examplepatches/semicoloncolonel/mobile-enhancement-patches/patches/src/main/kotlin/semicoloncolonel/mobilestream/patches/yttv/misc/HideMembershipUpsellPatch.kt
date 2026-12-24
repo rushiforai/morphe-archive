@@ -7,7 +7,7 @@ import app.morphe.patcher.patch.bytecodePatch
 import semicoloncolonel.mobilestream.patches.yttv.shared.Constants
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Hide the "Add to membership" upsell shelf (OPT-IN, default OFF).
+// Hide the "Add to membership" upsell shelf.
 //
 // The home feed is a flat list of item models rendered by one controller
 // (identified at runtime: it binds each item's title through the header
@@ -49,7 +49,6 @@ private fun filterCall(register: String) =
 val hideMembershipUpsellPatch = bytecodePatch(
     name = "Hide membership upsell",
     description = "Hides the \"Add to membership\" shelf on the home screen and in search results.",
-    default = false,
 ) {
     category("Interface")
     compatibleWith(Constants.COMPATIBILITY)

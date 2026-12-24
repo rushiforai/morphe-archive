@@ -2,6 +2,9 @@
 """Fail closed if a Morphe .mpp cannot be loaded by Morphe Manager as Android DEX."""
 from __future__ import annotations
 import sys
+import re
+import hashlib
+import zlib
 from pathlib import Path
 from zipfile import BadZipFile, ZipFile
 from verify_runtime_inventory import requires_profile, verify_bundle, dex_inventory
@@ -56,6 +59,11 @@ def validate_mpp(path: Path, version: str) -> dict:
                     "Morphe Manager requires exactly one root classes.dex; do not publish a JVM-only MPP")
             dex = bundle.read("classes.dex")
             info = validate_manager_dex(dex)
+            match = re.match(r"(\d+)\.(\d+)\.(\d+)", version)
+            if match and tuple(map(int, match.groups())) >= (2, 6, 2):
+                require(dex[:8] == b"dex\n038\0", "Android 8 requires root DEX 038")
+                require(hashlib.sha1(dex[32:]).digest() == dex[12:32], "Invalid DEX signature")
+                require(zlib.adler32(dex[12:]) == int.from_bytes(dex[8:12], "little"), "Invalid DEX checksum")
             require("nicoid/helpers.mpe" in names, "Missing nicoid runtime helper DEX")
             require("nicoid/method-delta.dex" in names, "Missing native method DEX")
             require("META-INF/MANIFEST.MF" in names, "Missing MPP manifest")

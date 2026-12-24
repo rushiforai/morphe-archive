@@ -90,8 +90,10 @@ You need an S3-compatible service with:
 - a bucket dedicated to Chat File Keeper;
 - an access key with **read + write** permission on that bucket only (no owner/admin rights).
 
-Chat File Keeper only uses three single-object S3 calls: `HEAD`, `GET` and a single `PUT` (no multipart, no
-`List`, no `Delete`), signed with AWS Signature V4 and sent with `UNSIGNED-PAYLOAD` for uploads.
+Backups and restores only use three single-object S3 calls: `HEAD`, `GET` and a single `PUT` (no multipart).
+**Backup vault** (section 4.5) also uses `ListObjectsV2` to show what is in the bucket and `DELETE` for the files you
+choose to delete; a key without these permissions still backs up and restores. Requests are signed with AWS Signature
+V4 and sent with `UNSIGNED-PAYLOAD` for uploads.
 
 Pick one:
 
@@ -139,7 +141,7 @@ Free tiers change often; check each provider's pricing page before relying on th
 (researched November 2026). All of them document an S3 API with path-style addressing and SigV4,
 which is what Chat File Keeper needs, but none has been tested with Chat File Keeper yet (Garage has been tested on a
 device; R2 has been checked against its documentation). Test with a small file first (section 2.3,
-*Quick check*) and watch the Status row in the app after the first upload.
+*Quick check*) and watch the Backup vault row in the app after the first upload.
 
 | Provider | Free allowance | Endpoint / region in Chat File Keeper | Notes |
 |---|---|---|---|
@@ -369,15 +371,38 @@ was turned off on its own. Conversations with their own setting are listed under
 **Per-conversation settings**, by name (refreshed from Zalo when the list opens).
 Conversations excluded with the old "Excluded conversations" ID field are moved to this list on update.
 
-### 4.5. Status
+### 4.5. Backup vault
 
-The **Status** row shows in a few words whether the backup is healthy, and how much is backed up. Tap it for the
-dashboard: what is wrong and what to do about it, the number of files and messages, the size, what is still waiting,
-the last upload and message backup, and the connection. It updates while it is open and never shows keys or
-passphrases.
+The **Backup vault** row shows in a few words whether the backup is healthy, and how much is on the server. Tap it for
+the dashboard, which never shows keys or passphrases:
 
-The file count starts at 0 after a reinstall: it only counts uploads by the current install. Files uploaded earlier
-are still in the vault and still open.
+- **Overview**: whether something is wrong and what to do about it, server and bucket, network (red when it holds uploads back), files this phone uploaded and messages
+  backed up, each with its last time. **Back up now** does a whole run at once: it backs up messages (when **Back up
+  messages** is on), looks for missed files since Chat File Keeper was turned on (30 days at most), retries every
+  waiting file and asks Zalo again for downloads that stopped. The button counts the files left, for up to an hour, and
+  a message says how it ended while the page is open. With "Wi-Fi only" on and no Wi-Fi it asks whether this run may
+  use mobile data; files that arrive later still wait for Wi-Fi.
+- **Storage on S3**: the real size of everything in the bucket, by type. Message backups have their own colour.
+- **Waiting for backup**: what the waiting files wait for (Zalo's download, Wi-Fi or a connection, the next try after
+  an error).
+- **Uploaded per month**, **Largest conversations**, **Largest files**. Months go by upload date.
+
+The state updates while the page is open. The bucket is listed when you open it; **Refresh** lists it again and also
+searches your Zalo messages again for files of unknown origin.
+
+**Files on S3.** Tap a type, a conversation or **See all**. Documents have the name they were sent with; photos, videos
+and voice messages have none, so they are named after the date. Filter by type and conversation, sort by size or age, and
+tap a file to open it: it is downloaded, decrypted and removed from the phone again when you close it. **Save to phone**
+puts a copy in Downloads.
+
+**Deleting.** Tick files and tap **Delete**. This deletes the backup from the server for good. Messages and files on the
+phone stay, and this phone does not upload the deleted files again. If Zalo no longer has the file either, it cannot be
+opened any more. Other phones that use the same vault lose the backup too, and one that still has the file in its queue
+may upload it again.
+
+**Unknown origin.** The server only has hashed names. Files are matched with the messages on this phone; the rest belong
+to deleted messages, hidden chats, another account or another phone. Before one of them is deleted, its first megabyte
+is downloaded and decrypted, and it is kept if it is, or might be, part of a message backup.
 
 ---
 
@@ -446,7 +471,7 @@ delete the old token in the dashboard. For Garage:
    docker compose exec garage /garage -c /etc/garage/garage.toml key create chat-files-app-2
    docker compose exec garage /garage -c /etc/garage/garage.toml bucket allow --read --write chat-files --key chat-files-app-2
    ```
-2. On the phone: Chat File Keeper → **Server**, replace the Access key and Secret key. Check that the Status row
+2. On the phone: Chat File Keeper → **Server**, replace the Access key and Secret key. Check that the Backup vault
    shows a new upload and no error.
 3. Delete the old key (cannot be undone):
    ```bash
@@ -479,8 +504,9 @@ The vault data is encrypted, so the backups are unreadable without the vault pas
 
 ### 8.3. Storage and retention
 
-Chat File Keeper never deletes anything on the server: files are kept forever. To clean up, use your S3
-service's lifecycle rules (for example, delete objects older than N days). **Never delete the
+Chat File Keeper never deletes anything on the server by itself: files are kept until you delete them in **Backup
+vault** (section 4.5). To clean up automatically, use your S3 service's lifecycle rules (for example, delete objects
+older than N days). They cannot tell media from message backups, so do not use them with "Back up messages" on. **Never delete the
 `chat-file-keeper/salt` object**; without it the vault can no longer be opened. Vaults created by
 earlier builds also keep their original salt object under an older name ending in `/salt`; keep any
 object whose name ends in `/salt`. Lifecycle rules should only match the hex-named media objects.
@@ -495,7 +521,8 @@ object whose name ends in `/salt`. Lifecycle rules should only match the hex-nam
 | "access denied (403)" right after setting up R2 | Region is not `auto`, the endpoint is an `r2.dev` / custom-domain URL, or the token is not scoped to this bucket | Use the `<ACCOUNT_ID>.r2.cloudflarestorage.com` endpoint and region `auto` (section 2.1). |
 | "server not found" / "cannot connect" / "TLS error" | Wrong endpoint, DNS, HTTPS certificate, or the server is down | Open the endpoint in the phone's browser; check the reverse proxy. |
 | "wrong passphrase" when setting the passphrase | The bucket already holds a vault with a different passphrase | Enter the old passphrase, or use another bucket for a new vault. |
-| "Pending" count does not go down | No Wi‑Fi (with Wi‑Fi only on), the app is blocked in the background, or it was force-stopped | Connect to Wi‑Fi and open Zalo once; review section 5. |
+| "Pending" count does not go down | No Wi‑Fi (with Wi‑Fi only on), the app is blocked in the background, or it was force-stopped | Open **Backup vault**, tap **Back up now** at the top and see what the files still wait for; review section 5. |
+| Backup vault shows "Could not list the server: access denied (403)" | The key may not list the bucket | Give the key permission to list the bucket (R2: *Object Read & Write*; Garage: `bucket allow --read --write`). Backups work without it. |
 | Media older than the moment Chat File Keeper was turned on won't open | No backfill | Works as designed. |
 | Media in a large group is not backed up | Groups above "Group size limit" are skipped by default | Turn on **"Back up media with Chat File Keeper"** in that group's options, or raise "Group size limit". |
 | Media in an OA chat is not backed up | OA chats are always skipped | Works as designed; OA chats have no switch. |

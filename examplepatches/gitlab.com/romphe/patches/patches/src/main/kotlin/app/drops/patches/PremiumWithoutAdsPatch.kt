@@ -68,7 +68,23 @@ private val drops3923 = DropsTarget(
     selectors = listOf(35075 to 19, 16922 to 30, 16923 to 73),
 )
 
-private val dropsTargets = listOf(drops3918, drops3923)
+private val drops410 = DropsTarget(
+    versionName = "41.0",
+    versionCode = "110410000",
+    hermesSha256 = "3b3809e7e87948af601d72407769b799345788beb287660481d241fa5f18fdb5",
+    minSdk = 26,
+    experimental = false,
+    headerStride = 12,
+    gateSize = 607,
+    gatePatchOffset = 0x25b,
+    loadConstFalse = 0x96.toByte(),
+    loadConstTrue = 0x95.toByte(),
+    retOpcode = 0x76,
+    gates = listOf(35073, 35074),
+    selectors = listOf(35080 to 19, 16923 to 30, 16924 to 73),
+)
+
+private val dropsTargets = listOf(drops3918, drops3923, drops410)
 
 val dropsPremiumWithoutAdsPatch = patch(
     name = "Drops premium without ads",
@@ -97,8 +113,8 @@ val dropsPremiumWithoutAdsPatch = patch(
                 packageMetadata.versionName == it.versionName &&
                 packageMetadata.versionCode == it.versionCode
         } ?: throw PatchException(
-            "Drops premium without ads supports only 39.18 (version code 110391800) " +
-                "and 39.23 (version code 110392301).",
+            "Drops premium without ads supports only 39.18 (version code 110391800), " +
+                "39.23 (version code 110392301), and 41.0 (version code 110410000).",
         )
 
         val asset = resourceFile("assets/index.android.bundle")

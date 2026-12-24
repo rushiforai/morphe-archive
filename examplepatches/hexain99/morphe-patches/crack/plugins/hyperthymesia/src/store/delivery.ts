@@ -99,6 +99,8 @@ export interface DeliveryLog {
   ): Promise<void>;
   /** The newest reply to the stored message is written without reminders. What the player took out of it stays. */
   forget(chatId: string, messageId: string): Promise<void>;
+  /** Deletes the room's records. */
+  clear(chatId: string): Promise<void>;
   /** What is recorded for the message, or undefined. */
   record(chatId: string, messageId: string): Promise<DeliveryRecord | undefined>;
   /** The room's records, in no order. */
@@ -209,6 +211,13 @@ export function createDeliveryLog(
         .set({ addition: '', reminders: '[]' })
         .where(and(row, ne(delivery.excluded, '[]')));
       await orm.delete(delivery).where(and(row, eq(delivery.excluded, '[]')));
+    },
+    async clear(chatId) {
+      await ready;
+      await orm.delete(delivery).where(eq(delivery.chatId, chatId));
+      if (rooms.delete(chatId)) {
+        listeners.forEach((listener) => listener());
+      }
     },
     async edited(chatId, messageId, reminders, excluded) {
       const held = await record(chatId, messageId);

@@ -1,12 +1,11 @@
 package app.hushmessenger.patches.controls
 
+import app.hushmessenger.patches.stockApksByProfile
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.DexFileFactory
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -19,9 +18,6 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableField
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
-import java.nio.file.Files
-import java.nio.file.Path
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -30,6 +26,8 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
+import app.hushmessenger.patches.StockFixtureCache
 
 private const val PUBLIC = 0x1
 private const val STATIC = 0x8
@@ -70,15 +68,14 @@ private fun PinnedBarRecipe.pins() = mapOf("chat" to chat, "encrypted" to encryp
     "locator" to locator, "locatorId" to locatorId, "unwrap" to unwrap, "loader" to loader, "options" to options, "load" to load,
     "listen" to listen, "rows" to rows, "row" to row, "childManager" to childManager, "setResult" to setResult)
 
-/** Each family's recipe, read from its sheet's view setup and count helper. */
+/** The base build's recipe, read from its sheet's view setup and count helper. */
 private val NATIVE_RECIPES = mapOf<ControlProfile, Map<String, Any>>(
-    // 590 (504 and 523 dex dumps): the count helper asks LX/1Gg;->A01 through its wrapper LX/1Gg;->A02(session, 1, 98890).
-    PROFILE_348023504 to mapOf("chat" to "LX/1sN;", "encrypted" to "$THREAD_KEY_TYPE->A1B()Z", "keyId" to KEY_ID, "keyLong" to KEY_LONG,
-        "locator" to "LX/1Gg;->A01(LX/Q62;I)LX/1Bc;", "locatorId" to 98890, "unwrap" to "LX/8Uw;->A0l(LX/1Bc;)Ljava/lang/Object;",
-        "loader" to "LX/FQs;", "options" to "LX/QHD;->A0I()$PINNED_LOAD_OPTIONS",
-        "load" to "LX/FQs;->A01(${PINNED_LOAD_OPTIONS}Ljava/lang/String;IJZZ)$MAILBOX_FUTURE", "listen" to "LX/3B2;->GQ4($MAILBOX_CALLBACK)V",
-        "rows" to "LX/U7i;->A00:LX/6kr;", "row" to "LX/8Me;", "childManager" to "$ANDROIDX_FRAGMENT->getChildFragmentManager()LX/0Wk;",
-        "setResult" to "LX/0Wk;->A1T(Ljava/lang/String;Landroid/os/Bundle;)V"),
+    PROFILE_348119500 to mapOf("chat" to "LX/1uQ;", "encrypted" to "$THREAD_KEY_TYPE->A1B()Z", "keyId" to KEY_ID, "keyLong" to KEY_LONG,
+        "locator" to "LX/1Cx;->A01(LX/PRu;I)LX/1Dz;", "locatorId" to 213050, "unwrap" to "LX/5La;->A0q(LX/1Dz;)Ljava/lang/Object;",
+        "loader" to "LX/ZBa;", "options" to "LX/MlL;->A0X()$PINNED_LOAD_OPTIONS",
+        "load" to "LX/ZBa;->A01(${PINNED_LOAD_OPTIONS}Ljava/lang/String;IJZZ)$MAILBOX_FUTURE", "listen" to "LX/3Ao;->GTh($MAILBOX_CALLBACK)V",
+        "rows" to "LX/Nwx;->A00:LX/6os;", "row" to "LX/8F6;", "childManager" to "$ANDROIDX_FRAGMENT->getChildFragmentManager()LX/0Wk;",
+        "setResult" to "LX/0Wk;->A1W(Ljava/lang/String;Landroid/os/Bundle;)V"),
 )
 private const val OPTIONS ="new-instance v6, $PINNED_LOAD_OPTIONS\n    invoke-direct {v6}, $PINNED_LOAD_OPTIONS-><init>()V"
 
@@ -445,25 +442,27 @@ class PinnedBarTest {
         for ((case, stubs) in cases) assertFailsWith<PatchException>(case) { pinnedBarBuilders(recipe, stubs) }
     }
 
-    @Test fun everySupportedBuildFeedsTheBarFromSeeAllsList() {
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        assertEquals(controlProfiles.size, apks.size)
+    @Tag("native") @Test fun everySupportedBuildFeedsTheBarFromSeeAllsList() {
+        val apks = stockApksByProfile()
         reset()
         // Every build whose recipe moved is listed at once, so one run shows each family's members.
         val moved = mutableListOf<String>()
         for (apk in apks) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
             activeProfile = controlProfileFor(code)
-            val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val classes = dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes }
+            val classes = StockFixtureCache.classes(apk)
             val found = findControls(classes)
             assertEquals(activeProfile.hooks.getValue(PINNED_BAR), found.getValue(PINNED_BAR).map { it.hookId() }.toSet(), code)
             validateControls(found, setOf(PINNED_BAR))
             val recipe = assertNotNull(pinnedBarRecipe, code)
             // From the sheet's view setup and the count helper of each family.
-            if (recipe.pins() != NATIVE_RECIPES.getValue(activeProfile)) {
+            // The other mappings rename the same members, so only what no rename touches is read off the base build's. 591
+            // renames the encrypted check per profile and numbers the locator per family, so that id is read off the count helper.
+            val base = NATIVE_RECIPES.getValue(PROFILE_348119500)
+            val named = if (activeProfile === PROFILE_348119500) base.keys else setOf("keyId", "keyLong")
+            val counter = classes.single { it.type.endsWith("/PinnedMessagesCountMsysHelperImpl;") }.methods.single { it.name == "A00" }
+            assertTrue(counter.code().any { (it as? NarrowLiteralInstruction)?.narrowLiteral == recipe.locatorId }, code)
+            if (recipe.pins().filterKeys { it in named } != base.filterKeys { it in named }) {
                 moved += "$code ${recipe.pins()}"
                 continue
             }

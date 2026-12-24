@@ -12,6 +12,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -45,13 +46,21 @@ final class VaultWorker {
     private static final long HOUR = 60 * MINUTE;
     private static final long DAY = 24 * HOUR;
     static final long LARGE_FILE = 100L * 1024 * 1024;
-    private static final long DOWNLOAD_TIMEOUT = 30 * MINUTE;
+    static final long DOWNLOAD_TIMEOUT = 30 * MINUTE;
+    /** Rows of one tick, and Zalo downloads running for the backup at a time. */
+    static final int BATCH = 50;
+    /** How often a manual run looks whether it is done. */
+    private static final long WATCH_MS = 3_000;
     private static final int MAX_ATTEMPTS = 8;
 
     private static final ConcurrentLinkedQueue<ZVault.Media> INCOMING = new ConcurrentLinkedQueue<>();
     private static final Set<String> IN_FLIGHT = Collections.newSetFromMap(new ConcurrentHashMap<>());
     private static ScheduledFuture<?> pendingKick;
     private static boolean started;
+    /** "Back up now" is in effect until this time: the queue goes on without waiting for the next tick. */
+    private static volatile long manualUntil;
+    /** During it, files queued up to this time may use mobile data (the user said so); 0 when not. */
+    private static volatile long mobileDataFor;
     /** Held strongly so the network callback stays registered. */
     private static ConnectivityManager.NetworkCallback networkCallback;
 
@@ -78,6 +87,126 @@ final class VaultWorker {
     static synchronized void kick(long delayMs) {
         if (pendingKick != null && !pendingKick.isDone()) return;
         pendingKick = VaultServices.WORKER.schedule(VaultWorker::tickSafely, delayMs, TimeUnit.MILLISECONDS);
+    }
+
+    /**
+     * "Back up now", a full run: every waiting file at once, stuck downloads asked for again, then the scan for
+     * missed files and the message backup. {@code mobileData} lets what is queued up to now (and what the scan
+     * finds) use mobile data although "Wi-Fi only" is on; files that arrive later, and later runs, do not.
+     * Ignored while a run goes on.
+     */
+    static void runNow(boolean mobileData) {
+        long start = System.currentTimeMillis();
+        if (!VaultManualRun.begin(start)) return;
+        // shortcut: an hour covers one sitting; what is left then waits for Wi-Fi again.
+        manualUntil = start + HOUR;
+        mobileDataFor = mobileData ? start : 0;
+        VaultServices.WORKER.execute(() -> {
+            try {
+                VaultStore store = VaultServices.store();
+                VaultManualRun.lostBefore = store.lostCount();
+                VaultManualRun.skippedBefore = store.skippedCount();
+                store.retryAllNow();
+                requeueStuckDownloads(store, start);
+            } catch (RuntimeException | LinkageError failure) {
+                NezumiLog.swallowedOnce(Patch.CHAT_FILE_KEEPER, TAG, "manual retry failed", failure);
+            } finally {
+                // Before the tick, which may queue an automatic message backup on the same thread.
+                VaultServices.BACKFILL.execute(() -> manualJobs(start, mobileData));
+                tickSafely();
+                watchManualRun();
+            }
+        });
+    }
+
+    /** Downloads started a while ago that Zalo is not running any more would otherwise sit out their timeout. */
+    private static void requeueStuckDownloads(VaultStore store, long now) {
+        for (VaultStore.Item item : store.unfinished(Integer.MAX_VALUE)) {
+            if (item.state != VaultStore.DOWNLOADING || now - item.downloadStarted <= VaultManualRun.STUCK) continue;
+            try {
+                Object message = ZVaultBridge.loadMessage(
+                    ZVaultBridge.newMessageId(item.cid, item.gid, item.owner, item.sender));
+                if (message == null || !ZVaultBridge.isDownloading(message)) store.requeue(item);
+            } catch (RuntimeException | LinkageError failure) {
+                NezumiLog.swallowedOnce(Patch.CHAT_FILE_KEEPER, TAG, "stuck download not checked", failure);
+            }
+        }
+    }
+
+    /** On the backfill thread: the scan, then the messages. Each handles its own failures. */
+    private static void manualJobs(long start, boolean mobileData) {
+        boolean scanned = false;
+        boolean messages = false;
+        try {
+            try {
+                scanned = VaultBackfill.runManual(start);
+            } finally {
+                VaultServices.WORKER.execute(VaultWorker::tickSafely);
+                messages = TextBackup.runManual(mobileData);
+            }
+        } finally {
+            VaultManualRun.jobsDone(start, !scanned, !messages);
+        }
+    }
+
+    /** On the worker thread, every few seconds during a manual run: counts, keeps the queue going, ends the run. */
+    private static void watchManualRun() {
+        // Read before the rows: the scan queues its files before it is done.
+        boolean jobsDone = VaultManualRun.jobsDone();
+        int left = -1;
+        try {
+            Context context = VaultServices.context();
+            boolean on = context != null && VaultServices.active();
+            boolean online = on && VaultServices.online(context);
+            boolean wifi = on && VaultServices.onWifi(context);
+            boolean wifiOnly = on && VaultConfig.wifiOnly(context);
+            long now = System.currentTimeMillis();
+            List<VaultStore.Item> rows = VaultServices.store().unfinished(Integer.MAX_VALUE);
+            int active = 0;
+            if (on) {
+                for (VaultStore.Item item : rows) {
+                    if (VaultManualRun.active(item, IN_FLIGHT.contains(item.key()), online, wifi, wifiOnly, now)) active++;
+                }
+            }
+            left = active;
+            VaultManualRun.left(left);
+            // A tick takes a batch; after one without uploads nothing else would start the next.
+            if (left > 0 && online && IN_FLIGHT.isEmpty() && !select(rows, IN_FLIGHT, wifi, wifiOnly, now).isEmpty()) tickSafely();
+        } catch (RuntimeException | LinkageError failure) {
+            NezumiLog.swallowedOnce(Patch.CHAT_FILE_KEEPER, TAG, "manual run not checked", failure);
+        }
+        if (VaultManualRun.finished(jobsDone, left, VaultManualRun.startedAt(), System.currentTimeMillis())) {
+            endManualRun();
+        } else {
+            VaultServices.WORKER.schedule(VaultWorker::watchManualRun, WATCH_MS, TimeUnit.MILLISECONDS);
+        }
+    }
+
+    private static void endManualRun() {
+        VaultManualRun.Outcome outcome = new VaultManualRun.Outcome();
+        outcome.messagesFailed = VaultManualRun.messagesFailed();
+        outcome.scanFailed = VaultManualRun.scanFailed();
+        try {
+            VaultStore store = VaultServices.store();
+            // Attempts were reset at the start: a row with one has failed in this run.
+            for (VaultStore.Item item : store.unfinished(Integer.MAX_VALUE)) {
+                if (item.attempts > 0) outcome.failed++;
+                else outcome.waiting++;
+            }
+            long skipped = VaultManualRun.skippedBefore;
+            if (skipped >= 0) outcome.failed += Math.max(0, store.skippedCount() - skipped);
+            long lost = VaultManualRun.lostBefore;
+            if (lost >= 0) outcome.lost = Math.max(0, store.lostCount() - lost);
+        } catch (RuntimeException failure) {
+            outcome.unknown = true;
+            NezumiLog.swallowedOnce(Patch.CHAT_FILE_KEEPER, TAG, "manual run result unavailable", failure);
+        }
+        VaultManualRun.end(outcome);
+    }
+
+    /** "Wi-Fi only" holds {@code item} back: no Wi-Fi, not waiting for days, and not allowed by {@link #runNow}. */
+    static boolean waitsForWifi(VaultStore.Item item, boolean wifi, boolean wifiOnly, long now) {
+        return wifiOnly && !wifi && !escalated(item, now) && !(now < manualUntil && item.enqueued <= mobileDataFor);
     }
 
     private static void registerNetworkCallback() {
@@ -128,13 +257,14 @@ final class VaultWorker {
     /**
      * Backfill: persists media of conversations the caller already checked with {@link #eligible}, on
      * the caller's thread and without a kick (the caller kicks once at the end). Returns how many were
-     * new; media already queued or uploaded is skipped by the store.
+     * new; media already queued or uploaded, or deleted from the server by the user, is skipped. {@code now} is stamped as their enqueue time.
      */
-    static int enqueueAll(List<ZVault.Media> batch) {
+    static int enqueueAll(List<ZVault.Media> batch, long now) {
         VaultStore store = VaultServices.store();
-        long now = System.currentTimeMillis();
+        byte[] salt = VaultConfig.vaultSalt(VaultServices.context());
         int added = 0;
         for (ZVault.Media media : batch) {
+            if (salt != null && store.isDeleted(VaultKeys.objectKey(salt, media.owner, media.gid, 0))) continue;
             if (store.enqueue(item(media, now))) added++;
         }
         return added;
@@ -259,19 +389,21 @@ final class VaultWorker {
         Map<String, VaultConfig.Override> overrides = VaultConfig.overrides(context);
         int groupLimit = VaultConfig.groupLimit(context);
         Map<String, Boolean> eligibleOwners = new HashMap<>();
-        for (VaultStore.Item item : store.due(now, 50)) {
-            if (IN_FLIGHT.contains(item.key())) continue;
+        List<VaultStore.Item> rows = new ArrayList<>();
+        for (VaultStore.Item item : store.unfinished(Integer.MAX_VALUE)) {
             // Settings may have changed since it was queued (override, group limit, group size).
             Boolean allowed = eligibleOwners.get(item.owner);
             if (allowed == null) {
                 allowed = eligible(context, item.owner, overrides, groupLimit);
                 eligibleOwners.put(item.owner, allowed);
             }
-            if (!allowed) {
+            if (!allowed && item.nextTry <= now && !IN_FLIGHT.contains(item.key())) {
                 store.delete(item);
                 continue;
             }
-            if (!wifi && wifiOnly && !escalated(item, now)) continue;
+            rows.add(item);
+        }
+        for (VaultStore.Item item : select(rows, IN_FLIGHT, wifi, wifiOnly, now)) {
             try {
                 process(context, store, item, now);
             } catch (RuntimeException | LinkageError failure) {
@@ -279,6 +411,35 @@ final class VaultWorker {
                 store.retryLater(item, VaultStore.PENDING, now + backoff(item.attempts), "internal error");
             }
         }
+    }
+
+    /**
+     * The rows one tick works on, of the unfinished rows given oldest first: due ones that can move now, at most
+     * {@link #BATCH}. Rows uploading, downloading within the timeout or waiting for Wi-Fi are left out, so they never
+     * hold back the ones behind them; pending rows are only taken while Zalo has fewer than {@link #BATCH} downloads.
+     */
+    static List<VaultStore.Item> select(List<VaultStore.Item> rows, Set<String> inFlight, boolean wifi, boolean wifiOnly, long now) {
+        int downloads = 0;
+        for (VaultStore.Item item : rows) {
+            if (downloading(item, now)) downloads++;
+        }
+        List<VaultStore.Item> out = new ArrayList<>();
+        for (VaultStore.Item item : rows) {
+            if (out.size() >= BATCH) break;
+            if (item.nextTry > now || inFlight.contains(item.key()) || downloading(item, now)
+                || waitsForWifi(item, wifi, wifiOnly, now)) continue;
+            if (item.state == VaultStore.PENDING) {
+                if (downloads >= BATCH) continue;
+                downloads++;
+            }
+            out.add(item);
+        }
+        return out;
+    }
+
+    /** Zalo's download for this row is within its timeout. */
+    private static boolean downloading(VaultStore.Item item, long now) {
+        return item.state == VaultStore.DOWNLOADING && now - item.downloadStarted < DOWNLOAD_TIMEOUT;
     }
 
     /**
@@ -346,6 +507,12 @@ final class VaultWorker {
     }
 
     private static void process(Context context, VaultStore store, VaultStore.Item item, long now) {
+        byte[] salt = VaultConfig.vaultSalt(context);
+        if (salt != null && store.isDeleted(VaultKeys.objectKey(salt, item.owner, item.gid, 0))) {
+            // The user deleted it from the server.
+            store.delete(item);
+            return;
+        }
         if (item.state == VaultStore.READY && item.path != null && new File(item.path).isFile()) {
             upload(context, item);
             return;
@@ -403,6 +570,8 @@ final class VaultWorker {
                 NezumiLog.e(Patch.CHAT_FILE_KEEPER, TAG, "upload crashed", failure);
             } finally {
                 IN_FLIGHT.remove(item.key());
+                // A tick takes a batch; "Back up now" goes straight on to the next ones.
+                if (IN_FLIGHT.isEmpty() && System.currentTimeMillis() < manualUntil) kick(1_000);
             }
         });
     }
@@ -420,10 +589,8 @@ final class VaultWorker {
             store.setState(item, VaultStore.SKIPPED, "larger than the size limit");
             return;
         }
-        if (VaultConfig.wifiOnly(context) && !VaultServices.onWifi(context)) {
-            item.size = size;
-            if (!escalated(item, now)) return;
-        }
+        item.size = size;
+        if (waitsForWifi(item, VaultServices.onWifi(context), VaultConfig.wifiOnly(context), now)) return;
         byte[] key = VaultConfig.vaultKey(context);
         byte[] salt = VaultConfig.vaultSalt(context);
         S3Client client = VaultServices.client(context);

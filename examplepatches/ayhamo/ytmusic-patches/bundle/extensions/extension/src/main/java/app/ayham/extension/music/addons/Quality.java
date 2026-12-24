@@ -3,7 +3,7 @@ package app.ayham.extension.music.addons;
 import java.util.Locale;
 
 /**
- * The quality badge under the seek bar and the stats line for addon audio, as BitChord draws them
+ * The quality badge under the seek bar and the stats line for addon audio, as upstream draws them
  * (PlayerControls LosslessOrStats, NerdStats). Read only from what the renderer really decodes
  * (its input Format), never from what an addon said it would send: an addon labelled a 24-bit
  * file 16-bit on the emulator.
@@ -140,7 +140,7 @@ public final class Quality {
     }
 
     /**
-     * BitChord's lossless wave (ic_lossless.xml, viewport 100 x 53.36), M/L/Z only: parsed into
+     * Upstream's lossless wave (ic_lossless.xml, viewport 100 x 53.36), M/L/Z only: parsed into
      * polygons of x,y pairs for an android.graphics.Path.
      */
     public static final float WAVE_W = 100f, WAVE_H = 53.36f;

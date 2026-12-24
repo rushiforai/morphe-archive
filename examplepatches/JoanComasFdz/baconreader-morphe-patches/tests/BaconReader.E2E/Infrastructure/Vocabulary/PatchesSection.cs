@@ -18,6 +18,9 @@ public partial record PatchesSection
     /// <summary>The "Links" section: "Open web pages in the browser" first.</summary>
     public partial record Links;
 
+    /// <summary>"Christmas theme"'s section, whose one setting has the same title.</summary>
+    public partial record ChristmasTheme;
+
     /// <summary>"Export and import settings"' section: "Export settings" and "Import settings".</summary>
     public partial record Backup;
 
@@ -33,6 +36,7 @@ public static class PatchesSectionShowing
         value.Match(
             accountColors => "Account colors",
             links => "Links",
+            christmasTheme => "Christmas theme",
             backup => "Backup",
             unlisted => unlisted.Shown);
 }

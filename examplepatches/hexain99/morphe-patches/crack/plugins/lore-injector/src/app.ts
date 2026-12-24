@@ -48,7 +48,7 @@ export interface Platform {
   ai: Ai;
   crack: CrackRequest;
   warn: (message: string) => void;
-  /** Shows new text for a message in the chat on screen. Without it an edit shows when the chat is opened again. */
+  /** Shows new text for a message in the chat's screen. Without it an edit shows when the chat is opened again. */
   showMessage?: ShowMessage;
   /** Tells the user something in passing, as a toast does. */
   notify?: (message: string, tone: NoticeTone) => void;
@@ -103,6 +103,8 @@ export interface App {
   hook: {
     /** Crack entered a chat, before any message is sent in it. */
     onEnterChat(chat: ChatRef): void;
+    /** A story event was entered, so its scene is the chat's newest message. */
+    onScene(chat: ChatRef): void;
     /** The story or character has finished writing a reply. */
     onReply(chat: ChatRef, reply: RawChatMessage): void;
   };
@@ -132,7 +134,7 @@ export interface App {
 
 export function createApp(platform: Platform): App {
   const { ai, warn } = platform;
-  const store = createStore(platform.db, warn);
+  const store = createStore(platform.db, platform.binary, warn);
   // Nothing runs before the credentials have loaded either, or a first extraction would find none.
   const ready = Promise.all([store.load(), ai.ready]).then(() => {});
   // When the data cannot load, nothing runs on it; the plugin reports that failure once.
@@ -275,6 +277,15 @@ export function createApp(platform: Platform): App {
           void injector.prepare(ref);
           // An extraction the app closing cut off is done once the chat is open again.
           extractor.resume(ref.chatId);
+        }, ignoreFailedLoad);
+      },
+      onScene(ref) {
+        void ready.then(() => {
+          // The next send reads the log that ends with the story event's scene.
+          if (!stopped) {
+            history.refresh(ref.chatId);
+            void injector.prepare(ref);
+          }
         }, ignoreFailedLoad);
       },
       onReply(ref, reply) {

@@ -24,11 +24,11 @@ val disableDebugLoggingPatch = resourcePatch(
     execute {
         patchGameLibrary(
             listOf(
-                LibraryEdit(0x3AB6190, "fe5fbda9", RET),
-                LibraryEdit(0x3AB61EC, "fe57bea9", RET),
-                LibraryEdit(0x3AB6230, "fe0f1df8", RET),
-                LibraryEdit(0x3AB6298, "fe5fbda9", RET),
-                LibraryEdit(0x3AB6304, "fe57bea9", RET),
+                LibraryEdit(0x3AB626C, "fe5fbda9", RET),
+                LibraryEdit(0x3AB62C8, "fe57bea9", RET),
+                LibraryEdit(0x3AB630C, "fe0f1df8", RET),
+                LibraryEdit(0x3AB6374, "fe5fbda9", RET),
+                LibraryEdit(0x3AB63E0, "fe57bea9", RET),
             )
         )
     }

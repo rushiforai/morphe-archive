@@ -5,14 +5,15 @@ This project is licensed under the GPL-3.0 (`LICENSE`). It contains or is based 
 | Component | Where | License | Source |
 |---|---|---|---|
 | Morphe patches and patches template | build setup; the patches call Morphe's code in the app | GPL-3.0, with the terms in `NOTICE` | https://github.com/MorpheApp/morphe-patches |
-| BitChord | player design, song matching, `libbitchord_analysis.so`, `libbitchord_loopmix.so` | GPL-3.0 | https://github.com/kushagrasinghx/BitChord, built from https://github.com/ayhamo/BitChord |
-| AutoMix (heydavidf), through BitChord's web app and the YT Music Extension | `extension/music/automix/`, `spec/automix/` (ported and changed) | AGPL-3.0 | https://github.com/heydavidf/automix |
-| Orchard, © 2026 SFG545 and Julian-FF2000 | the rules of Automix v2 in `extension/music/automix/`, `spec/automix/` | AGPL-3.0 | https://github.com/SFG5453/Orchard |
-| Metrolist | animated covers, canvas lookup and cover effects in `extension/music/features/` (ported and changed) | GPL-3.0 | https://github.com/MetrolistGroup/Metrolist |
+| AutoMix (heydavidf), the base of Automix, through the YT Music Extension | `extension/music/automix/`, `spec/automix/` (ported and changed) | AGPL-3.0 | https://github.com/heydavidf/automix |
+| Metrolist | animated covers, blurred full-screen art and canvas lookup in `extension/music/features/` (ported and changed) | GPL-3.0 | https://github.com/MetrolistGroup/Metrolist |
+| Essentia | `EssentiaKey.java`, a Java port of its key finder; `spec/automix/analysis-cases.md` | AGPL-3.0 | https://github.com/MTG/essentia |
 | Beat This! (`final0`, int8 ONNX) | `beat_this_final0_q8.onnx` | MIT | https://github.com/CPJKU/beat_this |
 | Open-Unmix (`umxhq` vocals, int8 ONNX) | `vocals_umxhq_int8.onnx` | MIT | https://github.com/sigsep/open-unmix-pytorch |
 | ONNX Runtime | `libonnxruntime.so`, `libonnxruntime4j_jni.so` | MIT | https://github.com/microsoft/onnxruntime |
-| Signalsmith Stretch and Signalsmith Linear | inside `libbitchord_loopmix.so` | MIT | https://github.com/Signalsmith-Audio/signalsmith-stretch, https://github.com/Signalsmith-Audio/linear |
+| Signalsmith Stretch and Signalsmith Linear | inside `libautomix_loopmix.so` | MIT | https://github.com/Signalsmith-Audio/signalsmith-stretch, https://github.com/Signalsmith-Audio/linear |
+
+Parts are based on [Prism](https://github.com/Yigder/Prism), GPL-3.0.
 
 The AGPL-3.0 text is in `LICENSES/AGPL-3.0.txt`. Section 13 of both licenses allows combining the two; the AGPL parts stay under the AGPL.
 

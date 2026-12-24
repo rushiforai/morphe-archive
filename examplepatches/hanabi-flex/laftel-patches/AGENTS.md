@@ -9,17 +9,17 @@
 | 항목 | 값 |
 |---|---|
 | 대상 앱 | 라프텔 `laftel.net.laftel` |
-| **패치 대상 버전** | **3.124.0** (versionCode 4194491). `Constants.COMPATIBILITY_LAFTEL`에 선언된 유일한 버전 |
+| **패치 대상 버전** | **3.126.0** (versionCode 4194493, Android 12L/API 32 이상)과 **3.124.0** (4194491, 앱 minSdk 24). 둘 다 `Constants.COMPATIBILITY_LAFTEL`에 선언. 3.124.0도 계속 지원합니다 (사용자 지정, 2026-12-24) |
 | 참고용 버전 | 3.123.0 (4194490). 이전 레이아웃과 비교할 때만 사용하며 Compatibility에는 넣지 않음 |
 | 입력 파일 | `apks/laftel.net.laftel-<ver>.apks` (split bundle: base + arm64_v8a/ja/ko/xxhdpi) |
-| 앱 구조 | React Native 0.86.2 New Architecture + Expo SDK 57 + **Hermes bytecode v98**. dex는 R8 full-mode 난독화 |
+| 앱 구조 | 3.126.0: React Native 0.88.1 New Architecture + Expo SDK 58 + **Hermes bytecode v99**. 3.124.0: RN 0.86.2 + Expo SDK 57 + **v98**. dex는 R8 full-mode 난독화 |
 | 툴체인 | Gradle 9.9.4 wrapper, plugin `software.morphe.patches` 2.3.1, `morphe-patcher` 2.9.0, Morphe Desktop 2.7.0 |
 | 필수 환경 | **JDK 21**, **Android SDK** (`platforms;android-37.0`, `build-tools;36.0.0`). 확장 모듈이 AGP로 빌드되므로 SDK가 없으면 빌드 불가 |
 | 네임스페이스 | Gradle group / Kotlin 패키지 `app.laftel`, 확장 Java 패키지 `app.laftel.extension` |
-| 구현된 패치 | `Hide Loop`, `Patch settings`, `Library tab`, `Tab order`, `Playback speeds`, `Long press speed`, `Seek buttons`, `Quality and speed buttons`, `Subtitle button`, `Moment trim buttons`, `Playback bookmarks`, `Copy text`, `Player bottom buttons`, `Clone app` (모두 `default = false`). 내부 패치: CodePush 고정, 런타임 번들, 플레이어 오버레이 |
+| 구현된 패치 | `Hide Loop`, `Patch settings`, `Library tab`, `Tab order`, `Playback speeds`, `Long press speed`, `Seek buttons`, `Quality and speed buttons`, `Subtitle button`, `Moment trim buttons`, `Playback bookmarks`, `Copy text`, `Player bottom buttons`, `Opening and ending skip button`, `Clone app`. `Moment trim buttons`(실험적)와 `Clone app`만 `default = false`이고 나머지는 `default = true` (사용자 지정, 2026-12-24). 내부 패치: CodePush 고정, 런타임 번들, 플레이어 오버레이 |
 | 저장소 | https://github.com/hanabi-flex/laftel-patches (Public), 작업 브랜치 `dev` (§7.1) |
 
-대상 앱의 상세 프로파일은 [docs/analysis/laftel-3.124.0.md](docs/analysis/laftel-3.124.0.md)에 있습니다. 패치 작업 전에 반드시 읽으세요.
+대상 앱의 상세 프로파일은 [docs/analysis/laftel-3.124.0.md](docs/analysis/laftel-3.124.0.md)(전체)와 [docs/analysis/laftel-3.126.0.md](docs/analysis/laftel-3.126.0.md)(3.126.0에서 바뀐 점)에 있습니다. 패치 작업 전에 둘 다 읽으세요.
 
 ## 2. 폴더 구조
 
@@ -47,7 +47,7 @@
 │   ├─ analysis/                 대상 앱 프로파일 + findings/ 발견 기록
 │   └─ reference/template-README.md  원본 템플릿 README
 ├─ patches/src/main/kotlin/app/laftel/patches/
-│   ├─ shared/Constants.kt       COMPATIBILITY_LAFTEL
+│   ├─ shared/Constants.kt       COMPATIBILITY_LAFTEL, COMPATIBILITY_LAFTEL_WITH_MOMENTS
 │   ├─ shared/misc/extension/SharedExtensionPatch.kt   확장 병합 + Context 주입 (내부 패치)
 │   └─ <category>/<feature>/{<Feature>Patch.kt, Fingerprints.kt}
 ├─ extensions/extension/src/main/java/app/laftel/extension/
@@ -65,14 +65,14 @@
 | 목적 | 명령 |
 |---|---|
 | 환경 점검·도구 설치 | `pwsh scripts/setup-tools.ps1` (`-InstallPrereqs`: winget JDK21/Git, `-InstallAndroidSdk`: SDK, `-WhatIf`: 미리보기) |
-| 분석 작업공간 준비 | `pwsh scripts/prepare-apk.ps1 -Version 3.124.0` (참고 버전도 필요하면 `-Version 3.123.0`) |
+| 분석 작업공간 준비 | `pwsh scripts/prepare-apk.ps1 -Version 3.126.0`, `-Version 3.124.0` (참고 버전도 필요하면 `-Version 3.123.0`) |
 | 패치 번들 빌드 | `pwsh scripts/build.ps1` (= `.\gradlew.bat buildAndroid`) → `patches\build\libs\patches-<ver>.mpp` |
-| APK 패치 | `pwsh scripts/patch.ps1 -Include "<패치 이름>" -Exclusive -Validate` → `work\out\laftel-3.124.0-patched.apk` |
+| APK 패치 | `pwsh scripts/patch.ps1 -Version <ver> -Include "<패치 이름>" -Exclusive -Validate` → `work\out\laftel-<ver>-patched.apk` (기본 3.126.0. 두 버전 모두 돌립니다) |
 | 설치 | `pwsh scripts/install.ps1` (원본과 서명이 달라 첫 설치 때 삭제가 필요하면 `-UninstallFirst`. **앱 데이터가 지워지므로 사용자 확인 필수**) |
 | 로그 | `pwsh scripts/logcat.ps1 -Clear` |
 | 에뮬레이터 사본 | `pwsh scripts/emulator-apk.ps1 [-Install -Serial emulator-5554]` → `work\emu\laftel-<ver>-emulator.apk` (x86_64 AVD 전용, `-Install`은 `install -r`) |
 | 기기 테스트 (Codex) | `pwsh scripts/codex-test.ps1 -Prompt <시나리오.md> -Name <name>` → `work\test\<name>\report.md` (모델 `gpt-6.1-terra`) |
-| 정적 분석 | `python -I scripts/analysis/dexsearch.py apks/laftel.net.laftel-3.124.0.apks strxref "<regex>"` 등 ([scripts/analysis/README.md](scripts/analysis/README.md)) |
+| 정적 분석 | `python -I scripts/analysis/dexsearch.py apks/laftel.net.laftel-3.126.0.apks strxref "<regex>"` 등 ([scripts/analysis/README.md](scripts/analysis/README.md)) |
 
 - Windows에서는 항상 `.\gradlew.bat`을 씁니다. `gradlew`는 LF 줄바꿈을 유지하세요 (CI는 Linux).
 - PowerShell은 네이티브 실행 파일 인자의 `*`를 펼치지 않습니다. 정확한 경로나 디렉터리를 넘기세요.
@@ -100,21 +100,24 @@
 ### 4.1 패치 작업 단계
 
 1. **목표 정의**: 바꾸려는 동작과 범위(§8)를 확인합니다. §8.1에 해당하면 진행하지 않습니다.
-2. **분석**: `work/3.124.0/`를 준비합니다. 다음 경로로 훅 지점을 찾습니다.
-   - Java 쪽: `work/3.124.0/jadx/`와 `dexsearch.py`
-   - JS 쪽: `work/3.124.0/hermes/bundle.hasm`과 `hermes.py strings`
+2. **분석**: `work/3.126.0/`과 `work/3.124.0/`을 준비합니다. 다음 경로로 두 버전의 훅 지점을 찾습니다.
+   - Java 쪽: `work/<ver>/jadx/`와 `dexsearch.py`
+   - JS 쪽: `work/<ver>/hermes/bundle.hasm`과 `hermes.py strings`
    - RN 앱이므로 [docs/react-native-hermes.md](docs/react-native-hermes.md)의 "어디서 훅할지" 결정표를 먼저 따릅니다.
 3. **기록**: 근거(클래스/메서드/문자열/버전)를 `docs/analysis/findings/<yyyy-mm-dd>-<topic>.md`에 남깁니다.
 4. **핑거프린트·패치 작성**: §5 규칙을 따릅니다. 로직은 확장 Java에 두고, 패치는 얇게 유지합니다.
 5. **빌드 → 패치 → 검증**:
    - `build.ps1`로 빌드합니다.
-   - `patch.ps1 -Validate`로 패치합니다. 모든 핑거프린트가 정확히 1개만 매치해야 합니다.
+   - `patch.ps1 -Validate`로 3.126.0과 3.124.0을 각각 패치합니다. 모든 핑거프린트가 정확히 1개만 매치해야 합니다.
    - 출력 APK는 `check_apk.py`로 검사합니다.
 6. **기기 테스트**: 구현이 끝나면 **Codex CLI(`gpt-6.1-terra`)로 테스트합니다** (사용자 지정). 절차는 [docs/device-testing.md](docs/device-testing.md)에 있습니다.
    - **설치:**
      - x86_64 에뮬레이터에는 `emulator-apk.ps1 -Install`로 설치합니다.
      - 실기기에는 `install.ps1`로 설치합니다.
      - 설치는 기기 상태를 바꾸므로 사용자 확인을 받습니다.
+   - **버전:** 에뮬레이터에서는 3.126.0을 테스트합니다. 3.124.0은 사용자가 실기기에서 직접 테스트합니다 (사용자 지정, 2026-12-24).
+     사용자는 `dev` push로 만들어진 사전 릴리스를 Morphe Manager에서 직접 패치해 설치합니다. 로컬 APK나 `install.ps1`은 쓰지 않습니다.
+     에이전트는 push 전에 3.124.0을 빌드·검증하고, 사전 릴리스가 올라가면 버전과 확인할 항목을 사용자에게 알립니다.
    - **시나리오:** 템플릿으로 시나리오(기대 동작, 단계, 증거, 금지 사항)를 써서 `codex-test.ps1`로 실행합니다. 오래 걸리므로 백그라운드로 돌립니다.
    - **결과 확인:**
      - Codex 보고서를 그대로 믿지 않습니다. 스크린샷과 로그를 직접 확인합니다.
@@ -136,7 +139,7 @@
 - 내부 배관용 패치는 이름 없이 `patch { }`로 만들고 `dependsOn`으로만 끌어옵니다. UI에 표시되지 않습니다.
 - 확장 코드를 호출하는 패치는 반드시 `dependsOn(sharedExtensionPatch)`를 선언합니다. 이 패치가 `extensions/extension.mpe`를 병합하고 Context를 주입합니다.
 - 옵션 팩토리의 첫 인자는 `key`입니다. 예: `booleanOption(key = "...", default = true, title = "...")`. 문서 예제의 `name =`은 2.9.0에서 컴파일되지 않습니다.
-- 위험하거나 실험적인 패치, 부작용이 있는 패치는 `default = false`로 둡니다.
+- 위험하거나 실험적인 패치는 `default = false`로 두고, 그 밖의 패치는 `default = true`로 둡니다 (사용자 지정, 2026-12-24). CodePush 끄기는 대부분의 패치에 공통이므로 그것만으로 `false`로 두지 않습니다.
 - API 세부는 [docs/morphe-patcher-reference.md](docs/morphe-patcher-reference.md)를 참고하세요.
 
 ### 5.2 핑거프린트
@@ -169,7 +172,7 @@
 - 확장의 `R.*` 리소스와 AndroidManifest는 앱에 병합되지 않습니다. 확장은 dex만 들어갑니다.
   - 앱 리소스는 `getIdentifier`로 찾습니다.
   - 새 리소스가 필요하면 리소스 패치로 추가합니다.
-- 앱 minSdk 24에서 동작하는 API만 씁니다.
+- 앱 minSdk 24에서 동작하는 API만 씁니다 (3.124.0 기준. 3.126.0은 32).
 - 앱 클래스를 직접 참조해야 하면 `compileOnly` stub 모듈을 만들거나 `Object`로 받습니다. 확장 모듈에 앱 클래스를 번들하지 마세요.
 - `extensions/proguard-rules.pro`의 keep 규칙(전체 keep)을 좁히지 마세요. 스말리에서만 호출되는 메서드는 R8이 제거합니다.
 
@@ -194,6 +197,8 @@
 
 ### 5.8 Compatibility
 - 모든 사용자용 패치는 `compatibleWith(COMPATIBILITY_LAFTEL)`을 선언합니다.
+  - 모먼트 만들기 화면을 고치는 패치만 `COMPATIBILITY_LAFTEL_WITH_MOMENTS`(3.124.0)를 씁니다. 3.126.0에는 모먼트 기능이 없습니다. 확장에서는 `AppFeatures.hasMoments()`로 구분합니다.
+  - JS 번들 패턴은 버전별로 둡니다 (`"3.126.0" to …`, `"3.124.0" to …`).
 - 새 버전은 `AppTarget(version = "x.y.z", isExperimental = true)`로 먼저 추가합니다. 모든 핑거프린트를 `--validate`로 확인한 뒤 실험 플래그를 뗍니다.
   - 절차는 `.claude/skills/laftel-version-bump/SKILL.md`에 있습니다.
 - `version = null`(모든 버전)은 쓰지 않습니다.
@@ -212,7 +217,7 @@
 - **재서명의 영향:** 패치된 APK는 Morphe 키로 서명됩니다.
   - Google/Kakao/Facebook 로그인과 Play Billing은 서명 인증서에 묶여 있어 실패할 수 있습니다. 기기에서 확인하기 전까지는 고장으로 간주합니다.
   - 1st-party 서명·무결성 검사는 발견되지 않았습니다.
-- 출력 APK는 **arm64-v8a 전용**입니다. Morphe는 API 26 이상만 지원합니다.
+- 출력 APK는 **arm64-v8a 전용**입니다. 3.126.0은 API 32 이상, 3.124.0은 API 26 이상(Morphe 최소)에 설치됩니다.
 - 원본(Play 스토어판) 위에 덮어 설치할 수 없습니다. 원본 삭제가 필요하고 이때 데이터가 삭제됩니다.
 - 영상 재생은 Media3 + Widevine이고, `SurfaceView.setSecure`로 보안 화면을 씁니다. 이 영역은 범위 밖입니다(§8).
 
@@ -306,6 +311,7 @@
 | 문서 | 언제 읽나 |
 |---|---|
 | [docs/analysis/laftel-3.124.0.md](docs/analysis/laftel-3.124.0.md) | 모든 패치 작업 전 (앵커, 모듈, SDK, 위험 요소) |
+| [docs/analysis/laftel-3.126.0.md](docs/analysis/laftel-3.126.0.md) | 모든 패치 작업 전 (3.124.0에서 바뀐 점) |
 | [docs/morphe-patcher-reference.md](docs/morphe-patcher-reference.md) | 패치·핑거프린트·스말리·확장 코드를 쓸 때 |
 | [docs/react-native-hermes.md](docs/react-native-hermes.md) | JS 쪽 기능을 바꾸려 할 때, CodePush·네트워크 훅을 다룰 때 |
 | [docs/workflow.md](docs/workflow.md) | 빌드·패치·설치가 안 될 때, 처음 환경을 만들 때 |

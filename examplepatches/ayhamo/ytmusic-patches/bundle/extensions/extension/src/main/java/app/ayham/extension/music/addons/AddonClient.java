@@ -12,7 +12,7 @@ import java.util.Map;
 import app.ayham.extension.music.automix.Json;
 
 /**
- * The addon client (spec/addons/protocol.md): BitChord-compatible addons, asked in the user's
+ * The addon client (spec/addons/protocol.md): addons, asked in the user's
  * priority order for a YouTube Music song. A port of the extension's src/addons/client.js with
  * the I/O behind {@link Transport} (the real one is {@link HttpTransport}) and the time behind
  * {@link StreamLimits.Clock}, so all of it runs in JVM tests. Calls block: use a background thread.
@@ -332,7 +332,7 @@ public final class AddonClient {
         return m;
     }
 
-    /** §2: an addon from a pasted link. An addon that needs the official BitChord app is refused. */
+    /** §2: an addon from a pasted link. An addon that only works in its own app is refused. */
     public Discovered discover(String pasted) {
         String raw = Js.trim(Js.text(pasted)).replaceAll("/+$", "");
         String base = Protocol.baseOf(raw);

@@ -18,7 +18,6 @@ public final class GoVehicleStateTest {
   public Object getGoSummaryCard(){return active?this:null;}public List<Leg> getItems(){return items;}
   public Object getMainInstruction(){throw new AssertionError("Do not inspect a reminder to detect boarding");}
  }
- public static final class Vehicle {final boolean member;Vehicle(boolean m){member=m;}public boolean getContainsCurrentUser(){return member;}}
  private static int checks;
  static void eq(Object expected,Object actual){checks++;if(!Objects.equals(expected,actual))throw new AssertionError("expected "+expected+" got "+actual);}
  public static void main(String[] args){
@@ -33,9 +32,6 @@ public final class GoVehicleStateTest {
   eq(GoVehicleState.State.UNKNOWN,GoVehicleState.fromTrip(new Trip(true)));
   eq(GoVehicleState.State.UNKNOWN,GoVehicleState.fromTrip(new Trip(true,new Leg(ItemType.SomethingNew,Path.Start))));
   eq(GoVehicleState.State.UNKNOWN,GoVehicleState.fromTrip(new Trip(true,new Leg(ItemType.TransitLeg,Path.SomethingNew))));
-  eq(true,GoVehicleState.vehicleMembership(new Vehicle(true)));
-  eq(false,GoVehicleState.vehicleMembership(new Vehicle(false)));
-  eq(null,GoVehicleState.vehicleMembership(new Object()));
   System.out.println("PASS GoVehicleStateTest "+checks+" checks");
  }
 }

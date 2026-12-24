@@ -209,6 +209,12 @@
     <string name="revanced_baconreader_account_color_orange">Orange</string>
     <string name="revanced_baconreader_account_color_brown">Brown</string>
     <string name="revanced_baconreader_account_color_description">Color of %s</string>
+    <!-- Christmas theme -->
+    <string name="revanced_settings_baconreader_screen_7_christmas_title">Christmas theme</string>
+    <string name="revanced_baconreader_christmas_theme_title">Christmas theme</string>
+    <string name="revanced_baconreader_christmas_theme_entry_0">Off</string>
+    <string name="revanced_baconreader_christmas_theme_entry_1">December 1 to January 6</string>
+    <string name="revanced_baconreader_christmas_theme_entry_2">All year</string>
     <string name="revanced_settings_baconreader_screen_6_backup_title">Backup</string>
     <string name="revanced_baconreader_export_settings_title">Export settings</string>
     <string name="revanced_baconreader_export_settings_summary">Saves BaconReader\'s settings, the patches\' settings and the accounts\' colors to a YAML file</string>

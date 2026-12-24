@@ -1,12 +1,11 @@
 package app.hushmessenger.patches.controls
 
+import app.hushmessenger.patches.stockApksByProfile
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.DexFileFactory
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -17,18 +16,17 @@ import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableField
-import java.nio.file.Files
-import java.nio.file.Path
 import javax.xml.parsers.DocumentBuilderFactory
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.w3c.dom.Element
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
+import app.hushmessenger.patches.StockFixtureCache
 
-internal const val GALLERY_HANDLER = "LX/6CC;->BpW(LX/5IZ;Ljava/lang/String;)V"
+internal const val GALLERY_HANDLER = "LX/6CC;->BpW(LX/4K5;LX/5IZ;Ljava/lang/String;)V"
 private const val GALLERY_EDITOR = "LX/5JN;->A0C(${EDIT_GALLERY_ITEM}LX/0c8;)V"
 private const val GALLERY_PROVIDER = "LX/6CC;->A0L:LX/0c8;"
 internal const val GALLERY_PLUGIN = "LX/5SC;->BkE(Lcom/facebook/xapp/messaging/capability/vector/Capabilities;LX/5uL;LX/5WP;${COMPOSER_EVENT})V"
@@ -53,22 +51,22 @@ internal val GALLERY_ITEMS_BODY = """
 private val GALLERY_HANDLER_BODY = """
     move-object/from16 v0, p0
     const-string v1, "com.facebook.xapp.messaging.composer.gallery.event.EditGalleryItemEvent"
-    invoke-virtual {p2, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    invoke-virtual {p3, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
     move-result v1
     if-eqz v1, :gallery
-    check-cast p1, $EDIT_GALLERY_ITEM
+    check-cast p2, $EDIT_GALLERY_ITEM
     iget-object v1, v0, $GALLERY_PROVIDER
-    invoke-static {p1, v1}, $GALLERY_EDITOR
+    invoke-static {p2, v1}, $GALLERY_EDITOR
     return-void
     :gallery
     const-string v1, "com.facebook.xapp.messaging.composer.gallery.event.ActivateGalleryEvent"
-    invoke-virtual {p2, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    invoke-virtual {p3, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
     move-result v1
     if-eqz v1, :other
-    check-cast p1, $ACTIVATE_GALLERY
+    check-cast p2, $ACTIVATE_GALLERY
     iget-object v4, v0, LX/6CC;->A07:LX/5WP;
     const-class v1, LX/5gW;
-    invoke-static {v4, p1, v1}, LX/5JN;->A01(LX/5WP;${ACTIVATE_GALLERY}Ljava/lang/Class;)V
+    invoke-static {v4, p2, v1}, LX/5JN;->A01(LX/5WP;${ACTIVATE_GALLERY}Ljava/lang/Class;)V
     return-void
     :other
     return-void
@@ -138,7 +136,7 @@ private val STUB_START = "const/4 v0, 0x0\nreturn v0"
 private val STATIC = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value
 private val INTERFACE = AccessFlags.PUBLIC.value or AccessFlags.INTERFACE.value or AccessFlags.ABSTRACT.value
 
-private fun handlerClass(body: String = GALLERY_HANDLER_BODY, registers: Int = 12) = fixtureClass("LX/6CC;",
+private fun handlerClass(body: String = GALLERY_HANDLER_BODY, registers: Int = 13) = fixtureClass("LX/6CC;",
     listOf(fixtureMethod(GALLERY_HANDLER, body, registers = registers)),
     extraFields = listOf("A0L" to "LX/0c8;", "A07" to "LX/5WP;").map { (name, type) ->
         ImmutableField("LX/6CC;", name, type, AccessFlags.FINAL.value, null, null, null)
@@ -332,8 +330,8 @@ class ExternalGalleryTest {
 
     @Test fun aProviderMovedIntoTheEditorsRangeStillOpensTheRoute() {
         // 585 reads the provider into one register and moves it, with the event, into a range call to the editor.
-        val ranged = GALLERY_HANDLER_BODY.replace("invoke-static {p1, v1}, $GALLERY_EDITOR",
-            "move-object/from16 v3, p1\nmove-object v4, v1\ninvoke-static/range {v3 .. v4}, $GALLERY_EDITOR")
+        val ranged = GALLERY_HANDLER_BODY.replace("invoke-static {p2, v1}, $GALLERY_EDITOR",
+            "move-object/from16 v3, p2\nmove-object v4, v1\ninvoke-static/range {v3 .. v4}, $GALLERY_EDITOR")
         val found = mirroredControls(galleryClasses(handlerClass(ranged))).getValue(EXTERNAL_GALLERY)
         assertEquals(setOf(GALLERY_HANDLER, GALLERY_PLUGIN, CHAT_CAMERA_START, COMPOSER_RESULT, GALLERY_ITEMS), found.map { it.hookId() }.toSet())
         assertEquals(GalleryHandler(GALLERY_HANDLER, GALLERY_PROVIDER, "LX/0c8;"), galleryRoute!!.handlers.single { it.id == GALLERY_HANDLER })
@@ -343,7 +341,7 @@ class ExternalGalleryTest {
         injectControl(EXTERNAL_GALLERY, mapOf(EXTERNAL_GALLERY to listOf(handler)))
         assertGalleryHook(before, handler.code(), site.at, GALLERY_HANDLER, "ranged")
         // A move from anything but the handler's own field read still proves nothing about what the provider holds.
-        for ((case, body) in listOf("moved from a parameter" to ranged.replace("move-object v4, v1", "move-object/from16 v4, p2"),
+        for ((case, body) in listOf("moved from a parameter" to ranged.replace("move-object v4, v1", "move-object/from16 v4, p1"),
             "moved from another field" to ranged.replace("iget-object v1, v0, $GALLERY_PROVIDER", "iget-object v1, v0, LX/6CD;->A0L:LX/0c8;"))) {
             assertTrue(mirroredControls(galleryClasses(handlerClass(body))).getValue(EXTERNAL_GALLERY).isEmpty(), case)
             assertEquals(null, galleryRoute, case)
@@ -398,16 +396,16 @@ class ExternalGalleryTest {
     @Test fun aGalleryBranchTheHookCantEnterSafelyRefusesBeforeMutation() {
         findExternalGallery(galleryClasses())
         val jumped = GALLERY_HANDLER_BODY.replace("if-eqz v1, :gallery", "if-eqz v1, :entry")
-            .replace("check-cast p1, $ACTIVATE_GALLERY\n", "check-cast p1, $ACTIVATE_GALLERY\n:entry\n")
+            .replace("check-cast p2, $ACTIVATE_GALLERY\n", "check-cast p2, $ACTIVATE_GALLERY\n:entry\n")
         val selfWritten = GALLERY_HANDLER_BODY.replace(":other\nreturn-void", ":other\nconst/4 p0, 0x0\nreturn-void")
         // A switch's cases aren't followed.
         val switched = GALLERY_HANDLER_BODY.replace("const-class v1, LX/5gW;", "packed-switch v4, :cases\nconst-class v1, LX/5gW;") +
             "\n:cases\n.packed-switch 0x0\n    :other\n.end packed-switch"
         val looped = GALLERY_HANDLER_BODY.replace("const-class v1, LX/5gW;", ":again\nif-eqz v4, :again\nconst-class v1, LX/5gW;")
-            .replace("invoke-static {v4, p1, v1}, LX/5JN;->A01(LX/5WP;${ACTIVATE_GALLERY}Ljava/lang/Class;)V\nreturn-void",
-                "invoke-static {v4, p1, v1}, LX/5JN;->A01(LX/5WP;${ACTIVATE_GALLERY}Ljava/lang/Class;)V\ngoto :again")
-        for ((body, registers) in listOf(jumped to 12, selfWritten to 12, switched to 12, GALLERY_HANDLER_BODY to 5)) {
-            assertTrue(body != GALLERY_HANDLER_BODY || registers != 12)
+            .replace("invoke-static {v4, p2, v1}, LX/5JN;->A01(LX/5WP;${ACTIVATE_GALLERY}Ljava/lang/Class;)V\nreturn-void",
+                "invoke-static {v4, p2, v1}, LX/5JN;->A01(LX/5WP;${ACTIVATE_GALLERY}Ljava/lang/Class;)V\ngoto :again")
+        for ((body, registers) in listOf(jumped to 13, selfWritten to 13, switched to 13, GALLERY_HANDLER_BODY to 6)) {
+            assertTrue(body != GALLERY_HANDLER_BODY || registers != 13)
             val handler = fixtureMethod(GALLERY_HANDLER, body, registers = registers)
             assertTrue(handler.isGalleryHandler())
             val before = handler.code()
@@ -418,7 +416,7 @@ class ExternalGalleryTest {
         val branched = GALLERY_HANDLER_BODY.replace("const-class v1, LX/5gW;", "if-eqz v4, :late\nconst-class v1, LX/5gW;")
             .replace(":other\nreturn-void", ":other\nreturn-void\n:late\ninvoke-static {v1, v2}, LX/5JN;->A0D(Ljava/lang/Object;Ljava/lang/Object;)V\nreturn-void")
         for ((body, expected) in listOf(branched to listOf(14, 3, 4, 5), looped to listOf(14, 1, 2, 3))) {
-            val handler = fixtureMethod(GALLERY_HANDLER, body, registers = 12)
+            val handler = fixtureMethod(GALLERY_HANDLER, body, registers = 13)
             val site = handler.gallerySite()
             assertEquals(expected, listOf(site.at, site.extras, site.launcher, site.started))
         }
@@ -440,7 +438,7 @@ class ExternalGalleryTest {
             galleryEditorBody("LX/6iH;->C0d(Landroid/os/Bundle;LX/6NI;)Z"), registers = 5, flags = STATIC)))
         // A second handler of either kind leaves the chat's one unknown.
         val twin = fixtureClass("LX/6CD;", listOf(fixtureMethod(GALLERY_HANDLER.replace("LX/6CC;", "LX/6CD;"),
-            GALLERY_HANDLER_BODY.replace("LX/6CC;", "LX/6CD;"), registers = 12)))
+            GALLERY_HANDLER_BODY.replace("LX/6CC;", "LX/6CD;"), registers = 13)))
         val pluginTwin = pluginClass("LX/5SD;")
         // One handler that can't route would leave its gallery button on Messenger's gallery with the switch on.
         val pluginOtherField = pluginClass(body = GALLERY_PLUGIN_BODY.replace("iget-object v2, v0, $PLUGIN_PROVIDER", "iget-object v2, v0, LX/6CD;->A0M:LX/0c8;"))
@@ -518,16 +516,12 @@ class ExternalGalleryTest {
         }
     }
 
-    @Test fun everySupportedBuildHooksItsChatGalleryButton() {
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        assertEquals(controlProfiles.size, apks.size)
+    @Tag("native") @Test fun everySupportedBuildHooksItsChatGalleryButton() {
+        val apks = stockApksByProfile()
         for (apk in apks) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
             activeProfile = controlProfileFor(code)
-            val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val classes = dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes }
+            val classes = StockFixtureCache.classes(apk)
             // The build's own string tables, as findControls hands them over: armv7 looks the gallery event up by key.
             val found = findExternalGallery(classes, redexStringTables(classes))
             assertEquals(activeProfile.hooks.getValue(EXTERNAL_GALLERY), found.map { it.hookId() }.toSet(), code)

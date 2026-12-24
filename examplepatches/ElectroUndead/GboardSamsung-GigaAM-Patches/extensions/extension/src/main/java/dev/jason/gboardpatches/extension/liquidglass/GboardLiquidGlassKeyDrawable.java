@@ -66,6 +66,8 @@ public final class GboardLiquidGlassKeyDrawable extends Drawable {
     private boolean denseGrid;
     boolean panel;
     private boolean popupPanel;
+    private boolean popupOpacityEnabled = GboardLiquidGlassSettings.DEFAULT_POPUP_OPACITY_ENABLED;
+    private int popupOpacityPct = GboardLiquidGlassSettings.DEFAULT_POPUP_OPACITY;
     float panelRadius = -1f;
     boolean round;
     boolean accessPointItem;
@@ -197,6 +199,17 @@ public final class GboardLiquidGlassKeyDrawable extends Drawable {
         syncCapFromBounds(getBounds());
         paintsDirty = true;
         invalidateSelf();
+    }
+
+    void updatePopupOpacity(boolean enabled, int popupOpacityPct) {
+        int clamped = Math.max(GboardLiquidGlassSettings.MIN_PERCENT,
+                Math.min(GboardLiquidGlassSettings.MAX_PERCENT, popupOpacityPct));
+        if (this.popupOpacityEnabled != enabled || this.popupOpacityPct != clamped) {
+            this.popupOpacityEnabled = enabled;
+            this.popupOpacityPct = clamped;
+            paintsDirty = true;
+            invalidateSelf();
+        }
     }
 
     void setAccessPointItemMode(float itemRadius) {
@@ -469,7 +482,13 @@ public final class GboardLiquidGlassKeyDrawable extends Drawable {
         float radius = resolveCornerRadius();
         if (panel && accentColor == 0) {
             if (popupPanel) {
-                accentPaint.setColor(dark ? 0x9E1D232D : 0xBEF4F6FA);
+                if (popupOpacityEnabled) {
+                    int alpha = Math.max(0, Math.min(255, Math.round(popupOpacityPct * 2.55f)));
+                    int rgb = dark ? 0x001D232D : 0x00F4F6FA;
+                    accentPaint.setColor((alpha << 24) | rgb);
+                } else {
+                    accentPaint.setColor(dark ? 0x9E1D232D : 0xBEF4F6FA);
+                }
             } else {
                 accentPaint.setColor(dark ? 0x7A171C26 : 0xB8FFFFFF);
             }

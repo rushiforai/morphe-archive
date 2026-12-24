@@ -1278,6 +1278,7 @@ public final class Shapes {
      *  up to three seconds after the rest of the drive chrome had gone. */
     public static void navEnded() {
         navCamAt = 0L;
+        NAV_CAM = null;
         if (speedCamerasPatched()) SpeedCameras.navigating(false);
         if (mobileSpeedCamerasPatched()) MobileSpeedCameras.navigating(false);
         if (wazeAlertsPatched()) WazeAlerts.navigating(false);

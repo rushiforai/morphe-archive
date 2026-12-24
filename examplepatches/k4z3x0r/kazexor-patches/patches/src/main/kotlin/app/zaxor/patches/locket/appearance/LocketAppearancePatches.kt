@@ -22,8 +22,8 @@ import org.w3c.dom.Element
 
 @Suppress("unused")
 val locketAmoledBackdropPatch = bytecodePatch(
-    name = "Locket AMOLED & Glass Backdrop Studio",
-    description = "Applies pure OLED black system bars, frosted glass surfaces, and custom gold/accent palettes.",
+    name = "Locket Black System Bars",
+    description = "Request black status and navigation bars where Android allows it.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
@@ -36,8 +36,8 @@ val locketAmoledBackdropPatch = bytecodePatch(
 
 @Suppress("unused")
 val locketGlobalCustomFontPatch = bytecodePatch(
-    name = "Locket Global Custom Font Studio",
-    description = "Applies custom .ttf/.otf typefaces and live font scaling across Locket screens.",
+    name = "Locket Text Size",
+    description = "Apply the text scale selected in advanced settings.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
@@ -50,8 +50,8 @@ val locketGlobalCustomFontPatch = bytecodePatch(
 
 @Suppress("unused")
 val locketHighRefreshAwakePatch = bytecodePatch(
-    name = "Locket 120Hz Refresh & Awake Engine",
-    description = "Locks preferred high display refresh rates, keeps the screen awake on camera, and optionally mutes haptics.",
+    name = "Locket Refresh Rate and Keep Awake",
+    description = "Request the selected refresh rate, keep the screen on and mute touch feedback.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
@@ -65,8 +65,8 @@ val locketHighRefreshAwakePatch = bytecodePatch(
 
 @Suppress("unused")
 val locketWifiAutoplayStoragePatch = bytecodePatch(
-    name = "Locket Wi-Fi Autoplay & Storage Guard",
-    description = "Defers heavy HD uploads/autoplay to Wi-Fi and provides 1-tap Coil 3 cache cleanup.",
+    name = "Locket Manual Cache Cleanup",
+    description = "Adds a button to clear temporary cache files from Locket settings.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)

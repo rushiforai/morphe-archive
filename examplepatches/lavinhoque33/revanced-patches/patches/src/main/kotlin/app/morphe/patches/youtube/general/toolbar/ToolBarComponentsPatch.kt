@@ -7,6 +7,7 @@
  * https://github.com/ReVanced/revanced-patches/commit/724e6d61b2ecd868c1a9a37d465a688e83a74799
  *
  * See the included NOTICE file for GPLv3 §7(b) and §7(c) terms that apply to Morphe contributions.
+ * Modified by lavin33, 2026-12-04
  */
 
 /*
@@ -857,6 +858,7 @@ val toolBarComponentsPatch = bytecodePatch(
                         "Lcom/google/protobuf/ExtensionRegistryLite;"
                     )
                 }?.let { parseWithRegistryMethod ->
+                settingArray += "SETTINGS: MOVE_YOU_BUTTON_TO_TOOLBAR"
                     val messageType = parseWithRegistryMethod.parameterTypes.first()
                     val extensionMethods = mutableClassDefBy(NAVIGATION_CLASS_DESCRIPTOR).methods
                     extensionMethods.first { method -> method.name == "getGeneratedRegistry" }.addInstructions(

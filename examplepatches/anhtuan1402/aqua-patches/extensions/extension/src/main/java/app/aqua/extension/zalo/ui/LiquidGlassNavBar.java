@@ -892,9 +892,10 @@ public final class LiquidGlassNavBar {
 
             // 2. Soft diagonal optical caustic & curved upper glass dome sheen
             canvas.drawRoundRect(pillRect, radius, radius, causticPaint);
-            float sheenInset = dpf(getContext(), 2.5f);
-            sheenRect.set(sheenInset, dpf(getContext(), 1f), w - sheenInset, h * 0.44f);
-            canvas.drawRoundRect(sheenRect, radius, radius, sheenPaint);
+            float sheenInset = dpf(getContext(), 1.5f);
+            sheenRect.set(sheenInset, sheenInset, w - sheenInset, h - sheenInset);
+            float sheenRadius = Math.max(0f, radius - sheenInset);
+            canvas.drawRoundRect(sheenRect, sheenRadius, sheenRadius, sheenPaint);
 
             // 3. Sculpted refractive active-tab liquid lens
             drawActiveDroplet(canvas, w, h);
@@ -1018,14 +1019,15 @@ public final class LiquidGlassNavBar {
             canvas.drawRoundRect(dropletRect, dradius, dradius, dropletPaint);
 
             // Top specular dome highlight inside the active glass lens
-            float specInset = dpf(getContext(), 2f);
+            float specInset = dpf(getContext(), 1.5f);
             dropletSpecRect.set(
                 dropletRect.left + specInset,
-                dropletRect.top + dpf(getContext(), 1f),
+                dropletRect.top + specInset,
                 dropletRect.right - specInset,
-                dropletRect.top + dropletRect.height() * 0.45f
+                dropletRect.bottom - specInset
             );
-            canvas.drawRoundRect(dropletSpecRect, dradius, dradius, dropletSpecPaint);
+            float specRadius = Math.max(0f, dradius - specInset);
+            canvas.drawRoundRect(dropletSpecRect, specRadius, specRadius, dropletSpecPaint);
 
             // Crisp specular lens rim
             canvas.drawRoundRect(dropletRect, dradius, dradius, dropletRimPaint);

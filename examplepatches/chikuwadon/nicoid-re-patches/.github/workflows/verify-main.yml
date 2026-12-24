@@ -2,7 +2,7 @@ name: Verify main source and patch build
 
 on:
   push:
-    branches: [main, release/v2.2.0-prep, release/v2.3.0-prep]
+    branches: [main, release/v2.2.0-prep, release/v2.3.0-prep, release/v2.6.2-prep]
   workflow_dispatch:
 
 permissions:
@@ -43,7 +43,10 @@ jobs:
       - name: Verify version, metadata and immutable release sources
         run: |
           python3 porting/tests/VerifyReleaseBaseline.py
-          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]6[.]1[[:space:]]*$' gradle.properties; then
+          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]6[.]2[[:space:]]*$' gradle.properties; then
+            bash -n .github/scripts/prepare-v2.6.2-mpp.sh
+            python3 -m py_compile porting/revisions/v2.6.2-release/build.py porting/revisions/v2.6.2-release/online-metadata.py
+          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]6[.]1[[:space:]]*$' gradle.properties; then
             bash -n .github/scripts/prepare-v2.6.1-mpp.sh
             python3 -m py_compile porting/revisions/v2.6.1-release/reconstruct.py porting/revisions/v2.6.1-release/online-metadata.py
           elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]6[.]0[[:space:]]*$' gradle.properties; then
@@ -164,7 +167,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]6[.]1[[:space:]]*$' gradle.properties; then
+          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]6[.]2[[:space:]]*$' gradle.properties; then
+            NICOID_OFFICIAL_RELEASE_APPROVED=VERIFY bash .github/scripts/prepare-v2.6.2-mpp.sh
+          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]6[.]1[[:space:]]*$' gradle.properties; then
             NICOID_OFFICIAL_RELEASE_APPROVED=VERIFY bash .github/scripts/prepare-v2.6.1-mpp.sh
           elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]6[.]0[[:space:]]*$' gradle.properties; then
             NICOID_OFFICIAL_RELEASE_APPROVED=VERIFY bash .github/scripts/prepare-v2.6.0-mpp.sh
@@ -235,7 +240,9 @@ jobs:
       - name: Verify release candidate MPP and regressions
         run: |
           set -euo pipefail
-          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]6[.]1[[:space:]]*$' gradle.properties; then
+          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]6[.]2[[:space:]]*$' gradle.properties; then
+            python3 .github/scripts/verify-release-mpp.py check 2.6.2 patches/build/libs/patches-2.6.2.mpp
+          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]6[.]1[[:space:]]*$' gradle.properties; then
             python3 .github/scripts/verify-release-mpp.py check 2.6.1 patches/build/libs/patches-2.6.1.mpp
           elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]6[.]0[[:space:]]*$' gradle.properties; then
             python3 .github/scripts/verify-release-mpp.py check 2.6.0 patches/build/libs/patches-2.6.0.mpp
@@ -324,7 +331,9 @@ jobs:
           python3 porting/tests/tap-region-ui-regression.py
       - name: Validate staged official runtime DEX
         run: |
-          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]6[.]1[[:space:]]*$' gradle.properties; then
+          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]6[.]2[[:space:]]*$' gradle.properties; then
+            python3 .github/scripts/verify-release-mpp.py check 2.6.2 patches/build/libs/patches-2.6.2.mpp
+          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]6[.]1[[:space:]]*$' gradle.properties; then
             python3 .github/scripts/verify-release-mpp.py check 2.6.1 patches/build/libs/patches-2.6.1.mpp
           elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]6[.]0[[:space:]]*$' gradle.properties; then
             python3 .github/scripts/verify-release-mpp.py check 2.6.0 patches/build/libs/patches-2.6.0.mpp

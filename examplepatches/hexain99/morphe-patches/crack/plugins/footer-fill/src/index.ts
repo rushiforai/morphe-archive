@@ -4,13 +4,17 @@
 // chosen in the app's settings. Character chats are left alone.
 //
 // A story chat learns that a reply is finished from Socket.IO's "characterMessageGenerated", whose
-// data is the stored message (Crack 2.2.12, modules 7986 and 7003). Only a reply Crack itself marks
-// as cut off, with isContinuallyGeneratable (the flag that shows its "이어서 생성" button, module
-// 8078), is looked at. Socket.IO hands each event from the server to Socket.prototype.emitEvent as
-// one list. A character chat's socket gets the same event in a namespace that names characters, and
-// is skipped. The reply is stored with Crack's API client and shown through react-query's cache, as
-// the lore injector stores a corrected reply.
+// data is the stored message (module 8038; a character chat's is module 7004). Only a
+// reply Crack itself marks as cut off, with isContinuallyGeneratable, is looked at: the flag its
+// "이어서 생성" button needs (module 8182), though Crack hides the button of a reply that a story
+// event's direction message follows. A story event's own messages, of kind "eventDirection" and
+// "eventEntry", come with "storyEventEntered" instead and are never taken for a reply. Socket.IO
+// hands each event from the server to Socket.prototype.emitEvent as one list. A character chat's
+// socket gets the same event in a namespace that names characters, and is skipped. The reply is
+// stored with Crack's API client and shown through react-query's cache, as the lore injector stores
+// a corrected reply.
 import { getAi } from '../../ai/src/api.ts';
+import { isEventMessage } from '../../lib/crack-chat.ts';
 import { showToast } from '../../lib/crack.ts';
 import { pluginDocuments } from '../../lib/documents.ts';
 import { errorMessage, isRecord } from '../../lib/util.ts';
@@ -52,7 +56,7 @@ palace.plugin({
     const filler = createFiller({
       ai,
       chat: createCrackChat(nativeCrackRequest()),
-      show: (messageId, content) => void show(messageId, content),
+      show: (chatId, messageId, content) => void show(chatId, messageId, content),
       settings: () => settings,
       warn: (message) => logger.warn(message),
       notify: (message) => showToast(message, 'ok'),
@@ -97,6 +101,9 @@ palace.plugin({
               return;
             }
             if (payload.data.isContinuallyGeneratable !== true) {
+              return;
+            }
+            if (isEventMessage({ kind: String(payload.data.kind) })) {
               return;
             }
             if (isRecord(this) && typeof this.nsp === 'string' && /character/i.test(this.nsp)) {

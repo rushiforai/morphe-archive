@@ -3,6 +3,7 @@ package semicoloncolonel.mobilestream.patches.shared.misc
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.PatchException
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -61,7 +62,32 @@ internal fun BytecodePatchContext.disableAirshipInAppMessages() {
     }
     feed.apply {
         val index = feedIndex()
+        // Another selected patch already renamed the feed.
+        if (index < 0) return
         val register = (implementation!!.instructions.elementAt(index) as OneRegisterInstruction).registerA
         replaceInstruction(index, "const-string v$register, \"${FEED}_disabled\"")
     }
+}
+
+// Airship's in-app module keeps its package names. CNBC 8.8.2 bundles Airship
+// for push only, with neither package.
+private val AIRSHIP_IN_APP_PACKAGES = listOf("Lcom/urbanairship/iam/", "Lcom/urbanairship/automation/")
+
+/**
+ * [disableAirshipInAppMessages] for an app that may not bundle Airship's
+ * in-app module. Returns false when it does not, and throws when the module is
+ * there but its feed was not found.
+ */
+internal fun BytecodePatchContext.hideAirshipInAppMessages(): Boolean {
+    var found = false
+    classDefForEach { classDef ->
+        if (!found && AIRSHIP_IN_APP_PACKAGES.any { classDef.type.startsWith(it) }) found = true
+    }
+    if (!found) return false
+    try {
+        disableAirshipInAppMessages()
+    } catch (e: PatchException) {
+        throw PatchException("Airship's in-app message feed was not found; this Airship version is not supported.")
+    }
+    return true
 }

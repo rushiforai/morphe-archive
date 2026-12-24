@@ -7,6 +7,7 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.Opcode
 import id.ikuradachi.patches.crunchyroll.shared.Constants.COMPATIBILITY_CRUNCHYROLL
+import id.ikuradachi.patches.crunchyroll.shared.findFreeLowRegister
 
 private const val SCREEN_LOCK_HELPER_CLASS =
     "Lid/ikuradachi/onmitsu/extension/crunchyroll/ScreenLockHelper;"
@@ -88,12 +89,13 @@ val screenLockPatch = bytecodePatch(
             } ?: error("Missing post-branch INVOKE_INTERFACE in u10.i0.onConfigurationChanged")
 
             val postRotationInstr = instructions[postRotationInvokeIdx]
+            val scratchReg = findFreeLowRegister(instructions, firstIfNezIdx, configImpl.registerCount - 2)
             configMethod.addInstructionsWithLabels(
                 firstIfNezIdx,
                 """
                     invoke-static {}, $SCREEN_LOCK_HELPER_CLASS->shouldBlockRotationFullscreenChange()Z
-                    move-result v4
-                    if-nez v4, :skip_rotation
+                    move-result v$scratchReg
+                    if-nez v$scratchReg, :skip_rotation
                 """.trimIndent(),
                 ExternalLabel("skip_rotation", postRotationInstr),
             )

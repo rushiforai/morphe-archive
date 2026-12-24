@@ -7,6 +7,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Remembers which posts the open Post Detail screens show signed out, and decides which GraphQL
@@ -174,9 +176,11 @@ final class SignedOutScope {
         return kind + ':' + (ids.post == null ? "" : ids.post);
     }
 
-    /** The one post named in an object's printed form, without its prefix. */
-    static String postIdIn(String text) {
-        return new Ids(text, 0).post;
+    /** The post in one field of an object's printed form, without the prefix. Reddit prints it bare, prefixed or wrapped. */
+    static String postIdIn(String text, String field) {
+        Matcher match = Pattern.compile("[(\\s]" + field + "=(?:\\w+\\((?:\\w+=)?)?([A-Za-z0-9_]+)[,)]").matcher(text);
+        String id = match.find() ? normalize(match.group(1)) : null;
+        return "null".equals(id) ? null : id;
     }
 
     /** The one post an operation is about, found in its printed variables. */

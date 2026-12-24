@@ -11,6 +11,10 @@ object Constants {
         description = "The U.S. Forest Service app.",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x2E5C3B,
-        targets = listOf(AppTarget("1.3.0"), AppTarget("1.4.0", versionCode = 200))
+        targets = listOf(
+            // No version code: predates the version code rule.
+            AppTarget("1.3.0"),
+            AppTarget("1.4.0", versionCode = 200),
+        )
     )
 }

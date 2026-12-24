@@ -2,39 +2,58 @@ package app.template.extension.zalo.vault;
 
 import android.app.Dialog;
 import android.content.Context;
-import android.graphics.Typeface;
-import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
+
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Calendar;
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.function.IntConsumer;
 
 import app.template.extension.zalo.buglog.NezumiLog;
 import app.template.extension.zalo.buglog.Patch;
 import app.template.extension.zalo.ui.ZaloForm;
 import app.template.extension.zalo.ui.ZaloUi;
 
-/** The page behind the Status row: is the backup healthy, what is in the vault, and the details. Updates while open. */
+/**
+ * The page behind the "Backup vault" row: is the backup healthy, what the server holds, what is waiting and why. Mostly
+ * charts; a tap on one opens its files ({@link VaultFiles}). The status updates while open; the bucket is listed once.
+ */
 final class VaultDashboard {
     private static final long REFRESH_MS = 2_000;
-    private static final int DEV_TAPS = 7;
+    /** Rows in each "largest" chart. */
+    private static final int TOP = 5;
 
     private final Context context;
     private final boolean dark;
     private final boolean vi;
-    private final Runnable onDevMode;
-    private final Dialog page;
-    private final LinearLayout list;
+    private final VaultOverview overview;
+    final Dialog page;
+    final LinearLayout list;
+    private final Runnable refresh = this::refresh;
     private String shown;
-    private int taps;
-    private long firstTap;
+    /** Files were waiting in the last round. */
+    private boolean waiting;
+    /** A manual run was going on in the last round. */
+    private boolean backingUp;
+    /** Counts refreshes; only the newest one is shown. */
+    private int round;
+    private int month = VaultTotals.MONTHS - 1;
 
-    private VaultDashboard(Context context, String title, boolean dark, boolean vi, Runnable onDevMode) {
+    VaultDashboard(Context context, String title, boolean dark, boolean vi, Runnable onDevMode) {
         this.context = context;
         this.dark = dark;
         this.vi = vi;
-        this.onDevMode = onDevMode;
+        overview = new VaultOverview(context, dark, vi, onDevMode);
         page = ZaloUi.page(context, title, dark);
         list = page.findViewById(android.R.id.content).findViewWithTag("nezumi-list");
         int side = ZaloUi.px(context, 16);
@@ -45,189 +64,273 @@ final class VaultDashboard {
     static void show(Context context, String title, boolean dark, boolean vi, Runnable onDevMode, Runnable onClosed) {
         VaultDashboard dashboard = new VaultDashboard(context, title, dark, vi, onDevMode);
         dashboard.page.setOnDismissListener(dialog -> onClosed.run());
-        dashboard.page.show();
-        dashboard.page.getWindow().setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+        VaultViews.showPage(dashboard.page);
         dashboard.refresh();
+        dashboard.reload(false);
+    }
+
+    /** Lists the bucket again in the background; the page shows the last listing meanwhile. */
+    private void reload(boolean full) {
+        if (!VaultServices.active() || VaultCatalog.refreshing()) return;
+        VaultCatalog.refresh(context.getApplicationContext(), full, this::refreshNow);
+        refreshNow();
+    }
+
+    /** Right after a tap, without waiting for the next round. */
+    private void refreshNow() {
+        VaultServices.MAIN.removeCallbacks(refresh);
+        refresh();
     }
 
     private void refresh() {
+        if (!page.isShowing()) return;
+        int current = ++round;
         VaultServices.RESTORES.execute(() -> {
             VaultStatus status;
+            List<VaultEntry> objects = Collections.emptyList();
             try {
                 status = VaultStatus.load(context);
+                objects = VaultCatalog.entries(context);
             } catch (RuntimeException failure) {
                 NezumiLog.swallowedOnce(Patch.CHAT_FILE_KEEPER, "VaultDashboard", "status unavailable", failure);
                 status = null;
             }
             VaultStatus loaded = status;
+            List<VaultEntry> listed = objects;
             VaultServices.MAIN.post(() -> {
-                if (!page.isShowing()) return;
-                render(loaded);
-                VaultServices.MAIN.postDelayed(() -> {
-                    if (page.isShowing()) refresh();
-                }, REFRESH_MS);
+                // A tap started a newer round.
+                if (!page.isShowing() || current != round) return;
+                boolean running = VaultManualRun.running();
+                VaultManualRun.Outcome outcome = VaultManualRun.outcome();
+                if (backingUp && !running && outcome != null) {
+                    Toast.makeText(context, VaultManualRun.resultText(outcome, vi), Toast.LENGTH_LONG).show();
+                }
+                boolean ended = backingUp && !running;
+                backingUp = running;
+                render(loaded, listed);
+                VaultServices.MAIN.postDelayed(refresh, REFRESH_MS);
+                boolean wasWaiting = waiting;
+                waiting = loaded != null && loaded.pending > 0;
+                // A run ended or the last one just went up: count it below too.
+                if (ended || wasWaiting && loaded != null && !waiting) reload(false);
             });
         });
     }
 
-    private void render(VaultStatus status) {
+    void render(VaultStatus status, List<VaultEntry> objects) {
         if (status == null) {
             if (shown == null) list.addView(ZVaultSettings.small(context, dark,
                 vi ? "Không đọc được trạng thái" : "Status unavailable", 14));
             shown = "";
             return;
         }
-        VaultStatus.State state = status.state(System.currentTimeMillis());
-        String server = VaultConfig.hasCredentials(context)
-            ? ZVaultSettings.hostOf(VaultConfig.endpoint(context)) + " · " + VaultConfig.bucket(context)
-            : (vi ? "Chưa thiết lập" : "Not set up");
-        String[][] files = {
-            { vi ? "Dung lượng" : "Size", status.files == 0 ? "0 KB" : ZVaultSettings.formatSize(status.fileBytes) },
-            { vi ? "Đang chờ" : "Waiting", VaultStatus.number(status.pending, vi) },
-            status.lost == 0 ? null : new String[] { vi ? "Đã mất trước khi kịp sao lưu" : "Gone before the backup",
-                VaultStatus.number(status.lost, vi) },
-            { vi ? "Tải lên gần nhất" : "Last upload", VaultStatus.when(status.lastUpload, vi) },
-            status.backfillAt == 0 ? null : new String[] { vi ? "Quét tệp bị sót" : "Missed files scan",
-                "+" + VaultStatus.number(status.backfillAdded, vi) + " · " + VaultStatus.when(status.backfillAt, vi) },
-        };
-        String[][] messages = {
-            { vi ? "Sao lưu tin nhắn" : "Message backup", status.messagesOn ? (vi ? "Đang bật" : "On") : (vi ? "Đang tắt" : "Off") },
-            !status.messagesOn ? null : new String[] { vi ? "Lần chạy gần nhất" : "Last run", VaultStatus.when(status.messagesAt, vi) },
-        };
-        String[][] connection = {
-            { vi ? "Máy chủ" : "Server", server },
-            { vi ? "Mạng hiện tại" : "Network now", !status.online ? (vi ? "Không có mạng" : "Offline")
-                : status.wifi ? "Wi‑Fi" : (vi ? "Dữ liệu di động" : "Mobile data") },
-            { vi ? "Sao lưu qua" : "Backs up over", status.wifiOnly ? (vi ? "Chỉ Wi‑Fi" : "Wi‑Fi only")
-                : (vi ? "Mọi mạng" : "Any network") },
-        };
+        long now = System.currentTimeMillis();
+        VaultStatus.State state = status.state(now);
         String advice = status.advice(state, vi);
-        String content = state + advice + status.files + '/' + status.messages
-            + java.util.Arrays.deepToString(new Object[] { files, messages, connection });
+        boolean running = VaultManualRun.running();
+        int left = VaultManualRun.left();
+        boolean textOn = TextBackup.enabled(context);
+        String content = state + advice + status.setUp + textOn + running + left + status.files + '/' + Arrays.toString(status.waiting) + status.lost + '/' + month
+            + '/' + status.listedAt + '/' + objects.size() + status.listing + status.listError
+            + status.online + status.wifi + status.wifiOnly + status.server + status.messagesOn + status.messages + '/'
+            + status.backfillAdded + '/' + VaultLabels.ago(status.lastUpload) + VaultLabels.ago(status.messagesAt) + VaultLabels.ago(status.backfillAt);
         // Rebuilt only on a change, so that TalkBack keeps its place.
         if (content.equals(shown)) return;
         shown = content;
         list.removeAllViews();
-        list.addView(stateCard(state, advice));
-        LinearLayout totals = new LinearLayout(context);
-        totals.addView(total("file", status.files, vi ? "Tệp máy này đã tải lên" : "Files this phone uploaded"), half(0));
-        totals.addView(total("chat", status.messages, vi ? "Tin nhắn đã sao lưu" : "Messages backed up"), half(12));
-        list.addView(totals, below(12));
-        details(vi ? "Ảnh, video và tệp" : "Photos, videos and files", files);
-        details(vi ? "Tin nhắn" : "Messages", messages);
-        details(vi ? "Kết nối" : "Connection", connection);
-    }
-
-    private View stateCard(VaultStatus.State state, String advice) {
-        String icon;
-        int color;
-        switch (state) {
-            case INCOMPATIBLE:
-            case ERROR:
-                icon = "warning";
-                color = ZaloForm.ERROR_COLOR;
-                break;
-            case NOT_SET_UP:
-            case OVERDUE:
-                icon = "warning";
-                color = dark ? 0xFFF0A24A : 0xFFB25E00;
-                break;
-            case OK:
-                icon = "check_circle";
-                color = dark ? 0xFF4CC38A : 0xFF1B8A4B;
-                break;
-            case WORKING:
-                icon = "cloud_upload";
-                color = ZaloUi.accentColor(dark);
-                break;
-            default:
-                icon = "clock_1";
-                color = ZaloUi.accentColor(dark);
+        list.addView(overview.card(status, state, status.setUp ? backupButton(running, left, textOn) : null));
+        VaultTotals totals = status.listedAt == 0 ? null : VaultTotals.of(objects, now);
+        if (status.setUp || totals != null) storage(status, totals);
+        if (status.pending > 0) waiting(status);
+        if (totals != null && totals.files > 0) {
+            months(totals, now);
+            chats(totals);
+            largest(totals);
         }
-        int surface = ZaloUi.surface(context, dark);
-        LinearLayout card = card();
-        card.setGravity(Gravity.CENTER_VERTICAL);
-        card.setBackground(ZVaultSettings.rounded(ZVaultSettings.blend(color, surface, 0.12f), 14, context));
-        LinearLayout.LayoutParams tile = new LinearLayout.LayoutParams(ZaloUi.px(context, 44), ZaloUi.px(context, 44));
-        tile.rightMargin = ZaloUi.px(context, 14);
-        card.addView(ZVaultSettings.iconTile(context, icon, dark, 44, 14, ZVaultSettings.blend(color, surface, 0.22f), color, 24), tile);
-        LinearLayout texts = ZVaultSettings.titled(context, dark, VaultStatus.title(state, vi), advice, 17);
-        ((TextView) texts.getChildAt(1)).setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        card.addView(texts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        card.setOnClickListener(view -> countTap());
-        return card;
     }
 
-    private void countTap() {
-        long now = System.currentTimeMillis();
-        if (now - firstTap > 3000) {
-            firstTap = now;
-            taps = 0;
+    // ==================== charts ====================
+
+    /** What the bucket holds; before the first listing, or when the server refuses it, why there is nothing to show. */
+    private void storage(VaultStatus status, VaultTotals totals) {
+        boolean busy = status.listing;
+        LinearLayout card = section(vi ? "Dung lượng trên S3" : "Storage on S3", busy ? "…" : vi ? "Làm mới" : "Refresh",
+            busy ? null : () -> reload(true));
+        if (totals != null) {
+            TextView size = VaultViews.bold(VaultViews.text(context, dark,
+                totals.bytes == 0 ? "0 KB" : ZVaultSettings.formatSize(totals.bytes), 32));
+            card.addView(size);
+            card.addView(ZVaultSettings.small(context, dark, VaultLabels.count(totals.files, vi) + (vi ? " · cập nhật " : " · updated ")
+                + VaultStatus.when(status.listedAt, vi), 13));
         }
-        if (++taps < DEV_TAPS) return;
-        taps = 0;
-        onDevMode.run();
+        String error = status.listError;
+        if (!busy && error != null) {
+            TextView failed = VaultViews.text(context, dark, (vi ? "Không đọc được danh sách trên máy chủ: " : "Could not list the server: ")
+                + error + (!error.startsWith("access denied") ? "" : vi ? ". Khoá S3 cần quyền liệt kê (List) trên bucket."
+                    : ". The S3 key needs permission to list the bucket."), 13);
+            failed.setTextColor(ZaloForm.ERROR_COLOR);
+            failed.setPadding(0, ZaloUi.px(context, 6), 0, 0);
+            card.addView(failed);
+        } else if (totals == null) {
+            card.addView(ZVaultSettings.small(context, dark, vi ? "Đang đọc danh sách tệp trên máy chủ…" : "Listing the files on the server…", 13));
+        }
+        if (totals == null || totals.bytes == 0) return;
+        String[] names = VaultLabels.kindNames(vi);
+        String[] sizes = new String[names.length];
+        String[] labels = new String[names.length];
+        for (int index = 0; index < names.length; index++) {
+            if (totals.kinds[index] == 0) continue;
+            sizes[index] = ZVaultSettings.formatSize(totals.kinds[index]);
+            labels[index] = names[index] + ": " + sizes[index];
+        }
+        IntConsumer openKind = kind -> {
+            // Message packs are not files to look at or delete.
+            if (kind != VaultEntry.Kind.MESSAGES.ordinal()) files(VaultEntry.Kind.values()[kind], null);
+        };
+        LinearLayout.LayoutParams bar = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ZaloUi.px(context, 48));
+        bar.topMargin = ZaloUi.px(context, 14);
+        bar.bottomMargin = ZaloUi.px(context, 8);
+        card.addView(VaultCharts.split(context, totals.kinds, VaultCharts.kindColors(dark), labels, openKind), bar);
+        card.addView(VaultCharts.legend(context, dark, names, sizes, VaultCharts.kindColors(dark), openKind));
     }
 
-    private View total(String icon, long value, String label) {
-        LinearLayout card = card();
+    private void waiting(VaultStatus status) {
+        LinearLayout card = section((vi ? "Đang chờ sao lưu: " : "Waiting for backup: ") + VaultLabels.count(status.pending, vi), null, null);
+        String[] names = vi ? new String[] { "Chờ Zalo tải", status.online ? "Chờ Wi‑Fi" : "Chờ mạng", "Lỗi, thử lại", "Sắp tải lên" }
+            : new String[] { "Zalo download", status.online ? "Wi‑Fi" : "Connection", "Failed, retrying", "Next to upload" };
+        String[] counts = new String[names.length];
+        String[] labels = new String[names.length];
+        for (int index = 0; index < names.length; index++) {
+            if (status.waiting[index] == 0) continue;
+            counts[index] = VaultStatus.number(status.waiting[index], vi);
+            labels[index] = names[index] + ": " + counts[index];
+        }
+        LinearLayout.LayoutParams bar = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ZaloUi.px(context, 24));
+        bar.bottomMargin = ZaloUi.px(context, 6);
+        card.addView(VaultCharts.split(context, status.waiting, VaultCharts.waitingColors(dark), labels, null), bar);
+        card.addView(VaultCharts.legend(context, dark, names, counts, VaultCharts.waitingColors(dark), null));
+    }
+
+    /** "Back up now", with the progress of the run in its place while one goes on. */
+    private View backupButton(boolean running, int left, boolean textOn) {
+        LinearLayout box = new LinearLayout(context);
+        box.setOrientation(LinearLayout.VERTICAL);
+        TextView now = ZaloUi.button(context, !running ? (vi ? "Sao lưu ngay" : "Back up now")
+            : left == 0 ? (vi ? "Đang sao lưu…" : "Backing up…")
+            : vi ? "Đang sao lưu… còn " + VaultStatus.number(left, true) + " tệp"
+            : "Backing up… " + VaultStatus.number(left, false) + (left == 1 ? " file left" : " files left"), true, dark);
+        now.setGravity(Gravity.CENTER);
+        now.setEnabled(!running);
+        now.setAlpha(running ? 0.5f : 1);
+        now.setOnClickListener(view -> backUpNow());
+        box.addView(now, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        if (!textOn) {
+            TextView note = ZVaultSettings.small(context, dark, vi ? "Tin nhắn: đang tắt" : "Messages: off", 12);
+            note.setGravity(Gravity.CENTER);
+            note.setPadding(0, ZaloUi.px(context, 4), 0, 0);
+            box.addView(note);
+        }
+        return box;
+    }
+
+    private void backUpNow() {
+        if (!VaultServices.online(context)) {
+            Toast.makeText(context, vi ? "Không có mạng" : "No connection", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (!VaultConfig.wifiOnly(context) || VaultServices.onWifi(context)) {
+            runNow(false);
+            return;
+        }
+        boolean textOn = TextBackup.enabled(context);
+        ZaloUi.confirm(context, dark, vi ? "Dùng dữ liệu di động?" : "Use mobile data?",
+            vi ? "Bạn đang bật “Chỉ sao lưu qua Wi‑Fi”. Cho phép tải lên " + (textOn ? "tin nhắn, " : "")
+                + "tệp đang chờ và tệp bị sót tìm được khi quét qua dữ liệu di động, chỉ lần này?"
+                : "“Wi‑Fi only” is on. Upload " + (textOn ? "messages, " : "")
+                + "waiting files and missed files found by the scan over mobile data, just this once?",
+            vi ? "Chờ Wi‑Fi" : "Wait for Wi‑Fi", vi ? "Dùng lần này" : "Use it once", () -> { }, () -> runNow(true));
+    }
+
+    private void runNow(boolean mobileData) {
+        VaultWorker.runNow(mobileData);
+        backingUp = true;
+        refreshNow();
+    }
+
+    private void months(VaultTotals totals, long now) {
+        LinearLayout card = section(vi ? "Tải lên theo tháng" : "Uploaded per month", null, null);
+        String[] names = new String[VaultTotals.MONTHS];
+        for (int index = 0; index < names.length; index++) {
+            Calendar calendar = Calendar.getInstance();
+            calendar.setTimeInMillis(now);
+            // The first of the month: every month has one.
+            calendar.set(Calendar.DAY_OF_MONTH, 1);
+            calendar.add(Calendar.MONTH, index - names.length + 1);
+            names[index] = vi ? "T" + (calendar.get(Calendar.MONTH) + 1)
+                : new SimpleDateFormat("MMM", Locale.US).format(calendar.getTime());
+        }
+        card.addView(VaultCharts.columns(context, dark, totals.months, names, VaultCharts.kindColors(dark), month, tapped -> {
+            month = tapped;
+            refreshNow();
+        }));
+    }
+
+    private void chats(VaultTotals totals) {
+        if (totals.chats.isEmpty()) return;
+        LinearLayout card = section(vi ? "Hội thoại chiếm nhiều nhất" : "Largest conversations", null, null);
+        List<Map.Entry<String, long[]>> chats = new ArrayList<>(totals.chats.entrySet());
+        Collections.sort(chats, (a, b) -> Long.compare(VaultTotals.sum(b.getValue()), VaultTotals.sum(a.getValue())));
+        long max = VaultTotals.sum(chats.get(0).getValue());
+        for (Map.Entry<String, long[]> chat : chats.subList(0, Math.min(TOP, chats.size()))) {
+            String name = null;
+            for (VaultEntry entry : totals.largest) {
+                if (chat.getKey().equals(entry.owner)) {
+                    name = VaultLabels.chatName(entry, vi);
+                    break;
+                }
+            }
+            card.addView(VaultCharts.row(context, dark, name, chat.getValue(), max, VaultCharts.kindColors(dark),
+                () -> files(null, chat.getKey())));
+        }
+    }
+
+    private void largest(VaultTotals totals) {
+        LinearLayout card = section(vi ? "Tệp lớn nhất" : "Largest files", vi ? "Xem tất cả" : "See all", () -> files(null, null));
+        long max = totals.largest.get(0).size;
+        for (VaultEntry entry : totals.largest.subList(0, Math.min(TOP, totals.largest.size()))) {
+            long[] values = new long[VaultEntry.Kind.values().length];
+            values[entry.kind().ordinal()] = entry.size;
+            card.addView(VaultCharts.row(context, dark, entry.fileName(null), values, max, VaultCharts.kindColors(dark),
+                () -> VaultPreview.show(context, entry, dark, vi, this::refreshNow)));
+        }
+    }
+
+    private void files(VaultEntry.Kind kind, String owner) {
+        VaultFiles.show(context, dark, vi, kind, owner, this::refreshNow);
+    }
+
+    // ==================== pieces ====================
+
+    /** Adds a card with a title and, on the right, an optional action. */
+    private LinearLayout section(String title, String action, Runnable onAction) {
+        LinearLayout card = VaultViews.card(context, dark);
         card.setOrientation(LinearLayout.VERTICAL);
-        int accent = ZaloUi.accentColor(dark);
-        card.addView(ZVaultSettings.iconTile(context, icon, dark, 32, 10,
-            ZVaultSettings.blend(accent, ZaloUi.surface(context, dark), 0.12f), accent, 18),
-            new LinearLayout.LayoutParams(ZaloUi.px(context, 32), ZaloUi.px(context, 32)));
-        TextView number = ZaloUi.text(context, VaultStatus.number(value, vi), dark);
-        number.setTextSize(TypedValue.COMPLEX_UNIT_SP, 26);
-        number.setTypeface(Typeface.create(number.getTypeface(), Typeface.BOLD));
-        number.setPadding(0, ZaloUi.px(context, 10), 0, 0);
-        card.addView(number);
-        card.addView(ZVaultSettings.small(context, dark, label, 13));
-        return card;
-    }
-
-    /** A heading and a card of label/value lines; null lines are left out. */
-    private void details(String title, String[][] lines) {
-        TextView heading = ZVaultSettings.section(context, dark, title);
-        heading.setPadding(ZaloUi.px(context, 4), ZaloUi.px(context, 20), 0, ZaloUi.px(context, 8));
-        list.addView(heading);
-        LinearLayout card = card();
-        card.setOrientation(LinearLayout.VERTICAL);
-        int side = ZaloUi.px(context, 16);
-        card.setPadding(side, ZaloUi.px(context, 6), side, ZaloUi.px(context, 6));
-        for (String[] line : lines) {
-            if (line == null) continue;
-            LinearLayout row = new LinearLayout(context);
-            row.setPadding(0, ZaloUi.px(context, 9), 0, ZaloUi.px(context, 9));
-            TextView label = ZVaultSettings.small(context, dark, line[0], 14);
-            label.setPadding(0, 0, ZaloUi.px(context, 16), 0);
-            row.addView(label);
-            TextView value = ZaloUi.text(context, line[1], dark);
-            value.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-            value.setGravity(Gravity.END);
-            row.addView(value, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-            card.addView(row);
+        LinearLayout head = new LinearLayout(context);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        head.setPadding(0, 0, 0, ZaloUi.px(context, 8));
+        head.addView(VaultViews.bold(VaultViews.text(context, dark, title, 14)),
+            new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        if (action != null) {
+            TextView button = VaultViews.text(context, dark, action, 14);
+            button.setTextColor(ZaloUi.accentColor(dark));
+            button.setGravity(Gravity.CENTER_VERTICAL);
+            button.setMinHeight(ZaloUi.px(context, 40));
+            button.setPadding(ZaloUi.px(context, 12), 0, 0, 0);
+            head.addView(button);
+            if (onAction != null) head.setOnClickListener(view -> onAction.run());
         }
-        list.addView(card, below(0));
-    }
-
-    private LinearLayout card() {
-        LinearLayout card = new LinearLayout(context);
-        int padding = ZaloUi.px(context, 16);
-        card.setPadding(padding, padding, padding, padding);
-        card.setBackground(ZVaultSettings.rounded(ZaloUi.surface(context, dark), 14, context));
+        card.addView(head);
+        list.addView(card, VaultViews.below(context, 12));
         return card;
-    }
-
-    private LinearLayout.LayoutParams half(int leftDp) {
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1);
-        params.leftMargin = ZaloUi.px(context, leftDp);
-        return params;
-    }
-
-    private LinearLayout.LayoutParams below(int topDp) {
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-            ViewGroup.LayoutParams.WRAP_CONTENT);
-        params.topMargin = ZaloUi.px(context, topDp);
-        return params;
     }
 }

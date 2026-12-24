@@ -20,12 +20,12 @@ private const val EXTENSION_CLASS = "Lapp/laftel/extension/settings/PatchSetting
  * "오픈소스 라이센스" row of Laftel's settings screen (SettingMenu) into "패치 설정".
  *
  * The row's onPress becomes `Linking.openURL.bind(Linking, "NOTICE")`: RN's Linking (metro module
- * 454) calls the IntentAndroid TurboModule with exactly one argument, so the Pressable event is
+ * 454 in 3.124.0, 453 in 3.126.0) calls the IntentAndroid TurboModule with exactly one argument, so the Pressable event is
  * dropped. IntentModule.openURL is hooked below to open the native patch settings screen for
  * "NOTICE". The license page moves into the patch settings screen.
  *
- * The row's label comes from a different literal than the license screen's header (they shared
- * s24285), so that header keeps "오픈소스 라이센스". The license screen has no deep link, so one
+ * The row's label comes from a different literal than the license screen's header (both show
+ * the same string: s24285, s24315 in 3.126.0), so that header keeps "오픈소스 라이센스". The license screen has no deep link, so one
  * existing deep link path is pointed at it (TEMPORARY choice: inventory/shorts, findings §8.2);
  * the patch settings screen's license row opens that path.
  *
@@ -33,6 +33,27 @@ private const val EXTENSION_CLASS = "Lapp/laftel/extension/settings/PatchSetting
  * Evidence: docs/analysis/findings/2026-12-15-patch-settings.md.
  */
 private val SETTINGS_ROW_PATTERNS: Map<String, Set<Pair<String, String>>> = mapOf(
+    "3.126.0" to setOf(
+        // SettingMenu (function #26414) @42..@88, abs 0x79ab94: as 3.124.0 below, with LoadConstInt r5, 453;
+        // r3 = require, r0 = undefined, r17 = the callback. Filler on dead r8 (r9 is live here).
+        "5E 05 02 07 6E 05 03 00 05 45 05 05 01 D9 BD 6C 05 05 00 3B 05 09 02 44 06 05 02 F4 09 05 01 00 " +
+            "5A 05 04 00 84 04 0E CA 95 6F 11 06 00 04 05" to
+            "8C 05 C5 01 00 00 6E 05 03 00 05 44 05 05 0C 6A 45 06 05 01 7D 78 44 04 06 02 53 90 07 77 7E 6F " +
+                "11 04 06 05 07 93 08 93 08 93 08 93 08 93 08",
+        // SettingMenu @593, abs 0x79adbb: row object {text, onPress} (shape 5273), values 210724
+        // ([s24315 "오픈소스 라이센스", null]) -> 199292 ([s24328, null]).
+        "02 0C 99 14 00 00 24 37 03 00 52 0C 11 01" to
+            "02 0C 99 14 00 00 7C 0A 03 00 52 0C 11 01",
+        // String table entries s24327..s24329 @0xcb940: length of s24328 11 -> 5.
+        "61 8A 48 1D D5 8A 48 0B 01 8B 48 06" to
+            "61 8A 48 1D D5 8A 48 05 01 8B 48 06",
+        // s24328 storage @0x32ed86 (UTF-16LE, not shared): "스펙 URL 덮어쓰기" -> "패치 설정" + unused tail.
+        "A4 C2 99 D3 20 00 55 00 52 00 4C 00 20 00 6E B3 B4 C5 F0 C4 30 AE" to
+            "28 D3 58 CE 20 00 24 C1 15 C8 4C 00 20 00 6E B3 B4 C5 F0 C4 30 AE",
+        // deepLinkConfig @440, abs 0x4cdf1c: key "MyShorts" -> s18001 "WebSoftwareLicenseScreen".
+        "45 08 07 0F A4 8B 02 07 BB 04 00 00 3C 7E 02 00" to
+            "90 08 51 46 93 00 02 07 BB 04 00 00 3C 7E 02 00",
+    ),
     "3.124.0" to setOf(
         // SettingMenu (function #26140) @42..@88, abs 0x7914bb: useClearCache() + useCallback(navigate
         // "WebSoftwareLicenseScreen") -> LoadConstInt r6,454; Call2 r6,r4(require),r1,r6; GetByIdShort r6,"default";
@@ -124,8 +145,7 @@ val patchSettingsScreenPatch = patch(
         "패치 설정 안의 '오픈소스 라이센스' 항목은 라프텔의 라이센스 화면을 엽니다. " +
         "이를 위해 나의 보관함의 루프 화면으로 가는 외부 링크가 라이센스 화면으로 바뀝니다. " +
         "패치 설정 항목이 덮어쓰이지 않도록 라프텔 앱 내부 업데이트(CodePush)를 끕니다. Play 스토어 업데이트와는 관계없습니다.",
-    // Side effect: no CodePush OTA updates. Patches with switches add this screen themselves.
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_LAFTEL)
     dependsOn(patchSettingsPatch)

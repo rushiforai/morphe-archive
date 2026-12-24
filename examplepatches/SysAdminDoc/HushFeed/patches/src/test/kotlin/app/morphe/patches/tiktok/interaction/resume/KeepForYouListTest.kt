@@ -10,6 +10,8 @@ import app.morphe.classesOf
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.tiktok.feedfilter.FeedCheckLoadMoreFingerprint
+import app.morphe.patches.tiktok.feedfilter.MainFeedResponseFingerprint
+import app.morphe.patches.tiktok.interaction.cleardisplay.FeedPagerPageSelectedFingerprint
 import app.morphe.patches.tiktok.interaction.offlinevideos.FeedPlayerTasksFingerprint
 import app.morphe.patches.tiktok.interaction.offlinevideos.FeedRequestFingerprint
 import app.morphe.patches.tiktok.interaction.offlinevideos.FeedStrategyFingerprint
@@ -25,6 +27,7 @@ import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
@@ -71,7 +74,37 @@ class KeepForYouListTest {
             val byType = classes.associateBy { it.type }
             val stockRequest = classes.the(FeedCacheRequestFingerprint, version)
             val request = MutableMethod(stockRequest)
-            prepareKeepForYouList(load, take, delivery, move, request)()
+            val stockStash = classes.the(UnwatchedFeedStashFingerprint, version)
+            val stash = MutableMethod(stockStash)
+            val stockPager = classes.the(FeedPagerPageSelectedFingerprint, version)
+            val pager = MutableMethod(stockPager)
+            val stockFetch = classes.the(MainFeedResponseFingerprint, version)
+            val fetch = MutableMethod(stockFetch)
+            prepareKeepForYouList(load, take, delivery, move, request, stash, pager, fetch)()
+
+            // The pull type is the request's second number, as TikTok's own constructor takes them,
+            // and it's read before anything else runs.
+            val asking = stockFetch.parameterTypes.single().toString()
+            val fetchCode = fetch.code()
+            val pull = fetchCode[0].getReference<FieldReference>()!!
+            assertEquals(Opcode.IGET, fetchCode[0].opcode)
+            assertEquals(asking, pull.definingClass)
+            assertEquals("$extension->asks(I)V", fetchCode[1].getReference<MethodReference>()?.smali())
+            assertEquals(stockFetch.code().map { it.opcode.kind() }, fetchCode.drop(2).map { it.opcode.kind() })
+            val constructor = byType.getValue(asking).methods.single {
+                it.name == "<init>" && it.parameterTypes.take(2).map(CharSequence::toString) == listOf("I", "I")
+            }
+            val second = constructor.implementation!!.registerCount -
+                constructor.parameterTypes.sumOf { if (it.toString() in listOf("J", "D")) 2 as Int else 1 } + 1
+            val stores = constructor.code().first {
+                it.opcode == Opcode.IPUT && it.getReference<FieldReference>()?.name == pull.name
+            }
+            assertEquals("$version: not the second number", second, (stores as TwoRegisterInstruction).registerA)
+
+            // Every feed's pager, before TikTok decides whether to tell its listeners.
+            val pagerCode = pager.code()
+            assertEquals("$extension->pageSelected()V", pagerCode[0].getReference<MethodReference>()?.smali())
+            assertEquals(stockPager.code().map { it.opcode.kind() }, pagerCode.drop(1).map { it.opcode.kind() })
 
             val loadCode = load.code()
             assertEquals("$extension->replacesColdStart()Z", loadCode[0].getReference<MethodReference>()?.smali())
@@ -136,7 +169,35 @@ class KeepForYouListTest {
                 requestCode.subList(again + 4, again + 6).map { it.getReference<FieldReference>()!!.name }.toSet())
             assertEquals(2, set.size)
 
-            for ((stock, patched) in listOf(stockLoad to load, stockTake to take, stockDelivery to delivery, stockRequest to request)) {
+            // The videos nobody saw stay out of TikTok's stash, before the method keeps any of them.
+            val stashCode = stash.code()
+            assertEquals("$extension->keepsItsOwn(Ljava/lang/Object;)Z", stashCode[0].getReference<MethodReference>()?.smali())
+            assertEquals("$version: the list it was handed", stockStash.implementation!!.registerCount - 1,
+                (stashCode[0] as FiveRegisterInstruction).registerC)
+            assertEquals(listOf(Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.RETURN_VOID), stashCode.subList(1, 4).map { it.opcode })
+            assertEquals("no: TikTok's own first instruction", 4,
+                (stashCode[2] as BuilderOffsetInstruction).target.location.index)
+            assertEquals(stockStash.code().map { it.opcode }, stashCode.drop(4).map { it.opcode })
+            // For You's close is what fills it, and every other caller only empties it.
+            val holder = byType.getValue(stockStash.definingClass)
+            val writes = classes.flatMap { it.methods }.filter { method ->
+                method.implementation?.instructions?.any { call ->
+                    call.getReference<MethodReference>()?.let {
+                        it.name == stockStash.name && it.definingClass in holder.interfaces &&
+                            it.parameterTypes.map(CharSequence::toString) == stockStash.parameterTypes.map(CharSequence::toString)
+                    } == true
+                } == true
+            }
+            val closing = writes.filter { method ->
+                method.code().any {
+                    it.opcode == Opcode.IPUT_BOOLEAN && it.getReference<FieldReference>()?.name == "isFromUnusedFeed"
+                }
+            }
+            assertEquals("$version: who fills the stash", listOf("Lcom/ss/android/ugc/aweme/feed/ui/FeedRecommendFragment;->onDestroyView"),
+                closing.map { "${it.definingClass}->${it.name}" })
+
+            for ((stock, patched) in listOf(stockLoad to load, stockTake to take, stockDelivery to delivery,
+                stockRequest to request, stockStash to stash)) {
                 assertEquals("$version: ${stock.name} takes what its registers hold",
                     BridgeTypeFlow.check(stock).map { it.message }, BridgeTypeFlow.check(patched).map { it.message })
             }
@@ -157,6 +218,9 @@ class KeepForYouListTest {
                         delivery,
                         classes.the(FeedPanelMoveFingerprint, version),
                         MutableMethod(classes.the(FeedCacheRequestFingerprint, version)),
+                        MutableMethod(classes.the(UnwatchedFeedStashFingerprint, version)),
+                        MutableMethod(classes.the(FeedPagerPageSelectedFingerprint, version)),
+                        MutableMethod(classes.the(MainFeedResponseFingerprint, version)),
                     )()
                 }
                 val preload = {

@@ -1,3 +1,39 @@
+## [1.16.1](https://github.com/HaiGH-Space/morphe-patches/compare/v1.16.0...v1.16.1) (2026-12-24)
+
+### 🐛 Bug Fixes
+
+* **Money Lover:** Add range for target versions ([ff8b544](https://github.com/HaiGH-Space/morphe-patches/commit/ff8b544e3e1b07d27fbcd9907d21b8f30495d8dc))
+
+## [1.16.0](https://github.com/HaiGH-Space/morphe-patches/compare/v1.15.0...v1.16.0) (2026-12-23)
+
+### ✨ New Features
+
+* **Money Lover:** Support login google via MicroG RE ([d16c322](https://github.com/HaiGH-Space/morphe-patches/commit/d16c322ad8a337710c6c2f8f3e82ed109688e5aa))
+* **Money Lover:** Unlocks local Premium features ([95893cd](https://github.com/HaiGH-Space/morphe-patches/commit/95893cd93970e5f9403183fe6010e17079b4a696))
+* **Payback 3:** add ad removal and get money auto by ads ([2cd6548](https://github.com/HaiGH-Space/morphe-patches/commit/2cd654815d430dc9e76e2dc40f2b60fa1f355209))
+* **Tiimo:** Support login google via MicroG and unlock subscription ([b52fe59](https://github.com/HaiGH-Space/morphe-patches/commit/b52fe59f19e0d91708fe1e6890f80c86517833c6))
+
+### 🐛 Bug Fixes
+
+* **Payback 3:** Update infinite money, fix the issue with continuous currency updates in the game ([25c1a6f](https://github.com/HaiGH-Space/morphe-patches/commit/25c1a6f062d5af62b7d293392643160378ab99a2))
+
+### 🚀 Updated App Support
+
+* **Money Lover:** Support any version by make fingerprints dynamic ([8916359](https://github.com/HaiGH-Space/morphe-patches/commit/891635949422dc6208a5ef79186e7c7da3768ac3))
+
+## [1.16.0-dev.2](https://github.com/HaiGH-Space/morphe-patches/compare/v1.16.0-dev.1...v1.16.0-dev.2) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* **Payback 3:** Update infinite money, fix the issue with continuous currency updates in the game ([25c1a6f](https://github.com/HaiGH-Space/morphe-patches/commit/25c1a6f062d5af62b7d293392643160378ab99a2))
+
+## [1.16.0-dev.1](https://github.com/HaiGH-Space/morphe-patches/compare/v1.15.0...v1.16.0-dev.1) (2026-12-22)
+
+### ✨ New Features
+
+* **Payback 3:** add ad removal and get money auto by ads ([2cd6548](https://github.com/HaiGH-Space/morphe-patches/commit/2cd654815d430dc9e76e2dc40f2b60fa1f355209))
+* **Tiimo:** Support login google via MicroG and unlock subscription ([b52fe59](https://github.com/HaiGH-Space/morphe-patches/commit/b52fe59f19e0d91708fe1e6890f80c86517833c6))
+
 ## [1.15.0](https://github.com/HaiGH-Space/morphe-patches/compare/v1.14.1...v1.15.0) (2026-12-22)
 
 ### ✨ New Features

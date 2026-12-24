@@ -142,8 +142,8 @@ public final class SavedOnMap {
 
     private static boolean isNavActiveNow() {
         return MobileSpeedCameras.isNavOrDebugActive()
-                || (Shapes.NAV_CAM != null && Shapes.navShared() != null)
-                || (Shapes.navCamAt > 0L && (SystemClock.uptimeMillis() - Shapes.navCamAt) < 25_000L);
+                || (Shapes.speedCamerasPatched() && SpeedCameras.navigatingNow())
+                || (Shapes.navCamAt > 0L && (SystemClock.uptimeMillis() - Shapes.navCamAt) < 10_000L);
     }
 
     private static boolean isRoutePreviewActiveNow() {
@@ -157,12 +157,39 @@ public final class SavedOnMap {
         }
     }
 
+    /** Clears Maps route-drawn tracking when transitioning back to the main browse map. */
+    static boolean clearRouteDrawn() {
+        boolean changed;
+        synchronized (routeOnly) {
+            changed = !routeOnly.isEmpty();
+            routeOnly.clear();
+        }
+        if (changed) {
+            refresh();
+        }
+        return changed;
+    }
+
+    /** True if any tracked generator is disabled while main-map, route, or nav pins should be shown. */
+    static boolean hasDisabledLiveGenerator() {
+        if (!shouldKeepGeneratorEnabledNow()) return false;
+        List<Object> live = liveGenerators();
+        if (live.isEmpty()) return false;
+        synchronized (routeOnly) {
+            for (int i = 0; i < live.size(); i++) {
+                if (!generatorsOn.contains(live.get(i))) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     /**
      * Whether PersonalPlaceLabelGenerator must stay enabled whenever a route is drawn.
-     * Deliberately NOT gated on Steer.isPublicTransportSuppressed(): if visible() ever returned false,
-     * Maps would call owner.disable() and switching back to Driving / starting Navigation could never
-     * re-enable the generator via uaRefresh(). Instead, withLocal() simply outputs zero warning pins
-     * while public transport is suppressed.
+     * Deliberately NOT gated on transit/mode state: if visible() ever returned false, Maps would
+     * call owner.disable() and switching back to the main map could leave the generator disabled.
+     * Map pins act as a standard map layer across browse/preview/transit modes.
      */
     private static boolean keepGeneratorEnabledOnRoute() {
         return (Shapes.mobileSpeedCamerasPatched() && MobileSpeedCameras.ON
@@ -189,6 +216,16 @@ public final class SavedOnMap {
                 || (isRoutePreviewActiveNow() && shouldForceRoutePreviewMarkers());
     }
 
+    private static boolean shouldKeepGeneratorEnabledNow() {
+        if (isNavActiveNow()) {
+            return shouldForceNavMarkers();
+        }
+        if (isRoutePreviewActiveNow()) {
+            return shouldForceRoutePreviewMarkers();
+        }
+        return keepGeneratorEnabledOnRoute() || Shapes.localSavedPatched();
+    }
+
     /** Called after PersonalPlaceLabelGenerator construction so nav/preview instances are captured immediately. */
     public static void registerGenerator(Object labels) {
         try {
@@ -206,25 +243,49 @@ public final class SavedOnMap {
      * owner.disable(), while recording the generator in routeOnly so withLocal() strips personal saved places.
      */
     public static boolean visible(Object labels, boolean wanted) {
-        if (labels == null) return wanted;
+        if (labels == null) {
+            if (!wanted) return false;
+            try {
+                boolean hadRoute = clearRouteDrawn();
+                if (Shapes.flockAvoidPatched() || Shapes.mobileSpeedCamerasPatched()) {
+                    Steer.onRouteClosedByMaps();
+                } else if (hadRoute) {
+                    refresh();
+                }
+            } catch (Throwable t) {
+                android.util.Log.w("UA", "saved places on the map", t);
+            }
+            return true;
+        }
         try {
             trackGenerator(labels);
             boolean changed;
             synchronized (routeOnly) {
                 if (wanted) {
-                    changed = routeOnly.remove(labels);
+                    changed = !routeOnly.isEmpty();
+                    routeOnly.clear();
                 } else if (keepGeneratorEnabledOnRoute()) {
                     changed = routeOnly.add(labels);
                 } else {
-                    routeOnly.remove(labels);
+                    changed = routeOnly.remove(labels);
+                    if (changed) {
+                        refresh();
+                    }
+                    if (Shapes.flockAvoidPatched() || Shapes.mobileSpeedCamerasPatched()) {
+                        Steer.onRouteDrawnByMaps();
+                    }
                     return false;
                 }
             }
             if (changed) {
                 refresh();
             }
-            if ((changed || !wanted) && Shapes.flockAvoidPatched()) {
-                Steer.refreshTransitState();
+            if (Shapes.flockAvoidPatched() || Shapes.mobileSpeedCamerasPatched()) {
+                if (wanted) {
+                    Steer.onRouteClosedByMaps();
+                } else {
+                    Steer.onRouteDrawnByMaps();
+                }
             }
             return true;
         } catch (Throwable t) {
@@ -233,10 +294,10 @@ public final class SavedOnMap {
         }
     }
 
-    /** From uaRefresh(): returns true if the generator was disabled while Navigation/route pins need it ON. */
+    /** From uaRefresh(): returns true if the generator was disabled while main/route/nav pins need it ON. */
     public static boolean needsEnable(Object labels) {
         if (labels == null) return false;
-        if (!shouldForceKeepShownNow()) return false;
+        if (!shouldKeepGeneratorEnabledNow()) return false;
         synchronized (routeOnly) {
             return !generatorsOn.contains(labels);
         }
@@ -283,11 +344,10 @@ public final class SavedOnMap {
             synchronized (routeOnly) {
                 route = routeOnly.contains(labels);
             }
-            boolean suppressTraps = Steer.isPublicTransportSuppressed();
             List<Object> mine = !route && Shapes.localSavedPatched() ? localPlaces() : Collections.emptyList();
-            List<Object> cameras = !suppressTraps && Shapes.speedCamerasPatched() ? SpeedCameras.mapItems() : Collections.emptyList();
-            List<Object> mobile = !suppressTraps && Shapes.mobileSpeedCamerasPatched() ? MobileSpeedCameras.mapItems() : Collections.emptyList();
-            List<Object> waze = !suppressTraps && Shapes.wazeAlertsPatched() ? WazeAlerts.mapItems() : Collections.emptyList();
+            List<Object> cameras = Shapes.speedCamerasPatched() ? SpeedCameras.mapItems() : Collections.emptyList();
+            List<Object> mobile = Shapes.mobileSpeedCamerasPatched() ? MobileSpeedCameras.mapItems() : Collections.emptyList();
+            List<Object> waze = Shapes.wazeAlertsPatched() ? WazeAlerts.mapItems() : Collections.emptyList();
 
             List<Object> maps = new ArrayList<>();
             synchronized (oursByGenerator) {
@@ -330,7 +390,7 @@ public final class SavedOnMap {
 
     /** Ensures live nav/preview generators are refreshed if they currently hold zero synthetic items. */
     static void refreshIfEmptyInNav() {
-        if (!shouldForceKeepShownNow() || Steer.isPublicTransportSuppressed()) return;
+        if (!shouldForceKeepShownNow()) return;
         List<Object> live = liveGenerators();
         for (int i = 0; i < live.size(); i++) {
             if (isOursEmpty(live.get(i))) {

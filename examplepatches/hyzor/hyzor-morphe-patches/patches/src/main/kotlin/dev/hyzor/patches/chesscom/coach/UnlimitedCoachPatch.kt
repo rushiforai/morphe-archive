@@ -7,7 +7,7 @@
 
 package dev.hyzor.patches.chesscom.coach
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -34,7 +34,7 @@ val unlimitedCoachPatch = patch(
         // a suspend function is a normal (non-suspended) completion, so the caller
         // (CoachGameSetupViewModel.resolveQuota) resumes synchronously with the result.
         CoachQuotaCanStartFingerprint.method.apply {
-            addInstructionsWithLabels(
+            addInstructions(
                 0,
                 """
                     invoke-static { }, $COACH->enabled()Z
@@ -50,7 +50,7 @@ val unlimitedCoachPatch = patch(
         // coachedGameReachedQuotaThreshold(): do not record the game locally and do not send
         // StartedGameAgainstCoach, so playing a coach game never uses up the daily free game.
         CoachQuotaConsumeFingerprint.method.apply {
-            addInstructionsWithLabels(
+            addInstructions(
                 0,
                 """
                     invoke-static { }, $COACH->enabled()Z

@@ -78,6 +78,7 @@ import kotlin.io.path.invariantSeparatorsPathString
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * Patches a real stock build the way a user gets it and checks the extension came through as it was built. A patch that
@@ -98,13 +99,13 @@ class WholePatchTest {
         REMOVE_CONTACT_START, SCHEDULED_SENDS, SCHEDULED_SEND_TEXT,
     ) + PINNED_BAR_STUBS + UNSEND_MORE_STUBS
 
-    @Test fun theDefaultPatchesLeaveTheExtensionAsBuilt(@TempDir temporary: Path) =
+    @Tag("native") @Test fun theDefaultPatchesLeaveTheExtensionAsBuilt(@TempDir temporary: Path) =
         assertExtensionAsBuilt(temporary, patches().filterTo(mutableSetOf()) { it.default }, intendedWrites)
 
-    @Test fun aCloneLeavesTheExtensionAsBuilt(@TempDir temporary: Path) =
+    @Tag("native") @Test fun aCloneLeavesTheExtensionAsBuilt(@TempDir temporary: Path) =
         assertExtensionAsBuilt(temporary, withDefaults("Clone install under another package name"), intendedWrites)
 
-    @Test fun gmsCoreAndASpoofedVersionLeaveTheExtensionAsBuilt(@TempDir temporary: Path) =
+    @Tag("native") @Test fun gmsCoreAndASpoofedVersionLeaveTheExtensionAsBuilt(@TempDir temporary: Path) =
         assertExtensionAsBuilt(temporary, withDefaults("GmsCore support", "Spoof package version"), intendedWrites + GMS_CORE_BUNDLED)
 
     /**
@@ -112,10 +113,10 @@ class WholePatchTest {
      * the extension that route too. Its key took a branch of its own that only the shared default branch wrote routes
      * after, and the route stayed empty unless another control that shares the hooks was selected with it.
      */
-    @Test fun aMessageLogOnItsOwnHandsTheExtensionTheHiddenChatRoute(@TempDir temporary: Path) {
+    @Tag("native") @Test fun aMessageLogOnItsOwnHandsTheExtensionTheHiddenChatRoute(@TempDir temporary: Path) {
         val root = System.getenv("HUSH_NATIVE_FIXTURES")
         assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apk = File(root!!, "messenger-590.0-348023504.apk")
+        val apk = File(root!!, "messenger-591.1-348119500.apk")
         assertTrue(apk.isFile, "$apk is missing")
         Patcher(PatcherConfig(apk, temporary.resolve("patcher").toFile())).use { patcher ->
             patcher += setOf(keepMessageLogPatch)
@@ -138,7 +139,7 @@ class WholePatchTest {
     private fun assertExtensionAsBuilt(temporary: Path, patches: Set<Patch>, intended: Set<String>) {
         val root = System.getenv("HUSH_NATIVE_FIXTURES")
         assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apk = File(root!!, "messenger-590.0-348023504.apk")
+        val apk = File(root!!, "messenger-591.1-348119500.apk")
         assertTrue(apk.isFile, "$apk is missing")
         // The built dex also carries framework classes it was compiled against (android/speech/RecognitionSupportCallback),
         // which aren't the extension's own code.

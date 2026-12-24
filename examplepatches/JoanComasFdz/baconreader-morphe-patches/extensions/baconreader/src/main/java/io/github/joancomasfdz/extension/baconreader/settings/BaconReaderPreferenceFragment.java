@@ -115,6 +115,11 @@ public class BaconReaderPreferenceFragment extends PreferenceFragment {
                 accountColors.addPreference(switchPreference(context, Settings.ACCOUNT_COLORS));
             }
 
+            PreferenceCategory christmas = category(screen, "revanced_settings_baconreader_screen_7_christmas_title");
+            if (IncludedPatches.christmasTheme()) {
+                christmas.addPreference(listPreference(context, Settings.CHRISTMAS_THEME, 3));
+            }
+
             PreferenceCategory backup = category(screen, "revanced_settings_baconreader_screen_6_backup_title");
             if (IncludedPatches.exportAndImportSettings()) {
                 backup.addPreference(actionPreference(context, "revanced_baconreader_export_settings",
@@ -131,7 +136,7 @@ public class BaconReaderPreferenceFragment extends PreferenceFragment {
             about.addPreference(version);
 
             // Sections without settings, because their patches were not applied.
-            for (PreferenceCategory category : new PreferenceCategory[]{images, links, comments, chat, accountColors, backup}) {
+            for (PreferenceCategory category : new PreferenceCategory[]{images, links, comments, chat, accountColors, christmas, backup}) {
                 if (category.getPreferenceCount() == 0) screen.removePreference(category);
             }
 

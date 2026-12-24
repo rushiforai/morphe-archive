@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "patches": [
     {
       "name": "Always use Phoenix",
@@ -20,7 +20,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "359.20 - Stable",
+              "version": "359.24 - Stable",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 24,
@@ -49,7 +49,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "359.20 - Stable",
+              "version": "359.24 - Stable",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 24,
@@ -78,7 +78,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "359.20 - Stable",
+              "version": "359.24 - Stable",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 24,
@@ -107,7 +107,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "359.20 - Stable",
+              "version": "359.24 - Stable",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 24,
@@ -155,7 +155,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "359.20 - Stable",
+              "version": "359.24 - Stable",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 24,
@@ -184,7 +184,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "359.20 - Stable",
+              "version": "359.24 - Stable",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 24,
@@ -213,7 +213,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "359.20 - Stable",
+              "version": "359.24 - Stable",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 24,
@@ -242,7 +242,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "359.20 - Stable",
+              "version": "359.24 - Stable",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 24,
@@ -271,7 +271,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "359.20 - Stable",
+              "version": "359.24 - Stable",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 24,
@@ -284,7 +284,7 @@
     },
     {
       "name": "Hide promotions",
-      "description": "Hides Nitro, Shop and gift buttons, quests, the contact sync prompt, and Nitro promotions in group chats and emoji and sticker search. Each has a switch in the Bliola menu.",
+      "description": "Hides Nitro, Shop and gift buttons, quests, the contact sync prompt, and Nitro promotions in group chats and the emoji and sticker pickers. Each has a switch in the Bliola menu.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -300,7 +300,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "359.20 - Stable",
+              "version": "359.24 - Stable",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 24,
@@ -329,7 +329,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "359.20 - Stable",
+              "version": "359.24 - Stable",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 24,
@@ -358,7 +358,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "359.20 - Stable",
+              "version": "359.24 - Stable",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 24,
@@ -387,7 +387,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "359.20 - Stable",
+              "version": "359.24 - Stable",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 24,
@@ -416,7 +416,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "359.20 - Stable",
+              "version": "359.24 - Stable",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 24,
@@ -445,7 +445,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "359.20 - Stable",
+              "version": "359.24 - Stable",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 24,
@@ -474,7 +474,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "359.20 - Stable",
+              "version": "359.24 - Stable",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 24,
@@ -503,7 +503,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "359.20 - Stable",
+              "version": "359.24 - Stable",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 24,
@@ -532,7 +532,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "359.20 - Stable",
+              "version": "359.24 - Stable",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 24,
@@ -561,7 +561,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "359.20 - Stable",
+              "version": "359.24 - Stable",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 24,
@@ -590,7 +590,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "359.20 - Stable",
+              "version": "359.24 - Stable",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 24,
@@ -619,7 +619,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "359.20 - Stable",
+              "version": "359.24 - Stable",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 24,
@@ -648,7 +648,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "359.20 - Stable",
+              "version": "359.24 - Stable",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 24,

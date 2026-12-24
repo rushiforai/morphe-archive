@@ -13,7 +13,9 @@ object Constants {
         appIconColor = 0xE20074,
         targets = listOf(
             // Patches apply, but this version has not been tested on a device.
+            // No version code: predates the version code rule.
             AppTarget("19.5.2"),
+            // No version code: predates the version code rule.
             AppTarget("19.4.4"),
         )
     )

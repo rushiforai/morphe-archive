@@ -70,18 +70,14 @@ private fun MutableMethod.creditsInstruction(target: String, opcode: Opcode): In
     }.index
 
 @Suppress("unused")
-val smoothFilmCreditsTabsPatch = bytecodePatch(
-    name = "Smooth film credits tabs",
-    description = "Shows already-loaded cast and crew credits immediately when switching film detail tabs.",
-    default = true,
-) {
+internal val smoothFilmCreditsTabsPatch = bytecodePatch {
     compatibleWith(
         Compatibility(
             name = "Letterboxd",
             packageName = "com.letterboxd.letterboxd",
             apkFileType = ApkFileType.APK,
             appIconColor = 0xFF8000,
-            targets = listOf(AppTarget(version = "3.5.4"), AppTarget(version = "3.5.6"), AppTarget(version = "3.6.7"), AppTarget(version = "3.6.9")),
+            targets = listOf(AppTarget(version = "3.5.4"), AppTarget(version = "3.5.6"), AppTarget(version = "3.6.7"), AppTarget(version = "3.6.9"), AppTarget(version = "3.6.14"), AppTarget(version = "3.6.15")),
         ),
     )
 

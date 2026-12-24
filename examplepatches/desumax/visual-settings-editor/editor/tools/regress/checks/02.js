@@ -1058,11 +1058,12 @@ module.exports = [
       await p.evaluate(() => { const c = document.querySelector('#pickGrid [data-group]'); c && c.click(); }); await sleep(1200);
       // the Back arrow: the screen stays drawn under the menu growing out of the arrow, no empty frame
       const a = await p.evaluate(async () => {
-        const ed = document.querySelector(".editor"), out = [], ops = [], xs = [], pill = $("secPill"), x0 = $("btnSearch").getBoundingClientRect().left, rb = +getComputedStyle($("btnReset")).opacity;
+        // (its content is what is drawn; app.css puts that away with content-visibility)
+        const ed = document.querySelector(".editor"), shown = () => ed.firstElementChild.checkVisibility({ visibilityProperty: true }) ? "visible" : "hidden", out = [], ops = [], xs = [], pill = $("secPill"), x0 = $("btnSearch").getBoundingClientRect().left, rb = +getComputedStyle($("btnReset")).opacity;
         $("btnBack").click();
-        for (let i = 0; i < 12; i++) { await new Promise(r => requestAnimationFrame(r)); out.push(getComputedStyle(ed).visibility); ops.push(Math.min(...[pill, $("btnReset"), document.querySelector(".appbar .seg")].map(e => e.offsetWidth ? +getComputedStyle(e).opacity / (e.id === "btnReset" ? Math.max(.01, rb) : 1) : 0))); xs.push($("btnSearch").getBoundingClientRect().left - x0); }
+        for (let i = 0; i < 12; i++) { await new Promise(r => requestAnimationFrame(r)); out.push(shown()); ops.push(Math.min(...[pill, $("btnReset"), document.querySelector(".appbar .seg")].map(e => e.offsetWidth ? +getComputedStyle(e).opacity / (e.id === "btnReset" ? Math.max(.01, rb) : 1) : 0))); xs.push($("btnSearch").getBoundingClientRect().left - x0); }
         await new Promise(r => setTimeout(r, 700));
-        return { out, ops, xs, end: getComputedStyle(ed).visibility, open: pickerOpen };
+        return { out, ops, xs, end: shown(), open: pickerOpen };
       });
       ok(a.open, "the arrow did not open the menu");
       ok(a.out.slice(0, 3).every(v => v === "visible"), `the screen vanished before the menu grew over it: ${a.out}`);

@@ -3,6 +3,7 @@ package app.tweakbox.patches.reddit.chat
 import app.morphe.patcher.patch.patch
 import app.tweakbox.patches.reddit.settings.enablePatch
 import app.tweakbox.patches.shared.Constants.COMPATIBILITY_REDDIT
+import app.tweakbox.patches.shared.executeNamed
 
 @Suppress("unused")
 val chatUnreadPatch = patch(
@@ -14,7 +15,7 @@ val chatUnreadPatch = patch(
     extendWith("extensions/reddit.mpe")
     dependsOn(chatCorePatch)
 
-    execute {
+    executeNamed("Mark chat messages unread") {
         installReadActions(VisibleMessageFingerprint.match().instructionMatches[1].fieldReference.definingClass)
         enablePatch("chatUnread")
     }

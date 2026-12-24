@@ -325,7 +325,13 @@ def status_badge_text(package_name, baseline_map, vi=False):
     info = baseline_map.get(package_name)
     if not info:
         return "`Mục tiêu`" if vi else "`Target`"
-    if info.get("deviceTested"):
+    if info.get("status") == "RUNTIME_LAUNCH_FAILED":
+        return "`Lỗi khởi chạy`" if vi else "`Launch failed`"
+    if info.get("status") == "DIAGNOSTIC_LAUNCH_PASSED":
+        return "`Mở được bản chẩn đoán`" if vi else "`Diagnostic launch passed`"
+    if info.get("status") == "CLONE_LAUNCH_PASSED":
+        return "`Mở được bản sao`" if vi else "`Clone launch passed`"
+    if info.get("deviceTested") and info.get("status") == "PHYSICAL_DEVICE_VERIFIED":
         return "`Đã kiểm thử`" if vi else "`Verified`"
     if info.get("status") == "REA_BASELINE_VERIFIED":
         return "`Mục tiêu · REA`" if vi else "`Target · REA`"

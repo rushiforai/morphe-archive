@@ -83,6 +83,8 @@ DEFAULTS = {
     "chat_anonymous": "false",
     "remote_paused_info": "false",
     "tabletop_mode": "false",
+    "app_font": "0",
+    "emoji_font": "0",
     "black_video_bars": "false",
     "hold_speed": "false",
     "force_landscape": "false",

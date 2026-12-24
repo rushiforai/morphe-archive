@@ -1,18 +1,17 @@
 package app.hushmessenger.patches.misc
 
+import app.hushmessenger.patches.stockApksByCode
 import app.hushmessenger.patches.MessengerTarget
 import app.morphe.patcher.patch.FilePathOption
 import app.morphe.patcher.patch.PatchException
 import java.io.File
 import java.io.RandomAccessFile
-import java.nio.file.Files
-import java.nio.file.Path
 import java.security.MessageDigest
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.io.TempDir
 import kotlin.test.*
+import org.junit.jupiter.api.Tag
 
 class CustomMessageSoundPatchTest {
     @TempDir lateinit var dir: File
@@ -136,11 +135,8 @@ class CustomMessageSoundPatchTest {
     }
 
     /** All supported stock APKs carry the sound once, stored uncompressed so Android can play it from the APK. */
-    @Test fun everyStockBuildHasExactlyOneStoredNewMessageSound() {
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        assertEquals(MessengerTarget.VERSION_CODES.size, apks.size)
+    @Tag("native") @Test fun everyStockBuildHasExactlyOneStoredNewMessageSound() {
+        val apks = stockApksByCode().values
         for (apk in apks) ZipFile(apk.toFile()).use { zip ->
             val entries = zip.entries().asSequence().toList()
             val path = findMessageSound(entries.map { it.name }) { name -> zip.getInputStream(zip.getEntry(name)).use { it.readBytes() } }

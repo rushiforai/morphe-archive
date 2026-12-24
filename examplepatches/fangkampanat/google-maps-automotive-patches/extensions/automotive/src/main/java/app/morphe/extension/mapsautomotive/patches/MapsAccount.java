@@ -12,6 +12,7 @@ import android.os.Looper;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -49,6 +50,14 @@ public final class MapsAccount {
     static final String TAG = "MorpheMapsAccount";
     public static final String ACTION = "app.morphe.mapsautomotive.SWITCH_ACCOUNT";
     public static final String EXTRA_ACCOUNT = "account";
+    /**
+     * The same switch under Maps' own package name ([package].SWITCH_ACCOUNT), for senders that only send actions
+     * in the target's namespace (e.g. a car app's automation "send command to app"). It takes the account in
+     * {@link #EXTRA_ACCOUNT} or, from such senders, in {@link #EXTRA_TEXT}, and shows the result in a toast. An empty
+     * account clears the choice, as with {@link #ACTION}; without either extra nothing changes.
+     */
+    public static final String PACKAGE_ACTION_SUFFIX = ".SWITCH_ACCOUNT";
+    public static final String EXTRA_TEXT = "text";
     private static final String PREFS = "morphe_maps_account";
     private static final String KEY_PREFERRED = "preferred";
     // The MicroG patch rewrites this literal to MicroG-RE's account type in every class, this one included, as it
@@ -56,6 +65,7 @@ public final class MapsAccount {
     private static final String GOOGLE = "com.google";
     private static final String SWITCHING = "switching";
     private static final String FIRST_IN_USE = "first account in use";
+    private static final String NO_ACCOUNT = "no account given; nothing changed";
 
     private static volatile Object controller;
     private static volatile Context appContext;
@@ -436,16 +446,55 @@ public final class MapsAccount {
     }
 
     private static void handle(Context context, Intent intent, BroadcastReceiver receiver) {
-        if (!ACTION.equals(intent.getAction())) return;
-        String account = intent.getStringExtra(EXTRA_ACCOUNT);
+        boolean packageAction = (context.getPackageName() + PACKAGE_ACTION_SUFFIX).equals(intent.getAction());
+        if (!ACTION.equals(intent.getAction()) && !packageAction) return;
+        String given = intent.getStringExtra(EXTRA_ACCOUNT);
+        String account = given == null && packageAction ? intent.getStringExtra(EXTRA_TEXT) : given;
         BroadcastReceiver.PendingResult pending = receiver.goAsync();
         new Handler(Looper.getMainLooper()).post(() -> {
-            String result = switchTo(context, account);
-            ReportLog.i(TAG, "switch request (" + (account == null || account.trim().isEmpty() ? "clear" : "an account") + ") -> " + result);
+            // A command to another app with its account left out must not clear the owner's choice.
+            boolean nothing = packageAction && account == null;
+            String result = nothing ? result(NO_ACCOUNT) : switchTo(context, account);
+            ReportLog.i(TAG, "switch request (" + (nothing ? "none" : account == null || account.trim().isEmpty() ? "clear" : "an account")
+                    + (packageAction ? ", package action" : "") + ") -> " + result);
             ReportBuilder.saveSnapshot(context.getApplicationContext(), true);
+            if (packageAction) toast(context, toastText(result, UiDensityPatch.isThai(context)));
             pending.setResultData(result);
             pending.finish();
         });
+    }
+
+    /** What the toast after a package-action switch says: the outcome, never the account. */
+    static String toastText(String result, boolean thai) {
+        if (SWITCHING.equals(result)) return thai ? "Maps: กำลังสลับบัญชี Google" : "Maps: switching the Google account";
+        if (FIRST_IN_USE.equals(result)) return thai ? "Maps: ใช้บัญชี Google แรกอยู่แล้ว" : "Maps: the first Google account is in use";
+        if (NO_ACCOUNT.equals(result)) {
+            return thai ? "Maps: ไม่ได้สลับบัญชี คำสั่งไม่ได้ระบุบัญชี" : "Maps: account not switched, the command names no account";
+        }
+        if (result.startsWith("choice cleared")) {
+            return thai ? "Maps: จะใช้บัญชี Google แรกเมื่อเปิด Maps ครั้งหน้า" : "Maps: the first Google account applies at the next start";
+        }
+        if (result.startsWith("saved; not in MicroG-RE")) {
+            return thai ? "Maps: ไม่มีบัญชี Google นี้ใน MicroG-RE" : "Maps: that Google account is not in MicroG-RE";
+        }
+        if (result.startsWith("saved; switch failed") || result.startsWith("saved; sign-in method not found")) {
+            return thai ? "Maps: สลับบัญชีไม่สำเร็จ จะใช้เมื่อเปิด Maps ครั้งหน้า" : "Maps: Google account switch failed, applies at the next start";
+        }
+        if (result.startsWith("saved")) {
+            return thai ? "Maps: บันทึกบัญชีแล้ว จะใช้เมื่อเปิด Maps" : "Maps: Google account saved, applies when Maps starts";
+        }
+        if ("switched off".equals(result)) {
+            return thai ? "Maps: ฟีเจอร์เลือกบัญชี Google ปิดอยู่" : "Maps: the Google account switch is off";
+        }
+        return thai ? "Maps: สลับบัญชี Google ไม่สำเร็จ" : "Maps: Google account switch failed";
+    }
+
+    private static void toast(Context context, String text) {
+        try {
+            Toast.makeText(context, text, Toast.LENGTH_LONG).show();
+        } catch (RuntimeException exception) {
+            ReportLog.w(TAG, "Could not show a toast", exception);
+        }
     }
 
     /** For apps signed with Maps' key. */

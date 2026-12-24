@@ -125,6 +125,8 @@ public class VoiceOverTranslationPatch {
     private static volatile String tempProxyFile = null;
 
     private static volatile String pendingVideoId = "";
+    /** The video that the pending title, length and live flag belong to. */
+    private static volatile String pendingMetadataVideoId = "";
     private static volatile String pendingVideoTitle = "";
     private static volatile long pendingVideoLength = 0L;
     private static volatile boolean pendingIsLive = false;
@@ -173,12 +175,29 @@ public class VoiceOverTranslationPatch {
         pendingVideoTitle = videoTitle != null ? videoTitle : "";
         pendingVideoLength = videoLength;
         pendingIsLive = isLive;
+        pendingMetadataVideoId = newId;
         TranslationPlaybackController.metadataLoaded(newId);
+    }
+
+    /**
+     * Drops the previous video's translation as soon as the raw video ID changes, because the
+     * metadata callback can be late or absent. If the metadata arrived first, it has already
+     * done this, and the startup hold belongs to the new video.
+     */
+    static void onVideoIdChanged(String newId) {
+        if (newId.equals(pendingVideoId)) return;
+        invalidateTranslationRequest(false);
+        if (RootView.isShortsActive()) shortsPlaybackPaused = false;
+        pendingVideoId = newId;
+        pendingMetadataVideoId = "";
+        pendingVideoTitle = "";
+        pendingVideoLength = 0L;
+        pendingIsLive = false;
     }
 
     static boolean startAutomaticTranslation(String videoId) {
         // The visible ID hook can precede the metadata needed to build a Yandex request.
-        if (!videoId.equals(pendingVideoId)) return false;
+        if (!videoId.equals(pendingMetadataVideoId)) return false;
         if (Settings.VOT_ENABLED.get() && !isTranslationActive() && !isTranslationRequestInProgress()) {
             startTranslation();
         }

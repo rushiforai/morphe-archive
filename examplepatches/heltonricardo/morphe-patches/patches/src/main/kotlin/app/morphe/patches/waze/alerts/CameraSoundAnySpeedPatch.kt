@@ -13,14 +13,14 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 
 private const val CONFIG_MANAGER = "Lcom/waze/ConfigManager;"
+private const val CONFIG_MANAGER_BASE = "Lcom/waze/ConfigManagerBase;"
 private const val CONFIG_VALUES = "Lcom/waze/config/ConfigValues;"
 private const val CONFIG_NAME = "CONFIG_VALUE_ALERTS_PLAY_SPEED_CAMERA_SOUND_BELOW_SPEED_LIMIT"
 private const val HELPER = "uaCameraSound"
 
-// JNI class: names survive between builds. Called after each sync of the server config.
 private object ConfigSyncedFromServerFingerprint : Fingerprint(
-    definingClass = CONFIG_MANAGER,
-    name = "onConfigSyncedFromServer",
+    definingClass = CONFIG_MANAGER_BASE,
+    name = "onConfigSyncedFromServerJNI",
     returnType = "V",
     parameters = emptyList(),
 )
@@ -39,41 +39,37 @@ val cameraSoundAnySpeedPatch = bytecodePatch(
 
         val manager = mutableClassDefBy(CONFIG_MANAGER)
         val setter = manager.methods.singleOrNull {
-            it.name == "setConfigValueBool" && it.parameterTypes.size == 2 &&
-                it.parameterTypes[0].toString() == kind && it.parameterTypes[1].toString() == "Z"
-        } ?: throw PatchException("ConfigManager.setConfigValueBool($kind, Z) not found")
-        val setterIsStatic = AccessFlags.STATIC.isSet(setter.accessFlags)
+            !AccessFlags.STATIC.isSet(it.accessFlags) &&
+                AccessFlags.PUBLIC.isSet(it.accessFlags) &&
+                it.returnType == "V" &&
+                it.parameterTypes.map { type -> type.toString() } == listOf(kind, "Z")
+        } ?: throw PatchException("ConfigManager boolean setter for $kind not found")
 
         val hook = ConfigSyncedFromServerFingerprint.method
         if (AccessFlags.STATIC.isSet(hook.accessFlags)) {
-            throw PatchException("onConfigSyncedFromServer is static, expected an instance method")
-        }
-
-        val call = if (setterIsStatic) {
-            "invoke-static { v0, v1 }, $CONFIG_MANAGER->setConfigValueBool($kind" + "Z)V"
-        } else {
-            "invoke-virtual { p0, v0, v1 }, $CONFIG_MANAGER->setConfigValueBool($kind" + "Z)V"
+            throw PatchException("onConfigSyncedFromServerJNI is static, expected an instance method")
         }
 
         manager.methods.add(
             ImmutableMethod(
                 CONFIG_MANAGER, HELPER,
-                listOf(ImmutableMethodParameter(CONFIG_MANAGER, null, null)),
+                listOf(ImmutableMethodParameter(CONFIG_MANAGER_BASE, null, null)),
                 "V", AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null,
                 MutableMethodImplementation(3),
             ).toMutable().apply {
                 addInstructions(
                     0,
                     """
+                        check-cast p0, $CONFIG_MANAGER
                         sget-object v0, $CONFIG_VALUES->$CONFIG_NAME:$kind
                         const/4 v1, 0x1
-                        $call
+                        invoke-virtual { p0, v0, v1 }, $CONFIG_MANAGER->${setter.name}($kind Z)V
                         return-void
-                    """,
+                    """.replace("$kind Z", "${kind}Z"),
                 )
             },
         )
 
-        hook.addInstruction(0, "invoke-static { p0 }, $CONFIG_MANAGER->$HELPER($CONFIG_MANAGER)V")
+        hook.addInstruction(0, "invoke-static { p0 }, $CONFIG_MANAGER->$HELPER($CONFIG_MANAGER_BASE)V")
     }
 }

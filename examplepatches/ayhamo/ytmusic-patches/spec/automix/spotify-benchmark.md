@@ -1,22 +1,21 @@
 # Spotify benchmark
 
 Spotify keeps its own mixing analysis for each song (beat grid, mix cues, vocals, tempo, key), and
-`research/spotify-mixes/spotify-analysis.json` (in YT Clients, format in its README "Spotify's own
+`research/spotify-mixes/spotify-analysis.json` (in the private workspace, format in its README "Spotify's own
 song analysis") exports it for the 363 songs of the four Spotify mix playlists. This benchmark
-scores each app's analyser against it. Asked for 2026-11-25: "we only pick from spotify rn to fix
-ours, but lets see how far we can go".
+scores each app's analyser against it.
 
 Runner on the extension: `scripts/spotify_bench.mjs`. It lines the songs up, writes the key and
 scores every app; the other apps only analyse and plan (rules 4 and 5).
 
-**The bench folder** (shared by the three apps, in no repo):
-`D:/Programs/Projects/YT Clients/research/spotify-mixes/bench/`
+**The bench folder** (shared by the apps, in no repo): `research/spotify-mixes/bench/` in the
+private workspace
 
 | Path | Written by | What |
 |---|---|---|
 | `audio/<videoId>.<ext>` | the PC, once | each song's YouTube audio as downloaded (yt-dlp, best audio only); every app reads this copy, none downloads its own |
 | `key.json` | the PC | the answer key (rule 3) |
-| `<app>/<videoId>.json` | each app (`pc`, `phone`, `bitchord`) | its analysis of that song (rule 4) |
+| `<app>/<videoId>.json` | each app (`pc`, `phone`) | its analysis of that song (rule 4) |
 | `<app>/plans.json` | each app | its plans of the export mixes (rule 5) |
 | `report-<app>.json` | the PC | the scores (rule 7) |
 
@@ -35,8 +34,7 @@ scores every app; the other apps only analyse and plan (rules 4 and 5).
    - Both envelopes in 20 ms windows: Spotify's `threeBand` (low + mid + high; each band is protobuf
      packed varints, one value per 20 ms, a value over 127 taking two bytes) and the YouTube copy's
      RMS of the mono mix × 255, 20 ms windows from 0 s. Each as log(1 + x), with its mean taken off.
-     (Spotify's beats and vocal windows run to the YouTube copy's length; on the first 8 songs every
-     offset came out within 15 ms, scores 0.95-0.99.)
+     (Spotify's beats and vocal windows run to the YouTube copy's length.)
    - The offset `offsetSec` is the lag with the highest normalized cross-correlation within ±15 s,
      refined between windows by a parabola through the peak and its neighbours (to about 2 ms).
      YouTube time = Spotify time + `offsetSec`.
@@ -66,8 +64,7 @@ scores every app; the other apps only analyse and plan (rules 4 and 5).
    to `<app>/<videoId>.json`.
 
 5. **[each app] Its plans.** For every mix of the four exports whose two songs are both in the key,
-   each app plans the pair with its own planner on its own two analyses: Auto, default settings
-   (Automix v2, the only engine since 2026-12-22; older results without a version are Classic's), the
+   each app plans the pair with its own planner on its own two analyses: Auto, default settings, the
    blend planner (the loop mix is left out: its points come from vocal-free bars, not cues), playhead
    `pos` 30 s and `earliest` 34.5 s, so the planner's own mix-out is free to come anywhere after the
    first 35 s. It writes them to `<app>/plans.json`:
@@ -105,7 +102,7 @@ scores every app; the other apps only analyse and plan (rules 4 and 5).
 
 8. **[all] Fixes from it.** The benchmark has no pass mark. A fix it leads to goes into the shared
    spec (analysis-cases.md or the planner's own spec) as a guide each app follows its own way, and
-   is checked on Vaina Loca → SI NO ES CONTIGO against the Nov 8 baseline (versions.md "The loop
+   is checked on Vaina Loca → SI NO ES CONTIGO against the baseline (versions.md "The loop
    mix's baseline"): the same or better, it stays; worse, it goes to the user first. That pair is in
    no Spotify playlist, so it has no key.
 

@@ -90,10 +90,10 @@ internal fun MutableMethod.injectCarMessages() {
 /**
  * The message notification builds its car extender only when a server flag says so, right before it logs
  * add_android_auto_extension. Accounts with the flag off never get a car bundle, so the extender's hook above never runs
- * for them and Android Auto shows nothing (#75 again on 586). The flag is as 589 numbers it (588 read 0x0081026b0001184a).
+ * for them and Android Auto shows nothing (#75 again on 586). The flag is as 591 numbers it (590 read 0x810269000117ff).
  */
 internal const val CAR_EXTENSION_GATE = "car_extension_gate"
-internal const val CAR_EXTENSION_FLAG = 0x00810269000117ffL
+internal const val CAR_EXTENSION_FLAG = 0x0081026700011820L
 internal const val CAR_EXTENSION_STEP = "add_android_auto_extension"
 internal const val CAR_EXTENSION_CALL = "Lapp/hushmessenger/extension/CarMessages;->carExtension(Z)Z"
 
@@ -103,30 +103,37 @@ private const val CAR_MOBILE_CONFIG = "Lcom/facebook/mobileconfig/factory/Mobile
 internal class CarGate(val index: Int, val flag: Int)
 
 /**
- * const-wide the flag's id, the config's (J)Z read, move-result, then if-eqz on that result straight over the
+ * const-wide the flag's id, the config's (J)Z read, move-result, then if-eqz on that result forward, ahead of the
  * add_android_auto_extension step. 587 reads it through a static (Object, long)Z helper right after the id; 586
- * cast the config and called its getter. Nothing may jump to the branch, since the answer is rewritten between the
- * move-result and it. Null when the method isn't the gate or the shape changed.
+ * cast the config and called its getter. Through 590 the step came right after the branch; 591 asks whether a car is
+ * connected in between, so the switch's yes still adds the extension only for a car. The flag is loaded once in the
+ * method, and nothing may jump to the branch, since the answer is rewritten between the move-result and it. Null
+ * when the method isn't the gate or the shape changed.
  */
 internal fun Method.carExtensionGate(): CarGate? {
     val code = implementation?.instructions?.toList() ?: return null
     val carExtensionStep = StringMatch(CAR_EXTENSION_STEP)
-    val step = code.indices.filter { carExtensionStep.matches((code[it] as? ReferenceInstruction)?.reference) }.singleOrNull()
-    if (step == null || step < 5) return null
-    val branch = code[step - 1] as? OneRegisterInstruction ?: return null
-    val result = code[step - 2] as? OneRegisterInstruction ?: return null
-    val read = code[step - 3] as? FiveRegisterInstruction ?: return null
-    if (code[step - 1].opcode != Opcode.IF_EQZ || code[step - 2].opcode != Opcode.MOVE_RESULT || branch.registerA != result.registerA) return null
+    val step = code.indices.filter { carExtensionStep.matches((code[it] as? ReferenceInstruction)?.reference) }.singleOrNull() ?: return null
+    val at = code.indices.filter {
+        code[it].opcode == Opcode.CONST_WIDE && (code[it] as WideLiteralInstruction).wideLiteral == CAR_EXTENSION_FLAG
+    }.singleOrNull() ?: return null
+    val config = code.getOrNull(at + 1)?.opcode == Opcode.CHECK_CAST
+    val readAt = if (config) at + 2 else at + 1
+    val read = code.getOrNull(readAt) as? FiveRegisterInstruction ?: return null
+    val result = code.getOrNull(readAt + 1) as? OneRegisterInstruction ?: return null
+    val branch = code.getOrNull(readAt + 2) as? OneRegisterInstruction ?: return null
+    if (code[readAt + 2].opcode != Opcode.IF_EQZ || code[readAt + 1].opcode != Opcode.MOVE_RESULT || branch.registerA != result.registerA) return null
     val getter = (read as ReferenceInstruction).reference as? MethodReference ?: return null
     if (read.registerCount != 3 || getter.returnType != "Z") return null
-    val helper = code[step - 3].opcode == Opcode.INVOKE_STATIC && getter.parameterTypes.map { it.toString() } == listOf("Ljava/lang/Object;", "J")
-    val config = code[step - 3].opcode == Opcode.INVOKE_INTERFACE && getter.definingClass == CAR_MOBILE_CONFIG &&
-        getter.parameterTypes.map { it.toString() } == listOf("J") && code[step - 4].opcode == Opcode.CHECK_CAST
-    if (!helper && !config) return null
-    val id = code[if (helper) step - 4 else step - 5]
-    if (id.opcode != Opcode.CONST_WIDE || (id as WideLiteralInstruction).wideLiteral != CAR_EXTENSION_FLAG || (id as OneRegisterInstruction).registerA != read.registerD) return null
-    if (step - 1 in jumpTargets() || result.registerA > 0xff) return null
-    return CarGate(step - 2, result.registerA)
+    val form = if (config) {
+        code[readAt].opcode == Opcode.INVOKE_INTERFACE && getter.definingClass == CAR_MOBILE_CONFIG && getter.parameterTypes.map { it.toString() } == listOf("J")
+    } else {
+        code[readAt].opcode == Opcode.INVOKE_STATIC && getter.parameterTypes.map { it.toString() } == listOf("Ljava/lang/Object;", "J")
+    }
+    if (!form || (code[at] as OneRegisterInstruction).registerA != read.registerD) return null
+    val gate = readAt + 2
+    if (step <= gate || code.branchTarget(gate) <= gate || gate in jumpTargets() || result.registerA > 0xff) return null
+    return CarGate(readAt + 1, result.registerA)
 }
 
 /** The app's only method that logs add_android_auto_extension, when its flag check has that shape. */

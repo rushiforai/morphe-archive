@@ -41,6 +41,20 @@ TARGETS = {
             ("getHasUserUsedTopUps", 0x1029F75, 73),
         ),
     },
+    "3b3809e7e87948af601d72407769b799345788beb287660481d241fa5f18fdb5": {
+        "version": 98,
+        "function_count": 69147,
+        "header_stride": 12,
+        "gates": (
+            ("shouldDisplayAllWordsInWordCollection", 0x12BAE30, 607, 0x25B, 0x96, 0x95, 0x76),
+            ("isPremiumExperienceEnforced", 0x12BB08F, 607, 0x25B, 0x96, 0x95, 0x76),
+        ),
+        "selectors": (
+            ("isAdDisabled", 0x12BB7DB, 19),
+            ("getHasUserPaid", 0x102A9AC, 30),
+            ("getHasUserUsedTopUps", 0x102A9CA, 73),
+        ),
+    },
 }
 
 

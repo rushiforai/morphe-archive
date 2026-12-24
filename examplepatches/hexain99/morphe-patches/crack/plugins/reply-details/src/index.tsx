@@ -4,17 +4,27 @@
 // Turn N is the story's Nth reply since the chat started. A reply answers the turn named by its
 // parentTurnId: regenerated replies share it, so they keep the number of the reply they replace, and a
 // pull-to-continue reply has a new one, so it is a new turn. The opening message has no parentTurnId
-// and is not a turn. Character chats are left alone.
+// and is not a turn. Neither are a Plot event's direction and entry messages, which are no replies.
+// Character chats are left alone.
 //
-// In Crack 2.2.12:
-//   - useGetEpisodeChatMessageList(chatId, sortOrder) (module 8044) is the react-query hook behind a
-//     story chat's message list. Its data is the loaded messages, flattened from pages of 10.
+// In Crack:
+//   - useGetEpisodeChatMessageList(chatId, sortOrder) (module 8135) is the react-query hook behind a
+//     story chat's message list. Its data is the loaded messages, flattened from pages of 10. A Plot
+//     event's direction message (kind "eventDirection") has the story's role, "assistant", like a
+//     reply, and its entry message has kind "eventEntry".
 //   - getChatMessageList (module 4653) fetches one page of /v3/chats/<chatId>/messages:
 //     { chatId, cursor, limit, sortOrder }, answering { messages, nextCursor }, newest first for "desc".
-//   - Footer (module 8076) is the bottom row of every message, in both the novel and bubble layouts.
-//     It holds the latest reply's action buttons and draws nothing for older replies. Module 7168's
+//   - Footer (module 8181) is the bottom row of every message, in both the novel and bubble layouts.
+//     It holds the latest reply's action buttons and draws nothing for older replies. Module 7170's
 //     default export, KeyboardAvoidingView, also has a Footer: a layout slot, not a message's.
-//   - useEpisodeChatMessageState (module 8055) gives the message being drawn, as `message`.
+//   - While a direction message follows the latest reply, or the player is offered to enter an event,
+//     the reply's own Footer is deferred (isFooterDeferred): it draws the continue button at most.
+//     EpisodeChatMessageFooter (module 8146) then draws a second Footer for the same reply apart
+//     from it, below the direction message or the offer, in a message context of its own with
+//     isMostRecentMessage and either isFollowedByDirection or hostsEntryChoice set. A direction
+//     message's own row (PlotDirectionMessage, module 8147) has no Footer.
+//   - useEpisodeChatMessageState (module 8148) gives the message being drawn, as `message`, and those
+//     flags.
 //
 // A chat opens on its newest messages, and the API gives no turn count, so the plugin reads the whole
 // chat once with Crack's own API. Afterwards it fetches only the newest pages, up to a message it has
@@ -66,6 +76,8 @@ interface Message {
   role: string;
   content?: string;
   parentTurnId?: string;
+  /** "eventDirection" and "eventEntry" for a Plot event's messages. Replies have none of the two. */
+  kind?: string;
 }
 
 /** A story reply: the story's message that answers a turn. */
@@ -89,7 +101,13 @@ type GetChatMessageList = (params: {
 type UseMessageList = (chatId?: string) => { data?: Array<Message | null> } | null | undefined;
 
 /** Crack's hook for the message being drawn. */
-type UseMessageState = () => { message?: Message | null };
+type UseMessageState = () => {
+  message?: Message | null;
+  isMostRecentMessage?: boolean;
+  isFooterDeferred?: boolean;
+  isFollowedByDirection?: boolean;
+  hostsEntryChoice?: boolean;
+};
 
 /** Crack's hook for the chat a message is drawn in. A branch's copied messages name the chat they came from. */
 type UseDataState = () => { chatId?: string };
@@ -130,7 +148,13 @@ interface DesignSystem {
 }
 
 function isReply(message: Message | null | undefined): message is Reply {
-  return !!message && message.role === 'assistant' && !!message.parentTurnId;
+  return (
+    !!message &&
+    message.role === 'assistant' &&
+    !!message.parentTurnId &&
+    message.kind !== 'eventDirection' &&
+    message.kind !== 'eventEntry'
+  );
 }
 
 const IMAGE_LINK = /!\[[^\]]*\]\([^)]*\)/g;
@@ -610,10 +634,11 @@ palace.plugin({
     }
 
     // Draws the label under the footer, so it sits right below every reply's content, below the latest
-    // reply's buttons too, and above the extra space Crack leaves under the latest reply. Wraps the
+    // reply's buttons too, and above the extra space Crack leaves under the latest reply. A footer
+    // Crack draws apart from its reply gets none: the reply's own, deferred footer has it. Wraps the
     // footer component itself, so its hooks and these run as one component. Only a module's own export
     // matches: finders also try default exports, and compound components such as KeyboardAvoidingView
-    // (module 7168), the default export there, carry a Footer slot that draws outside any message.
+    // (module 7170), the default export there, carry a Footer slot that draws outside any message.
     const definesFooter = defines<{ Footer: (...args: Array<unknown>) => Node }>({
       Footer: isFunction,
     });
@@ -624,10 +649,13 @@ palace.plugin({
         (exports, id) => {
           onCleanup(
             instead(exports, 'Footer', (args, original) => {
-              const message = useEpisodeChatMessageState
-                ? useEpisodeChatMessageState().message
-                : undefined;
-              const reply = isReply(message) ? message : undefined;
+              const state = useEpisodeChatMessageState?.();
+              const message = state?.message;
+              const apart =
+                !!state?.isMostRecentMessage &&
+                !state.isFooterDeferred &&
+                (!!state.isFollowedByDirection || !!state.hostsEntryChoice);
+              const reply = isReply(message) && !apart ? message : undefined;
               const chatId = useEpisodeChatDataState?.().chatId;
               const on = useSyncExternalStore(subscribe, () => !!chatId && isOn(chatId));
               const turn = useSyncExternalStore(subscribe, () =>

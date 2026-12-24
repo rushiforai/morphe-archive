@@ -109,6 +109,7 @@ public final class RichTextToolbar {
 
     /** Hook: end of ChatInputBar.setupLayoutRightFunctions, after Zalo refilled {@code functions}. */
     public static void onRightFunctions(FrameLayout bar, LinearLayout functions) {
+        app.zaxor.extension.zalo.settings.ComposerTools.toolbar(bar, functions);
         try {
             String skip = bar == null ? "bar is null" : functions == null ? "functions group is null"
                 : !RichTextSend.isEnabled() ? "feature disabled" : null;

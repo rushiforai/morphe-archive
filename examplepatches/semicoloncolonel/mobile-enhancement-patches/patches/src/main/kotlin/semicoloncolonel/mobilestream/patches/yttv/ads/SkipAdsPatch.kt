@@ -1,3 +1,12 @@
+/*
+ * LoadVideoAdsFingerprint and PlayerBytesAdLayoutFingerprint come from
+ * Morphe's YouTube "Video ads" patch (GPL-3.0):
+ * https://github.com/MorpheApp/morphe-patches/blob/main/patches/src/main/kotlin/app/morphe/patches/youtube/ad/Fingerprints.kt
+ * Copyright 2026 Morphe. Original hard forked code:
+ * https://github.com/ReVanced/revanced-patches/commit/724e6d61b2ecd868c1a9a37d465a688e83a74799
+ * See the NOTICE file for the GPLv3 Section 7 terms that apply to Morphe contributions.
+ */
+
 package semicoloncolonel.mobilestream.patches.yttv.ads
 
 import app.morphe.patcher.Fingerprint

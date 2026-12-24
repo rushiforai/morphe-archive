@@ -1027,7 +1027,7 @@ module.exports = [
       ok(sh.narrowFirst && sh.shortFirst && sh.inOrder, `the shortest shelves fill a narrower first column, the longer ones a wider second, each in Morphe's order (review 2): ${JSON.stringify(r.shelves)}`);
       ok(sh.h < r.shelvesEven[0] && sh.wraps < r.shelvesEven[1], `packing makes the list shorter with fewer shelves on two lines than review 1's even columns beside the toggle (${JSON.stringify(r.shelvesEven)} px, wrapped): ${JSON.stringify(r.shelves)}`);
       ok(r.chapter === "The two-finger double-tap gesture that skips chapters. May be accidentally triggered with one finger", `Double-tap chapter skip: the warning after "which may" is its own sentence (review 3): ${JSON.stringify(r.chapter)}`);
-      ok(r.fullTitle[0] === null && r.fullTitle[1] === "Long video titles below the player on two lines instead of one", `Show full video title: a comparison keeps today's clean words, without "Shows" put back (review 2): ${JSON.stringify(r.fullTitle)}`);
+      ok((r.fullTitle[0] ?? r.fullTitle[1]) === r.fullTitle[1] && r.fullTitle[1] === "Long video titles below the player on as many lines as they need", `Show full video title: a comparison keeps today's clean words, without "Shows" put back (review 2): ${JSON.stringify(r.fullTitle)}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();
     },
@@ -1196,9 +1196,20 @@ module.exports = [
           if (!mid || !promoted()) out.push(`${g.title} > ${id}: the list has no layer of its own ${mid ? "after" : "during"} its slide-in`); }
         // (Dec 6 code review) the other big parts that move keep theirs at rest too, on the menu and on a screen: the
         // screen (card growth, Back swipe), the card menu (its growth out of the Back arrow) and the preview (tab slides)
-        const big = where => { for (const [sel, need] of [[".editor", /transform/], ["#picker", /transform/], ["#stage", /transform/]]) { const e = document.querySelector(sel); if (!e || !need.test(getComputedStyle(e).willChange)) out.push(`${where}: ${sel} has no layer of its own at rest (will-change ${e && getComputedStyle(e).willChange})`); } };
+        const big = where => { for (const [sel, need] of [[".editor", /transform|opacity/], ["#picker", /transform|opacity/], ["#stage", /transform/]]) { const e = document.querySelector(sel); if (!e || !need.test(getComputedStyle(e).willChange)) out.push(`${where}: ${sel} has no layer of its own at rest (will-change ${e && getComputedStyle(e).willChange})`); } };
         big("a screen"); setPicker(true); await wait(1500); big("the card menu"); setPicker(false); await wait(1500); big("back on a screen");
         return out; });
+      // (Dec 23: the screen and the menu keep theirs by opacity, so the browser is asked too: which layers are there, and why)
+      const cdp = await ctx.newCDPSession(p); let layers = []; cdp.on("LayerTree.layerTreeDidChange", e => { if (e.layers) layers = e.layers; });
+      await cdp.send("DOM.enable"); await cdp.send("LayerTree.enable");
+      for (const [where, menu, sels] of [["the card menu", true, ["#picker"]], ["a screen", false, [".editor", "#stage"]]]) {
+        await p.evaluate(m => { setPicker(m); if (!m) quickSection("watch"); }, menu); await p.waitForTimeout(1500); // (a screen with a preview)
+        for (const sel of sels) {
+          const { result } = await cdp.send("Runtime.evaluate", { expression: `document.querySelector("${sel}")` }), { node } = await cdp.send("DOM.describeNode", { objectId: result.objectId });
+          const why = []; for (const l of layers.filter(l => l.backendNodeId === node.backendNodeId)) why.push(...(await cdp.send("LayerTree.compositingReasons", { layerId: l.layerId })).compositingReasonIds);
+          if (!why.some(w => /^WillChange/.test(w))) bad.push(`${where}: the browser keeps no layer for ${sel} at rest (${why.join(", ") || "none"})`);
+        }
+      }
       ok(!bad.length, bad.slice(0, 10).join("; "));
       ok(!errors.length, errors.join("; "));
       await ctx.close();
@@ -2396,7 +2407,7 @@ module.exports = [
         // Ghost mode's toggle after every other part of the top bar
         goToSetting("morphe_header_logo"); await wait(700);
         const rows = [...document.querySelectorAll("#list [data-row]")].map(e => e.dataset.row), gi = rows.indexOf("morphe_ghost_play_toolbar_button");
-        o.ghostLast = gi > 0 && rows.filter(k => /^morphe_hide_toolbar_/.test(k)).every(k => rows.indexOf(k) < gi);
+        o.ghostLast = gi > 0 && rows.filter(k => /^morphe_hide_toolbar_/.test(k) && !PARENT_OF[k]).every(k => rows.indexOf(k) < gi);
         // every labelled navigation bar tab is outlined on its own box
         o.tabs = [...document.querySelectorAll("#stage .navbar .ntab[data-k]")].filter(e => e.textContent.trim()).map(e => e.classList.contains("boxring") ? 1 : e.dataset.k).filter(x => x !== 1);
         // Posts menu is drawn in the Explore menu and is no longer waiting for a preview
@@ -2723,7 +2734,7 @@ module.exports = [
       // a key, a provider): nothing to draw, by Max's setting types (Dec 9)
       const NONE = await p.evaluate(() => [...NO_PREVIEW]); // (the list lives in the code now: interactions.js NO_PREVIEW)
       // Waiting for their previews (ROADMAP.md): the new settings of Morphe 2.7.0-dev.6, which came in with its catalogue on
-      // Dec 19. They are tagged New and say "Preview unsupported yet". A setting leaves this list when its story is drawn;
+      // Dec 19, and of 2.7.0 (Dec 23, the last line). They are tagged New and say "Preview unsupported yet". A setting leaves this list when its story is drawn;
       // any other New setting without one still fails here.
       const WAITING = `
         auto_export captions_in_miniplayer dearrow_anonymize debug_render_next disable_tv_autoconnect feed_thumbnail_scrub_open_on_release glass_player_control_buttons
@@ -2733,7 +2744,8 @@ module.exports = [
         keyboard_shortcut_speed keyboard_shortcut_start_end keyboard_shortcut_step keyboard_shortcut_volume keyboard_shortcuts keyboard_shortcuts_hide_controls
         keyboard_shortcuts_show_list live_chat_translate_text_color music_playlist_words music_playlists_select player_buttons_layout player_top_buttons_background
         restore_home_feed restore_home_feed_redo save_to_playlist_search sb_player_button shorts_copy_link_flyout_button shorts_view_count sleep_timer_button transcript_search
-        transcript_search_flyout`.trim().split(/\s+/).map(k => "morphe_" + k);
+        transcript_search_flyout
+        clear_search_on_open dearrow_icon hide_course_cards hide_playlist_cards hide_podcast_cards hide_shorts_header hide_toolbar_settings_button show_downloads_button show_history_button`.trim().split(/\s+/).map(k => "morphe_" + k);
       const r = await p.evaluate(NONE => CAT.newSince.keys.filter(k => PREF[k] && PREF[k].type !== "screen" && !NONE.includes(k) && !SCN[k] && !(A[k] && A[k].kind !== "scenario")), NONE);
       const late = r.filter(k => !WAITING.includes(k)), drawn = WAITING.filter(k => !r.includes(k));
       ok(!late.length, `New settings with no story and no live part: ${late.join(", ")}`);

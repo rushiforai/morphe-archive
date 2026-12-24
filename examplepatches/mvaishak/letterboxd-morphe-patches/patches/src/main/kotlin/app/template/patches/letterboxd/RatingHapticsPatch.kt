@@ -25,20 +25,15 @@ private val ratingStep = Fingerprint(
 )
 
 @Suppress("unused")
-val ratingHapticsPatch = bytecodePatch(
-    name = "Rating slider haptics",
-    description = "Feel a light tick at each half-star step as you drag the rating slider.",
-    default = false,
-) {
+internal val ratingHapticsPatch = bytecodePatch {
     compatibleWith(
         Compatibility(
             name = "Letterboxd",
             packageName = "com.letterboxd.letterboxd",
             apkFileType = ApkFileType.APK,
-            targets = listOf(AppTarget(version = "3.6.7"), AppTarget(version = "3.6.9")),
+            targets = listOf(AppTarget(version = "3.6.7"), AppTarget(version = "3.6.9"), AppTarget(version = "3.6.14"), AppTarget(version = "3.6.15")),
         ),
     )
-    dependsOn(modSettingsPatch)
     execute {
         ratingTouch.method.addInstruction(
             0, "invoke-static {p0, p1, p2}, $HAPTICS->onTouch(Ljava/lang/Object;Landroid/view/View;Landroid/view/MotionEvent;)V",

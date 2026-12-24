@@ -27,6 +27,10 @@ public final class SpeedAlerts {
 
     /** From the navigation speedometer, each time its speed or speed limit changes. */
     public static void onSpeedometer(Object speedometer) {
+        if (speedometer != null
+                && (Shapes.flockAvoidPatched() || Shapes.mobileSpeedCamerasPatched() || Shapes.speedCamerasPatched())) {
+            Steer.onLiveSpeedometer();
+        }
         int mode = Shapes.SPEEDING_CHIME;
         if (mode == OFF || speedometer == null) {
             over = false;

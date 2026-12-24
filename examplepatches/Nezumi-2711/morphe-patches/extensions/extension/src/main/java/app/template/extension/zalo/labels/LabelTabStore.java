@@ -18,12 +18,14 @@ import java.util.Set;
  */
 public final class LabelTabStore {
     public static final String ALL = "all";
+    /** Zalo's "Ưu tiên": every conversation that is not in {@link #OTHER}. */
+    public static final String FOCUSED = "focused";
     public static final String OTHER = "other";
     public static final String UNREAD = "unread";
     public static final String PERSONAL = "personal";
     public static final String GROUPS = "groups";
     public static final List<String> BUILT_IN = Collections.unmodifiableList(java.util.Arrays.asList(
-        ALL, OTHER, UNREAD, PERSONAL, GROUPS));
+        ALL, FOCUSED, OTHER, UNREAD, PERSONAL, GROUPS));
 
     private static final String TAG_PREFIX = "tag:";
 
@@ -67,12 +69,16 @@ public final class LabelTabStore {
         return value;
     }
 
-    /** Every tab once, "all" first: the saved order, then each built-in or label it misses, in Zalo's order. */
+    /**
+     * Every tab once, "all" first: the saved order, then each built-in or label it misses, in Zalo's order.
+     * An order saved before "focused" existed gets it right after "all", where it is noticed.
+     */
     public List<String> order(List<Integer> tagIds) {
         List<String> known = new ArrayList<>(BUILT_IN);
         for (int id : tagIds) known.add(tagTab(id));
         List<String> result = new ArrayList<>();
         result.add(ALL);
+        if (!order.contains(FOCUSED)) result.add(FOCUSED);
         for (String id : order) if (known.contains(id) && !result.contains(id)) result.add(id);
         for (String id : known) if (!result.contains(id)) result.add(id);
         return result;

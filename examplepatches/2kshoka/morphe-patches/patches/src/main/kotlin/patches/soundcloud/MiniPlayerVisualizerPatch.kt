@@ -20,18 +20,19 @@ private const val MEDIA_SESSION = "Landroid/media/session/MediaSession;"
 private const val NOTIF_BUILDER = "Landroid/app/Notification\$Builder;"
 private const val AUDIO_TAP = "Lnl/johninnl/soundcloud/AudioTrackTap;"
 private const val ANALYZER = "Lnl/johninnl/soundcloud/RealtimeAudioAnalyzer;"
+private const val STANDALONE_VIZ = "Lnl/johninnl/soundcloud/StandaloneMiniPlayerVisualizer;"
 private const val PALETTE_TRACKER = "Lnl/johninnl/soundcloud/CoverPaletteTracker;"
 private const val METADATA_COMPAT = "Landroid/support/v4/media/MediaMetadataCompat;"
 
 @Suppress("unused")
 val miniPlayerVisualizerPatch = bytecodePatch(
     name = "Realtime miniplayer audio visualizer",
-    description = "Real-time audio visualizer using Fast Fourier Transform frequency analysis to react to music, bass, and rhythm.",
+    description = "Real-time audio visualizer using Fast Fourier Transform frequency analysis to react to music, bass, and rhythm. Works standalone on the stock mini-player and integrated with Liquid glass tab bar.",
     default = false,
 ) {
     compatibleWith(soundcloud)
     category(INTERFACE)
-    dependsOn(originalInput, liquidGlassTabBarPatch)
+    dependsOn(originalInput)
     extendWith("extensions/soundcloud.mpe")
 
     execute {
@@ -106,7 +107,8 @@ val miniPlayerVisualizerPatch = bytecodePatch(
             }
 
             val isBottomBar = type == "Lcom/soundcloud/android/ui/components/navigations/BottomTabBarRestyle;" ||
-                type == "Lcom/soundcloud/android/ui/components/navigations/BottomTabBar;"
+                type == "Lcom/soundcloud/android/ui/components/navigations/BottomTabBar;" ||
+                type == "Lcom/soundcloud/android/ui/components/navigations/RailTabBar;"
 
             val isMediaPlaybackPkg = type.startsWith("Lcom/soundcloud/android/playback/")
             val hasMetadataMethod = isMediaPlaybackPkg && cls.methods.any { m ->
@@ -185,6 +187,17 @@ val miniPlayerVisualizerPatch = bytecodePatch(
                         listOf("Landroid/content/Context;", "Landroid/util/AttributeSet;", "I")
                 }.forEach { ctor ->
                     ctor.addInstruction(0, "invoke-static {}, $ANALYZER->enable()V")
+                    val retIndices = ctor.instructions.withIndex()
+                        .filter { it.value.opcode == Opcode.RETURN_VOID }
+                        .map { it.index }
+                        .sortedDescending()
+                    for (retIdx in retIndices) {
+                        ctor.replaceInstruction(
+                            retIdx,
+                            "invoke-static/range { p0 .. p0 }, $STANDALONE_VIZ->attach(Landroid/view/View;)V",
+                        )
+                        ctor.addInstruction(retIdx + 1, "return-void")
+                    }
                     hookedTabBar++
                 }
             }

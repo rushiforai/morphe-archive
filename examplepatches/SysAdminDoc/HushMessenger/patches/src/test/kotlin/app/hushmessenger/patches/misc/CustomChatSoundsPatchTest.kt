@@ -1,17 +1,15 @@
 package app.hushmessenger.patches.misc
 
-import app.hushmessenger.patches.MessengerTarget
+import app.hushmessenger.patches.stockApksByCode
 import app.morphe.patcher.patch.FilePathOption
 import app.morphe.patcher.patch.PatchException
 import java.io.File
-import java.nio.file.Files
-import java.nio.file.Path
 import java.security.MessageDigest
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.io.TempDir
 import kotlin.test.*
+import org.junit.jupiter.api.Tag
 
 class CustomChatSoundsPatchTest {
     @TempDir lateinit var dir: File
@@ -97,11 +95,8 @@ class CustomChatSoundsPatchTest {
     }
 
     /** Every supported stock APK carries each sound once, stored uncompressed so Android can play it from the APK. */
-    @Test fun everyStockBuildHasExactlyOneStoredCopyOfEachSound() {
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        assertEquals(MessengerTarget.VERSION_CODES.size, apks.size)
+    @Tag("native") @Test fun everyStockBuildHasExactlyOneStoredCopyOfEachSound() {
+        val apks = stockApksByCode().values
         val sizes = mapOf(SEND_SOUND to 7_563L, SENT_SOUND to 6_977L, IN_APP_SOUND to 10_567L)
         for (apk in apks) ZipFile(apk.toFile()).use { zip ->
             val entries = zip.entries().asSequence().map { it.name }.toList()

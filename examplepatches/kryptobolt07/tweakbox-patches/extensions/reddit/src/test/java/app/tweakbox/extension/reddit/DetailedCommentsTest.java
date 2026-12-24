@@ -455,4 +455,17 @@ public final class DetailedCommentsTest {
         for (int i = 0; i < count; i++) sb.append(value);
         return sb.toString();
     }
+
+    @Test public void spoilersAreCoveredAndLooseStarsStay() {
+        CommentMarkdown.Parsed whole = CommentMarkdown.parse(">!the end!<", false);
+        assertEquals("the end", whole.text);
+        assertEquals(1, whole.spans.size());
+        assertEquals(CommentMarkdown.Kind.SPOILER, whole.spans.get(0).kind);
+        CommentMarkdown.Parsed inside = CommentMarkdown.parse("He &gt;!dies!&lt; there", false);
+        assertEquals("He dies there", inside.text);
+        assertEquals(CommentMarkdown.Kind.SPOILER, inside.spans.get(0).kind);
+        assertEquals(CommentMarkdown.Kind.QUOTE, CommentMarkdown.parse("> said", false).spans.get(0).kind);
+        assertEquals("2 * 3 * 4", CommentMarkdown.parse("2 * 3 * 4", false).text);
+        assertEquals("so nice", CommentMarkdown.parse("so *nice*", false).text);
+    }
 }

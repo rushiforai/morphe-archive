@@ -60,6 +60,8 @@
     <string name="revanced_font_source_entry_custom">Custom font file</string>
     <string name="revanced_font_source_entry_default">YouTube font</string>
     <string name="revanced_font_source_entry_system">Device font</string>
+    <string name="morphe_restore_old_youtube_font_title">Old YouTube font</string>
+    <string name="morphe_restore_old_youtube_font_summary">Use the previous font instead of YouTube Marquee</string>
     <string name="revanced_font_source_title">Font</string>
     <string name="revanced_patches_update_notice_title">Patches update notice</string>
     <string name="revanced_patches_update_check_title">Check now</string>
@@ -289,6 +291,9 @@ Reports are public and are reviewed before a channel is added to a list. Removal
     <string name="morphe_caption_custom_provider_summary">Translate stable and bilingual captions with the custom provider above, instead of Google Translate. Takes effect for the next video. Needs a base URL and a model name</string>
     <string name="morphe_caption_custom_provider_title">Translate captions with the custom provider</string>
     <string name="morphe_caption_scale_summary">Applies to single-language and bilingual captions</string>
+    <string name="morphe_hide_captions_on_fullscreen_drag_title">Hide captions while dragging</string>
+    <string name="morphe_hide_captions_on_fullscreen_drag_summary">Hide captions while dragging the fullscreen<!--
+    --> player without changing the selected track</string>
     <string name="morphe_caption_scale_title">Caption size</string>
     <string name="morphe_caption_timing_apply_all_summary">Also move the captions that the creator uploaded. Off: only automatic captions and their translations move, uploaded captions keep their own timing. Restart the app after changing it</string>
     <string name="morphe_caption_timing_apply_all_title">Apply timing offset to all captions</string>
@@ -455,7 +460,8 @@ To fix this, turn on \'Spoof video streams\' and change the \'Default client\' t
     <string name="morphe_home_feed_channel_names_summary">Shows channel display names instead of @handles below video titles on Home when YouTube provides the name.</string>
     <string name="morphe_feed_long_press_menu_summary">Tapping and holding anywhere on a feed video opens its menu</string>
     <string name="morphe_feed_long_press_menu_title">Tap and hold to open video menu</string>
-    <string name="morphe_feed_watch_later_button_summary">A Watch later button is shown on the thumbnails of feed videos. Tapping and holding it opens Save to playlist</string>
+    <string name="morphe_feed_watch_later_button_summary">A check mark shows saved videos. Tap to add or remove a<!--
+    --> video from Watch later. Touch and hold to choose a playlist.</string>
     <string name="morphe_feed_watch_later_button_title">Show Watch later button on thumbnails</string>
     <string name="morphe_mark_as_watched_done">Marked as watched</string>
     <string name="morphe_mark_as_watched_failed">Could not mark as watched</string>
@@ -915,6 +921,9 @@ Not used while Unlock queue or Premium-style queue is on"</string>
     <string name="morphe_settings_new_indicator_days_title">Highlight new settings</string>
     <string name="morphe_shorts_download_flyout_title">Download</string>
     <string name="morphe_show_full_video_title_summary">Shows long video titles below the player on two lines instead of one</string>
+    <string name="morphe_show_full_feed_titles_title">Show full video titles in feeds</string>
+    <string name="morphe_show_full_feed_titles_summary">Show long titles on more lines instead of cutting them<!--
+    --> off</string>
     <string name="morphe_show_full_video_title_title">Show full video title</string>
     <string name="morphe_skip_silence_minimum_pause_summary">Only pauses at least this long are shortened. Takes effect when the next video starts</string>
     <string name="morphe_skip_silence_minimum_pause_title">Minimum pause length</string>
@@ -1273,6 +1282,9 @@ Tap here to open OpenRouter.ai"</string>
     <string name="morphe_transcript_translation">%1$s (translated from %2$s)</string>
     <string name="morphe_playlist_wide_drag_handles_title">Widen playlist drag handles</string>
     <string name="morphe_playlist_wide_drag_handles_summary">Playlist drag handles are easier to grab</string>
+    <string name="morphe_keep_playlist_panel_position_title">Keep playlist panel position</string>
+    <string name="morphe_keep_playlist_panel_position_summary">Keep the list in place when you tap a visible video<!--
+    --> in the playlist below the player.</string>
     <string name="morphe_playlist_hide_removal_snackbar_title">Hide playlist removal snackbar</string>
     <string name="morphe_playlist_hide_removal_snackbar_summary">The confirmation is not shown after a video is removed from a playlist</string>
     <string name="morphe_playlist_long_press_drag_title">Long press to reorder playlist videos</string>
@@ -1512,6 +1524,9 @@ Settings → Autoplay / Playback → Autoplay next video"</string>
     <string name="revanced_disable_auto_switch_mix_playlists_user_dialog_message">Enabling this feature will disable automatic switching to YouTube Mix when playing music while autoplay is turned on</string>
     <string name="revanced_disable_avatar_zoom_transition_summary">Opens a channel from the avatar of a feed video without zooming the avatar into the channel page, and closes it without the reverse zoom. Other cards that zoom a picture into the page they open do the same</string>
     <string name="revanced_disable_avatar_zoom_transition_title">Disable avatar zoom transition</string>
+    <string name="morphe_disable_double_tap_seek_pill_title">Disable double-tap seek pill</string>
+    <string name="morphe_disable_double_tap_seek_pill_summary">Hide the skipped seconds above the seekbar handle<!--
+    --> without changing double-tap seeking.</string>
     <string name="revanced_disable_chapter_skip_double_tap_summary_off">Double tap can occasionally trigger a skip to the next / previous chapter</string>
     <string name="revanced_disable_chapter_skip_double_tap_summary_on">Double tap can never trigger a skip to the next / previous chapter</string>
     <string name="revanced_disable_chapter_skip_double_tap_title">Disable double tap chapter skip</string>
@@ -2912,8 +2927,18 @@ Only for the old player button style, the new player has no space to change</str
     <string name="revanced_overlay_buttons_max_landscape_title">Max buttons in landscape</string>
     <string name="revanced_overlay_buttons_max_portrait_summary">Maximum number of overlay buttons to show in portrait mode (excluding Fullscreen button). Enter 0 to hide all\n\nSwipe horizontally to reveal any buttons exceeding this limit</string>
     <string name="revanced_overlay_buttons_max_portrait_title">Max buttons in portrait</string>
+    <string name="revanced_overlay_order_top">Top</string>
+    <string name="revanced_overlay_order_bottom">Bottom</string>
+    <string name="revanced_overlay_buttons_order_item_dearrow">DeArrow</string>
+    <string name="revanced_overlay_buttons_order_item_sb_vote">Vote on segments</string>
+    <string name="revanced_overlay_buttons_order_item_sb_create">Create segment</string>
+    <string name="revanced_overlay_buttons_order_item_video_delay">Video delay</string>
+    <string name="revanced_overlay_buttons_order_item_watch_later">Watch later</string>
+    <string name="revanced_overlay_buttons_order_item_reload">Reload video</string>
+    <string name="revanced_overlay_buttons_order_item_pip">Picture-in-picture</string>
     <string name="revanced_overlay_buttons_order_drag_handle">Drag to move %s</string>
-    <string name="revanced_overlay_buttons_order_instructions">Drag a handle to move a button. Buttons that are turned off in their own settings stay hidden, and keep their place in this order for when they are turned on</string>
+    <string name="revanced_overlay_buttons_order_instructions">Tap a button to switch rows or drag its handle to<!--
+    --> reorder it. Disabled buttons stay hidden.</string>
     <string name="revanced_overlay_buttons_order_item_always_repeat">Always repeat</string>
     <string name="revanced_overlay_buttons_order_item_copy_video_url">Copy video URL</string>
     <string name="revanced_overlay_buttons_order_item_copy_video_url_timestamp">Copy video URL with timestamp</string>
@@ -2930,7 +2955,7 @@ Only for the old player button style, the new player has no space to change</str
     <string name="revanced_overlay_buttons_order_item_video_quality">Video quality</string>
     <string name="revanced_overlay_buttons_order_item_vot">Voice Over Translation</string>
     <string name="revanced_overlay_buttons_order_item_whitelist">Whitelist</string>
-    <string name="revanced_overlay_buttons_order_summary">Drag to reorder the buttons below the player</string>
+    <string name="revanced_overlay_buttons_order_summary">Arrange buttons at the top and bottom of the player</string>
     <string name="revanced_overlay_buttons_order_title">Button order</string>
     <string name="revanced_overlay_buttons_wider_space_summary">Adds more space between the overlay buttons, to prevent pressing the wrong one</string>
     <string name="revanced_overlay_buttons_wider_space_title">Wider between-buttons space</string>
@@ -4307,6 +4332,9 @@ Authorization is required to request translation with live voices for videos tha
     <string name="revanced_yandex_transcribe_subtitles_language_title">Yandex language</string>
     <string name="revanced_yandex_transcribe_subtitles_summary">Use Yandex transcription instead of Gemini. Yandex is faster and more reliable. No API key is required</string>
     <string name="revanced_yandex_transcribe_subtitles_title">Yandex transcription</string>
+    <string name="morphe_move_you_button_to_toolbar_title">Move You to the toolbar</string>
+    <string name="morphe_move_you_button_to_toolbar_summary">Show You in the toolbar instead of the navigation<!--
+    --> bar</string>
     <string name="morphe_you_button_account_switcher_title">Account switcher shortcut</string>
     <string name="morphe_you_button_account_switcher_summary">Long press the You tab to open YouTube’s account switcher</string>
 

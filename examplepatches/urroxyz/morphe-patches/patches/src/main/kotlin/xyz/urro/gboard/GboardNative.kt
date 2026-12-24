@@ -17,12 +17,11 @@ internal class GboardNative(context: BytecodePatchContext) {
         .unique("class $path")
     fun allFields(type: ClassDef): List<com.android.tools.smali.dexlib2.iface.Field> =
         type.fields.toList() + (classes.singleOrNull { it.type == type.superclass }?.let(::allFields) ?: emptyList())
-    fun requireFields(type: ClassDef, vararg fields: Pair<String, String>) {
-        val available = allFields(type)
-        for ((name, kind) in fields) check(available.any { it.name == name && it.type == kind }) {
-            "Unsupported Gboard implementation: missing $name:$kind on ${type.type}"
-        }
-    }
+    /** The only instance field of [kind], so a renamed field still resolves and a second candidate stops the patch. */
+    fun field(owner: ClassDef, role: String, inherited: Boolean = false, kind: (String) -> Boolean): String =
+        (if (inherited) allFields(owner) else owner.fields.toList())
+            .filter { it.accessFlags and 8 == 0 && kind(it.type) }.unique(role).name
+    fun all(predicate: (ClassDef) -> Boolean): List<ClassDef> = classes.filter(predicate)
     fun type(name: String): ClassDef = classes.filter { it.type == name }.unique("class $name")
 }
 
@@ -37,7 +36,7 @@ internal fun Method.signature(returns: String, vararg parameters: String) =
 internal fun <T> Iterable<T>.unique(role: String): T {
     val found = toList()
     check(found.size == 1) {
-        "Unsupported Gboard implementation: expected one $role, found ${found.size}. No keyboard was installed."
+        "Unsupported Gboard implementation: expected one $role, found ${found.size}. This Gboard version needs an updated patch."
     }
     return found.single()
 }

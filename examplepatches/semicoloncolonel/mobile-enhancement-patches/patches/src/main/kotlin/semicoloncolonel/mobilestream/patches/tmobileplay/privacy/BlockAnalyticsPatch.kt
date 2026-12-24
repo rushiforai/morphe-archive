@@ -22,7 +22,7 @@ private const val APPTENTIVE = "Lapptentive/com/android/feedback/Apptentive;"
 
 @Suppress("unused")
 val blockAnalyticsPatch = bytecodePatch(
-    name = "Block analytics & tracking",
+    name = "Block T-Mobile Play analytics & tracking",
     description = "Stops the app's analytics, ad measurement, and marketing services.",
     default = false,
 ) {

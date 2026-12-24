@@ -159,9 +159,50 @@ public static class Screenshots
         }
     }
 
-    /// <summary>Which pixels of a spot of a screenshot are drawn (<see cref="Drawn"/>), row by row.</summary>
+    /// <summary>
+    /// Which pixels of <paramref name="spot"/>, in the PNG <paramref name="png"/>, are drawn: those that differ from the
+    /// color most of <paramref name="around"/> has, for a background with small things here and there, such as snow, where
+    /// no one point is sure to be plain.
+    /// </summary>
+    public static DrawnPixels Drawn(byte[] png, Rectangle spot, Rectangle around)
+    {
+        var folder = Directory.CreateTempSubdirectory("e2e-screenshot-");
+        try
+        {
+            var image = Path.Combine(folder.FullName, "screen.png");
+            File.WriteAllBytes(image, png);
+            var pixels = Crop(image, spot);
+            var plain = Crop(image, around).CountBy(pixel => pixel).MaxBy(color => color.Value).Key;
+            return new DrawnPixels(spot.Width, spot.Height,
+            [
+                .. pixels.Select(pixel =>
+                    Math.Abs(pixel.Red - plain.Red) > Tolerance
+                    || Math.Abs(pixel.Green - plain.Green) > Tolerance
+                    || Math.Abs(pixel.Blue - plain.Blue) > Tolerance),
+            ]);
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+    }
+
+    private static (byte Red, byte Green, byte Blue)[] Crop(string image, Rectangle spot)
+    {
+        var raw = Path.ChangeExtension(image, ".rgb");
+        Commands.RunOrFailAsync(
+            "ffmpeg", "-v", "error", "-y", "-i", image,
+            "-vf", $"crop={spot.Width}:{spot.Height}:{spot.Left}:{spot.Top}",
+            "-f", "rawvideo", "-pix_fmt", "rgb24", raw).GetAwaiter().GetResult();
+        return [.. File.ReadAllBytes(raw).Chunk(3).Select(pixel => (pixel[0], pixel[1], pixel[2]))];
+    }
+
+    /// <summary>Which pixels of a spot of a screenshot are drawn (<c>Drawn</c>), row by row.</summary>
     public sealed record DrawnPixels(int Width, int Height, ImmutableArray<bool> Pixels)
     {
+        /// <summary>How many of its pixels are drawn.</summary>
+        public int Count => Pixels.Count(drawn => drawn);
+
         /// <summary>Whether the pixel at <paramref name="x"/>, <paramref name="y"/>, from the spot's top-left corner, is drawn.</summary>
         public bool At(int x, int y) => Pixels[(y * Width) + x];
     }

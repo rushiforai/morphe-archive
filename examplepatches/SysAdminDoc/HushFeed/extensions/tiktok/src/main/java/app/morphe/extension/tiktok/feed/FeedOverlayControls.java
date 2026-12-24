@@ -83,6 +83,17 @@ public final class FeedOverlayControls {
     }
 
     /**
+     * Whether the place over a search result's picture is withheld, with the offers there (#773).
+     * The cards of Top, Videos and Photos ask one check, so a false there is what a video with no
+     * place already gets.
+     */
+    public static boolean shouldHideSearchCardPlace() {
+        boolean hide = Settings.HIDE_LOCATION_LABELS.get();
+        HookStatus.bound("search card place", hide ? "gate closed" : "gate left");
+        return hide;
+    }
+
+    /**
      * The alpha the play icon fades in to when a tap pauses a video (#489). Asked with TikTok's
      * own alpha in front of the fade and in the play button's alpha getter, so with the switch on
      * the icon is still shown (TikTok reads that as paused, and the next tap plays) but can't be
@@ -182,6 +193,28 @@ public final class FeedOverlayControls {
     public static boolean feedbackButtonsHidden() {
         boolean hide = Settings.HIDE_FEED_SURVEYS.get();
         HookStatus.bound("early feedback buttons", hide ? "buttons kept off" : "buttons left");
+        return hide;
+    }
+
+    /**
+     * Whether the Follow button by itself under a video stays off (#777). TikTok asks for it on a
+     * video opened from some of its friend and follow pages, from a trigger of its own, so the two
+     * above never saw it. Hide surveys covers it with the pair it looks like.
+     */
+    public static boolean followButtonHidden() {
+        boolean hide = Settings.HIDE_FEED_SURVEYS.get();
+        HookStatus.bound("follow button under videos", hide ? "button kept off" : "button left");
+        return hide;
+    }
+
+    /**
+     * Whether the line saying a video contains AI-generated media stays off (#777), on a video and
+     * on an advert. Asked by each label's trigger before TikTok mounts it; true answers the way a
+     * video with no such line does. The two AI banners go in the feed filter's banner hook.
+     */
+    public static boolean aiLabelHidden() {
+        boolean hide = Settings.HIDE_AI_LABEL.get();
+        HookStatus.bound("AI label", hide ? "label kept off" : "label left");
         return hide;
     }
 

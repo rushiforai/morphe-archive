@@ -79,12 +79,19 @@ function down(e) {
   press.t = setTimeout(() => { if (!press) return; press.long = true; el.classList.remove("pressing"); touchSel(k); toggle(k); if (from === "stage") setTimeout(() => scrollRowIntoView(k, true), 30); }, LONG);
 }
 // Press looks (:active scale, tint, the toggle's stretching thumb) wait the same moment with touch: until
-// then html has .touchwait and the CSS :active rules don't apply. A finger that starts scrolling keeps
-// them off until it lifts (pointercancel comes without a pointerup, so touchend ends it).
+// then the parts under the finger have .touchwait and the CSS :active rules don't apply. A finger that starts scrolling
+// keeps them off until it lifts (pointercancel comes without a pointerup, so touchend ends it).
+// (On <html> the class made the browser style every button and card of the page anew as the finger came down and again
+// as it lifted, inside the tap: 134 to 181 parts, Dec 23.)
+let pressWaits = [];
+function pressWait(el) {
+  pressWaits.forEach(e => { e.classList.remove("touchwait"); if (!e.classList.length) e.removeAttribute("class"); }); pressWaits = [];
+  for (; el && !el.matches("#list, #picker, #dlg, #app"); el = el.parentElement) { el.classList.add("touchwait"); pressWaits.push(el); }
+}
 (() => {
-  const de = document.documentElement; let t = 0, x0 = 0, y0 = 0;
-  const end = () => { clearTimeout(t); de.classList.remove("touchwait"); };
-  document.addEventListener("pointerdown", e => { if (e.pointerType !== "touch") return; x0 = e.clientX; y0 = e.clientY; clearTimeout(t); de.classList.add("touchwait"); t = setTimeout(end, PRESS_LEAD); }, true);
+  let t = 0, x0 = 0, y0 = 0;
+  const end = () => { clearTimeout(t); pressWait(null); };
+  document.addEventListener("pointerdown", e => { if (e.pointerType !== "touch") return; x0 = e.clientX; y0 = e.clientY; clearTimeout(t); pressWait(e.target); t = setTimeout(end, PRESS_LEAD); }, true);
   document.addEventListener("pointermove", e => { if (e.pointerType === "touch" && Math.hypot(e.clientX - x0, e.clientY - y0) > 10) clearTimeout(t); }, true);
   document.addEventListener("pointercancel", e => { if (e.pointerType === "touch") clearTimeout(t); }, true);
   document.addEventListener("pointerup", e => { if (e.pointerType === "touch") end(); }, true);
@@ -232,7 +239,12 @@ const TYPE_GAP = 8;
 // takes space (a floating one, a computer) leaves the box under the top bar as before. A keyboard put away
 // without leaving the box (the phone's Back) ends the typing as a tap beside the box would.
 const KB_MIN = 120, KB_WAIT = 600; // px a keyboard takes at least; ms to wait for it before going under the top bar
-const kbEdge = () => { const vv = window.visualViewport; return vv ? vv.offsetTop + vv.height : innerHeight; };
+// kbSoon: what a keyboard still rising will take, told by the app (WebEditorDialog's insets): the app keeps the page
+// under it at its full height until the keyboard stands, or the page's end would show empty before the keyboard covers it
+// (Dec 23, Max: "the background area where the keyboard will cover as it spawns briefly shows a white block of nothing")
+let kbSoon = 0;
+const kbEdge = () => { const vv = window.visualViewport; return (vv ? vv.offsetTop + vv.height : innerHeight) - kbSoon; };
+const kbComing = px => { kbSoon = px; kbCheck(); };
 let kbBase = kbEdge(), kbUp = false;
 const TEXT_FIELD = "input[type=text], input:not([type]), textarea";
 function kbCheck() {
@@ -269,8 +281,9 @@ function kbGone(f, inText) {
   else { if (typing) typingPlace(false); if (dlgTyping) dlgTypePlace(true); }
   if ($("dlg").classList.contains("low")) lowFit();
 }
-window.addEventListener("resize", kbCheck);
-window.visualViewport?.addEventListener("resize", kbCheck);
+const kbResized = () => { kbSoon = 0; kbCheck(); };
+window.addEventListener("resize", kbResized);
+window.visualViewport?.addEventListener("resize", kbResized);
 // where a box being typed in is seen: on the keyboard's top edge once the keyboard has taken its space, under the
 // top bar when no keyboard came, where it rests while the keyboard is on its way
 // (predict: a dialog that took the keyboard as it opened rests, while the keyboard is on its way, where it will be)
@@ -311,6 +324,9 @@ function typingFill(card) {
   card.style.setProperty("background-image", imgs.join(", "), "important"); card.style.setProperty("background-size", sizes.join(", "), "important");
   card.style.setProperty("background-position", pos.join(", "), "important"); card.style.setProperty("background-repeat", "no-repeat", "important");
 }
+// #list says that a card on it is typed in (base.css; as a class of its own: with #list:has(.typing7), every part put into
+// the list or taken out made the browser work out the look of the whole list again, 1302 parts, Dec 23)
+const typingMark = () => $("list").classList.toggle("typinglist", !!$("list").querySelector(".typing7"));
 function typingLift(f) {
   const card = typingCard(f); if (!card) return;
   if (typing && typing.card === card) { typing.f = f; return; }
@@ -319,7 +335,7 @@ function typingLift(f) {
   const t = typing = { card, f, group: card.closest(".group"), y0: card.getBoundingClientRect().top, waited: false };
   typing.group?.classList.add("typinggroup");
   typingFill(card);
-  card.style.setProperty("--type-y", "0px"); card.classList.add("typing7"); void card.offsetWidth;
+  card.style.setProperty("--type-y", "0px"); card.classList.add("typing7"); typingMark(); void card.offsetWidth;
   typingPlace(false);
   if (!kbUp) setTimeout(() => { if (typing === t && !kbUp) { t.waited = true; typingPlace(false); } }, KB_WAIT);
   $("scroller").classList.add("typingon");
@@ -331,7 +347,7 @@ function typingDrop() {
   card.classList.add("typeback"); card.style.setProperty("--type-y", "0px");
   const done = () => {
     if (typing && typing.card === card) return; // (its field was taken again meanwhile, typingLift)
-    card.classList.remove("typing7", "typeback", "typestill"); card.style.removeProperty("--type-y"); TYPE_FILL.forEach(q => card.style.removeProperty(q)); t.group?.classList.remove("typinggroup");
+    card.classList.remove("typing7", "typeback", "typestill"); card.style.removeProperty("--type-y"); TYPE_FILL.forEach(q => card.style.removeProperty(q)); t.group?.classList.remove("typinggroup"); typingMark();
     const q = typingAfter; typingAfter = []; q.forEach(fn => fn());
   };
   if (!card.isConnected || GLIDE_REDUCED.matches) { done(); return; }
@@ -347,10 +363,10 @@ function afterTyping(fn) { if (typing || document.querySelector("#list .typeback
 function typingRebind() {
   const t = typing; if (!t || t.card.isConnected) return;
   const sel = t.f.dataset.lin ? `[data-lin="${CSS.escape(t.f.dataset.lin)}"]` : t.f.dataset.set ? `[data-set="${CSS.escape(t.f.dataset.set)}"]` : null;
-  const f = sel && $("list").querySelector(sel), card = f && typingCard(f); if (!card) { typing = null; $("scroller").classList.remove("typingon"); return; }
+  const f = sel && $("list").querySelector(sel), card = f && typingCard(f); if (!card) { typing = null; $("scroller").classList.remove("typingon"); typingMark(); return; }
   const y = t.card.style.getPropertyValue("--type-y") || "0px";
   t.card = card; t.f = f; t.group = card.closest(".group"); t.group?.classList.add("typinggroup");
-  card.classList.add("typing7", "typestill"); card.style.setProperty("--type-y", y); typingFill(card); void card.offsetWidth;
+  card.classList.add("typing7", "typestill"); typingMark(); card.style.setProperty("--type-y", y); typingFill(card); void card.offsetWidth;
   card.classList.remove("typestill");
 }
 function typingAddNow(k, v) {
@@ -692,13 +708,14 @@ const countAt = i => i <= 0 ? 0 : COUNT_STEPS[(i - 1) % 6] * 10 ** (2 + Math.flo
 function countIdx(v) { if (!(v > 0)) return 0; let i = 0; while (countAt(i + 1) <= v) i++; const a = countAt(i), b = countAt(i + 1); return i + (v - a) / (b - a); }
 const wheelVal = (w, i) => w.scale ? countAt(i) : w.min + i * w.step;
 const wheelIdx = (w, v) => w.scale ? countIdx(Number(v)) : (Number(v) - w.min) / w.step;
-const wheelTxt = (w, v) => w.scale ? Number(v).toLocaleString("en-US") : wheelFmt(v, w.step);
+const COUNT_TXT = new Intl.NumberFormat("en-US"); // (toLocaleString makes one per number)
+const wheelTxt = (w, v) => w.scale ? COUNT_TXT.format(Number(v)) : wheelFmt(v, w.step);
 // a typed count between two of the round ones: the wheel rests on the nearer one and shows the typed number there
 const offScale = (w, pos) => w.scale && Math.abs(pos - Math.round(pos)) > 1e-6;
 const wheelPx = w => Math.max(1.5, Math.min(40, 9 * 100 / (isFinite(w.n) && w.n > 0 ? w.n : 100)));
 function wheelHTML(k, min, max, step, v, dis) {
-  const w = { k, min, max, step, scale: COUNT_WHEEL.test(k), n: isFinite(max) ? Math.round((max - min) / step) : Infinity }, p0 = wheelIdx(w, v), pos = offScale(w, p0) ? Math.round(p0) : p0, exact = pos !== p0 ? Number(v) : null;
-  return `<div class="wheel${dis ? " off" : ""}" data-wheel="${k}" data-min="${min}" data-max="${max}" data-step="${step}"${w.scale ? ' data-scale="count"' : ""} data-pos="${pos}" tabindex="${dis ? -1 : 0}" role="slider" aria-orientation="vertical" aria-label="${esc(shownTitle(k))}" aria-valuenow="${esc(String(v))}"${isFinite(max) ? ` aria-valuemin="${min}" aria-valuemax="${max}"` : ""}><i class="wlens"></i><div class="wtrack">${wheelItems(w, pos, exact)}</div><b class="wmag" aria-hidden="true"><div class="wtrack">${wheelItems(w, pos, exact)}</div></b></div>`;
+  const w = { k, min, max, step, scale: COUNT_WHEEL.test(k), n: isFinite(max) ? Math.round((max - min) / step) : Infinity }, p0 = wheelIdx(w, v), pos = offScale(w, p0) ? Math.round(p0) : p0, exact = pos !== p0 ? Number(v) : null, items = wheelItems(w, pos, exact);
+  return `<div class="wheel${dis ? " off" : ""}" data-wheel="${k}" data-min="${min}" data-max="${max}" data-step="${step}"${w.scale ? ' data-scale="count"' : ""} data-pos="${pos}" tabindex="${dis ? -1 : 0}" role="slider" aria-orientation="vertical" aria-label="${esc(shownTitle(k))}" aria-valuenow="${esc(String(v))}"${isFinite(max) ? ` aria-valuemin="${min}" aria-valuemax="${max}"` : ""}><i class="wlens"></i><div class="wtrack">${items}</div><b class="wmag" aria-hidden="true"><div class="wtrack">${items}</div></b></div>`;
 }
 // the values around pos (a fractional index): each placed on the drum (y = R sin a), squeezed and faded
 // toward the top and bottom; the glass design blurs them too
@@ -922,35 +939,37 @@ function vEditClose(keep) {
 }
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
-export { press, LONG, cancelPress, kbPredict, typingRebind, typeNow, liveDrop, colorLive, askEditorOff, askOrderReset,
-  setMode, wheelHTML };
+export { press, LONG, pressWait, cancelPress, kbSoon, kbComing, kbPredict, typingRebind, typeNow, liveDrop, colorLive,
+  askEditorOff, askOrderReset, setMode, wheelHTML };
 expose({ press: () => press, LONG: () => LONG, PRESS_LEAD: () => PRESS_LEAD, drag: () => drag,
-  scrollTargets: () => scrollTargets, down: () => down, cancelPress: () => cancelPress, move: () => move, up: () => up,
-  setTray: () => setTray, listMsg: () => listMsg, TYPE_FIELDS: () => TYPE_FIELDS, typing: () => typing,
-  typedDown: () => typedDown, typedHeld: () => typedHeld, typingAfter: () => typingAfter, typingCard: () => typingCard,
-  typingTop: () => typingTop, TYPE_GAP: () => TYPE_GAP, KB_MIN: () => KB_MIN, KB_WAIT: () => KB_WAIT,
-  kbEdge: () => kbEdge, kbBase: () => kbBase, kbUp: () => kbUp, TEXT_FIELD: () => TEXT_FIELD, kbCheck: () => kbCheck,
-  KB_KEY: () => KB_KEY, kbKnown: () => kbKnown, kbGuess: () => kbGuess, kbPredict: () => kbPredict,
-  kbMoved: () => kbMoved, kbGone: () => kbGone, typeGoal: () => typeGoal, typingPlace: () => typingPlace,
-  TYPE_FILL: () => TYPE_FILL, cssLayers: () => cssLayers, typingFill: () => typingFill, typingLift: () => typingLift,
-  typingDrop: () => typingDrop, afterTyping: () => afterTyping, typingRebind: () => typingRebind,
-  typingAddNow: () => typingAddNow, DLG_FIELDS: () => DLG_FIELDS, dlgTyping: () => dlgTyping,
-  dlgTypePlace: () => dlgTypePlace, dlgTypeLift: () => dlgTypeLift, dlgTypeDrop: () => dlgTypeDrop,
-  typeNow: () => typeNow, colRaf: () => colRaf, colNext: () => colNext, liveDrop: () => liveDrop,
-  colorLive: () => colorLive, tabDrag: () => tabDrag, askEditorOff: () => askEditorOff,
+  scrollTargets: () => scrollTargets, down: () => down, pressWaits: () => pressWaits, pressWait: () => pressWait,
+  cancelPress: () => cancelPress, move: () => move, up: () => up, setTray: () => setTray, listMsg: () => listMsg,
+  TYPE_FIELDS: () => TYPE_FIELDS, typing: () => typing, typedDown: () => typedDown, typedHeld: () => typedHeld,
+  typingAfter: () => typingAfter, typingCard: () => typingCard, typingTop: () => typingTop, TYPE_GAP: () => TYPE_GAP,
+  KB_MIN: () => KB_MIN, KB_WAIT: () => KB_WAIT, kbSoon: () => kbSoon, kbEdge: () => kbEdge, kbComing: () => kbComing,
+  kbBase: () => kbBase, kbUp: () => kbUp, TEXT_FIELD: () => TEXT_FIELD, kbCheck: () => kbCheck, KB_KEY: () => KB_KEY,
+  kbKnown: () => kbKnown, kbGuess: () => kbGuess, kbPredict: () => kbPredict, kbMoved: () => kbMoved,
+  kbGone: () => kbGone, kbResized: () => kbResized, typeGoal: () => typeGoal, typingPlace: () => typingPlace,
+  TYPE_FILL: () => TYPE_FILL, cssLayers: () => cssLayers, typingFill: () => typingFill, typingMark: () => typingMark,
+  typingLift: () => typingLift, typingDrop: () => typingDrop, afterTyping: () => afterTyping,
+  typingRebind: () => typingRebind, typingAddNow: () => typingAddNow, DLG_FIELDS: () => DLG_FIELDS,
+  dlgTyping: () => dlgTyping, dlgTypePlace: () => dlgTypePlace, dlgTypeLift: () => dlgTypeLift,
+  dlgTypeDrop: () => dlgTypeDrop, typeNow: () => typeNow, colRaf: () => colRaf, colNext: () => colNext,
+  liveDrop: () => liveDrop, colorLive: () => colorLive, tabDrag: () => tabDrag, askEditorOff: () => askEditorOff,
   askOrderReset: () => askOrderReset, setMode: () => setMode, WHEEL_H: () => WHEEL_H, WHEEL_DEG: () => WHEEL_DEG,
   WHEEL_SIDE: () => WHEEL_SIDE, WHEEL_R: () => WHEEL_R, wheelFmt: () => wheelFmt, COUNT_WHEEL: () => COUNT_WHEEL,
   COUNT_STEPS: () => COUNT_STEPS, countAt: () => countAt, countIdx: () => countIdx, wheelVal: () => wheelVal,
-  wheelIdx: () => wheelIdx, wheelTxt: () => wheelTxt, offScale: () => offScale, wheelPx: () => wheelPx,
-  wheelHTML: () => wheelHTML, wheelItem: () => wheelItem, wheelItems: () => wheelItems, wheelOf: () => wheelOf,
-  WHEEL_SPLIT: () => WHEEL_SPLIT, WHEEL_AB: () => WHEEL_AB, WHEEL_SETTLE: () => WHEEL_SETTLE, wheelRim: () => wheelRim,
-  wheelLens: () => wheelLens, wheelPaint: () => wheelPaint, wheelSet: () => wheelSet, wheelClamp: () => wheelClamp,
-  backPeak: () => backPeak, backFor: () => backFor, wheelGlide: () => wheelGlide, wheelRest: () => wheelRest,
-  vEdit: () => vEdit, valueEdit: () => valueEdit, vEditClose: () => vEditClose },
+  wheelIdx: () => wheelIdx, COUNT_TXT: () => COUNT_TXT, wheelTxt: () => wheelTxt, offScale: () => offScale,
+  wheelPx: () => wheelPx, wheelHTML: () => wheelHTML, wheelItem: () => wheelItem, wheelItems: () => wheelItems,
+  wheelOf: () => wheelOf, WHEEL_SPLIT: () => WHEEL_SPLIT, WHEEL_AB: () => WHEEL_AB, WHEEL_SETTLE: () => WHEEL_SETTLE,
+  wheelRim: () => wheelRim, wheelLens: () => wheelLens, wheelPaint: () => wheelPaint, wheelSet: () => wheelSet,
+  wheelClamp: () => wheelClamp, backPeak: () => backPeak, backFor: () => backFor, wheelGlide: () => wheelGlide,
+  wheelRest: () => wheelRest, vEdit: () => vEdit, valueEdit: () => valueEdit, vEditClose: () => vEditClose },
   { press: v => (press = v), drag: v => (drag = v), scrollTargets: v => (scrollTargets = v), down: v => (down = v),
-  cancelPress: v => (cancelPress = v), move: v => (move = v), up: v => (up = v), setTray: v => (setTray = v),
-  typing: v => (typing = v), typedDown: v => (typedDown = v), typedHeld: v => (typedHeld = v),
-  typingAfter: v => (typingAfter = v), kbBase: v => (kbBase = v), kbUp: v => (kbUp = v), kbCheck: v => (kbCheck = v),
+  pressWaits: v => (pressWaits = v), pressWait: v => (pressWait = v), cancelPress: v => (cancelPress = v),
+  move: v => (move = v), up: v => (up = v), setTray: v => (setTray = v), typing: v => (typing = v),
+  typedDown: v => (typedDown = v), typedHeld: v => (typedHeld = v), typingAfter: v => (typingAfter = v),
+  kbSoon: v => (kbSoon = v), kbBase: v => (kbBase = v), kbUp: v => (kbUp = v), kbCheck: v => (kbCheck = v),
   kbKnown: v => (kbKnown = v), kbPredict: v => (kbPredict = v), kbMoved: v => (kbMoved = v), kbGone: v => (kbGone = v),
   typeGoal: v => (typeGoal = v), typingPlace: v => (typingPlace = v), typingFill: v => (typingFill = v),
   typingLift: v => (typingLift = v), typingDrop: v => (typingDrop = v), afterTyping: v => (afterTyping = v),

@@ -23,7 +23,9 @@ import semicoloncolonel.mobilestream.patches.slickdeals.shared.Constants
 //
 // Ad requests: every ad (Prebid, Amazon, and Google Ad Manager) is loaded
 // through one method of the ad loader, the one that logs "Could not resolve
-// slot UUID". It now returns at once, so no ad is requested.
+// slot UUID" (up to 6.37.1) or, from 6.38.0, found by its shape in the class
+// that adds the "app-adload" targeting key. It now returns at once, so no ad
+// is requested.
 //
 // Deal pages: the two ad boxes on a deal page are drawn by one composable,
 // called with the slot names /1006041/deal-and-app and /deal2-and-app. It
@@ -51,6 +53,7 @@ val blockAdsPatch = bytecodePatch(
         // The feed: the class whose toString starts with "ContentFeed(id=".
         var feedClass: String? = null
         var adLoader: Pair<String, String>? = null
+        var adLoaderClass: com.android.tools.smali.dexlib2.iface.ClassDef? = null
         var adComposable: MethodReference? = null
         classDefForEach { classDef ->
             classDef.methods.forEach { method ->
@@ -59,6 +62,7 @@ val blockAdsPatch = bytecodePatch(
                 if (strings.any { it.endsWith("Could not resolve slot UUID. Using fallback.") }) {
                     adLoader = classDef.type to (method.name + method.parameterTypes.joinToString("", "(", ")") + method.returnType)
                 }
+                if ("app-adload" in strings) adLoaderClass = classDef
                 if (adComposable == null && "/1006041/deal-and-app" in strings) {
                     val instructions = method.implementation!!.instructions.toList()
                     val at = instructions.indexOfFirst {
@@ -87,6 +91,28 @@ val blockAdsPatch = bytecodePatch(
             filtered++
         }
         if (filtered != 2) throw PatchException("Slickdeals ContentFeed constructors: expected 2, found $filtered")
+
+        // 6.38.0 dropped the slot UUID log line: the caller now passes the
+        // UUID in. The loader is then found by shape, in the class that adds
+        // the "app-adload" targeting key: its one instance method that takes
+        // three Strings first, then a boolean and a List, and returns void.
+        if (adLoader == null) {
+            adLoaderClass?.let { classDef ->
+                val candidates = classDef.methods.filter { method ->
+                    val types = method.parameterTypes.map { it.toString() }
+                    method.returnType == "V" &&
+                        (method.accessFlags and com.android.tools.smali.dexlib2.AccessFlags.STATIC.value) == 0 &&
+                        types.size >= 5 &&
+                        types.take(3).all { it == "Ljava/lang/String;" } &&
+                        "Z" in types &&
+                        "Ljava/util/List;" in types
+                }
+                if (candidates.size == 1) {
+                    val method = candidates.single()
+                    adLoader = classDef.type to (method.name + method.parameterTypes.joinToString("", "(", ")") + method.returnType)
+                }
+            }
+        }
 
         val (loaderClass, loaderSignature) = adLoader ?: throw PatchException("Slickdeals ad loader not found")
         mutableClassDefBy(loaderClass).methods.single {

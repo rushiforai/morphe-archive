@@ -34,6 +34,8 @@ public final class MeltypeBridge {
     private static volatile boolean loading;
     private static volatile boolean autoDetect = true;
     private static volatile boolean autoCanonical = true;
+    /** {@link #precedingEnglish} when the open sentence was last read. */
+    private static volatile Boolean typedAfterEnglish;
     private static volatile boolean useLearning = true;
 
     // Editor surrounding context updated by SoftCommit when a sentence starts
@@ -136,6 +138,7 @@ public final class MeltypeBridge {
         // the letters would stay as typed (dainari) with no candidates. The engine types them.
         if (SegmentStrip.isInlineEditorActive()) return null;
         String raw = new String(rawUtf8, StandardCharsets.UTF_8);
+        typedAfterEnglish = precedingEnglish;
         try {
             LanguageMemory mem = useLearning ? memory : null;
             LanguageMemory.View view = new LanguageMemory.View(mem, precedingEnglish);
@@ -314,13 +317,14 @@ public final class MeltypeBridge {
     }
 
     /**
-     * Records an explicit user language override from native candidate selection.
+     * Records an explicit user language override (a merge, a candidate picked), when its sentence
+     * is fixed: under what was before the sentence as it was typed, not what is before the cursor now.
      */
     public static void rememberForNative(byte[] rawUtf8, boolean english) {
         LanguageMemory mem = memory;
         if (mem == null || !useLearning || passwordField || rawUtf8 == null || rawUtf8.length == 0) return;
         String raw = new String(rawUtf8, StandardCharsets.UTF_8);
-        mem.remember(raw, english, true, precedingEnglish);
+        mem.remember(raw, english, true, typedAfterEnglish);
     }
 
     static List<LanguageMemory.LearnedItem> learnedItems() {

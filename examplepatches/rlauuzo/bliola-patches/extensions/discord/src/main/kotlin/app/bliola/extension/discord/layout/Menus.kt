@@ -7,24 +7,28 @@ package app.bliola.extension.discord.layout
 
 import app.bliola.extension.discord.settings.Switch
 import app.reseam.discord.phoenix.ui.View
+import app.reseam.discord.phoenix.ui.ViewMatch
 import app.reseam.discord.phoenix.ui.Views
 import app.reseam.discord.phoenix.ui.accessibilityHidden
+import app.reseam.discord.phoenix.ui.accessibilityId
 import app.reseam.discord.phoenix.ui.view
 
+private val INFO = icon("ic_mana_circle_information")
+
+private fun hideSettingsRow(icon: ViewMatch, switch: Switch) = hideRow(switch) { it.isSettingsRow(icon) }
+
+fun hideFamilyCenterRow(switch: Switch) = hideSettingsRow(icon("ic_mana_group"), switch)
+
+fun hideClipsRow(switch: Switch) = hideSettingsRow(icon("ic_mana_clips"), switch)
+
+fun hideScanQrCodeRow(switch: Switch) = hideSettingsRow(icon("ic_mana_qr_code"), switch)
+
+fun hideSupportRow(switch: Switch) = hideSettingsRow(icon("ic_mana_circle_question"), switch)
+
 // What's New, in a list of its own, shows the icon of Acknowledgements, which ends the Support list.
-private val INFO_ROW = settingsRow(icon("ic_mana_circle_information"))
+fun hideAcknowledgementsRow(switch: Switch) = hideRow(switch) { it.isSettingsRow(INFO) && it.previous != null }
 
-fun hideFamilyCenterRow(switch: Switch) = hideRow(settingsRow(icon("ic_mana_group")), switch)
-
-fun hideClipsRow(switch: Switch) = hideRow(settingsRow(icon("ic_mana_clips")), switch)
-
-fun hideScanQrCodeRow(switch: Switch) = hideRow(settingsRow(icon("ic_mana_qr_code")), switch)
-
-fun hideSupportRow(switch: Switch) = hideRow(settingsRow(icon("ic_mana_circle_question")), switch)
-
-fun hideAcknowledgementsRow(switch: Switch) = hideRow(view { matching(INFO_ROW); follows(view {}) }, switch)
-
-fun hideWhatsNewRow(switch: Switch) = hideRow(view { matching(INFO_ROW); first() }, switch)
+fun hideWhatsNewRow(switch: Switch) = hideRow(switch) { it.isSettingsRow(INFO) && it.previous == null }
 
 // The App Theme preview, a sample DM list beside the theme swatches, opens with a row of activity cards.
 fun hideThemeActivityPreviews(switch: Switch) = switch.gated {
@@ -33,10 +37,7 @@ fun hideThemeActivityPreviews(switch: Switch) = switch.gated {
     Views.hide(view { kind("hscroll"); within(preview) })
 }
 
-// Matching ROW too means an action that is not a row hides nothing, where hideRow would find its list without rows
-// and hide the whole menu.
-private fun hideMessageAction(action: String, switch: Switch) =
-    hideRow(view { matching(ROW); accessibilityId("message.actions.$action") }, switch)
+private fun hideMessageAction(action: String, switch: Switch) = hideRow(switch) { it.accessibilityId == "message.actions.$action" }
 
 fun hideBookmarkAction(switch: Switch) = hideMessageAction("bookmark_save", switch)
 

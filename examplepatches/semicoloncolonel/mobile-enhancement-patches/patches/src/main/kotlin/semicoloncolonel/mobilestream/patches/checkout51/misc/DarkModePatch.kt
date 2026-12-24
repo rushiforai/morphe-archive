@@ -6,7 +6,7 @@ import org.w3c.dom.Element
 import semicoloncolonel.mobilestream.patches.checkout51.shared.Constants
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Checkout 51 9.22.10 — Dark mode (OPT-IN, default OFF).
+// Checkout 51 9.22.10 — Dark mode.
 //
 // Checkout 51 draws every screen with light colors and has no dark palette;
 // its only night resources belong to Braze's message cards. Android's Force
@@ -20,7 +20,6 @@ val darkModePatch = resourcePatch(
     name = "Dark mode",
     description = "Lets Android darken the app while the phone is in dark mode. " +
         "Android picks the colors, so some screens may look different from a designed dark theme.",
-    default = false,
 ) {
     category("Interface")
     compatibleWith(Constants.COMPATIBILITY)

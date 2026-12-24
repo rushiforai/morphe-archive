@@ -9,11 +9,17 @@
 #   tools/release.sh <version>          e.g. tools/release.sh 1.0.0
 #   tools/release.sh <version> --draft  create the GitHub release as a draft
 #
-# Needs: JDK 21, the Android SDK, gh logged in as the repo owner, and the signing key at
-# $MORPHE_KEY (default: ~/.config/signing/morphe-patches/morphe-signing.key).
+# Needs: JDK 21, the Android SDK, gh logged in as the repo owner, and MORPHE_KEY set in the
+# environment to the path of the signing key.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 REPO="$PWD"
+
+# Only release from the public patches repo. Refuse to run anywhere else.
+if ! git remote get-url origin 2>/dev/null | grep -qE '/morphe-patches(\.git)?$'; then
+  echo "origin is not the public patches repo, run the release from the public checkout" >&2
+  exit 1
+fi
 
 VER="${1:?Usage: tools/release.sh <version> [--draft]}"
 DRAFT=""
@@ -22,7 +28,7 @@ echo "$VER" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "Version must be X.Y
 
 export JAVA_HOME="${JAVA_HOME:-/usr/lib/jvm/java-21-openjdk-amd64}"
 export ANDROID_HOME="${ANDROID_HOME:-$HOME/.local/share/android-sdk}"
-MORPHE_KEY="${MORPHE_KEY:-$HOME/.config/signing/morphe-patches/morphe-signing.key}"
+MORPHE_KEY="${MORPHE_KEY:?Set MORPHE_KEY to the signing key path}"
 
 [ -f "$MORPHE_KEY" ] || { echo "No signing key at $MORPHE_KEY" >&2; exit 1; }
 [ -f "$REPO/morphe-signing.pub" ] || { echo "morphe-signing.pub is not in the repo" >&2; exit 1; }

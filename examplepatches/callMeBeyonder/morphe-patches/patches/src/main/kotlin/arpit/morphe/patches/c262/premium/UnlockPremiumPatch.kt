@@ -26,7 +26,7 @@ import arpit.morphe.patches.c262.shared.Constants.COMPATIBILITY_C262
  * purchase produces.
  *
  * No billing or server call is involved, so this works with a normal sideload — no root
- * mount, no signature spoof. Verified against 2.58 (versionCode 91): all eight getters
+ * mount, no signature spoof. Verified against 2.61 (versionCode 96): all eight getters
  * are `.registers 2` methods returning a single field, and the app code is unobfuscated.
  */
 @Suppress("unused")

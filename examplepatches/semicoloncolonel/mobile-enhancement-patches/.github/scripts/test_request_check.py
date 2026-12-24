@@ -117,8 +117,29 @@ class MergeTest(unittest.TestCase):
                                                self.match("request-2", votes=5)], set(), "t1")
         self.assertEqual([r["guid"] for r in state], ["request-2", "request-1"])
 
+    def test_not_doable_kept_after_open_rows(self):
+        state, _ = request_check.merge([], [self.match("request-1", votes=9),
+                                            self.match("request-2", votes=1)], set(), "t1")
+        state[0]["not_doable"] = "The server decides it."
+        records, new = request_check.merge(state, [self.match("request-1", votes=9),
+                                                   self.match("request-2", votes=1)], set(), "t2")
+        self.assertEqual(new, [], "a not doable row is never re-added")
+        self.assertEqual([r["guid"] for r in records], ["request-2", "request-1"])
+        self.assertEqual(records[1]["not_doable"], "The server decides it.")
+
 
 class StateRoundTripTest(unittest.TestCase):
+    def test_not_doable_section_rendered(self):
+        records, _ = request_check.merge(
+            [], [{"guid": "request-1", "kind": "patch", "title": "Patch request: Unlock X",
+                  "package": "com.x", "votes": 3, "link": "http://x", "name": "X"}], set(), "now")
+        records[0]["not_doable"] = "The server decides it."
+        body = request_check.render_body(records, "now")
+        self.assertIn("## Not doable", body)
+        self.assertIn("| Unlock X | 3 | The server decides it. | <!-- request-1 -->", body)
+        self.assertIn("## Open requests\n\nNone right now.", body)
+        self.assertEqual(request_check.read_state(body), records)
+
     def test_body_state_round_trips(self):
         records, _ = request_check.merge(
             [], [{"guid": "request-1", "kind": "patch", "title": "Patch request: Hide ads for X",

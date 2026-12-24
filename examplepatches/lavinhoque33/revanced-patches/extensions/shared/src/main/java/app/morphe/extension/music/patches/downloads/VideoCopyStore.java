@@ -86,6 +86,20 @@ final class VideoCopyStore {
         return loadedFiles().find(videoId);
     }
 
+    /** A restored queue may name the song even when the playable pair is stored under its music video. */
+    @Nullable
+    static Playable playableFor(String id) {
+        Playable exact = playable(id);
+        if (exact != null) return exact;
+
+        String videoId = videoOf(id);
+        if (videoId == null || videoId.equals(id)) return null;
+
+        // A concurrent replacement may have changed the owner since the reverse lookup.
+        Playable pair = playable(videoId);
+        return pair != null && id.equals(pair.copy().songId()) ? pair : null;
+    }
+
     /** Both media files and their descriptors must be valid before the pair takes precedence over raw audio. */
     @Nullable
     static Playable playable(String videoId) {

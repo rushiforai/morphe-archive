@@ -6,7 +6,12 @@ package app.hushgram.extension.instagram.misc;
 
 import android.app.Activity;
 import android.app.Application;
+import android.content.BroadcastReceiver;
 import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.os.BatteryManager;
+import android.os.PowerManager;
 import android.os.Bundle;
 import android.view.Display;
 import android.view.Window;
@@ -88,7 +93,11 @@ public final class RefreshRate {
         try {
             if (registered || !(context instanceof Application) || !SettingsStatus.refreshRate()) return;
             registered = true;
-            ((Application) context).registerActivityLifecycleCallbacks(new Watcher());
+            Watcher watcher = new Watcher();
+            ((Application) context).registerActivityLifecycleCallbacks(watcher);
+            IntentFilter events = new IntentFilter(Intent.ACTION_BATTERY_CHANGED);
+            events.addAction(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED);
+            context.registerReceiver(watcher, events);
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.REFRESH_RATE, "start", failure);
         }
@@ -119,7 +128,14 @@ public final class RefreshRate {
 
     /** Whether the switch answers yes right now. Off while paused or before the settings are read. */
     static boolean on() {
-        return Utils.settingsReady() && !HushgramPause.isPaused() && Settings.HIGHEST_REFRESH_RATE.get();
+        return Utils.settingsReady() && !HushgramPause.isPaused() && Settings.HIGHEST_REFRESH_RATE.get()
+                && (!Settings.ADAPTIVE_REFRESH.get() || !conserving);
+    }
+
+    private static volatile boolean conserving;
+
+    public static boolean conserve(int level, int scale, boolean saver) {
+        return saver || (level >= 0 && scale > 0 && 100L * level <= 20L * scale);
     }
 
     /** What [activity]'s display can run, or null when it can't be read. */
@@ -180,14 +196,33 @@ public final class RefreshRate {
         }
     }
 
-    private static final class Watcher implements Application.ActivityLifecycleCallbacks {
+    private static final class Watcher extends BroadcastReceiver implements Application.ActivityLifecycleCallbacks {
+        private final Map<Activity, Boolean> resumed = new WeakHashMap<>();
+        private int level = -1;
+        private int scale = -1;
+
+        @Override public void onReceive(Context context, Intent intent) {
+            if (Intent.ACTION_BATTERY_CHANGED.equals(intent.getAction())) {
+                level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
+                scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, -1);
+            }
+            PowerManager power = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
+            boolean next = conserve(level, scale, power != null && power.isPowerSaveMode());
+            if (next == conserving) return;
+            conserving = next;
+            if (Utils.settingsReady() && Settings.ADAPTIVE_REFRESH.get()) {
+                for (Activity activity : new java.util.ArrayList<>(resumed.keySet())) apply(activity);
+            }
+        }
+
         @Override public void onActivityResumed(@NonNull Activity activity) {
+            resumed.put(activity, true);
             apply(activity);
         }
 
         @Override public void onActivityCreated(@NonNull Activity activity, @Nullable Bundle state) { }
         @Override public void onActivityStarted(@NonNull Activity activity) { }
-        @Override public void onActivityPaused(@NonNull Activity activity) { }
+        @Override public void onActivityPaused(@NonNull Activity activity) { resumed.remove(activity); }
         @Override public void onActivityStopped(@NonNull Activity activity) { }
         @Override public void onActivitySaveInstanceState(@NonNull Activity activity, @NonNull Bundle state) { }
         @Override public void onActivityDestroyed(@NonNull Activity activity) {

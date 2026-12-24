@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.8.0** (`main`) · **15 patches** across **2 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.8.1** (`main`) · **14 patches** across **1 app** · back to [README](README.md)
 
 ---
 
@@ -24,15 +24,5 @@
 | **Saved, History and personal lists** | Adds Hidden, Upvoted and Downvoted tabs to your profile, searchable Saved and History lists, and automatic History refresh after opening posts. |
 | **Search chat messages** | Adds search on Chats home and inside conversations, with filters, media gallery and local history options. |
 | **View posts signed out** | Loads mature posts, communities and profiles from Reddit's public signed-out view (read-only) inside native screens and hides the mature banner. |
-
----
-
-## XYZ app (com.example.app)
-
-**Supported versions:** `2.0.0` `1.0.2`
-
-| Patch | Details |
-|---|---|
-| **Example Patch** | Example patch to start with. |
 
 ---

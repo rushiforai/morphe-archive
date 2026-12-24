@@ -1,3 +1,9 @@
+## [1.1.1](https://github.com/1-Felix/jimaku-patches/compare/v1.1.0...v1.1.1) (2026-12-23)
+
+### 🚀 Updated App Support
+
+* YouTube 21.35.448, 21.28.208 and 21.23.492, the stable targets of Morphe v2.7.0 ([69b260c](https://github.com/1-Felix/jimaku-patches/commit/69b260c32e41c681a17325ae1bc360d9c4dfc601))
+
 ## [1.1.0](https://github.com/1-Felix/jimaku-patches/compare/v1.0.4...v1.1.0) (2026-12-06)
 
 ### ✨ New Features

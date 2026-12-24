@@ -4,7 +4,7 @@ import type { RecordStore } from './messages.ts';
 import type { Choice, RoomStore } from './rooms.ts';
 import { message, roomPlugin } from './schema.ts';
 import type { openDatabase } from '../../lib/database.ts';
-import { and, asc, eq, inArray } from 'drizzle-orm/sql';
+import { and, asc, eq } from 'drizzle-orm/sql';
 
 type Database = ReturnType<typeof openDatabase>;
 
@@ -65,16 +65,27 @@ export function recordStore({ orm, ready }: Database): RecordStore {
     async write(put, removed) {
       await ready;
       const writes = [
-        ...(removed.length
-          ? [orm.delete(message).where(inArray(message.messageId, [...removed]))]
-          : []),
+        ...removed.map(({ room, messageId }) =>
+          orm
+            .delete(message)
+            .where(
+              and(
+                eq(message.kind, room.kind),
+                eq(message.chatId, room.chatId),
+                eq(message.messageId, messageId),
+              ),
+            ),
+        ),
         ...put.map(({ room, messageId, ...rest }) => {
           const row = { ...room, ...rest };
           // An upsert updates the row in place; INSERT OR REPLACE would move it to the end.
           return orm
             .insert(message)
             .values({ messageId, ...row })
-            .onConflictDoUpdate({ target: message.messageId, set: row });
+            .onConflictDoUpdate({
+              target: [message.kind, message.chatId, message.messageId],
+              set: row,
+            });
         }),
       ];
       if (writes.length) {

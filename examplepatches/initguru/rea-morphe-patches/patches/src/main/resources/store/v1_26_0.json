@@ -1,0 +1,405 @@
+{
+  "schemaVersion": 1,
+  "packageName": "com.skhy.store",
+  "versionName": "1.26.0",
+  "targetDex": "classes.dex",
+  "defaultCertificateSha1": "e8404b806937b690b087fecca7845f7dfa34371e",
+  "dexTargets": [
+    {
+      "id": "m5_b_onResume_814",
+      "classDescriptor": "Lm5/b;",
+      "methodName": "onResume",
+      "prototype": "()V",
+      "instructionsSize": 814,
+      "registersSize": 16,
+      "sites": [
+        {
+          "relativeOffset": 1246,
+          "originalHex": "6e30230c3103",
+          "replacementHex": "000000000000"
+        },
+        {
+          "relativeOffset": 1402,
+          "originalHex": "39011600",
+          "replacementHex": "28160000"
+        },
+        {
+          "relativeOffset": 22,
+          "originalHex": "1a038226",
+          "replacementHex": "2900e202"
+        }
+      ]
+    },
+    {
+      "id": "com_skhy_store_login_activity_LoginActivity_onCreate_410",
+      "classDescriptor": "Lcom/skhy/store/login/activity/LoginActivity;",
+      "methodName": "onCreate",
+      "prototype": "(Landroid/os/Bundle;)V",
+      "instructionsSize": 410,
+      "registersSize": 8,
+      "sites": [
+        {
+          "relativeOffset": 278,
+          "originalHex": "6e30230c2002",
+          "replacementHex": "000000000000"
+        }
+      ]
+    },
+    {
+      "id": "com_liapp_x_clinit_230",
+      "classDescriptor": "Lcom/liapp/x;",
+      "methodName": "<clinit>",
+      "prototype": "()V",
+      "instructionsSize": 230,
+      "registersSize": 4,
+      "sites": [
+        {
+          "relativeOffset": 34,
+          "originalHex": "170000008000",
+          "replacementHex": "190000400000"
+        }
+      ]
+    },
+    {
+      "id": "com_liapp_x_x_116",
+      "classDescriptor": "Lcom/liapp/x;",
+      "methodName": "֭ݯٳگܫ",
+      "prototype": "(I)V",
+      "instructionsSize": 116,
+      "registersSize": 4,
+      "sites": [
+        {
+          "relativeOffset": 0,
+          "originalHex": "2200b300",
+          "replacementHex": "0e000000"
+        }
+      ]
+    },
+    {
+      "id": "com_skhy_common_guard_GuardHooks_guardsReadyHard_32",
+      "classDescriptor": "Lcom/skhy/common/guard/GuardHooks;",
+      "methodName": "guardsReadyHard",
+      "prototype": "()Z",
+      "instructionsSize": 32,
+      "registersSize": 4,
+      "sites": [
+        {
+          "relativeOffset": 0,
+          "originalHex": "71006a2600000a00",
+          "replacementHex": "12100f0000000000"
+        }
+      ]
+    },
+    {
+      "id": "com_skhy_common_guard_GuardHooks_guardsReadyPlus_94",
+      "classDescriptor": "Lcom/skhy/common/guard/GuardHooks;",
+      "methodName": "guardsReadyPlus",
+      "prototype": "()Z",
+      "instructionsSize": 94,
+      "registersSize": 6,
+      "sites": [
+        {
+          "relativeOffset": 0,
+          "originalHex": "71005e2600000a00",
+          "replacementHex": "12100f0000000000"
+        }
+      ]
+    },
+    {
+      "id": "com_skhy_common_guard_GuardHooks_onResumeCanary_18",
+      "classDescriptor": "Lcom/skhy/common/guard/GuardHooks;",
+      "methodName": "onResumeCanary",
+      "prototype": "(Landroid/app/Activity;)V",
+      "instructionsSize": 18,
+      "registersSize": 2,
+      "sites": [
+        {
+          "relativeOffset": 0,
+          "originalHex": "6200c513",
+          "replacementHex": "0e000000"
+        }
+      ]
+    },
+    {
+      "id": "com_skhy_common_guard_GuardLoader_a_8",
+      "classDescriptor": "Lcom/skhy/common/guard/GuardLoader;",
+      "methodName": "a",
+      "prototype": "()V",
+      "instructionsSize": 8,
+      "registersSize": 0,
+      "sites": [
+        {
+          "relativeOffset": 0,
+          "originalHex": "710066260000",
+          "replacementHex": "0e0000000000"
+        }
+      ]
+    },
+    {
+      "id": "com_skhy_common_util_LiappAlert_OnEvent_14",
+      "classDescriptor": "Lcom/skhy/common/util/LiappAlert;",
+      "methodName": "OnEvent",
+      "prototype": "(Landroid/content/Context;ILjava/lang/String;)I",
+      "instructionsSize": 14,
+      "registersSize": 3,
+      "sites": [
+        {
+          "relativeOffset": 0,
+          "originalHex": "6900ee13",
+          "replacementHex": "12000f00"
+        }
+      ]
+    },
+    {
+      "id": "com_skhy_common_util_LiappAlert_forceExit_80",
+      "classDescriptor": "Lcom/skhy/common/util/LiappAlert;",
+      "methodName": "forceExit",
+      "prototype": "(I)V",
+      "instructionsSize": 80,
+      "registersSize": 3,
+      "sites": [
+        {
+          "relativeOffset": 0,
+          "originalHex": "2200f208",
+          "replacementHex": "0e000000"
+        }
+      ]
+    },
+    {
+      "id": "com_skhy_common_util_Y_decide_58",
+      "classDescriptor": "Lcom/skhy/common/util/Y;",
+      "methodName": "decide",
+      "prototype": "(Landroid/content/Context;Ljava/lang/String;I)Z",
+      "instructionsSize": 58,
+      "registersSize": 10,
+      "sites": [
+        {
+          "relativeOffset": 0,
+          "originalHex": "7110b62607000a00",
+          "replacementHex": "12000f0000000000"
+        }
+      ]
+    },
+    {
+      "id": "com_skhy_common_util_Y_hc_82",
+      "classDescriptor": "Lcom/skhy/common/util/Y;",
+      "methodName": "hc",
+      "prototype": "(Landroid/app/Activity;)V",
+      "instructionsSize": 82,
+      "registersSize": 7,
+      "sites": [
+        {
+          "relativeOffset": 0,
+          "originalHex": "6e10850306000c06",
+          "replacementHex": "0e00000000000000"
+        }
+      ]
+    },
+    {
+      "id": "com_skhy_common_util_Y_vs_142",
+      "classDescriptor": "Lcom/skhy/common/util/Y;",
+      "methodName": "vs",
+      "prototype": "(Landroid/content/Context;Ljava/lang/String;)Z",
+      "instructionsSize": 142,
+      "registersSize": 13,
+      "sites": [
+        {
+          "relativeOffset": 0,
+          "originalHex": "14006456a4e3",
+          "replacementHex": "12100f000000"
+        }
+      ]
+    },
+    {
+      "id": "t3_a_z_138",
+      "classDescriptor": "Lt3/a;",
+      "methodName": "z",
+      "prototype": "(Landroid/content/Context;Ljava/lang/String;)Ljava/lang/String;",
+      "instructionsSize": 138,
+      "registersSize": 6,
+      "sites": [
+        {
+          "relativeOffset": 0,
+          "originalHex": "6e10730304000c006e10860300000c006e10730304000c046e10870304000c046001290113021c00120334211500150100086e30020440010c047110730004000c047110890004000c0446040403280d",
+          "replacementHex": "281000000003010014000000e8404b806937b690b087fecca7845f7dfa34371e1300140023040e0e2604eeffffff1203282d000000000000000000000000000000000000000000000000000000000000",
+          "certificateSha1ByteOffset": 12
+        }
+      ]
+    }
+  ],
+  "nativePatches": [
+    {
+      "entry": "lib/arm64-v8a/libsecurity-checker-lib.so",
+      "sites": [
+        {
+          "symbol": "JNI_OnLoad_security_call",
+          "offset": 143916,
+          "originalHex": "10f7ff97",
+          "replacementHex": "e6ffff17"
+        },
+        {
+          "symbol": "Java_com_skhy_common_util_Y_cs",
+          "offset": 139100,
+          "originalHex": "ff4305d1",
+          "replacementHex": "c0035fd6"
+        },
+        {
+          "symbol": "security_check_body",
+          "offset": 148644,
+          "originalHex": "fd7bbfa9",
+          "replacementHex": "c0035fd6"
+        },
+        {
+          "symbol": "Java_com_skhy_common_util_ZY_secure",
+          "offset": 144076,
+          "originalHex": "fd7bbca9",
+          "replacementHex": "c0035fd6"
+        }
+      ]
+    },
+    {
+      "entry": "lib/armeabi-v7a/libsecurity-checker-lib.so",
+      "sites": [
+        {
+          "symbol": "JNI_OnLoad_security_call",
+          "offset": 71372,
+          "originalHex": "fef770fb",
+          "replacementHex": "dfe700bf"
+        },
+        {
+          "symbol": "Java_com_skhy_common_util_Y_cs",
+          "offset": 67936,
+          "originalHex": "f0b5",
+          "replacementHex": "7047"
+        },
+        {
+          "symbol": "security_check_body",
+          "offset": 74536,
+          "originalHex": "80b5",
+          "replacementHex": "7047"
+        },
+        {
+          "symbol": "Java_com_skhy_common_util_ZY_secure",
+          "offset": 71576,
+          "originalHex": "f0b5",
+          "replacementHex": "7047"
+        }
+      ]
+    },
+    {
+      "entry": "lib/x86/libsecurity-checker-lib.so",
+      "sites": [
+        {
+          "symbol": "JNI_OnLoad_security_call",
+          "offset": 167200,
+          "originalHex": "e87bdbffff",
+          "replacementHex": "e9b0000000"
+        },
+        {
+          "symbol": "Java_com_skhy_common_util_Y_cs",
+          "offset": 162576,
+          "originalHex": "55",
+          "replacementHex": "c3"
+        },
+        {
+          "symbol": "security_check_body",
+          "offset": 171856,
+          "originalHex": "55",
+          "replacementHex": "c3"
+        },
+        {
+          "symbol": "Java_com_skhy_common_util_ZY_secure",
+          "offset": 167456,
+          "originalHex": "55",
+          "replacementHex": "c3"
+        }
+      ]
+    },
+    {
+      "entry": "lib/x86_64/libsecurity-checker-lib.so",
+      "sites": [
+        {
+          "symbol": "JNI_OnLoad_security_call",
+          "offset": 161697,
+          "originalHex": "e85adbffff",
+          "replacementHex": "e9a8000000"
+        },
+        {
+          "symbol": "Java_com_skhy_common_util_Y_cs",
+          "offset": 157008,
+          "originalHex": "55",
+          "replacementHex": "c3"
+        },
+        {
+          "symbol": "security_check_body",
+          "offset": 166896,
+          "originalHex": "50",
+          "replacementHex": "c3"
+        },
+        {
+          "symbol": "Java_com_skhy_common_util_ZY_secure",
+          "offset": 161952,
+          "originalHex": "55",
+          "replacementHex": "c3"
+        }
+      ]
+    },
+    {
+      "entry": "lib/arm64-v8a/libzwfeyyadt.so",
+      "sites": [
+        {
+          "symbol": "zwfeyyadt_site_0",
+          "offset": 529904,
+          "originalHex": "ff0740d1ff4301d1",
+          "replacementHex": "00008052c0035fd6"
+        },
+        {
+          "symbol": "zwfeyyadt_site_1",
+          "offset": 540264,
+          "originalHex": "21001d32",
+          "replacementHex": "1f2003d5"
+        },
+        {
+          "symbol": "zwfeyyadt_site_2",
+          "offset": 541008,
+          "originalHex": "01008012",
+          "replacementHex": "01008052"
+        },
+        {
+          "symbol": "zwfeyyadt_site_3",
+          "offset": 557152,
+          "originalHex": "010447b9",
+          "replacementHex": "13000014"
+        },
+        {
+          "symbol": "zwfeyyadt_site_4",
+          "offset": 557536,
+          "originalHex": "35010034",
+          "replacementHex": "09000014"
+        },
+        {
+          "symbol": "zwfeyyadt_site_5",
+          "offset": 557588,
+          "originalHex": "d37efe97",
+          "replacementHex": "1f2003d5"
+        },
+        {
+          "symbol": "zwfeyyadt_site_6",
+          "offset": 595608,
+          "originalHex": "d6bfff97",
+          "replacementHex": "1f2003d5"
+        },
+        {
+          "symbol": "zwfeyyadt_site_7",
+          "offset": 595652,
+          "originalHex": "a759fe97",
+          "replacementHex": "1f2003d5"
+        }
+      ]
+    }
+  ],
+  "counts": {
+    "dexSites": 16,
+    "nativeSites": 24
+  }
+}

@@ -1,14 +1,14 @@
 // A story author's pinned comment, or their most liked one when they pinned none, and the replies
 // they left under it, where authors list their image addresses. Read with Crack's own API
-// client, as its comment screens do in Crack 2.2.12:
-//   - GET /stories/<storyId>/comments/pinned answers the pinned comment (module 3698).
+// client, as its comment screens do:
+//   - GET /stories/<storyId>/comments/pinned answers the pinned comment (module 3697).
 //   - GET /stories/<storyId>/comments with { sort: 'likeCount.desc', limit } answers
 //     { comments, nextCursor }, the first page of the story's comments, most liked first, as its
-//     "좋아요 많은 순" order asks (modules 3701 and 7722).
+//     "좋아요 많은 순" order asks (modules 3700 and 7766).
 //   - The same with { parentId, sort: 'createdAt.asc', cursor, limit } answers a page of the
-//     comment's replies, oldest first (modules 3701 and 7735).
+//     comment's replies, oldest first (modules 3700 and 7779).
 //   - A comment has _id, content, writer.nickname, isBlind, and isMaker, which is true for the
-//     story's author (modules 3705 and 4800).
+//     story's author (modules 3704 and 4800).
 import { cursorTrail, isRecord } from '../../lib/util.ts';
 import { importSiranLink, isSiranLink } from './template.ts';
 import type { Setup } from './template.ts';

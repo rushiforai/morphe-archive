@@ -10,12 +10,13 @@ const on = (name, report, page, opts, run) => ({ name: "dec12-1640-" + name, rep
 
 module.exports = [
   on("glass-thumbnail-badges-grow-while-they-frost-over", "Dec 12 16:40 and 16:56 (Max): \"Glass thumbnail badges\" barely shows any change on or off; it should enlarge, change to frosted or unfrosted, and return. Both looks were dark, and switched in the New tab nothing moved.", "index.html", WEB, async p => {
+    // (not while the selection pulse of the preview runs, 1.12 times at about 3 s: the last sample could meet it)
     const r = await p.evaluate(async () => { const k = "morphe_feed_glass_badges", out = {};
       setPref("morphe_feed_watch_later_button", true); setPref(k, false); commit(); quickSection(NEW_TAB); await __rt.wait(900);
       const els = () => [document.querySelector(`#stage [data-k="${k}"].dur`), document.querySelector("#stage .tbb7")];
       const tone = c => { const [r, , , a = 1] = c.match(/[\d.]+/g).map(Number); return (r / 255) * a + (r ? 0 : -a); }; // -1 black, 1 white
       for (const v of [true, false]) { toggle(k); const rows = [], t0 = performance.now();
-        while (performance.now() - t0 < 3200) { await __rt.wait(40); if (els().every(Boolean)) rows.push(els().map(e => { const c = getComputedStyle(e); return [e.getBoundingClientRect().width / e.offsetWidth, +(/blur\(([\d.]+)px/.exec(c.backdropFilter) || [0, 0])[1], tone(c.backgroundColor)]; })); }
+        while (performance.now() - t0 < 3200) { await __rt.wait(40); if (els().every(e => e && !e.getAnimations().some(a => a.id === "flash" || a.animationName === "flash"))) rows.push(els().map(e => { const c = getComputedStyle(e); return [e.getBoundingClientRect().width / e.offsetWidth, +(/blur\(([\d.]+)px/.exec(c.backdropFilter) || [0, 0])[1], tone(c.backgroundColor)]; })); }
         out[v] = [0, 1].map(i => { const s = rows.map(q => q[i]), big = s.filter(q => q[0] > 2); return [Math.max(...s.map(q => q[0])), Math.min(...big.map(q => q[2])), Math.max(...big.map(q => q[2])), ...s.at(-1).slice(0, 2)]; }); }
       const g = document.createElement("span"); g.className = "gb7"; document.body.append(g); out.ghost = getComputedStyle(g).backgroundColor; g.remove();
       return out; });

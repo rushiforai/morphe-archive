@@ -13,6 +13,6 @@ object Constants {
         description = "The phone build.",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x000000,
-        targets = listOf(AppTarget("9.0.2", versionCode = 21259021, isExperimental = true))
+        targets = listOf(AppTarget("9.0.2", versionCode = 21259021))
     )
 }

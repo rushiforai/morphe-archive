@@ -20,7 +20,7 @@ import kotlin.jvm.functions.Function2;
 public final class FilterPills {
     private static volatile WeakReference<Object> savedModel = new WeakReference<>(null);
     /** Our sort header element on the Comments tab; Reddit draws it with its sort header, we draw the pill. */
-    static final String COMMENT_HEADER = "tweakbox_comment_filters";
+    static final String COMMENT_HEADER = FilterHeaders.COMMENT;
 
     private FilterPills() {}
 
@@ -28,53 +28,24 @@ public final class FilterPills {
 
     static String key(String owner, String list) { return "l/" + owner.toLowerCase(java.util.Locale.ROOT) + "/" + list; }
 
-    /** Reddit's sort header on History. The tabs pinned to one of its lists get that list's name after it. */
-    private static final String HISTORY_HEADER = "history_sort_header";
-
     /** The header id for a feed that Reddit builds as History, so each pinned tab keeps its own buttons. */
     public static String headerId(Object dataSource) {
         String list = ListFilters.listForSort(OwnProfileLists.pinnedSortOfDataSource(dataSource));
-        return list == null ? HISTORY_HEADER : HISTORY_HEADER + ":" + list;
+        return FilterHeaders.historyId(list);
     }
 
     /** Hidden, Upvoted or Downvoted for the signed-in owner whose tab this header belongs to, or null. */
-    static String pinnedList(String element) {
-        String owner = PersonalLists.owner();
-        if (element == null || owner == null || !element.startsWith(HISTORY_HEADER + ":")) return null;
-        String list = element.substring(HISTORY_HEADER.length() + 1);
-        return enabled() && PersonalListOptions.active(owner, list) ? list : null;
-    }
+    static String pinnedList(String element) { return FilterHeaders.pinnedList(element); }
 
     /** Element id for our Comments tab sort header, scoped to one profile username when known. */
-    static String commentHeaderId(String username) {
-        if (username == null || username.isEmpty()) return COMMENT_HEADER;
-        return COMMENT_HEADER + ":" + username.toLowerCase(Locale.ROOT);
-    }
+    static String commentHeaderId(String username) { return FilterHeaders.commentId(username); }
 
-    static boolean isCommentHeader(String elementId) {
-        return COMMENT_HEADER.equals(elementId)
-                || (elementId != null && elementId.startsWith(COMMENT_HEADER + ":"));
-    }
+    static boolean isCommentHeader(String elementId) { return FilterHeaders.isComment(elementId); }
 
-    static String commentScopeFromElement(String element) {
-        String prefix = COMMENT_HEADER + ":";
-        if (element != null && element.startsWith(prefix)) {
-            String username = element.substring(prefix.length());
-            if (!username.isEmpty()) return "u/" + username.toLowerCase(Locale.ROOT);
-        }
-        return ActivityFilters.profileScope();
-    }
+    static String commentScopeFromElement(String element) { return FilterHeaders.commentScope(element); }
 
     /** True on the native History tab's sort header (Recent, or switched to Upvoted/Downvoted/Hidden). */
-    static boolean isHistoryHeader(String element, String sortName) {
-        return enabled()
-                && PersonalLists.owner() != null
-                && HISTORY_HEADER.equals(element)
-                && ("RECENT".equals(sortName)
-                        || "UPVOTED".equals(sortName)
-                        || "DOWNVOTED".equals(sortName)
-                        || "HIDDEN".equals(sortName));
-    }
+    static boolean isHistoryHeader(String element, String sortName) { return FilterHeaders.isHistory(element, sortName); }
 
     /** True when the sort bar for this row draws our Feed Options pill instead of Reddit's dropdown. */
     public static boolean usesSortPill(Object sortState, Object onClick) {
@@ -189,7 +160,7 @@ public final class FilterPills {
     }
 
     /** Longest community name a button shows whole, so one name does not push Filters out of sight. */
-    static final int NAME_LENGTH = 14;
+    static final int NAME_LENGTH = FilterLayout.NAME_LENGTH;
 
     /** Pure: the buttons of one tab, in order. A tab without choices of its own has no first button. */
     static List<Pill> pills(ActivityFilters.TabSheet sheet, ActivityFilters.State state, Object source,
@@ -240,12 +211,8 @@ public final class FilterPills {
         if (chosen.isEmpty()) return ActivityFilters.str("filter_community", "Subreddit");
         if (chosen.size() > 1) return NamePart.count(chosen, "filter_n_communities", "%d subreddits");
         String name = chosen.get(0);
-        if (NamePart.is(name)) return shortened(NamePart.quoted(name));
-        return "r/" + shortened(name);
-    }
-
-    private static String shortened(String name) {
-        return name.length() <= NAME_LENGTH ? name : name.substring(0, NAME_LENGTH - 1) + "\u2026";
+        if (NamePart.is(name)) return FilterLayout.shortened(NamePart.quoted(name));
+        return "r/" + FilterLayout.shortened(name);
     }
 
     // ---- Drawing: called while Reddit composes ----------------------------------------------------
@@ -280,37 +247,18 @@ public final class FilterPills {
     }
 
     // One look for every tab's buttons, in dp. Reddit's own pill has 16 at the sides and a 20 icon.
-    private static final float ICON = 16, EDGE = 16, GAP = 8, BORDER = 2;
-    /** Reddit's bundled Compose font is slightly wider than Android sans-serif-medium; pad estimates safely. */
-    private static final float TEXT_SCALE = 1.08f;
-    static final float MIN_PADDING = 6, MAX_PADDING = 28;
     /** A lone button keeps the padding of Reddit's Feed Options pill, and a button its padding before it is sized. */
     private static final float PLAIN_PADDING = 16;
-    /** Minimum height of every tab's strip, above its separator line. */
-    private static final float STRIP = 52;
+    static final float MIN_PADDING = FilterLayout.MIN_PADDING, MAX_PADDING = FilterLayout.MAX_PADDING;
 
     /** Pure: the side padding with which buttons of these label widths fill {@code width}, within our limits. */
-    static float padding(float width, float... labels) {
-        float used = 2 * EDGE + (labels.length - 1) * GAP;
-        for (float label : labels) used += ICON + GAP + BORDER + label;
-        return Math.max(MIN_PADDING, Math.min(MAX_PADDING, (width - used) / (2 * labels.length)));
-    }
+    static float padding(float width, float... labels) { return FilterLayout.padding(width, labels); }
 
     /** Pure: the room label {@code index} may use so that every button fits {@code width} at its narrowest. */
-    static float labelRoom(float width, int index, float... labels) {
-        float room = width - 2 * EDGE - (labels.length - 1) * GAP - labels.length * (ICON + GAP + BORDER + 2 * MIN_PADDING);
-        for (int i = 0; i < labels.length; i++) if (i != index) room -= labels[i];
-        return room;
-    }
+    static float labelRoom(float width, int index, float... labels) { return FilterLayout.labelRoom(width, index, labels); }
 
     /** Pure: a chosen name one letter shorter, or null when it is as short as it stays readable. */
-    static String shorter(String name) {
-        int letters = name.endsWith("\u2026") ? name.length() - 1 : name.length();
-        return letters <= SHORTEST_NAME ? null : name.substring(0, letters - 1) + "\u2026";
-    }
-
-    /** Letters of a shortened name, with its r/. */
-    private static final int SHORTEST_NAME = 6;
+    static String shorter(String name) { return FilterLayout.shorter(name); }
 
     /** The width of one of Reddit's icon buttons at the end of a sort bar, in dp. */
     private static final float TRAILING = 40;
@@ -342,7 +290,7 @@ public final class FilterPills {
         paint.setTextSize(14 * screen.scaledDensity);
         float[] labels = new float[pills.size()];
         for (int i = 0; i < labels.length; i++) {
-            labels[i] = paint.measureText(pills.get(i).text) * TEXT_SCALE / screen.density;
+            labels[i] = paint.measureText(pills.get(i).text) * FilterLayout.TEXT_SCALE / screen.density;
         }
         float width = screen.widthPixels / screen.density - taken;
         for (int i = 0; i < labels.length; i++) {
@@ -351,7 +299,7 @@ public final class FilterPills {
             float room = labelRoom(width, i, labels);
             for (String name; labels[i] > room && (name = shorter(pill.text)) != null; ) {
                 pill.text = name;
-                labels[i] = paint.measureText(name) * TEXT_SCALE / screen.density;
+                labels[i] = paint.measureText(name) * FilterLayout.TEXT_SCALE / screen.density;
             }
         }
         float padding = padding(width, labels);
@@ -366,9 +314,7 @@ public final class FilterPills {
         return barHeightForScale(scale);
     }
 
-    static float barHeightForScale(float fontScale) {
-        return fontScale <= 1f ? STRIP : Math.round(STRIP + (fontScale - 1f) * 24f);
-    }
+    static float barHeightForScale(float fontScale) { return FilterLayout.barHeightForScale(fontScale); }
 
     /** The side padding Reddit's pill uses: ours on our buttons. */
     public static float pillPadding(float reddit, Object onClick) {
@@ -377,7 +323,7 @@ public final class FilterPills {
 
     /** The icon size Reddit's pill uses: ours on our buttons. */
     public static float pillIconSize(float reddit, Object onClick) {
-        return onClick instanceof Pill ? ICON : reddit;
+        return onClick instanceof Pill ? FilterLayout.ICON : reddit;
     }
 
     /** One tab's buttons in a row that scrolls sideways. Compose keeps the row and redraws it when they change. */
@@ -393,8 +339,8 @@ public final class FilterPills {
         @Override public Object invoke(Object composer, Object flags) {
             int last = pills.size() - 1;
             for (int i = 0; i <= last; i++) {
-                float start = i == 0 ? EDGE : 0;
-                float end = i == last ? EDGE : GAP;
+                float start = i == 0 ? FilterLayout.EDGE : 0;
+                float end = i == last ? FilterLayout.EDGE : FilterLayout.GAP;
                 drawPill(composer, start, top, end, top, pills.get(i));
             }
             return RedditCompose.unit();
@@ -482,7 +428,7 @@ public final class FilterPills {
     static ActivityFilters.TabSheet historySheet(String owner, String sort, Runnable reload,
                                                  java.util.function.Consumer<String> onSort) {
         return new ActivityFilters.TabSheet(key(owner, PersonalLists.HISTORY),
-                POSTS.buttons(ActivityFilters.Main.HISTORY), reload, sort, onSort, viewModeFor(HISTORY_HEADER));
+                POSTS.buttons(ActivityFilters.Main.HISTORY), reload, sort, onSort, viewModeFor(FilterHeaders.HISTORY));
     }
 
     // ---- Taps -------------------------------------------------------------------------------------
@@ -589,7 +535,7 @@ public final class FilterPills {
         if (!(sort instanceof Pill)) return;
         try {
             List<Pill> pills = postsPills(((Pill) sort).source);
-            for (int i = 1; i < pills.size(); i++) drawPill(composer, 0, 0, GAP, 0, pills.get(i));
+            for (int i = 1; i < pills.size(); i++) drawPill(composer, 0, 0, FilterLayout.GAP, 0, pills.get(i));
         } catch (RuntimeException | LinkageError failed) {
             android.util.Log.w("TweakboxRecover", "Posts filter buttons unavailable", failed);
         }
@@ -608,7 +554,7 @@ public final class FilterPills {
     public static void header(Object section, Object feed, String id) {
         if (id == null || !id.startsWith(HEADER_SECTION)) return;
         String element = id.substring(HEADER_SECTION.length());
-        if (isCommentHeader(element) || element.startsWith(HISTORY_HEADER)) HEADERS.put(feedKey(feed), section);
+        if (isCommentHeader(element) || element.startsWith(FilterHeaders.HISTORY)) HEADERS.put(feedKey(feed), section);
     }
 
     private static Object stripList, stripFeed;

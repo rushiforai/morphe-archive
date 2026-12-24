@@ -7,9 +7,12 @@ import android.text.format.DateUtils;
 import java.text.NumberFormat;
 import java.util.Locale;
 
-/** What Chat File Keeper has done and whether it needs anything, for the Status row and {@link VaultDashboard}. */
+/** What Chat File Keeper has done and whether it needs anything, for the settings row and {@link VaultDashboard}. */
 final class VaultStatus {
     enum State { INCOMPATIBLE, NOT_SET_UP, ERROR, WORKING, OFFLINE, WAITING_FOR_WIFI, FIRST_RUN, OVERDUE, PENDING, OK }
+
+    /** What a waiting file is waiting for. */
+    enum Waiting { ZALO, NETWORK, RETRY, UPLOAD }
 
     private static final long HOUR = 60L * 60 * 1000;
 
@@ -24,6 +27,8 @@ final class VaultStatus {
     long files;
     long fileBytes;
     long pending;
+    /** {@link #pending} split by {@link Waiting}, by ordinal. */
+    final long[] waiting = new long[Waiting.values().length];
     long lost;
     long lastUpload;
     long backfillAt;
@@ -35,6 +40,12 @@ final class VaultStatus {
     boolean messagesRunning;
     long messages;
     long messagesAt;
+    /** Host and bucket; null when not set up. */
+    String server;
+    /** Of the bucket's listing, as in {@link VaultCatalog}. */
+    long listedAt;
+    boolean listing;
+    String listError;
 
     /** Reads SQLite: not on the main thread. */
     static VaultStatus load(Context context) {
@@ -50,7 +61,12 @@ final class VaultStatus {
         status.restoring = TextRestore.running();
         status.files = store.uploadedCount();
         status.fileBytes = store.uploadedBytes();
-        status.pending = store.pendingCount();
+        long now = System.currentTimeMillis();
+        for (VaultStore.Item item : store.unfinished(Integer.MAX_VALUE)) {
+            boolean blocked = !status.online || VaultWorker.waitsForWifi(item, status.wifi, status.wifiOnly, now);
+            status.waiting[waitingFor(item, blocked, now).ordinal()]++;
+            status.pending++;
+        }
         status.lost = store.lostCount();
         status.lastUpload = prefs.getLong(VaultConfig.LAST_UPLOAD, 0);
         status.backfillAt = prefs.getLong(VaultConfig.BACKFILL_DONE_AT, 0);
@@ -64,7 +80,20 @@ final class VaultStatus {
             status.messages = text.messages;
             status.messagesAt = text.finishedAt;
         }
+        if (VaultConfig.hasCredentials(context)) {
+            status.server = ZVaultSettings.hostOf(VaultConfig.endpoint(context)) + " · " + VaultConfig.bucket(context);
+        }
+        status.listedAt = VaultCatalog.listedAt(context);
+        status.listing = VaultCatalog.refreshing();
+        status.listError = VaultCatalog.error();
         return status;
+    }
+
+    static Waiting waitingFor(VaultStore.Item item, boolean blocked, long now) {
+        // After a failed attempt the next one is later; a wait without one is for a download Zalo already runs.
+        if (item.nextTry > now) return item.attempts > 0 ? Waiting.RETRY : Waiting.ZALO;
+        if (blocked) return Waiting.NETWORK;
+        return item.state == VaultStore.READY ? Waiting.UPLOAD : Waiting.ZALO;
     }
 
     /** The last error, unless a backup has worked since. With files waiting, only an upload proves that they can go. */
@@ -124,13 +153,16 @@ final class VaultStatus {
                 : "Last run " + when(messagesAt, false) + ". Keep Zalo open for a moment, and allow it to auto-start in the phone's settings.";
             case PENDING: return vi ? "Các tệp này sẽ được tự động tải lên." : "They are uploaded automatically.";
             default: return lastBackup() == 0 ? (vi ? "Tệp mới sẽ được tự động sao lưu." : "New files are backed up automatically.")
-                : (vi ? "Sao lưu gần nhất: " : "Last backup: ") + when(lastBackup(), vi);
+                // The dashboard has the last times next to the counts.
+                : "";
         }
     }
 
-    /** The Status row: the state and the totals, on one line each. */
-    String summary(State state, boolean vi) {
-        return title(state, vi) + '\n' + number(files, vi) + (vi ? " tệp" : files == 1 ? " file" : " files")
+    /** The settings row: the state, then what the server holds, or what this phone uploaded before it was ever listed. */
+    String summary(State state, VaultTotals server, boolean vi) {
+        long count = server == null ? files : server.files;
+        return title(state, vi) + '\n' + (server == null || server.bytes == 0 ? "" : ZVaultSettings.formatSize(server.bytes) + " · ")
+            + VaultLabels.count(count, vi)
             + (messagesOn ? " · " + number(messages, vi) + (vi ? " tin nhắn" : messages == 1 ? " message" : " messages") : "");
     }
 

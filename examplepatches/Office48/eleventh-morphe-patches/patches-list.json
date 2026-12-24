@@ -1,0 +1,635 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
+  "version": "1.0.27",
+  "patches": [
+    {
+      "name": "Cisa Mobile Build ID Override",
+      "description": "Mengganti semua pembacaan Build.ID dengan nilai custom. Default: TP1A.220905.001",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.dinustek.ecuticilacap",
+          "name": "Cisa Mobile",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#00897B",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.1.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "buildId",
+          "title": "Build ID",
+          "description": "Nilai pengganti Build.ID. Default: TP1A.220905.001",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "TP1A.220905.001",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Cisa Mobile Firebase Token Override",
+      "description": "Override FCM token hasil await FirebaseMessaging.getInstance().getToken(). Nilai bisa diubah lewat Patch Options; default-nya token hardcoded pada patch APK Editor lama.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.dinustek.ecuticilacap",
+          "name": "Cisa Mobile",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#00897B",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.1.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "fcm_token",
+          "title": "FCM Token",
+          "description": "Token FCM yang menggantikan hasil await getToken().",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "cEPhfnfRQbuyRH6kaeX9au:APA91bGF2_s0AGh4TLOCM0MTex8zowI5v8tOhX5w5aaSoijsB4lQm4hw5LxP1SA2kussJLIOi5QDDp8asire-4L3Tqfij5-pxPFZ0P7LC2QdvXF28iYVb5Q",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Daftar Pegawai Global Scope",
+      "description": "Paksa getSpSuperAdmin()=YA, getSpUnker()=spasi, getSpUnkerSub()=spasi di DaftarPegawaiActivity agar daftar pegawai tampil dalam scope global.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "id.rafly.simpatikmobile",
+          "name": "Simpatik Mobile",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1E88E5",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.1.34",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "3.1.30",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "3.1.28",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Face Detection Threshold",
+      "description": "Override threshold deteksi wajah pada PresensiActivity.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "id.rafly.simpatikmobile",
+          "name": "Simpatik Mobile",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1E88E5",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.1.34",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "3.1.30",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "3.1.28",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "threshold",
+          "title": "Face Threshold",
+          "description": "Nilai threshold deteksi wajah (float, contoh: 30 atau 30.0).",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "30",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Flutter SSL Bypass",
+      "description": "Patch libflutter.so untuk bypass SSL verification (ssl_verify_peer_cert & session_verify_cert_chain). Hanya aktif kalau APK mengandung libflutter.so.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": null,
+      "options": []
+    },
+    {
+      "name": "Generate Kode Bypass",
+      "description": "Paksa parameter generate kode: super_admin=YA, admin_opd/korwilcam/super_user/is_generate/is_puskesmas=TIDAK, created_by/unker/unkersub=spasi. NIP tetap diambil dari EditText.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "id.rafly.simpatikmobile",
+          "name": "Simpatik Mobile",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1E88E5",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.1.34",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "3.1.30",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "3.1.28",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "PairIP Manifest Fix",
+      "description": "Mengembalikan android:name ke Application asli dan menghapus komponen PairIP dari manifest.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": null,
+      "options": []
+    },
+    {
+      "name": "Random Location Offset",
+      "description": "Mengacak hasil Location.getLatitude() dan getLongitude() di sekitar koordinat pusat dengan radius yang dapat dikonfigurasi lewat Patch Options.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": null,
+      "options": [
+        {
+          "key": "baseLatitude",
+          "title": "Latitude Pusat",
+          "description": "Koordinat lintang pusat dalam derajat desimal (-90 sampai 90). Contoh: -7.0013204",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "-7.0013204",
+          "values": null
+        },
+        {
+          "key": "baseLongitude",
+          "title": "Longitude Pusat",
+          "description": "Koordinat bujur pusat dalam derajat desimal (-180 sampai 180). Contoh: 108.9444875",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "108.9444875",
+          "values": null
+        },
+        {
+          "key": "radiusDegrees",
+          "title": "Radius Acak (Derajat)",
+          "description": "Lebar variasi acak (0.000036 ≈ 4m, 0.00009 ≈ 10m, 0.00018 ≈ 20m). Default: 0.000036",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "4.5E-5",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "SSL Bypass (Resources)",
+      "description": "Menambahkan network_security_config yang trust system + user CA dengan overridePins, dan mendaftarkannya di manifest.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": null,
+      "options": [
+        {
+          "key": "sslBypassAllowCleartext",
+          "title": "Allow cleartext traffic",
+          "description": "Set android:usesCleartextTraffic=\"true\".",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "true",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Security Bypass",
+      "description": "Paksa pengecekan keamanan di SplashScreenActivity, PresensiActivity, dan MainActivity mengembalikan false: auto time, developer options, root, emulator, forbidden app, clone app, mock location.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "id.rafly.simpatikmobile",
+          "name": "Simpatik Mobile",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1E88E5",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.1.34",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "3.1.30",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "3.1.28",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Simpatik Device Sync",
+      "description": "Sync data perangkat terdaftar dari server saat MainActivity dibuka, lalu inject ke HashMap request presensi (createPresensiRequest).",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "id.rafly.simpatikmobile",
+          "name": "Simpatik Mobile",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1E88E5",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.1.34",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "3.1.30",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "3.1.28",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Simpatik Dynamic Location Spoof",
+      "description": "Spoof lokasi dinamis dari koordinat Unker (PresensiActivity) + offset acak ~5m, spoof accuracy 5.0f, dan bypass isFromMockProvider/isMock. Fallback ke lokasi asli jika Unker belum di-set.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "id.rafly.simpatikmobile",
+          "name": "Simpatik Mobile",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1E88E5",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.1.34",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "3.1.30",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "3.1.28",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "baseLatitude",
+          "title": "Latitude Default (Fallback)",
+          "description": "Dipakai hanya jika setBaseLat belum pernah dipanggil dari PresensiActivity.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "-7.0013204",
+          "values": null
+        },
+        {
+          "key": "baseLongitude",
+          "title": "Longitude Default (Fallback)",
+          "description": "Dipakai hanya jika setBaseLon belum pernah dipanggil dari PresensiActivity.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "108.9444875",
+          "values": null
+        },
+        {
+          "key": "radiusChoice",
+          "title": "Radius Acak",
+          "description": "Lebar offset acak di sekitar koordinat Unker. Semakin kecil = semakin dekat ke titik pusat.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "5",
+          "values": {
+            "≈ 3 meter": "3",
+            "≈ 5 meter": "5",
+            "≈ 10 meter": "10",
+            "≈ 15 meter": "15",
+            "≈ 20 meter": "20"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Simpatik Face Fame Photo Picker",
+      "description": "Ganti kamera bawaan PengenalanWajahFameActivity dengan chooser Galeri + Kamera app. Hasil galeri dikompresi lalu diteruskan ke handleCaptureResult / handleVerifyResult.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "id.rafly.simpatikmobile",
+          "name": "Simpatik Mobile",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1E88E5",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.1.34",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "3.1.30",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "3.1.28",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Simpatik Presensi Photo Picker",
+      "description": "Ganti startCaptureActivity dengan chooser Galeri + Kamera app. Hasil galeri dikompresi dan dialirkan ke alur compareFacesWithAPI yang sama.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "id.rafly.simpatikmobile",
+          "name": "Simpatik Mobile",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1E88E5",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.1.34",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "3.1.30",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "3.1.28",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Super Admin Bypass",
+      "description": "Paksa getSuperAdmin() mengembalikan \"YA\" dan ganti hasil SharedPreferences.getString(\"spSuperAdmin\") menjadi \"YA\".",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "id.rafly.simpatikmobile",
+          "name": "Simpatik Mobile",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1E88E5",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.1.34",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "3.1.30",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "3.1.28",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Universal App Branding",
+      "description": "Mengganti nama aplikasi dan icon launcher. Isi path file PNG (atau path folder yang berisi PNG).",
+      "default": false,
+      "category": null,
+      "compatiblePackages": null,
+      "options": [
+        {
+          "key": "appName",
+          "title": "App Name",
+          "description": "Nama aplikasi yang tampil di launcher. Kosongkan untuk tetap.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "",
+          "values": null
+        },
+        {
+          "key": "iconPath",
+          "title": "Icon Path",
+          "description": "Path lengkap ke file .png, atau path folder yang berisi .png. Kosongkan untuk tetap.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Universal PairIP Bypass",
+      "description": "Menonaktifkan PairIP: license check, VMRunner, SignatureCheck, StartupLauncher, dan memalsukan installer Play Store.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": null,
+      "options": [
+        {
+          "key": "pairipSpoofInstaller",
+          "title": "Installer Package",
+          "description": "Package name yang dilaporkan sebagai installer. Default: com.android.vending (Google Play).",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "com.android.vending",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Universal SSL Bypass",
+      "description": "Bypass SSL pinning OkHttp3 dan HostnameVerifier (javax SSLSession), plus network security config yang trust user CA. Berlaku untuk semua aplikasi (universal).",
+      "default": false,
+      "category": null,
+      "compatiblePackages": null,
+      "options": [
+        {
+          "key": "sslBypassOkHttp",
+          "title": "Bypass OkHttp3 CertificatePinner",
+          "description": "Paksa check(String, X509Certificate) menjadi return-void.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "sslBypassJavax",
+          "title": "Bypass HostnameVerifier (javax SSLSession)",
+          "description": "Paksa verify(String, SSLSession) mengembalikan true.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
+    }
+  ]
+}

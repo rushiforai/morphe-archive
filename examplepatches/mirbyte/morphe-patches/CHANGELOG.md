@@ -1,3 +1,15 @@
+## [1.8.0](https://github.com/mirbyte/morphe-patches/compare/v1.7.0...v1.8.0) (2026-12-23)
+
+### ✨ New Features
+
+* Add Bloomberg 6.73.0.5765603 patch support ([1b8e9a5](https://github.com/mirbyte/morphe-patches/commit/1b8e9a550ea58e13dd245962c32e3f9c16e20fad))
+
+## [1.8.0-dev.1](https://github.com/mirbyte/morphe-patches/compare/v1.7.0...v1.8.0-dev.1) (2026-12-23)
+
+### ✨ New Features
+
+* Add Bloomberg 6.73.0.5765603 patch support ([1b8e9a5](https://github.com/mirbyte/morphe-patches/commit/1b8e9a550ea58e13dd245962c32e3f9c16e20fad))
+
 ## [1.7.0](https://github.com/mirbyte/morphe-patches/compare/v1.6.0...v1.7.0) (2026-12-17)
 
 ### ✨ New Features

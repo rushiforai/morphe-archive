@@ -1,3 +1,16 @@
+## [1.0.0-dev.67](https://github.com/Mlkem/Morphe/compare/v1.0.0-dev.66...v1.0.0-dev.67) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* **eufy:** integrate verified 6.1.50 ARM64 hooks for the next collection build [skip ci] ([630b0ed](https://github.com/Mlkem/Morphe/commit/630b0edcf29545f3d8506626ca0ef38667dd2692))
+* publish Walmart Canada 26.41.4, Music League 2.0.0, PushPress Members 3.49.0, Anker eufy 6.1.50_33652 and optional update settings for GPS Emulator 3.44 and Open With 1.5 in the combined source ([308cbf6](https://github.com/Mlkem/Morphe/commit/308cbf6268e94364760bf2eac6d2541c8393cedf))
+
+## [1.0.0-dev.66](https://github.com/Mlkem/Morphe/compare/v1.0.0-dev.65...v1.0.0-dev.66) (2026-12-16)
+
+### ✨ New Features
+
+* support PSP3 and experimental PushPress Members 3.48.0 plus Niagara 1.16.42 folders and membership restoration ([ef1e2d7](https://github.com/Mlkem/Morphe/commit/ef1e2d7e6bd0639303d2b7fc9115a1e2c3f82473))
+
 ## [1.0.0-dev.65](https://github.com/Mlkem/Morphe/compare/v1.0.0-dev.64...v1.0.0-dev.65) (2026-12-14)
 
 ### 🐛 Bug Fixes

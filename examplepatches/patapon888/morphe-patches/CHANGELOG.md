@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.8.0](https://github.com/patapon888/morphe-patches/releases/tag/v1.8.0) (2026-12-23)
+
+### Fruit Ninja Classic
+* Support Fruit Ninja Classic 3.39.6
+* Drop support for Fruit Ninja Classic 3.39.3
+
+### Bejeweled Classic
+* Remove boosters: the hint button is centered in the tray in Butterflies, Diamond Mine and Poker too
+
 ## [1.7.0](https://github.com/patapon888/morphe-patches/releases/tag/v1.7.0) (2026-12-06)
 
 ### Fruit Ninja Classic

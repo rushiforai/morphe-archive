@@ -310,7 +310,9 @@ final class MapChip {
                 return;
             }
             int kmh = Double.isNaN(speed) || gearRead == BydGear.PARK ? -1 : (int) Math.round(speed);
-            view.set(kmh, percent, night(activity), UiDensityPatch.isThai(activity));
+            boolean miles = MapsUnits.miles();
+            view.set(kmh >= 0 && miles ? (int) Math.round(speed / MapsUnits.KM_PER_MILE) : kmh, percent, night(activity),
+                    MapsUnits.shown(UiDensityPatch.isThai(activity)));
             place(activity, view);
             if (view.getVisibility() != View.VISIBLE) view.setVisibility(View.VISIBLE);
             lastSpeed = kmh;
@@ -511,14 +513,14 @@ final class MapChip {
     }
 
     /**
-     * The pill: the speed (bold) and "km/h", a divider, then the battery with the number inside; only the battery while
+     * The pill: the speed (bold) and "km/h" (or "mph", as Maps), a divider, then the battery with the number inside; only the battery while
      * the speed is unknown or in P. Maps' card colors, night or day, with a 1 dp edge; 44 dp high, with a soft shadow only on
  * top of Maps' content.
      */
     static final class Chip extends View {
         private static final int NIGHT_FILL = 0xF2131314, NIGHT_TEXT = 0xFFE3E3E3, NIGHT_UNIT = 0xFF9AA0A6, NIGHT_LINE = 0xFF444746;
         private static final int DAY_FILL = 0xFFFFFFFF, DAY_TEXT = 0xFF1F1F1F, DAY_UNIT = 0xFF5F6368, DAY_LINE = 0xFFDADCE0;
-        private static final String UNIT = "km/h";
+        private String unit = "km/h";
         private final Paint speedPaint = new Paint(Paint.ANTI_ALIAS_FLAG), unitPaint = new Paint(Paint.ANTI_ALIAS_FLAG),
                 numberPaint = new Paint(Paint.ANTI_ALIAS_FLAG), linePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final GradientDrawable pill = new GradientDrawable();
@@ -555,19 +557,21 @@ final class MapChip {
             return TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, value, getResources().getDisplayMetrics());
         }
 
-        /** [kmh] -1 for none. Redraws on a change; measures again only when the speed appears or goes. */
-        void set(int kmh, int level, boolean isNight, boolean thai) {
+        /** [now] the speed in [units], -1 for none. Redraws on a change; measures again only when the speed appears or goes. */
+        void set(int now, int level, boolean isNight, MapsUnits.Shown units) {
             boolean colors = night == null || night != isNight;
-            if (kmh == speed && level == percent && !colors) return;
+            boolean newUnit = !unit.equals(units.miles ? "mph" : "km/h");
+            if (now == speed && level == percent && !colors && !newUnit) return;
             // The width changes only when the speed appears or goes (P, or no reading); digits and levels keep it.
-            boolean resize = (kmh < 0) != (speed < 0) || speed == Integer.MIN_VALUE || level != percent;
+            boolean resize = (now < 0) != (speed < 0) || speed == Integer.MIN_VALUE || level != percent || newUnit;
+            if (newUnit) unit = units.miles ? "mph" : "km/h";
             if (level != percent) {
                 battery = new BatteryIcon.Battery(level);
                 batteryText = level + "%";
                 percent = level;
             }
-            speed = kmh;
-            speedText = kmh >= 0 ? Integer.toString(kmh) : "";
+            speed = now;
+            speedText = now >= 0 ? Integer.toString(now) : "";
             if (colors) {
                 night = isNight;
                 pill.setColor(isNight ? NIGHT_FILL : DAY_FILL);
@@ -578,15 +582,17 @@ final class MapChip {
                 unitPaint.setColor(isNight ? NIGHT_UNIT : DAY_UNIT);
                 linePaint.setColor(isNight ? NIGHT_LINE : DAY_LINE);
             }
-            setContentDescription(kmh >= 0
-                    ? (thai ? "ความเร็ว " + kmh + " กม./ชม. แบต " + level + "%" : "Speed " + kmh + " km/h, battery " + level + "%")
+            boolean thai = units.thai;
+            setContentDescription(now >= 0
+                    ? (thai ? "ความเร็ว " + now + " " + units.speed + " แบต " + level + "%"
+                    : "Speed " + now + " " + units.speed + ", battery " + level + "%")
                     : (thai ? "แบต " + level + "%" : "Battery " + level + "%"));
             if (resize) requestLayout();
             invalidate();
         }
 
         // The speed's room: three digits (the SDK's speed stops at 282), the number right-aligned in it, so the pill keeps
-        // one width while driving (9 to 10, 99 to 100 and back) and "km/h" never moves.
+        // one width while driving (9 to 10, 99 to 100 and back) and its unit never moves.
         private float speedWidth() {
             return Math.max(speedPaint.measureText(speedText), speedPaint.measureText("000"));
         }
@@ -598,7 +604,7 @@ final class MapChip {
         @Override
         protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
             float width = pad + batteryWidth() + pad;
-            if (speed >= 0) width += speedWidth() + gap + unitPaint.measureText(UNIT) + 2 * lineMargin + lineWidth;
+            if (speed >= 0) width += speedWidth() + gap + unitPaint.measureText(unit) + 2 * lineMargin + lineWidth;
             setMeasuredDimension((int) Math.ceil(width), (int) Math.ceil(height));
         }
 
@@ -610,8 +616,8 @@ final class MapChip {
                 float room = speedWidth();
                 canvas.drawText(speedText, x + room - speedPaint.measureText(speedText), baseline, speedPaint);
                 x += room + gap;
-                canvas.drawText(UNIT, x, baseline, unitPaint);
-                x += unitPaint.measureText(UNIT) + lineMargin;
+                canvas.drawText(unit, x, baseline, unitPaint);
+                x += unitPaint.measureText(unit) + lineMargin;
                 canvas.drawRect(x, (height - lineHeight) / 2f, x + lineWidth, (height + lineHeight) / 2f, linePaint);
                 x += lineWidth + lineMargin;
             }

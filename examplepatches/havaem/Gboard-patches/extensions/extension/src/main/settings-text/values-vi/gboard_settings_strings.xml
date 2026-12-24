@@ -1455,6 +1455,9 @@
     <string name="gboard_patches_app_suggestions_summary">Tắt thanh gợi ý và tự sửa trong các app bạn chọn.</string>
     <string name="gboard_patches_app_suggestions_apps_title">App không có gợi ý</string>
     <string name="gboard_patches_app_suggestions_apps_off">Chưa chọn</string>
+    <string name="gboard_patches_app_correction_title">Tắt tự sửa theo app</string>
+    <string name="gboard_patches_app_correction_summary">Tắt tự sửa trong các app bạn chọn, vẫn giữ gợi ý.</string>
+    <string name="gboard_patches_app_correction_apps_title">App không tự sửa</string>
     <string name="gboard_patches_suggestion_slots_title">Số ô gợi ý</string>
     <string name="gboard_patches_suggestion_slots_summary">Hiện tối đa 5 từ phía trên bàn phím thay vì 3.</string>
     <string name="gboard_patches_suggestion_slots_five_title">Hiện 5 từ</string>
@@ -1463,4 +1466,15 @@
     <string name="gboard_patches_space_swipe_language_summary">Vuốt phải sang ngôn ngữ kế tiếp, vuốt trái về ngôn ngữ trước, thay vì di chuyển con trỏ.</string>
     <string name="gboard_patches_app_suggestions_apps_empty">Mở bàn phím một lần trong app bạn muốn, app đó sẽ hiện ở đây.</string>
     <string name="gboard_patches_app_suggestions_apps_save">Lưu</string>
+    <string name="gboard_patches_show_all_emoji_title">Hiện tất cả biểu tượng cảm xúc</string>
+    <string name="gboard_patches_show_all_emoji_summary">Giữ lại trong bảng những biểu tượng cảm xúc mà phông chữ hệ thống không hiển thị được.</string>
+    <string name="gboard_patches_show_all_emoji_help">Gboard ẩn những biểu tượng cảm xúc mà phông chữ hệ thống không hiển thị được. Khi bật chế độ này, chúng sẽ được giữ lại trong bảng và thường hiện dưới dạng ô trống. Người nhận vẫn có thể thấy chúng bình thường.</string>
+    <string name="gboard_patches_show_all_emoji_missing_title">Biểu tượng cảm xúc không có trong phông chữ hệ thống</string>
+    <string name="gboard_patches_show_all_emoji_missing_count">Thiếu: %1$d/%2$d</string>
+    <string name="gboard_patches_show_all_emoji_missing_variants">Tính cả màu da và các biến thể khác: %1$d</string>
+    <string name="gboard_patches_show_all_emoji_neighbors">Ở giữa là biểu tượng cảm xúc bị thiếu, hai bên là biểu tượng nằm cạnh nó trong bảng.</string>
+    <string name="gboard_patches_show_all_emoji_none_missing">Phông chữ hệ thống hiển thị được mọi biểu tượng cảm xúc của Gboard.</string>
+    <string name="gboard_patches_show_all_emoji_checking">Đang kiểm tra phông chữ hệ thống…</string>
+    <string name="gboard_patches_show_all_emoji_unavailable">Không đọc được danh sách biểu tượng cảm xúc của Gboard.</string>
+    <string name="gboard_patches_show_all_emoji_image_source">Hình ảnh: Google Noto Emoji.</string>
 </resources>

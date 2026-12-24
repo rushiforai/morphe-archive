@@ -160,7 +160,7 @@ public final class PhotosI18n {
                     case "de": return "Datenschutz";
                     case "ja": return "\u30d7\u30e9\u30a4\u30d0\u30b7\u30fc";
                     case "ko": return "\ubcf4\uc548 & \uae08\uace0";
-                    case "zh-cn": return "\u9690\u79c1\u4e0e\u4fdd\u9669\u7bb1";
+                    case "zh-cn": return "\u9690\u79c1\u4e0e\u4fdd\u9669\u5e93";
                     case "zh-tw": return "\u96b1\u79c1\u8207\u4fdd\u96aa\u7bb1";
                     case "ar": return "\u0627\u0644\u062e\u0635\u0648\u0635\u064a\u0629 \u0648\u0627\u0644\u062e\u0632\u0646\u0629";
                     case "fr": return "Vie priv\u00e9e";
@@ -235,7 +235,7 @@ public final class PhotosI18n {
                     case "de": return "EXIF & Sicher teilen";
                     case "ja": return "EXIF\u524a\u9664 & \u5171\u6709";
                     case "ko": return "EXIF \uc81c\uac70 \uacf5\uc720";
-                    case "zh-cn": return "\u6e05\u7406 EXIF \u4e0e\u5206\u4eab";
+                    case "zh-cn": return "\u6e05\u9664 EXIF \u4e0e\u5206\u4eab";
                     case "zh-tw": return "\u6e05\u7406 EXIF \u8207\u5206\u4eab";
                     case "ar": return "\u0645\u0634\u0627\u0631\u0643\u0629 \u0622\u0645\u0646\u0629 \u0648EXIF";
                     case "fr": return "Partage propre EXIF";
@@ -250,7 +250,7 @@ public final class PhotosI18n {
                     case "de": return "AES-256 Tresor";
                     case "ja": return "\u6697\u53f7\u5316\u91d1\u5eab AES-256";
                     case "ko": return "AES-256 \uc554\ud638 \uae08\uace0";
-                    case "zh-cn": return "AES-256 \u52a0\u5bc6\u4fdd\u9669\u7bb1";
+                    case "zh-cn": return "AES-256 \u52a0\u5bc6\u4fdd\u9669\u5e93";
                     case "zh-tw": return "AES-256 \u52a0\u5bc6\u4fdd\u96aa\u7bb1";
                     case "ar": return "\u062e\u0632\u0646\u0629 AES-256 \u0645\u0634\u0641\u0631\u0629";
                     case "fr": return "Coffre AES-256";
@@ -295,7 +295,7 @@ public final class PhotosI18n {
                     case "de": return "Auto-EXIF: EIN";
                     case "ja": return "\u81ea\u52d5GPS\u524a\u9664: \u30aa\u30f3";
                     case "ko": return "\uc790\ub3d9 GPS \uc81c\uac70: \ucf1c\uc9d0";
-                    case "zh-cn": return "\u81ea\u52a8\u6e05GPS: \u5f00";
+                    case "zh-cn": return "\u81ea\u52a8\u6e05\u9664 GPS\uff1a\u5f00\u542f";
                     case "zh-tw": return "\u81ea\u52d5\u6e05GPS: \u958b";
                     case "ar": return "\u062d\u0630\u0641 GPS \u062a\u0644\u0642\u0627\u0626\u064a: \u062a\u0634\u063a\u064a\u0644";
                     case "fr": return "Nettoyage GPS : ACTIF";
@@ -325,7 +325,7 @@ public final class PhotosI18n {
                     case "de": return " gesperrt \u2022 Tarn-PIN";
                     case "ja": return " \u4ef6 \u2022 \u30c0\u30df\u30fcPIN";
                     case "ko": return " \uc7a0\uae40 \u2022 \ubbf8\ub07c PIN";
-                    case "zh-cn": return " \u5df2\u9501 \u2022 \u4f2a\u88c5 PIN";
+                    case "zh-cn": return "\u5df2\u9501\u5b9a \u2022 \u8bf1\u9975 PIN";
                     case "zh-tw": return " \u5df2\u9396 \u2022 \u507d\u88dd PIN";
                     case "ar": return " \u0645\u0644\u0641 \u2022 PIN \u0648\u0647\u0645\u064a";
                     case "fr": return " verrouill\u00e9s \u2022 PIN leurre";
@@ -355,7 +355,7 @@ public final class PhotosI18n {
                     case "de": return "Offline-Suche & Gr\u00f6\u00dfe";
                     case "ja": return "\u30aa\u30d5\u30e9\u30a4\u30f3\u691c\u7d22\u30fb\u5bb9\u91cf";
                     case "ko": return "\uc624\ud504\ub77c\uc778 \uac80\uc0c9 \u00b7 \uc6a9\ub7c9";
-                    case "zh-cn": return "\u79bb\u7ebf\u641c\u7d22\u4e0e\u5360\u7528";
+                    case "zh-cn": return "\u79bb\u7ebf\u641c\u7d22\u4e0e\u7a7a\u95f4\u5360\u7528";
                     case "zh-tw": return "\u96e2\u7dda\u641c\u5c0b\u8207\u5bb9\u91cf";
                     case "ar": return "\u0628\u062d\u062b \u0645\u062d\u0644\u064a \u0648\u0627\u0644\u0645\u0633\u0627\u062d\u0629";
                     case "fr": return "Recherche & Taille";
@@ -400,7 +400,7 @@ public final class PhotosI18n {
                     case "de": return "Behalten / Papierkorb";
                     case "ja": return "\u6b8b\u3059 / \u30b4\u30df\u7bb1 / \u91d1\u5eab";
                     case "ko": return "\ubcf4\uad00 / \ud734\uc9c0\ud1b5 / \uae08\uace0";
-                    case "zh-cn": return "\u4fdd\u7559 / \u56de\u6536\u7ad9 / \u4fdd\u9669\u7bb1";
+                    case "zh-cn": return "\u4fdd\u7559 / \u56de\u6536\u7ad9 / \u4fdd\u9669\u5e93";
                     case "zh-tw": return "\u4fdd\u7559 / \u5783\u573e\u6876 / \u4fdd\u96aa\u7bb1";
                     case "ar": return "\u062d\u0641\u0638 / \u0633\u0644\u0629 / \u062e\u0632\u0646\u0629";
                     case "fr": return "Garder / Corbeille / Coffre";

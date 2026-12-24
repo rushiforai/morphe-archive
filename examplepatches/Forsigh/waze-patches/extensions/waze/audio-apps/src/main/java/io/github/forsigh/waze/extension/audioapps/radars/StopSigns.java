@@ -3,19 +3,20 @@ package io.github.forsigh.waze.extension.audioapps.radars;
 import android.content.Context;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
+import android.database.sqlite.SQLiteStatement;
 import android.util.Log;
 
-import org.json.JSONArray;
-import org.json.JSONObject;
-
-import java.io.ByteArrayOutputStream;
+import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -39,7 +40,6 @@ public final class StopSigns {
     private static final String PREFS_VERSION = "stop_signs_data_version";
     private static final String PREFS_REGION = "stop_signs_region";
     private static final String CUSTOM_PREFIX = "custom:";
-    private static final int QUERY_FACTOR = 4;
 
     /** Keep packs outside Waze's files dir, which Waze cleans during startup on 5.30. */
     private static File packFile(Context context, String name) {
@@ -189,6 +189,7 @@ public final class StopSigns {
             failed = false;
             ForsighSettings.setText(context, PREFS_VERSION, CUSTOM_PREFIX + System.currentTimeMillis());
             ForsighSettings.setText(context, PREFS_REGION, region);
+            ForsighSettings.setEnabled(context, KEY_ON, true);
         }
         MapIcons.invalidate();
         Log.i(TAG, "stop signs: " + source + " custom pack, " + count + " nodes (" + region + ")");
@@ -206,10 +207,21 @@ public final class StopSigns {
         }
     }
 
+    private static final int MAX_CSV_BYTES = 64 * 1024 * 1024;
+    private static final int BATCH_SIZE = 25_000;
+    // The main service, one of its two machines (it still answers when the shared address gives HTTP 502),
+    // then the other worldwide server without a key.
+    private static final String[] OVERPASS_ENDPOINTS = {
+            "https://overpass-api.de/api/interpreter",
+            "https://z.overpass-api.de/api/interpreter",
+            "https://overpass.private.coffee/api/interpreter"
+    };
+    private static final int AREA_QUERIES = 3;
+
     /**
-     * Fetches OpenStreetMap {highway=stop} nodes for a named city or country from Overpass,
-     * builds the same SQLite schema and installs it. Explicit user action only; the map path
-     * itself stays offline.
+     * Fetches OpenStreetMap {highway=stop} nodes for a named city or country from Overpass as
+     * streaming CSV directly into SQLite (low RAM even for full countries like France with 450k+
+     * nodes). Explicit user action only; the map path itself stays offline.
      */
     public static void fetchArea(final Context context, final String rawRegion, final FetchDone done) {
         if (context == null) return;
@@ -223,40 +235,41 @@ public final class StopSigns {
                 String message = "";
                 File temp = packFile(app, FILE_NAME + ".fetch");
                 SQLiteDatabase db = null;
+                SQLiteStatement insert = null;
                 try {
                     String region = rawRegion == null ? "" : rawRegion.trim();
                     if (region.length() < 2) throw new UserError(Tr.t("Enter a city or country name"));
-                    JSONArray elements = null;
-                    for (int attempt = 0; attempt < 2 && elements == null; attempt++) {
-                        byte[] body = downloadQuery(areaQuery(region, attempt == 1));
-                        JSONObject root = new JSONObject(new String(body, "UTF-8"));
-                        JSONArray found = root.optJSONArray("elements");
-                        if (found != null && found.length() > 0) elements = found;
-                    }
-                    if (elements == null || elements.length() == 0) {
-                        throw new UserError(Tr.f("No stop signs found for %1$s", region));
-                    }
                     if (temp.exists()) temp.delete();
                     db = SQLiteDatabase.openOrCreateDatabase(temp, null);
+                    db.execSQL("PRAGMA synchronous = OFF");
                     db.execSQL("CREATE TABLE stop_signs (id INTEGER PRIMARY KEY, lat_e6 INTEGER NOT NULL, lon_e6 INTEGER NOT NULL)");
                     db.execSQL("CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT)");
-                    db.beginTransaction();
-                    try {
-                        for (int i = 0; i < elements.length(); i++) {
-                            JSONObject element = elements.optJSONObject(i);
-                            if (element == null || !"node".equals(element.optString("type"))) continue;
-                            double lat = element.optDouble("lat", Double.NaN);
-                            double lon = element.optDouble("lon", Double.NaN);
-                            if (!(lat >= -90.0 && lat <= 90.0 && lon >= -180.0 && lon <= 180.0)) continue;
-                            db.execSQL("INSERT OR IGNORE INTO stop_signs (id, lat_e6, lon_e6) VALUES (?,?,?)",
-                                    new Object[] {element.optLong("id", i + 1), Math.round(lat * 1e6), Math.round(lon * 1e6)});
-                            count++;
+                    insert = db.compileStatement("INSERT OR IGNORE INTO stop_signs (id, lat_e6, lon_e6) VALUES (?,?,?)");
+                    int server = 0; // a server that failed is not asked again: each one can take 100 s to fail
+                    for (int attempt = 0; attempt < AREA_QUERIES && count <= 0; attempt++) {
+                        String query = areaQuery(region, Texts.lang(), attempt);
+                        while (true) {
+                            try {
+                                count = streamCsvIntoDb(OVERPASS_ENDPOINTS[server], query, db, insert);
+                                break; // HTTP 200 valid CSV: if 0, move to next area query filter
+                            } catch (IOException io) {
+                                Log.w(TAG, "stop signs: attempt " + attempt + " " + OVERPASS_ENDPOINTS[server] + " -> " + io);
+                                if (db.inTransaction()) {
+                                    try {
+                                        db.endTransaction();
+                                    } catch (Throwable ignored) {
+                                    }
+                                }
+                                db.execSQL("DELETE FROM stop_signs");
+                                if (++server == OVERPASS_ENDPOINTS.length) throw io;
+                            }
                         }
-                        db.setTransactionSuccessful();
-                    } finally {
-                        db.endTransaction();
                     }
-                    if (count <= 0) throw new UserError(Tr.f("No stop signs found for %1$s", region));
+                    if (count <= 0) {
+                        throw new UserError(Tr.f("No stop signs found for %1$s", region));
+                    }
+                    insert.close();
+                    insert = null;
                     db.execSQL("CREATE INDEX idx_stop_signs_lat_lon ON stop_signs(lat_e6, lon_e6)");
                     String date = new java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new java.util.Date());
                     String[][] meta = {
@@ -281,7 +294,17 @@ public final class StopSigns {
                     message = Tr.t("Stop sign fetch failed");
                     Log.w(TAG, "stop signs: fetch failed", t);
                 } finally {
+                    if (insert != null) {
+                        try {
+                            insert.close();
+                        } catch (Throwable ignored) {
+                        }
+                    }
                     if (db != null) {
+                        try {
+                            if (db.inTransaction()) db.endTransaction();
+                        } catch (Throwable ignored) {
+                        }
                         try {
                             db.close();
                         } catch (Throwable ignored) {
@@ -303,56 +326,122 @@ public final class StopSigns {
         return value.replace("\\", "\\\\").replace("\"", "\\\"");
     }
 
-    private static String areaQuery(String region, boolean englishName) {
-        String escaped = escapeQuery(region);
-        String filter = englishName
-                ? "\"name:en\"=\"" + escaped + "\"][admin_level=2"
-                : "name=\"" + escaped + "\"";
-        return "[out:json][timeout:30];area[" + filter + "]->.a;node[\"highway\"=\"stop\"](area.a);out body;";
+    /**
+     * Builds the Overpass streaming CSV query for {@code region}, named in its own language, in English or
+     * in {@code lang}: a country (attempt 0), then any town or district, then anything of that name. Pure.
+     */
+    static String areaQuery(String region, String lang, int attempt) {
+        String name = escapeQuery(region == null ? "" : region.trim());
+        String filter = attempt == 0 ? "[\"admin_level\"=\"2\"]" : attempt == 1 ? "[\"boundary\"=\"administrative\"]" : "";
+        String local = "zh_TW".equals(lang) ? "zh-Hant" : "nb".equals(lang) ? "no" : lang.split("_")[0];
+        StringBuilder areas = new StringBuilder();
+        for (String key : new String[] {"name", "name:en", "name:" + local}) {
+            areas.append("area[\"").append(key).append("\"=\"").append(name).append("\"]").append(filter).append(';');
+        }
+        return "[out:csv(::id,::lat,::lon;false)][timeout:90];(" + areas
+                + ")->.a;node[\"highway\"=\"stop\"](area.a);out;";
     }
 
-    private static byte[] downloadQuery(String query) throws IOException {
-        String[] endpoints = {
-                "https://overpass.openstreetmap.fr/api/interpreter",
-                "https://overpass-api.de/api/interpreter",
-                "https://overpass.kumi.systems/api/interpreter",
-                "https://overpass.private.coffee/api/interpreter"
-        };
-        IOException last = null;
-        for (String endpoint : endpoints) {
-            HttpURLConnection connection = null;
-            try {
-                URL url = new URL(endpoint + "?data=" + URLEncoder.encode(query, "UTF-8"));
-                connection = (HttpURLConnection) url.openConnection();
-                connection.setConnectTimeout(10000);
-                connection.setReadTimeout(35000);
-                connection.setRequestProperty("User-Agent", "ForsighWazePatches/0.30");
-                connection.setRequestProperty("Accept", "application/json");
-                int code = connection.getResponseCode();
-                if (code != HttpURLConnection.HTTP_OK) throw new IOException("Overpass HTTP " + code);
-                InputStream in = connection.getInputStream();
-                try {
-                    ByteArrayOutputStream out = new ByteArrayOutputStream();
-                    byte[] buf = new byte[8192];
-                    int n, total = 0;
-                    while ((n = in.read(buf)) > 0) {
-                        total += n;
-                        if (total > 16 * 1024 * 1024) throw new IOException("Overpass reply too large");
-                        out.write(buf, 0, n);
-                    }
-                    byte[] bytes = out.toByteArray();
-                    if (bytes.length == 0 || bytes[0] != '{') throw new IOException("Overpass did not return JSON");
-                    return bytes;
-                } finally {
-                    in.close();
-                }
-            } catch (IOException e) {
-                last = e;
-            } finally {
-                if (connection != null) connection.disconnect();
-            }
+    /**
+     * Parses one Overpass tab-separated CSV line ({@code id\tlat\tlon}) into {@code {id, latE6, lonE6}}.
+     * Returns null for blank lines and throws {@link IllegalArgumentException} for XML/error payloads. Pure.
+     */
+    static long[] parseCsvLine(String line) {
+        if (line == null) return null;
+        String trimmed = line.trim();
+        if (trimmed.isEmpty()) return null;
+        String lower = trimmed.toLowerCase(Locale.ROOT);
+        if (trimmed.charAt(0) == '<' || lower.startsWith("remark") || lower.startsWith("runtime error")) {
+            throw new IllegalArgumentException("Overpass error payload");
         }
-        throw last == null ? new IOException("Overpass unavailable") : last;
+        int t1 = trimmed.indexOf('\t');
+        if (t1 <= 0) return null;
+        int t2 = trimmed.indexOf('\t', t1 + 1);
+        if (t2 <= t1 + 1) return null;
+        try {
+            long id = Long.parseLong(trimmed.substring(0, t1).trim());
+            double lat = Double.parseDouble(trimmed.substring(t1 + 1, t2).trim());
+            double lon = Double.parseDouble(trimmed.substring(t2 + 1).trim());
+            if (!(lat >= -90.0 && lat <= 90.0 && lon >= -180.0 && lon <= 180.0)) return null;
+            return new long[] {id, Math.round(lat * 1e6), Math.round(lon * 1e6)};
+        } catch (NumberFormatException ignored) {
+            return null;
+        }
+    }
+
+    private static int streamCsvIntoDb(String endpoint, String query, SQLiteDatabase db,
+                                       SQLiteStatement insert) throws IOException {
+        HttpURLConnection connection = null;
+        try {
+            URL url = new URL(endpoint + "?data=" + URLEncoder.encode(query, "UTF-8"));
+            connection = (HttpURLConnection) url.openConnection();
+            connection.setConnectTimeout(15_000);
+            connection.setReadTimeout(100_000);
+            connection.setRequestProperty("User-Agent", "ForsighWazePatches/0.30");
+            connection.setRequestProperty("Accept", "text/csv, text/plain");
+            int code = connection.getResponseCode();
+            if (code != HttpURLConnection.HTTP_OK) throw new IOException("Overpass HTTP " + code);
+            final long[] bytesRead = {0L};
+            InputStream limited = new FilterInputStream(connection.getInputStream()) {
+                @Override
+                public int read() throws IOException {
+                    int b = super.read();
+                    if (b >= 0 && ++bytesRead[0] > MAX_CSV_BYTES) {
+                        throw new IOException("Overpass reply too large");
+                    }
+                    return b;
+                }
+
+                @Override
+                public int read(byte[] b, int off, int len) throws IOException {
+                    int n = super.read(b, off, len);
+                    if (n > 0) {
+                        bytesRead[0] += n;
+                        if (bytesRead[0] > MAX_CSV_BYTES) {
+                            throw new IOException("Overpass reply too large");
+                        }
+                    }
+                    return n;
+                }
+            };
+            int count = 0;
+            int inBatch = 0;
+            BufferedReader reader = new BufferedReader(
+                    new InputStreamReader(limited, StandardCharsets.UTF_8), 65536);
+            try {
+                db.beginTransaction();
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    long[] row;
+                    try {
+                        row = parseCsvLine(line);
+                    } catch (IllegalArgumentException bad) {
+                        throw new IOException(bad.getMessage());
+                    }
+                    if (row == null) continue;
+                    insert.clearBindings();
+                    insert.bindLong(1, row[0]);
+                    insert.bindLong(2, row[1]);
+                    insert.bindLong(3, row[2]);
+                    insert.executeInsert();
+                    count++;
+                    inBatch++;
+                    if (inBatch >= BATCH_SIZE) {
+                        db.setTransactionSuccessful();
+                        db.endTransaction();
+                        db.beginTransaction();
+                        inBatch = 0;
+                    }
+                }
+                db.setTransactionSuccessful();
+            } finally {
+                if (db.inTransaction()) db.endTransaction();
+                reader.close();
+            }
+            return count;
+        } finally {
+            if (connection != null) connection.disconnect();
+        }
     }
 
     /**
@@ -371,14 +460,15 @@ public final class StopSigns {
         int latMax = (int) Math.ceil(maxLat * 1e6);
         int lonMin = (int) Math.floor(minLon * 1e6);
         int lonMax = (int) Math.ceil(maxLon * 1e6);
-        int queryLimit = Math.max(1, Math.min(1000, limit * QUERY_FACTOR));
         Cursor cursor = null;
         try {
+            // Read every sign in the box and keep the nearest ones to its centre. A SQL LIMIT
+            // before that sort would keep an arbitrary slice on a wide (car) map view.
             cursor = db.rawQuery(
                     "SELECT lat_e6, lon_e6 FROM stop_signs WHERE lat_e6 >= ? AND lat_e6 <= ? " +
-                            "AND lon_e6 >= ? AND lon_e6 <= ? LIMIT ?",
+                            "AND lon_e6 >= ? AND lon_e6 <= ?",
                     new String[] {String.valueOf(latMin), String.valueOf(latMax),
-                            String.valueOf(lonMin), String.valueOf(lonMax), String.valueOf(queryLimit)});
+                            String.valueOf(lonMin), String.valueOf(lonMax)});
             while (cursor.moveToNext()) {
                 out.add(new int[] {cursor.getInt(0), cursor.getInt(1)});
             }

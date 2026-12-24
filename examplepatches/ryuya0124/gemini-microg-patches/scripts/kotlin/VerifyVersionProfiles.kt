@@ -108,6 +108,11 @@ fun main(args: Array<String>) {
     check(VersionHookRegistry.findProfile(google, "17.70.11.ve.arm64") == null)
     check(VersionHookRegistry.findProfile(google, "17.72.17.ve.arm64") == null)
     check(VersionHookRegistry.findProfile(google, "17.76.20.ve.arm64") == null)
+    check(VersionHookRegistry.findProfile(google, "17.78.14.ve.arm64") == null)
+    check(VersionHookRegistry.findProfile(google, "17.78.15.sa.arm64") == null)
+    check(VersionHookRegistry.findProfile(google, "17.80.18.ve.arm64") == null)
+    check(VersionHookRegistry.findProfile(google, "17.80.18.sa.arm64") == null)
+    check(VersionHookRegistry.findProfile(google, "17.80.19.ve.arm64") == null)
     val assistantTargets = VersionHookRegistry.compatibility(google, hook = HookId.GEMINI_ASSISTANT_ACTIVATION)
         .single().targets.orEmpty()
     check(assistantTargets.map { it.version } == VersionHookRegistry.profiles.filter {

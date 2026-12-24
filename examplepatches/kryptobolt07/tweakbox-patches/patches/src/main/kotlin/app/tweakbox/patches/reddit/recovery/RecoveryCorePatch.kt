@@ -9,6 +9,7 @@ import app.tweakbox.patches.reddit.network.enableInterceptor
 import app.tweakbox.patches.reddit.network.redditNetworkPatch
 import app.tweakbox.patches.reddit.settings.tweakboxSettingsPatch
 import app.tweakbox.patches.reddit.signedout.replaceSignedOutBridge
+import app.tweakbox.patches.shared.executeNamed
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
@@ -23,7 +24,7 @@ internal val recoveryCorePatch = patch {
     extendWith("extensions/reddit.mpe")
     dependsOn(tweakboxSettingsPatch, redditNetworkPatch, redditImagesPatch)
 
-    execute {
+    executeNamed("Profile and archive support") {
         enableInterceptor("recoveryInstalled")
         installQueryId(PersonalPostsFingerprint, "personalPostsQuery")
         installQueryId(PersonalCommentsFingerprint, "personalCommentsQuery")
@@ -47,7 +48,7 @@ internal val recoveryCorePatch = patch {
 internal val historyScreenPatch = patch {
     extendWith("extensions/reddit.mpe")
     dependsOn(tweakboxSettingsPatch)
-    execute { wireHistoryPinnedScreen() }
+    executeNamed("History screen") { wireHistoryPinnedScreen() }
 }
 
 /** Shared own-profile tab hooks used by personal lists and profile/Search tab customization. */
@@ -55,7 +56,7 @@ internal val profileTabsCorePatch = patch {
     extendWith("extensions/reddit.mpe")
     dependsOn(recoveryCorePatch, historyScreenPatch)
 
-    execute {
+    executeNamed("Profile tabs") {
         installOwnProfileTabs()
     }
 }

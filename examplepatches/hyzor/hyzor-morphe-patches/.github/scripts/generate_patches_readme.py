@@ -8,6 +8,11 @@ per-patch details are written to PATCHES.md, where each app gets its own
 `## App (package)` heading so anchors are unique and deep links work.
 
 python3 generate_patches_readme.py <owner/repo> <branch> [patches-list.json] [README.md] [PATCHES.md]
+python3 generate_patches_readme.py <owner/repo> <branch> --check
+
+With --check the files are not written; the script exits 1 when the committed README
+or PATCHES.md differs from what would be generated, so CI can catch hand edits to the
+generated sections.
 """
 
 import json
@@ -38,15 +43,19 @@ ICON_OVERRIDES = {
 }
 
 
-if len(sys.argv) < 3:
-    print("Usage: generate_patches_readme.py <owner/repo> <branch> [json] [README] [PATCHES]")
+args = sys.argv[1:]
+check_only = "--check" in args
+if check_only:
+    args.remove("--check")
+if len(args) < 2:
+    print("Usage: generate_patches_readme.py <owner/repo> <branch> [--check] [json] [README] [PATCHES]")
     sys.exit(1)
 
-repo_full = sys.argv[1]
-branch = sys.argv[2]
-json_path = Path(sys.argv[3]) if len(sys.argv) > 3 else Path("patches-list.json")
-readme_path = Path(sys.argv[4]) if len(sys.argv) > 4 else Path("README.md")
-patches_path = Path(sys.argv[5]) if len(sys.argv) > 5 else Path("PATCHES.md")
+repo_full = args[0]
+branch = args[1]
+json_path = Path(args[2]) if len(args) > 2 else Path("patches-list.json")
+readme_path = Path(args[3]) if len(args) > 3 else Path("README.md")
+patches_path = Path(args[4]) if len(args) > 4 else Path("PATCHES.md")
 
 if "/" not in repo_full:
     raise ValueError(f"Invalid repo format: {repo_full} (expected owner/repo)")
@@ -175,13 +184,14 @@ def existing_icons(readme_text):
     return found
 
 
-def resolve_icon(package_name, existing):
+def resolve_icon(package_name, existing, offline=False):
     """Icon of an app, or None if it could not be looked up.
 
     An icon in ICON_OVERRIDES is always used. Otherwise an icon already in the README
     is kept without a lookup: a verified icon, an icon added by hand, or the blank
     icon of an app the icon API does not have. Only apps without an icon are looked
     up, and None leaves the app without an icon so the next run looks it up again.
+    In offline mode (--check) no lookup is made.
     """
     override = ICON_OVERRIDES.get(package_name)
     if override:
@@ -190,6 +200,9 @@ def resolve_icon(package_name, existing):
     current = existing.get(package_name)
     if current:
         return current
+
+    if offline:
+        return None
 
     api_url = f"{PLAY_STORE_ICON_URL}/{package_name}"
     status = icon_api_status(api_url)
@@ -205,11 +218,11 @@ def resolve_icon(package_name, existing):
     return None
 
 
-def resolve_icons(package_names, existing):
+def resolve_icons(package_names, existing, offline=False):
     """Icon of each package, missing icons looked up in parallel."""
     with ThreadPoolExecutor(max_workers=8) as executor:
-        resolved = executor.map(lambda name: resolve_icon(name, existing), package_names)
-        return dict(zip(package_names, resolved))
+        resolved = executor.map(lambda name: resolve_icon(name, existing, offline), package_names)
+        return dict(zip(package_names, resolved, strict=True))
 
 
 def app_anchor(app_name, package_name):
@@ -392,7 +405,19 @@ ver = raw_ver.lstrip("v")
 total = sum(len(entry["patches"]) for entry in by_pkg.values()) + len(universal)
 sorted_packages = sorted(by_pkg.values(), key=lambda entry: entry["name"].lower())
 
-readme = readme_path.read_text(encoding="utf-8")
+original_readme = readme_path.read_text(encoding="utf-8")
+readme = original_readme
+
+# The generated header names the branch that produced it. A stable release on main is
+# back-merged into dev without regenerating the docs, so check against the branch already
+# named in the committed README instead of the branch the PR targets.
+if check_only:
+    header_branch = re.search(
+        r"\*\*\[v[^\]]+\]\([^)]+\)\*\*&nbsp;&nbsp;&middot;&nbsp;&nbsp;`(main|dev)`",
+        original_readme,
+    )
+    if header_branch:
+        branch = header_branch.group(1)
 
 # Replace the template links if present.
 readme = readme.replace(
@@ -406,6 +431,7 @@ icons = (
         # The same package can be listed for more than one form factor.
         list(dict.fromkeys(entry["package"] for entry in sorted_packages)),
         existing_icons(readme),
+        offline=check_only,
     )
     if INCLUDE_APP_ICONS
     else {}
@@ -419,8 +445,25 @@ marker_match = re.search(START_PATTERN, readme)
 
 if not marker_match and END_MARKER not in readme:
     # Both markers were removed, so the README patches list is updated by hand.
+    generated_patches = build_patches_doc()
+    if check_only:
+        stale = []
+        if readme != original_readme:
+            stale.append(str(readme_path))
+        current_patches = patches_path.read_text(encoding="utf-8") if patches_path.exists() else ""
+        if current_patches != generated_patches:
+            stale.append(str(patches_path))
+        if stale:
+            print(
+                f"Generated docs are out of date: {', '.join(stale)}. "
+                "Run .github/scripts/generate_patches_readme.py to regenerate them.",
+                file=sys.stderr,
+            )
+            sys.exit(1)
+        print(f"{readme_path} and {patches_path} are up to date")
+        sys.exit(0)
     readme_path.write_text(readme, encoding="utf-8")
-    patches_path.write_text(build_patches_doc(), encoding="utf-8")
+    patches_path.write_text(generated_patches, encoding="utf-8")
     print(f"No patches list markers in {readme_path}, only wrote {patches_path}")
     sys.exit(0)
 
@@ -444,8 +487,26 @@ new_readme = re.sub(
     readme,
     flags=re.DOTALL,
 )
+new_patches = build_patches_doc()
+if check_only:
+    stale = []
+    if new_readme != original_readme:
+        stale.append(str(readme_path))
+    current_patches = patches_path.read_text(encoding="utf-8") if patches_path.exists() else ""
+    if new_patches != current_patches:
+        stale.append(str(patches_path))
+    if stale:
+        print(
+            f"Generated docs are out of date: {', '.join(stale)}. "
+            "Run .github/scripts/generate_patches_readme.py to regenerate them.",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+    print(f"{readme_path} and {patches_path} are up to date")
+    sys.exit(0)
+
 readme_path.write_text(new_readme, encoding="utf-8")
-patches_path.write_text(build_patches_doc(), encoding="utf-8")
+patches_path.write_text(new_patches, encoding="utf-8")
 print(
     f"Injected patches section into {readme_path} and wrote {patches_path} "
     f"(v{ver}, branch={branch}, {total} patches, {len(sorted_packages)} apps)"

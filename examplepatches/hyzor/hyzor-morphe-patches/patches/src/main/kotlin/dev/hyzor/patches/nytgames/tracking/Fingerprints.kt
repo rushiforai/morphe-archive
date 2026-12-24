@@ -18,7 +18,8 @@ import app.morphe.patcher.Fingerprint
  * `Application` in 6.52.0, where the method also changed from returning `V` to returning the
  * created `SdkCore`. The sole caller (`DatadogModuleKt.c`) null-checks that result and skips
  * the rest of setup on null — the SDK itself already returns null when the site hash fails —
- * so returning null early is indistinguishable from a failed initialisation.
+ * so returning null early is indistinguishable from a failed initialisation. 6.53.0 kept the same
+ * class, name, signature and return type.
  */
 object DatadogInitFingerprint : Fingerprint(
     definingClass = "Lcom/datadog/android/Datadog;",

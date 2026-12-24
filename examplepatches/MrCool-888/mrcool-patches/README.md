@@ -11,7 +11,7 @@ Get the Morphe patch bundle from the [latest stable release](https://github.com/
 Add `https://github.com/MrCool-888/mrcool-patches` as a patch source in Morphe Manager, then select the patches you want for your app.
 
 <!-- PATCHES_START -->
-> **[v1.10.0](https://github.com/MrCool-888/mrcool-patches/releases/tag/v1.10.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;11 patches total
+> **[v1.11.0](https://github.com/MrCool-888/mrcool-patches/releases/tag/v1.11.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;11 patches total
 <details open>
 <summary>📦 Smart Launcher&nbsp;&nbsp;•&nbsp;&nbsp;4 patches</summary>
 <br>
@@ -62,7 +62,7 @@ Add `https://github.com/MrCool-888/mrcool-patches` as a patch source in Morphe M
 
 **🎯 Supported versions:**
 
-| 2.5 build 007 Unrestricted |
+| 3.0 build 000 Unrestricted |
 | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
@@ -119,9 +119,9 @@ In-app behavior beyond these checks, and Android 17, remain unverified.
 
 ### Icon Pack Studio
 
-Use the universal **2.5 build 007 Unrestricted** APK (version code 250070). Select **Unlock Pro**
+Use the universal **3.0 build 000 Unrestricted** APK (version code 300000). Select **Unlock Pro**
 in Morphe to unlock Pro features and Pro community packs and hide the **Get Pro** upsell.
-[Build 007 validation](docs/VALIDATION-IPS-2.5.0.md)
+[Build 000 validation](docs/VALIDATION-IPS-3.0.0.md)
 
 ### OpenBubbles
 

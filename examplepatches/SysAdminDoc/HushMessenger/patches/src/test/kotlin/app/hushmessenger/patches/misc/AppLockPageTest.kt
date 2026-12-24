@@ -1,23 +1,20 @@
 package app.hushmessenger.patches.misc
 
-import app.hushmessenger.patches.MessengerTarget
+import app.hushmessenger.patches.stockApksByCode
 import app.hushmessenger.patches.controls.lifecycleManifest
-import com.android.tools.smali.dexlib2.DexFileFactory
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import java.io.File
-import java.nio.file.Files
-import java.nio.file.Path
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.w3c.dom.Element
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
+import app.hushmessenger.patches.StockFixtureCache
 
 /**
  * #256: settings' App lock row opens Messenger's App lock page by class name. Every supported build has to declare that
@@ -37,12 +34,9 @@ class AppLockPageTest {
         return assertNotNull(page, "AppLock.PAGE isn't a plain class name")
     }
 
-    @Test fun everyStockBuildDeclaresAndOpensTheAppLockPageTheRowNames() {
+    @Tag("native") @Test fun everyStockBuildDeclaresAndOpensTheAppLockPageTheRowNames() {
         val page = extensionPage()
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        assertEquals(MessengerTarget.VERSION_CODES.size, apks.size)
+        val apks = stockApksByCode().values
         val type = "L" + page.replace('.', '/') + ";"
         for (apk in apks) {
             val code = apk.fileName.toString()
@@ -51,8 +45,7 @@ class AppLockPageTest {
             }
             assertEquals(1, activities.size, "$code declares $page")
             assertTrue(activities.single().getAttribute("android:enabled") != "false", "$code keeps $page enabled")
-            val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val classes: List<ClassDef> = dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes }
+            val classes: List<ClassDef> = StockFixtureCache.classes(apk)
             val screen = classes.singleOrNull { it.type == type }
             assertNotNull(screen, "$code ships $type")
             assertEquals(stockSettingsScreen, screen.superclass, code)

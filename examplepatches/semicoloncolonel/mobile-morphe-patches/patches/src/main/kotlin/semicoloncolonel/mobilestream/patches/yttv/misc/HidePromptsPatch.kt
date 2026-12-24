@@ -17,7 +17,7 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import semicoloncolonel.mobilestream.patches.yttv.shared.Constants
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Hide prompts and promos (OPT-IN, default OFF).
+// Hide prompts and promos.
 //
 // The server sends popups with page responses as a oneof, and each page
 // handler compares its case number with the popup types it knows. Two of
@@ -55,7 +55,6 @@ internal object LocalPreferencesFingerprint : Fingerprint(
 val hidePromptsPatch = bytecodePatch(
     name = "Hide prompts and promos",
     description = "Hides the rating dialog, promo banners, the app tour, and the \"Watch on YouTube\" dialog.",
-    default = false,
 ) {
     category("Interface")
     compatibleWith(Constants.COMPATIBILITY)

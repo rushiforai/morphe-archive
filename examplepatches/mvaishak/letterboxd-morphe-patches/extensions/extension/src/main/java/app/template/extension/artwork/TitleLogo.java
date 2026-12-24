@@ -15,6 +15,7 @@ import androidx.lifecycle.LifecycleEventObserver;
 import androidx.lifecycle.LifecycleOwner;
 
 import app.template.extension.artwork.ArtworkStore.Film;
+import app.template.extension.artwork.ArtworkStore.Type;
 import app.template.extension.settings.Prefs;
 
 import java.lang.ref.WeakReference;
@@ -52,10 +53,17 @@ final class TitleLogo implements LifecycleEventObserver {
                     && Objects.equals(previous.film.imdb, film.imdb)) return;
             previous.dispose();
         }
-        if (film == null || (film.tmdb == null && film.imdb == null) || fragment.getView() == null) return;
+        if (film == null || fragment.getView() == null) return;
         TitleLogo binding = new TitleLogo(fragment, title, film);
         title.setTag(BINDING_TAG, binding);
         binding.lifecycle.addObserver(binding);
+    }
+
+    static void refresh(TextView title) {
+        TitleLogo binding = (TitleLogo) title.getTag(BINDING_TAG);
+        if (binding == null) return;
+        binding.reset();
+        if (binding.lifecycle.getCurrentState() == Lifecycle.State.RESUMED) binding.load();
     }
 
     @Override public void onStateChanged(LifecycleOwner owner, Lifecycle.Event event) {
@@ -65,9 +73,16 @@ final class TitleLogo implements LifecycleEventObserver {
     }
 
     private void load() {
-        if (!Prefs.getBoolean(Prefs.KEY_TMDB_TITLE_LOGOS, false)) return;
+        if ("off".equals(Prefs.getString(Prefs.KEY_ARTWORK_MODE, "automatic"))) return;
         Context context = title.getContext().getApplicationContext();
-        String language = title.getResources().getConfiguration().getLocales().get(0).getLanguage();
+        String saved = new ArtworkStore(context).url(film.id, Type.LOGO);
+        if (saved != null) {
+            show(TmdbClient.sized(saved, "w500"));
+            return;
+        }
+        if (!Prefs.getBoolean(Prefs.KEY_TMDB_TITLE_LOGOS, false)
+                || (film.tmdb == null && film.imdb == null)) return;
+        String language = TitleLogoLanguage.resolve(title.getContext(), film);
         WeakReference<TitleLogo> target = new WeakReference<>(this);
         Film movie = film;
         int request = generation;

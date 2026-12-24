@@ -37,12 +37,6 @@ final class ChatCache {
                     + "r.isHiddenFromUser,r.lastActivityTime,r.subredditInfo,r.inviterDisplayName "
                     + "FROM room_summary r WHERE 1=1";
 
-    private static final String USERS_SELECT =
-            "SELECT userId,snoovatarUrl,iconUrl,avatarUrl,isNsfw,displayName FROM users";
-
-    private static final String REDDIT_USERS_SELECT =
-            "SELECT matrixId,redditId,snoovatarIconUrl,profileIconUrl,isNsfw,name FROM RedditUserEntity";
-
     private static final String HEROES_SELECT =
             "SELECT roomId,hero FROM room_summary_heroes";
 
@@ -241,7 +235,9 @@ final class ChatCache {
             if (fallbackUsersDb != null) {
                 try {
                     fallbackUsersDb.close();
-                } catch (RuntimeException ignored) {}
+                } catch (RuntimeException closeFailed) {
+                    ChatFailures.once("Fallback users database did not close", closeFailed);
+                }
             }
         }
     }
@@ -252,7 +248,8 @@ final class ChatCache {
             File dbFile = context.getDatabasePath("matrix-users-db");
             if (dbFile == null || !dbFile.isFile() || !dbFile.canRead()) return null;
             return SQLiteDatabase.openDatabase(dbFile.getPath(), null, SQLiteDatabase.OPEN_READONLY);
-        } catch (RuntimeException ignored) {
+        } catch (RuntimeException error) {
+            ChatFailures.once("Fallback users database unavailable", error);
             return null;
         }
     }
@@ -287,53 +284,8 @@ final class ChatCache {
         boolean cacheOk = true;
 
         try {
-            // 1. Fallback Snoovatar and profile icon URLs: Reddit's MatrixUsersDB (RedditUserEntity).
-            if (usersDb != null) {
-                try (Cursor cursor = usersDb.query(REDDIT_USERS_SELECT)) {
-                    while (cursor != null && cursor.moveToNext()) {
-                        checkCancelled();
-                        String matrixId = cursor.getString(0);
-                        String redditId = cursor.getString(1);
-                        String keyId = (matrixId != null && !matrixId.isEmpty()) ? matrixId : redditId;
-                        if (keyId == null || keyId.isEmpty()) continue;
-                        names.offer(keyId, cursor.getString(5), ChatNames.LIVE);
-                        if (ChatNames.placeholder(cursor.getString(5))) names.gone(keyId);
-                        String snoovatar = cleanUrl(cursor.getString(2));
-                        String iconUrl = cleanUrl(cursor.getString(3));
-                        boolean isNsfw = !cursor.isNull(4) && cursor.getInt(4) != 0;
-                        // An empty profile left by a deleted account must not hide the portrait a chat still has.
-                        if (snoovatar == null && iconUrl == null && !isNsfw && names.deleted(keyId)) continue;
-                        String chosen = pickUserAvatar(keyId, snoovatar, iconUrl, isNsfw);
-                        if (chosen != null && !chosen.isEmpty()) {
-                            putUserAvatar(userAvatars, matrixId, chosen);
-                            putUserAvatar(userAvatars, redditId, chosen);
-                        }
-                    }
-                } catch (RuntimeException ignored) {}
-            }
-
-            // 2. Native RedditUserRepositoryImpl prefers RoomSessionDatabase.users when snoovatarUrl or iconUrl is
-            // non-blank, and never reads users.avatarUrl (m.room.member.avatar_url).
-            try (Cursor cursor = db.query(USERS_SELECT)) {
-                while (cursor != null && cursor.moveToNext()) {
-                    checkCancelled();
-                    String uid = cursor.getString(0);
-                    if (uid == null || uid.isEmpty()) continue;
-                    // This copy can be older than the profile, so it never proves that an account is back.
-                    if (names.get(uid) == null) names.offer(uid, cursor.getString(5), ChatNames.LIVE - 1);
-                    if (ChatNames.placeholder(cursor.getString(5))) names.gone(uid);
-                    String snoovatar = cleanUrl(cursor.getString(1));
-                    String iconUrl = cleanUrl(cursor.getString(2));
-                    if (snoovatar == null && iconUrl == null) continue;
-                    boolean isNsfw = !cursor.isNull(4) && cursor.getInt(4) != 0;
-                    String chosen = pickUserAvatar(uid, snoovatar, iconUrl, isNsfw);
-                    if (chosen != null && !chosen.isEmpty()) {
-                        putUserAvatar(userAvatars, uid, chosen);
-                    }
-                }
-            } catch (RuntimeException ignored) {
-                // Keep working if a synthetic test DB omits the users table.
-            }
+            // 1 and 2. Reddit's user tables give names and avatar URLs (ChatUserRows).
+            ChatUserRows.readUsers(db, usersDb, names, userAvatars);
 
             // 3. Optional heroes map for unnamed / direct rooms whose directUserId column is null.
             Map<String, String> roomHero = new HashMap<>();
@@ -347,7 +299,9 @@ final class ChatCache {
                         roomHero.putIfAbsent(rid, hero);
                     }
                 }
-            } catch (RuntimeException ignored) {}
+            } catch (RuntimeException error) {
+                ChatFailures.once("Room heroes unavailable", error);
+            }
 
             // Room membership can carry a different portrait for the same sender in each chat.
             Map<String, String> partnerNames = new HashMap<>();
@@ -360,7 +314,7 @@ final class ChatCache {
                     String room = cursor.getString(0);
                     String user = cursor.getString(1);
                     if (room == null || user == null) continue;
-                    String avatar = cleanUrl(cursor.getString(2));
+                    String avatar = ChatAvatarUrls.cleanUrl(cursor.getString(2));
                     if (avatar != null) portraits.put(eventKey(room, user), avatar);
                     if (!user.equals(currentUserId)) {
                         roomHero.putIfAbsent(room, user);
@@ -374,7 +328,7 @@ final class ChatCache {
                 ChatSearch.logFailure("Room member portraits unavailable", error);
             }
 
-            retainedNames(db, names, onlyRoomId);
+            ChatUserRows.retainedNames(db, names, onlyRoomId);
 
             try (Cursor cursor = db.query(CHATS_SELECT + roomClause)) {
                 while (cursor != null && cursor.moveToNext()) {
@@ -397,9 +351,9 @@ final class ChatCache {
                         row.name = cursor.getString(10);
                     }
                     if ((row.partner == null || row.partner.isEmpty()) && row.direct) row.partner = roomHero.get(id);
-                    row.avatar = cleanUrl(cursor.getString(2));
+                    row.avatar = ChatAvatarUrls.cleanUrl(cursor.getString(2));
                     if (row.avatar == null) {
-                        row.avatar = cleanUrl(subredditField(subJson, "avatar_url"));
+                        row.avatar = ChatAvatarUrls.cleanUrl(subredditField(subJson, "avatar_url"));
                     }
                     if (row.direct && row.partner != null) {
                         String portrait = portraits.get(eventKey(id, row.partner));
@@ -426,15 +380,18 @@ final class ChatCache {
                 titles.put(onlyRoomId, fallbackRoomName);
             }
 
+            ChatFailures pinFailures = new ChatFailures();
             try (Cursor cursor = db.query(PINS_SELECT + readable + roomClause + PINS_FILTER)) {
                 while (cursor != null && cursor.moveToNext()) {
                     checkCancelled();
                     String roomId = cursor.getString(0);
                     if (roomId == null || !titles.containsKey(roomId)) continue;
                     hasPinState = true;
-                    ChatEventParser.parsePinnedState(roomId, cursor.getString(1), cursor.getString(2),
-                            pinnedKeys, embeddedPinnedEvents);
+                    pinFailures.add(ChatEventParser.parsePinnedState(roomId, cursor.getString(1),
+                            cursor.getString(2), pinnedKeys, embeddedPinnedEvents), "JSONException");
                 }
+            } finally {
+                pinFailures.report("Pinned events skipped");
             }
 
             if (livePinnedEventIds != null && onlyRoomId != null) {
@@ -458,7 +415,10 @@ final class ChatCache {
             }
 
             int rowCount = 0;
+            // Rows with unreadable relation JSON are counted here and logged once after the scan.
+            ChatFailures relationFailures = new ChatFailures();
             try (Cursor cursor = db.query(EVENTS_SELECT + readable + roomClause + EVENTS_FILTER)) {
+                if (onlyRoomId == null) widen(cursor);
                 while (cursor != null && cursor.moveToNext()) {
                     if ((++rowCount & 127) == 0) checkCancelled();
                     String roomId = cursor.getString(0);
@@ -477,12 +437,16 @@ final class ChatCache {
                     if (unsigned != null && unsigned.contains("m.thread")) {
                         try {
                             if (ChatEventParser.hasReplies(new JSONObject(unsigned))) threadRoots.add(key);
-                        } catch (JSONException ignored) { }
+                        } catch (JSONException bad) {
+                            relationFailures.add(bad);
+                        }
                     }
                     if (raw != null && raw.contains("m.thread")) {
                         try {
                             ChatEventParser.collectThreadParent(threadRoots, roomId, new JSONObject(raw));
-                        } catch (JSONException ignored) { }
+                        } catch (JSONException bad) {
+                            relationFailures.add(bad);
+                        }
                     }
                     ChatSearchIndex.Cached edition = null;
                     if (cursor.getInt(8) != 0) {
@@ -496,7 +460,7 @@ final class ChatCache {
                     String senderId = cursor.getString(3);
                     String portrait = senderId == null ? null : portraits.get(eventKey(roomId, senderId));
                     String resolvedAvatar = resolveAvatarUrl(userAvatars, senderId,
-                            portrait == null ? cleanUrl(cursor.getString(5)) : portrait);
+                            portrait == null ? ChatAvatarUrls.cleanUrl(cursor.getString(5)) : portrait);
                     ChatSearchIndex.Message msg = ChatEventParser.parseEvent(
                             roomId, title, eventId, cursor.getLong(2),
                             senderId, names.label(senderId, cursor.getString(4)), resolvedAvatar,
@@ -508,9 +472,12 @@ final class ChatCache {
                             msg.cached = new ChatSearchIndex.Cached(stream == null || stream.isEmpty() ? null : stream,
                                     cursor.getLong(11), edition == null ? null : edition.edit,
                                     edition == null ? 0 : edition.edited);
+                            msg.thread = msg.cached.stream;
                         }
                     } else blocked.add(key);
                 }
+            } finally {
+                relationFailures.report("Thread relations skipped");
             }
 
             // Include embedded pinned events from unsignedData.m.relations.m.room.pinned_events
@@ -575,16 +542,18 @@ final class ChatCache {
                         ? live.senderId : (existing != null ? existing.senderId : "");
                 String fallbackAv = portraits.get(eventKey(onlyRoomId, senderId));
                 if (fallbackAv == null && existing != null) fallbackAv = existing.avatar;
-                if (fallbackAv == null) fallbackAv = cleanUrl(live.avatar);
+                if (fallbackAv == null) fallbackAv = ChatAvatarUrls.cleanUrl(live.avatar);
                 String avatar = resolveAvatarUrl(userAvatars, senderId, fallbackAv);
                 String sender = !ChatNames.weak(live.sender) || existing == null
                         ? names.label(senderId, live.sender) : existing.sender;
                 boolean pinned = pinnedKeys.contains(key) || (existing != null && existing.pinned);
-                byKey.put(key, new ChatSearchIndex.Message(
+                ChatSearchIndex.Message shown = new ChatSearchIndex.Message(
                         live.id, senderId, sender, live.timestamp,
                         existing != null && existing.isMedia() && !live.media.isEmpty()
                                 ? ChatMediaRows.overlay(live.body, existing.body) : live.body,
-                        avatar, onlyRoomId, title, live.media, mediaUrl, mediaWidth, mediaHeight, pinned));
+                        avatar, onlyRoomId, title, live.media, mediaUrl, mediaWidth, mediaHeight, pinned);
+                if (existing != null) shown.thread = existing.thread;
+                byKey.put(key, shown);
             }
         }
 
@@ -626,21 +595,6 @@ final class ChatCache {
         return result;
     }
 
-    static boolean isSnoovatarUrl(String url) {
-        if (url == null || url.isEmpty()) return false;
-        return (url.contains("/snoovatar/") && !url.contains("-headshot"))
-                || url.contains("/nft-") || url.contains("/nftv2_") || url.contains("-nftv2_");
-    }
-
-    private static void putUserAvatar(Map<String, String> map, String userId, String url) {
-        if (userId == null || userId.isEmpty() || url == null || url.isEmpty()) return;
-        map.put(userId, url);
-        String norm = normalizeUserKey(userId);
-        if (norm != null && !norm.equals(userId)) {
-            map.put(norm, url);
-        }
-    }
-
     /** Native stores the subreddit as JSON next to the room. An unreadable value only loses the label/icon. */
     private static String subredditField(String json, String field) {
         if (json == null || !json.startsWith("{")) return null;
@@ -652,75 +606,39 @@ final class ChatCache {
         }
     }
 
+    // Avatar rules live in ChatAvatarUrls. These stay because other classes and patches call them here.
+    static boolean isSnoovatarUrl(String url) { return ChatAvatarUrls.isSnoovatarUrl(url); }
+
     static String lookupUserAvatar(Map<String, String> map, String userId) {
-        if (map == null || userId == null || userId.isEmpty()) return null;
-        String exact = map.get(userId);
-        if (exact != null && !exact.isEmpty()) return exact;
-        String norm = normalizeUserKey(userId);
-        if (norm != null) {
-            String byNorm = map.get(norm);
-            if (byNorm != null && !byNorm.isEmpty()) return byNorm;
-        }
-        return null;
+        return ChatAvatarUrls.lookupUserAvatar(map, userId);
     }
 
-    private static String normalizeUserKey(String userId) {
-        if (userId == null || userId.isEmpty()) return null;
-        String s = userId.startsWith("@") ? userId.substring(1) : userId;
-        int colon = s.indexOf(':');
-        if (colon > 0) s = s.substring(0, colon);
-        return s.isEmpty() ? null : s;
-    }
-
-    /** Matches native Reddit avatar precedence (Snoovatar/NFT beats NSFW, NSFW hides custom icon behind default). */
     static String pickUserAvatar(String userId, String snoovatarUrl, String iconUrl, boolean isNsfw) {
-        if (snoovatarUrl != null && !snoovatarUrl.isEmpty()) return snoovatarUrl;
-        if (iconUrl != null && !iconUrl.isEmpty() && iconUrl.contains("-nftv2_")) return iconUrl;
-        if (isNsfw) return defaultRedditAvatarUrl(userId);
-        if (iconUrl != null && !iconUrl.isEmpty()) return iconUrl;
-        return defaultRedditAvatarUrl(userId);
+        return ChatAvatarUrls.pickUserAvatar(userId, snoovatarUrl, iconUrl, isNsfw);
     }
 
     static String resolveAvatarUrl(Map<String, String> userAvatars, String userId, String fallback) {
-        String known = lookupUserAvatar(userAvatars, userId);
-        if (known != null && !known.isEmpty()) return known;
-        if (fallback != null && (fallback.startsWith("https://") || fallback.startsWith("mxc://")
-                || fallback.startsWith("http"))) {
-            return fallback;
-        }
-        String defaultUrl = defaultRedditAvatarUrl(userId);
-        if (defaultUrl != null) return defaultUrl;
-        return fallback;
+        return ChatAvatarUrls.resolveAvatarUrl(userAvatars, userId, fallback);
     }
 
-    /** Computes Reddit's deterministic default avatar URL (same base-36 mod 8 formula as nuf.a). */
-    static String defaultRedditAvatarUrl(String userId) {
-        if (userId == null || userId.isEmpty()) return null;
-        String local = userId.startsWith("@") ? userId.substring(1) : userId;
-        int colon = local.indexOf(':');
-        if (colon > 0) local = local.substring(0, colon);
-        int underscore = local.lastIndexOf('_');
-        String base36 = underscore >= 0 ? local.substring(underscore + 1) : local;
-        if (base36.isEmpty()) return null;
+    static String defaultRedditAvatarUrl(String userId) { return ChatAvatarUrls.defaultRedditAvatarUrl(userId); }
+
+    /** Android runs a query again from its start for every full window, so a long sorted read gets a larger one. */
+    private static void widen(Cursor cursor) {
+        if (android.os.Build.VERSION.SDK_INT < 28 || !(cursor instanceof android.database.AbstractWindowedCursor)) return;
         try {
-            long numeric = Long.parseLong(base36, 36);
-            if (numeric < 0) return null;
-            return "https://www.redditstatic.com/avatars/defaults/v2/avatar_default_" + (numeric % 8L) + ".png";
-        } catch (NumberFormatException ignored) {
-            return null;
+            ((android.database.AbstractWindowedCursor) cursor).setWindow(
+                    new android.database.CursorWindow("tweakbox-chat", 16L << 20));
+        } catch (RuntimeException noMemory) {
+            // The default window reads the same rows, only slower.
         }
-    }
-
-    private static String cleanUrl(String url) {
-        if (url == null || url.isEmpty()) return null;
-        return url.replace("&amp;", "&");
     }
 
     static String eventKey(String roomId, String eventId) {
         return roomId + "\0" + eventId;
     }
 
-    private static String sqlLiteral(String value) {
+    static String sqlLiteral(String value) {
         return "'" + value.replace("'", "''") + "'";
     }
 
@@ -761,33 +679,6 @@ final class ChatCache {
             ChatSearch.logFailure("Could not read current Matrix user ID", exception);
             return null;
         }
-    }
-
-    /** Reddit stores membership records with the name people had when they wrote them. Parse only unknown people. */
-    private static void retainedNames(Database db, ChatNames names, String room) throws InterruptedException {
-        try (Cursor cursor = db.query("SELECT e.stateKey,e.sender,e.originServerTs,e.content,e.unsignedData,e.prevContent "
-                + "FROM event e WHERE e.type='m.room.member' AND e.stateKey IS NOT NULL"
-                + (room == null ? "" : " AND e.roomId=" + sqlLiteral(room))
-                + " ORDER BY e.originServerTs DESC LIMIT 20000")) {
-            while (cursor != null && cursor.moveToNext()) {
-                checkCancelled();
-                String user = cursor.getString(0);
-                if (names.get(user) != null) continue;
-                try {
-                    String name = ChatNames.retained(user, cursor.getString(1), object(cursor.getString(3)),
-                            object(cursor.getString(4)));
-                    // The name just before this record changed, for example to a placeholder.
-                    if (name.isEmpty()) name = ChatNames.retained(user, "", object(cursor.getString(5)), null);
-                    names.offer(user, name, cursor.getLong(2));
-                } catch (JSONException ignored) { }
-            }
-        } catch (RuntimeException error) {
-            ChatSearch.logFailure("Membership names unavailable", error);
-        }
-    }
-
-    private static JSONObject object(String json) throws JSONException {
-        return json == null || json.isEmpty() ? null : new JSONObject(json);
     }
 
     private static Cursor safeQueryUsers(String sql) {

@@ -10,7 +10,7 @@ import semicoloncolonel.mobilestream.patches.shared.privacy.analyticsKillSwitche
 import semicoloncolonel.mobilestream.patches.shared.privacy.blockTrackers
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Consumer Reports 5.25.0 — Block analytics & tracking (OPT-IN, default OFF).
+// Consumer Reports 5.25.0 — Block analytics & tracking.
 //
 // Consumer Reports is a React Native app that ships Firebase Analytics, Google
 // Analytics, Braze (marketing and in-app campaigns), and FullStory session
@@ -30,9 +30,8 @@ private val requireNativeLibs = requireNativeLibsPatch("Consumer Reports", "libr
 
 @Suppress("unused")
 val blockAnalyticsPatch: BytecodePatch = bytecodePatch(
-    name = "Block analytics & tracking",
+    name = "Block Consumer Reports analytics & tracking",
     description = "Stops the app's analytics, ad measurement, and marketing services.",
-    default = false,
 ) {
     category("Privacy")
     compatibleWith(Constants.COMPATIBILITY)

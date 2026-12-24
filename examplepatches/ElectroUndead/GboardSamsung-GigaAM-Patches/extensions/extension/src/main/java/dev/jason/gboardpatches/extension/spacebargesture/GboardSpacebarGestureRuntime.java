@@ -208,8 +208,13 @@ public final class GboardSpacebarGestureRuntime {
         if (result.dpadSteps != 0) {
             EditText internalEditor = findVisibleInternalImeEditor(holder);
             if (internalEditor != null) {
-                GboardSpacebarCursorSender.sendHorizontalSteps(internalEditor, result.dpadSteps);
+                boolean moved = GboardSpacebarCursorSender.sendHorizontalStepsDidMove(
+                        internalEditor, result.dpadSteps);
                 GboardCursorMagnifierPopup.showOrUpdate(holder, activeService, internalEditor);
+                if (moved) {
+                    dev.jason.gboardpatches.extension.keypresshaptics.GboardSamsungHapticsEngine
+                            .playCursorTick(activeService != null ? activeService : holder.getContext());
+                }
             } else {
                 InputMethodService service =
                         activeService != null ? activeService : resolveInputMethodService(holder);
@@ -218,9 +223,14 @@ public final class GboardSpacebarGestureRuntime {
                 if (connection == null) {
                     return abortOrReset(session);
                 }
-                GboardSpacebarCursorSender.sendHorizontalSteps(connection, result.dpadSteps);
+                boolean moved = GboardSpacebarCursorSender.sendHorizontalStepsDidMove(
+                        connection, result.dpadSteps);
                 GboardCursorMagnifierPopup.showOrUpdate(holder, service, null);
                 scheduleDelayedMagnifierRefresh(holder, session, service);
+                if (moved) {
+                    dev.jason.gboardpatches.extension.keypresshaptics.GboardSamsungHapticsEngine
+                            .playCursorTick(service != null ? service : holder.getContext());
+                }
             }
         }
 
@@ -524,8 +534,13 @@ public final class GboardSpacebarGestureRuntime {
                         : session.edgeRepeatDirection;
                 EditText internalEditor = findVisibleInternalImeEditor(holder);
                 if (internalEditor != null) {
-                    GboardSpacebarCursorSender.sendHorizontalSteps(internalEditor, steps);
+                    boolean moved = GboardSpacebarCursorSender.sendHorizontalStepsDidMove(
+                            internalEditor, steps);
                     GboardCursorMagnifierPopup.showOrUpdate(holder, service, internalEditor);
+                    if (moved) {
+                        dev.jason.gboardpatches.extension.keypresshaptics.GboardSamsungHapticsEngine
+                                .playCursorTick(service != null ? service : holder.getContext());
+                    }
                 } else {
                     InputMethodService ims = service != null ? service : resolveInputMethodService(holder);
                     InputConnection connection = ims == null ? null : ims.getCurrentInputConnection();
@@ -533,9 +548,14 @@ public final class GboardSpacebarGestureRuntime {
                         abortOrReset(session);
                         return;
                     }
-                    GboardSpacebarCursorSender.sendHorizontalSteps(connection, steps);
+                    boolean moved = GboardSpacebarCursorSender.sendHorizontalStepsDidMove(
+                            connection, steps);
                     GboardCursorMagnifierPopup.showOrUpdate(holder, ims, null);
                     scheduleDelayedMagnifierRefresh(holder, session, ims);
+                    if (moved) {
+                        dev.jason.gboardpatches.extension.keypresshaptics.GboardSamsungHapticsEngine
+                                .playCursorTick(ims != null ? ims : holder.getContext());
+                    }
                 }
                 float ramp = Math.min(1f, heldMs / (float) EDGE_FAST_BURST_HOLD_MS);
                 long nextDelay = Math.round(

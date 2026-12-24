@@ -15,6 +15,7 @@ final class CommentMarkdown {
         ITALIC,
         BOLD_ITALIC,
         STRIKE,
+        SPOILER,
         CODE,
         CODE_BLOCK,
         QUOTE,
@@ -102,7 +103,7 @@ final class CommentMarkdown {
             boolean isHeading = false;
             String content = line;
 
-            if (line.startsWith(">")) {
+            if (line.startsWith(">") && !line.startsWith(">!")) {
                 isQuote = true;
                 content = line.length() > 1 && line.charAt(1) == ' ' ? line.substring(2) : line.substring(1);
             } else {
@@ -212,6 +213,18 @@ final class CommentMarkdown {
                 }
             }
 
+            // Spoiler: >!...!<
+            if (src.startsWith(">!", i)) {
+                int close = src.indexOf("!<", i + 2);
+                if (close > i + 2) {
+                    int start = out.length();
+                    parseInline(src.substring(i + 2, close), out, spans);
+                    if (out.length() > start) spans.add(new Span(start, out.length(), Kind.SPOILER, null));
+                    i = close + 2;
+                    continue;
+                }
+            }
+
             // Bold-italic: ***...***
             if (src.startsWith("***", i)) {
                 int close = src.indexOf("***", i + 3);
@@ -228,7 +241,7 @@ final class CommentMarkdown {
             if (src.startsWith("**", i) || src.startsWith("__", i)) {
                 String marker = src.substring(i, i + 2);
                 int close = findClosingMarker(src, marker, i + 2);
-                if (close > i + 2) {
+                if (close > i + 2 && hugs(src, i + 2, close)) {
                     int start = out.length();
                     parseInline(src.substring(i + 2, close), out, spans);
                     if (out.length() > start) spans.add(new Span(start, out.length(), Kind.BOLD, null));
@@ -252,7 +265,7 @@ final class CommentMarkdown {
             // Italic: *...* or _..._ (avoid splitting snake_case words on '_')
             if (c == '*' || (c == '_' && isWordBoundaryBefore(src, i))) {
                 int close = findSingleDelimiterClose(src, c, i + 1);
-                if (close > i + 1 && (c == '*' || isWordBoundaryAfter(src, close + 1))) {
+                if (close > i + 1 && hugs(src, i + 1, close) && (c == '*' || isWordBoundaryAfter(src, close + 1))) {
                     int start = out.length();
                     parseInline(src.substring(i + 1, close), out, spans);
                     if (out.length() > start) spans.add(new Span(start, out.length(), Kind.ITALIC, null));
@@ -542,6 +555,11 @@ final class CommentMarkdown {
             idx = found + 1;
         }
         return -1;
+    }
+
+    /** Whether marks touch the text between them. {@code 2 * 3 * 4} is not italic. */
+    private static boolean hugs(String src, int from, int to) {
+        return !Character.isWhitespace(src.charAt(from)) && !Character.isWhitespace(src.charAt(to - 1));
     }
 
     private static int findSingleDelimiterClose(String src, char delimiter, int from) {

@@ -16,11 +16,16 @@ final class Net {
 
     /** The body as text, or null on any failure (offline, 4xx/5xx, larger than {@code maxBytes}). */
     static String get(String url, int maxBytes) {
+        return get(url, maxBytes, 10_000, 25_000);
+    }
+
+    /** The body as text with custom timeouts, or null on any failure. */
+    static String get(String url, int maxBytes, int connectTimeoutMs, int readTimeoutMs) {
         HttpURLConnection c = null;
         try {
             c = (HttpURLConnection) new URL(url).openConnection();
-            c.setConnectTimeout(10_000);
-            c.setReadTimeout(25_000);
+            c.setConnectTimeout(connectTimeoutMs);
+            c.setReadTimeout(readTimeoutMs);
             c.setRequestProperty("User-Agent", UA);
             c.setRequestProperty("Accept", "application/json, text/csv, */*");
             c.setRequestProperty("Accept-Encoding", "gzip");

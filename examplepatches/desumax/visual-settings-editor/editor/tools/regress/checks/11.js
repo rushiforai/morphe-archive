@@ -26,14 +26,16 @@ module.exports = [
   on("a-touch-or-a-trip-finds-the-whole-tab", "with Feed drawn in two steps, a finger or Take me there must not meet a list that ends early.", async p => {
     const r = await p.evaluate(async () => {
       const out = {}; setPicker(false); quickSection("player"); await __rt.wait(600);
-      let d = __drawn("feed"); switchSection("feed"); await d; out.held = __waiting(); { const at = $("scroller"), t = new Touch({ identifier: 1, target: at, clientX: 200, clientY: 700 }); for (const type of ["touchstart", "touchend"]) at.dispatchEvent(new TouchEvent(type, { touches: type === "touchstart" ? [t] : [], changedTouches: [t], bubbles: true, cancelable: true })); } out.touched = __waiting();
+      let d = __drawn("feed"); switchSection("feed"); await d; out.held = __waiting(); { const at = $("scroller"), t = new Touch({ identifier: 1, target: at, clientX: 200, clientY: 700 }); for (const type of ["touchstart", "touchend"]) at.dispatchEvent(new TouchEvent(type, { touches: type === "touchstart" ? [t] : [], changedTouches: [t], bubbles: true, cancelable: true })); }
+      // (since Dec 23 the touch itself does not draw the rest in its own frame, that stuck the first scroll; a finger that comes near the end of what is drawn still finds all of it)
+      { const sc = $("scroller"); sc.scrollTop = sc.scrollHeight; sc.dispatchEvent(new Event("scroll")); } out.touched = __waiting();
       quickSection("player"); await __rt.wait(600);
       const keys = [...MEMBERS.feed.live, ...MEMBERS.feed.misc], k = keys.filter(x => PREF[x] && parentsOk(x) && PREF[x].type === "boolean").pop();
       d = __drawn("feed"); goToSetting(k); await d; out.trip = __waiting(); await __rt.wait(2500);
       const row = document.querySelector(`#list [data-row="${k}"]`).getBoundingClientRect(), sc = $("scroller").getBoundingClientRect(); out.seen = row.top >= sc.top - 1 && row.bottom <= sc.bottom + 1; out.sel = selected === k;
       quickSection("player"); await __rt.wait(300); switchSection("feed"); await __rt.wait(140); switchSection("player"); await __rt.wait(60); switchSection("feed"); await __rt.wait(2500); out.quick = __waiting(); out.at = $("list").dataset.view;
       return out; });
-    ok(r.held > 0 && r.touched === 0, `a finger draws the rest at once: ${JSON.stringify(r)}`);
+    ok(r.held > 0 && r.touched === 0, `a finger near the end of what is drawn finds the rest there: ${JSON.stringify(r)}`);
     ok(r.trip === 0 && r.seen && r.sel, `a trip to a card draws the whole tab and lands on it: ${JSON.stringify(r)}`);
     ok(r.quick === 0 && r.at === "feed", `quick switches leave nothing undrawn: ${JSON.stringify(r)}`);
   }, { init: PLACES }),

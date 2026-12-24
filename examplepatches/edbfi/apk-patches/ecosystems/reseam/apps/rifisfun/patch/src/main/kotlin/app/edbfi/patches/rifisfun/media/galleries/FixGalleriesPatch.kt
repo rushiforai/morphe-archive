@@ -2,7 +2,7 @@
 
 package app.edbfi.patches.rifisfun.media.galleries
 
-import app.edbfi.extension.rifisfun.galleries.bindings.GalleryPages
+import app.edbfi.extension.rifisfun.bindings.Galleries
 import app.edbfi.patches.rifisfun.RifPatchStrings
 import app.edbfi.patches.rifisfun.rifIsFun
 import app.reseam.patch.ClassTarget
@@ -15,7 +15,6 @@ import app.reseam.patch.field
 import app.reseam.patch.klass
 import app.reseam.patch.method
 import app.reseam.patch.patch
-import app.reseam.patch.points
 
 private const val URI = "android.net.Uri"
 private const val INPUT_STREAM = "java.io.InputStream"
@@ -42,14 +41,6 @@ private val galleryParser = method("Parse Reddit gallery listing") {
     returns("com.andrewshu.android.reddit.browser.redditgallery.GalleryThreadThing")
     calls { owner("com.andrewshu.android.reddit.browser.redditgallery.GalleryInfoApiListingWrapper") }
 }
-
-private val galleryBody = galleryParser.points("Gallery listing body") {
-    invokeStatic {
-        owner("com.bluelinelabs.logansquare.LoganSquare")
-        name("parse")
-        params(INPUT_STREAM, "java.lang.Class")
-    }
-}.single().captureArgumentAs("body", 0)
 
 private val videoParser = method("Parse Reddit inline video listing") {
     params(INPUT_STREAM)
@@ -107,25 +98,16 @@ val fixGalleries = patch(RifPatchStrings.fixGalleries) {
     compatibleWith(rifIsFun)
 
     execute {
-        galleryUrl.method
-        videoUrl.method
-        galleryBody.index
-        videoParser.method
-        thingsUrl.method
-        thingsParser.method
-        thingsRequestUri.ref
         check(videoParser.owner == videoUrl.owner) { "Expected rif's inline video URL and parser in one request class" }
         check(galleryRequestUri.descriptor == videoRequestUri.descriptor) {
             "Expected rif's gallery and inline video requests to share one URI getter"
         }
 
-        galleryUrl.after { result.assign(GalleryPages.pageUri(result)) }
-        videoUrl.after { result.assign(GalleryPages.pageUri(result)) }
-        galleryBody.before {
-            capture("body").assign(GalleryPages.galleryListing(capture("body"), thisObject.call(galleryRequestUri)))
-        }
-        videoParser.before { param(0).assign(GalleryPages.listing(param(0), thisObject.call(videoRequestUri))) }
-        thingsUrl.after { result.assign(GalleryPages.pageUri(result)) }
-        thingsParser.before { param(0).assign(GalleryPages.thingsListing(param(0), thisObject.field(thingsRequestUri))) }
+        galleryUrl.after { result.assign(Galleries.pageUri(result)) }
+        videoUrl.after { result.assign(Galleries.pageUri(result)) }
+        galleryParser.before { param(0).assign(Galleries.galleryListing(param(0), thisObject.call(galleryRequestUri))) }
+        videoParser.before { param(0).assign(Galleries.listing(param(0), thisObject.call(videoRequestUri))) }
+        thingsUrl.after { result.assign(Galleries.pageUri(result)) }
+        thingsParser.before { param(0).assign(Galleries.listing(param(0), thisObject.field(thingsRequestUri))) }
     }
 }

@@ -1,7 +1,10 @@
 package app.x70ny0.patches.expresso
 
 import app.morphe.patcher.patch.patch
+import app.x70ny0.patches.shared.BOOLEAN
 import app.x70ny0.patches.shared.PROMISE
+import app.x70ny0.patches.shared.READABLE_MAP
+import app.x70ny0.patches.shared.STRING
 import app.x70ny0.patches.shared.manifestPatch
 import app.x70ny0.patches.shared.noOp
 import app.x70ny0.patches.shared.resolveNull
@@ -11,7 +14,6 @@ private const val ANALYTICS_MODULE = "Lio/invertase/firebase/analytics/ReactNati
 private const val CRASHLYTICS_MODULE = "Lio/invertase/firebase/crashlytics/ReactNativeFirebaseCrashlyticsModule;"
 private const val CRASHLYTICS_PROVIDER =
     "Lio/invertase/firebase/crashlytics/ReactNativeFirebaseCrashlyticsInitProvider;"
-private const val BOOLEAN = "Ljava/lang/Boolean;"
 
 // ce/d is the Firebase DataTransport job scheduler (obfuscated, pinned to 7.0.4).
 private const val TRANSPORT_SCHEDULER = "Lce/d;"

@@ -148,7 +148,10 @@ public final class TranslationPlaybackController {
     /** Injection point using the actual video-ID register, never the cached metadata bridge. */
     public static void newVideoLoaded(String videoId) {
         int provider = configuredProvider();
-        if (state.newVideo(videoId, provider, pauseOnStartup(provider))) automaticVideoId = "";
+        if (state.newVideo(videoId, provider, pauseOnStartup(provider))) {
+            automaticVideoId = "";
+            VoiceOverTranslationPatch.onVideoIdChanged(videoId);
+        }
         metadataLoaded(videoId);
     }
 

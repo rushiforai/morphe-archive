@@ -1,0 +1,146 @@
+name: Check apps
+
+on:
+  schedule:
+    - cron: '23 3,15 * * *'
+  workflow_dispatch:
+    inputs:
+      app:
+        description: App id (leave empty for all apps)
+        type: string
+        required: false
+      publish:
+        description: Publish compatible newer builds from main
+        type: boolean
+        default: false
+  push:
+    branches: [dev]
+    paths:
+      - '.github/apps/**'
+      - '.github/workflows/check-apps.yml'
+      - '.github/workflows/release.yml'
+      - '.github/scripts/app_update.py'
+      - 'patches/src/**'
+      - 'extensions/**'
+      - 'tests/**'
+      - '**/*.gradle.kts'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-checks-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    outputs:
+      apps: ${{ steps.list.outputs.apps }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Test release conditions
+        run: python3 -m unittest discover -s tests -p test_app_update.py -v
+      - id: list
+        env:
+          SELECTED: ${{ inputs.app }}
+        run: python3 .github/scripts/app_update.py discover --app "$SELECTED"
+
+  verify:
+    name: Verify ${{ matrix.app }}
+    needs: discover
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.discover.outputs.apps) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      APP: ${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - id: source
+        run: python3 .github/scripts/app_update.py url --app "$APP"
+      - name: Check APK signature and version
+        id: apk
+        env:
+          APK_URL: ${{ steps.source.outputs.url }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/candidate"
+          export APK_BUILD_TOOLS="$ANDROID_HOME/build-tools/36.0.0"
+          if [[ ! -x "$APK_BUILD_TOOLS/aapt2" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.0.0"
+          fi
+          echo "APK_BUILD_TOOLS=$APK_BUILD_TOOLS" >> "$GITHUB_ENV"
+          curl -fsSL --proto '=https' --retry 2 --connect-timeout 20 --max-time 300 --max-filesize 536870912 \
+            -o "$RUNNER_TEMP/candidate/stock.apk" "$APK_URL"
+          python3 .github/scripts/app_update.py probe --app "$APP"
+
+      - name: Test app and build candidate bundle
+        if: steps.apk.outputs.update == 'true' || github.event_name != 'schedule'
+        run: |
+          python3 -m unittest discover -s tests -p "test_${APP}_*.py" -v
+          ./gradlew --no-daemon :patches:buildAndroid :patches:generatePatchesList
+      - name: Validate this app's patches and rebuilt APK
+        if: steps.apk.outputs.update == 'true' || github.event_name != 'schedule'
+        env:
+          APK_SHA256: ${{ steps.apk.outputs.sha256 }}
+        run: |
+          curl -fsSL --proto '=https' --retry 2 --connect-timeout 20 --max-time 180 \
+            -o "$RUNNER_TEMP/candidate/desktop.jar" \
+            https://github.com/MorpheApp/morphe-desktop/releases/download/v2.7.0/morphe-desktop-2.7.0-all.jar
+          python3 .github/scripts/app_update.py validate --app "$APP"
+      - name: Share verified metadata only
+        if: steps.apk.outputs.update == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: verified-${{ matrix.app }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/candidate/${{ matrix.app }}.json
+          if-no-files-found: error
+          retention-days: 1
+
+  collect:
+    needs: [discover, verify]
+    if: >-
+      !cancelled() && needs.discover.result == 'success'
+    runs-on: ubuntu-latest
+    outputs:
+      updates: ${{ steps.collect.outputs.updates }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: verified-*-${{ github.run_attempt }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/verified
+      - id: collect
+        run: python3 .github/scripts/app_update.py collect
+
+  publish:
+    needs: collect
+    if: >-
+      !cancelled() && needs.collect.result == 'success' &&
+      needs.collect.outputs.updates != '' && needs.collect.outputs.updates != '[]' &&
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish))
+    permissions:
+      contents: write
+      packages: write
+      id-token: write
+      attestations: write
+    uses: ./.github/workflows/release.yml
+    with:
+      updates: ${{ needs.collect.outputs.updates }}
+    secrets:
+      MORPHE_SIGNING_KEY: ${{ secrets.MORPHE_SIGNING_KEY }}

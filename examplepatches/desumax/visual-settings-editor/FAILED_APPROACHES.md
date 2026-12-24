@@ -6,6 +6,16 @@ touch before retrying something similar. Newest first.
 Entries up to 2026-11-28 were backfilled from earlier project notes; their commit hashes may refer to the earlier
 repository (before this one started on 2026-11-29) and may not exist here.
 
+## 2026-12-23 · performance: layers kept with `will-change: transform`, and one solid backdrop
+- **Tried before:** `will-change: transform` to keep the screen's and the menu's layers at rest. It keeps them, but such a
+  layer is painted for one place and size at rest, for others as a motion starts, and again as it ends.
+- **Instead:** `will-change: opacity` keeps the layer without that.
+- **Tried:** `opacity: .999` on the opening screen's backdrop alone, against black round corners (the browser leaves out
+  what lies behind a solid part, also where the part's parent cuts the corners round).
+- **Why it failed:** any solid part inside the screen does it, so dark Glass stayed black. It has to be on the screen itself.
+- **Evidence:** regress `dec23-the-menu-stays-in-view-beside-the-opening-screens-round-corners`. Only whole-page pictures
+  show it, a small clip does not.
+
 ## 2026-12-22 · performance: drawing a card's list, tricks without gain
 - **Tried:** (1) reading the pills' and the toggles' sizes in one pass before writing either; (2) handing the browser the
   whole list's markup at once instead of one `innerHTML` per card (Feed has 131).
@@ -303,3 +313,33 @@ repository (before this one started on 2026-11-29) and may not exist here.
 - **Why it failed:** "does not look like the option I picked", and a high-end phone got the slow-device warning; large scrolling surfaces with backdrop-filter are costly; lab art was not wanted at all.
 - **Evidence:** v125 and v126 rounds (Nov 23).
 - **What worked / rule:** never put backdrop-filter on anything large that scrolls; lens only on top bar, tabs, dialogs, menu, snackbar and up to 6 thumbs in Full tier; keep the darker original glows; warn only for detected low-end devices (8+ cores never). Glass strength is two numbers: `--g-k` and `GLASS_K` (.7).
+
+## 2026-12-23 · the list flashes as a section finishes folding
+- **Tried:** (1) turning the arrow without a layer; (2) leaving the end of the fold out of the list's own refit.
+  (3) layers for the cards from the tap, then from `pointerdown` (`cardLayers`).
+- **Why it failed:** (1) and (2) removed redraws, but every frame of the fold still drew the whole list again; the emulator's films
+  kept the blank (6 of 6 for "Bottom area").
+- **Evidence:** the clean-up run one step every 400 ms blanked at none of its steps: the blank came as the movement ended.
+- **What worked / rule:** content that moves needs a layer of its own before it moves, and keeps it. With (3) the first fold's
+  first frame still blanked (6 of 6 films), though the layers were there 150 ms before the click; with layers from when
+  the screen stands, 0 of 6. So every card has one from when it is drawn (base.css `#list`).
+
+## 2026-12-23 · drawing a menu card's screen while the finger still rests on it
+- **Tried:** `quickSection` 40 ms after `pointerdown`, first on a timer, then counted in frames.
+- **Why it failed:** the WebView holds timers back while a finger is down (148 to 203 ms on the emulator, after the click;
+  headless Chromium does not). Counted in frames it did run before the click (6 of 6), but the growth began later: Feed 405
+  against 271 ms after the lift without it (8 films each in turn on the emulator).
+- **What worked / rule:** nothing yet. Less script in the tap is no proof of an earlier frame: film it on a device.
+
+## 2026-12-23 · a universal rule behind :has() or an attribute on a part that changes often
+- **Tried:** `#list:not(:has(.typing7)) > .group > * { will-change: transform; }` (the cards' own layers, pull request 43).
+- **Why it failed:** the look was right, but every part put into `#list` or taken out made the browser style all of it again:
+  1302 parts, 14 ms instead of 0.2 at full speed, in every redraw. No check saw it, as nothing looked wrong.
+- **What worked / rule:** no `:has(...) > *`, `[style...] > *` or inherited custom property on `#list`, `#content`, `.editor` or
+  `<html>` for something that changes in use: a class on the part itself. `dec23-a-change-of-one-part-styles-that-part-and-not-the-screen`
+  counts the parts.
+
+## 2026-12-23 · leaving the menu state straight for the growth in a card's tap
+- **Tried:** `setMenu` going from `menu` to `growing` at once, to spare hiding and showing the menu.
+- **Why it failed:** 8 parts fewer styled, but the tap's scripts took longer (133 to 204 ms, best of 5, CPU 4x slower).
+- **What worked / rule:** nothing; taken out. Compare in turn in one browser (old, new, new, old) and by CPU time.

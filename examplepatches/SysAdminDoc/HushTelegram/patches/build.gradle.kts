@@ -953,7 +953,7 @@ gradle.projectsEvaluated {
 }
 
 // The patch tests that open the vendor Telegram APKs, most of the module's test time. They run in
-// fixtureTest, which :patches:test depends on and leaves out, so :patches:test still runs every
+// fixtureTest, which :patches:test leaves out and brings along after it, so it still runs every
 // patch test while `-x :patches:fixtureTest` runs the rest on their own: the pre-push gate's quick
 // pass. A --tests selection given to :patches:test is handed on to fixtureTest, and one that
 // matches nothing in either task still fails.
@@ -989,22 +989,30 @@ val fixtureTest = tasks.register<Test>("fixtureTest") {
         }
     }
 }
-tasks.test {
-    dependsOn(fixtureTest)
-    exclude(fixtureTestClasses)
-    failOnNoDiscoveredTests.set(provider { (filter as DefaultTestFilter).commandLineIncludePatterns.isEmpty() })
+// Counts both partitions, so it runs after the two of them, whether they passed or not.
+val verifyPatchTestSelection = tasks.register("verifyPatchTestSelection") {
+    group = "verification"
+    description = "Checks that a --tests selection given to :patches:test matched a patch test."
+    mustRunAfter(tasks.test, fixtureTest)
     val partitions = listOf("test", "fixtureTest").map { layout.buildDirectory.dir("test-results/$it") }
-    doFirst {
-        if ((filter as DefaultTestFilter).commandLineIncludePatterns.isNotEmpty()) filter.isFailOnNoMatchingTests = false
-    }
     doLast {
-        val selected = (filter as DefaultTestFilter).commandLineIncludePatterns
+        val selected = (tasks.test.get().filter as DefaultTestFilter).commandLineIncludePatterns
         if (selected.isNotEmpty()) {
             val ran = partitions.sumOf { partition ->
                 partition.get().asFile.listFiles().orEmpty().count { it.name.startsWith("TEST-") && it.extension == "xml" }
             }
             check(ran > 0) { "No patch test matched --tests ${selected.joinToString(" ")}" }
         }
+    }
+}
+tasks.test {
+    // Finalizers, so :patches:test still runs everything. As a dependency, one failing fixture test
+    // kept this task from starting, and its classes went missing from the run without a word.
+    finalizedBy(fixtureTest, verifyPatchTestSelection)
+    exclude(fixtureTestClasses)
+    failOnNoDiscoveredTests.set(provider { (filter as DefaultTestFilter).commandLineIncludePatterns.isEmpty() })
+    doFirst {
+        if ((filter as DefaultTestFilter).commandLineIncludePatterns.isNotEmpty()) filter.isFailOnNoMatchingTests = false
     }
 }
 

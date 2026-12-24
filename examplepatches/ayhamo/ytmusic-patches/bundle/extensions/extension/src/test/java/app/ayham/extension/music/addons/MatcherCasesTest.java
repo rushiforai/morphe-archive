@@ -13,7 +13,7 @@ import org.junit.runner.RunWith;
 import org.junit.runners.Parameterized;
 
 /**
- * spec/addons/matcher-cases.json, case by case: the answers BitChord's own TrackMatcher gives
+ * spec/addons/matcher-cases.json, case by case: the answers upstream's own TrackMatcher gives
  * (what scripts/addon_matcher_fixtures.mjs checks the extension's port against).
  */
 @RunWith(Parameterized.class)

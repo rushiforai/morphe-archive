@@ -357,3 +357,19 @@ Android 17 の文字アイコンはキャッシュなしで再現し、写真取
 ## v0.3.30
 
 [Discover 未ログイン案内の正式版確認](docs/testing/discover-signed-out.md#正式版-0330)。今後の Google アプリ対応では、既定の MicroG Account Permissions に含まれる Discover の描画処理を全入力で検出し、認証エラーとオフラインの表示を分けて確認する。
+
+## Google 17.85.20 と 17.84.16.sa の追加
+
+[検証内容と次回の確認点](docs/testing/google-17.85.20.md)。Manager 2.12.0 の標準選択で検証したローカル版は 0.3.31-dev.2。公開用のバンドル情報は v0.3.30 のまま。更新チェックでは ve と sa を別々に確認する。`--review` で通知済み候補と片方だけ登録されている版も確認できる。今後も対応版を変更したら Mac の既存の監視ジョブを再登録する。
+
+## v0.3.31
+
+[17.84.16.sa と 17.85.20.sa / ve の正式版検証](docs/testing/google-17.85.20.md#正式版-0331)。Google の更新停止と C アイコン併用時は [CLI の引数順](docs/testing/launcher-icons.md) に注意。クローン検査では更新停止を有効にした Google にだけ `--update-blocked` を渡す。
+
+## v0.3.32
+
+[Google 17.86.10 の変更点と全版の検証手順](docs/testing/google-17.86.10.md)。新しい版を追加するときは UI の共有読み取り位置とモデルのテスト用フィールドを照合し、scripts/emulator/test-google-matrix.sh で振動設定の保存・再読込も確認する。
+
+## Gemini 444 の追加バリアント
+
+[ログイン済みエミュレーターでの追加検証](docs/testing/google-17.86.10.md#signed-in-tests)。同じ versionName と versionCode でも最小 API が異なる。今後は新しい Gemini を確認する際に Android 9・10・12L 向けの各 base.apk を確認する。v0.3.32 の公開ファイルはそのまま。v0.3.33 で 444 の対応情報を更新。

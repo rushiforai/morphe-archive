@@ -3,7 +3,7 @@
  * it only applies the patches in this project to an APK on disk and prints the result,
  * so fingerprint regressions are caught without going through Manager or the CLI.
  *
- * Usage: ./gradlew :patches:applyToApk --args "<apk> [outputDexDir] [--patches=mtcapsule|deviceinfo|stayfree|salaat|windy|speedtest|gcontacts|sigstick|strava|packagename]"
+ * Usage: ./gradlew :patches:applyToApk --args "<apk> [outputDexDir] [--patches=mtcapsule|deviceinfo|stayfree|salaat|windy|speedtest|gcontacts|sigstick|strava|packagename|customicon]"
  */
 
 package util
@@ -23,6 +23,8 @@ import app.deviceinfo.patches.telemetry.disableAllTelemetryPatch as deviceinfoDi
 import app.deviceinfo.patches.telemetry.removeAdServicesAttributionPatch
 import app.deviceinfo.patches.telemetry.removeAdvertisingIdPatch as deviceinfoRemoveAdvertisingIdPatch
 import app.deviceinfo.patches.telemetry.removeFirebaseComponentDiscoveryPatch
+import app.mtcapsule.patches.mtisland.disableLicenseCheckPatch
+import app.mtcapsule.patches.mtisland.removeReviewPopupPatch
 import app.mtcapsule.patches.mtisland.unlockProPatch
 import app.salaat.patches.integrity.neutralizeSignatureCheckPatch
 import app.salaat.patches.location.fixMicrogLocationPatch
@@ -35,7 +37,7 @@ import app.speedtest.patches.ads.unlockAdFreePatch
 import app.speedtest.patches.telemetry.disableAllTelemetryPatch as speedtestDisableAllTelemetryPatch
 import app.speedtest.patches.telemetry.noAnalyticsPatch
 import app.stayfree.patches.backup.localDataBackupPatch
-import app.stayfree.patches.branding.customIconPatch
+import app.universal.patches.branding.customIconPatch
 import app.stayfree.patches.drawer.removeFollowUsPatch
 import app.stayfree.patches.dashboard.removePairDevicesBannerPatch
 import app.stayfree.patches.ui.removeDemographicPromptPatch
@@ -159,6 +161,9 @@ fun main(args: Array<String>) {
                 setOf(changePackageNamePatch)
             }
 
+            // Universal; needs CUSTOM_ICON=<icon folder>.
+            "customicon" -> setOf(customIconPatch.apply { options["customIcon"] = File(System.getenv("CUSTOM_ICON")).absolutePath })
+
             "gcontacts" -> setOf(gcontactsMicrogSupportPatch, gcontactsAmoledDarkThemePatch)
 
             "windy" -> setOf(windyUnlockPremiumPatch)
@@ -195,7 +200,7 @@ fun main(args: Array<String>) {
                 extractNativeLibsPatch,
             )
 
-            else -> setOf(unlockProPatch)
+            else -> setOf(unlockProPatch, removeReviewPopupPatch, disableLicenseCheckPatch)
         }
 
         runBlocking {

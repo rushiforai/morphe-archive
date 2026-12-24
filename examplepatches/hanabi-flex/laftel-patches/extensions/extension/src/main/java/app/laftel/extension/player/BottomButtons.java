@@ -15,6 +15,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 import app.laftel.extension.settings.PatchSettings;
+import app.laftel.extension.shared.AppFeatures;
 import app.laftel.extension.shared.Utils;
 
 /**
@@ -112,7 +113,8 @@ public final class BottomButtons {
     }
 
     private static boolean allShown() {
-        return getMode(EPISODE) == SHOW && getMode(NEXT) == SHOW && getMode(MOMENT) == SHOW;
+        return getMode(EPISODE) == SHOW && getMode(NEXT) == SHOW
+                && (getMode(MOMENT) == SHOW || !AppFeatures.hasMoments());
     }
 
     /** Called by {@link PlayerOverlay} when a player view is attached to a window. */

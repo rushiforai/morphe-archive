@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.10.0",
+  "version": "1.14.1",
   "patches": [
     {
       "name": "Allow copy, forward and save in protected chats",
@@ -88,6 +88,13 @@
             "85581f5f4501c97a2c8bfa6f8942cfa829b0fc2d531288d6d77ce16ff30e4219"
           ],
           "targets": [
+            {
+              "version": "8.30.07",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            },
             {
               "version": "8.26.1",
               "versionCodes": null,
@@ -201,6 +208,15 @@
           "appIconColor": "#263238",
           "signatures": null,
           "targets": [
+            {
+              "version": "3.17.1",
+              "versionCodes": {
+                "ARM64_V8A": 3483
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "3.15.3",
               "versionCodes": {
@@ -382,6 +398,15 @@
           "signatures": null,
           "targets": [
             {
+              "version": "3.17.1",
+              "versionCodes": {
+                "ARM64_V8A": 3483
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "3.15.3",
               "versionCodes": {
                 "ARM64_V8A": 3327
@@ -421,6 +446,15 @@
           "signatures": null,
           "targets": [
             {
+              "version": "3.17.1",
+              "versionCodes": {
+                "ARM64_V8A": 3483
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "3.15.3",
               "versionCodes": {
                 "ARM64_V8A": 3327
@@ -459,6 +493,15 @@
           "appIconColor": "#263238",
           "signatures": null,
           "targets": [
+            {
+              "version": "3.17.1",
+              "versionCodes": {
+                "ARM64_V8A": 3483
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "3.15.3",
               "versionCodes": {
@@ -555,6 +598,90 @@
       "options": []
     },
     {
+      "name": "Play all BimiBoo Mysteries worlds",
+      "description": "Opens all ten worlds at the shared 2.92 ARM64 world-state gate. Does not modify store purchases, subscriptions or level progress.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.bimiboo.mysteries",
+          "name": "BimiBoo Mysteries",
+          "description": null,
+          "apkFileType": "XAPK_REQUIRED",
+          "appIconColor": null,
+          "signatures": null,
+          "targets": [
+            {
+              "version": "2.92",
+              "versionCodes": {
+                "ARM64_V8A": 1347
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Play all BimiBoo Puzzles characters",
+      "description": "Open the menu packs and character blockers in BimiBoo Puzzles 3.45 ARM64; does not modify purchases, subscriptions, or the restore flow.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.bimiboo.puzzles",
+          "name": "BimiBoo Puzzles",
+          "description": null,
+          "apkFileType": "XAPK_REQUIRED",
+          "appIconColor": null,
+          "signatures": null,
+          "targets": [
+            {
+              "version": "3.45",
+              "versionCodes": {
+                "ARM64_V8A": 1353
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Play all PlayAndLearn counting-game main-menu buttons",
+      "description": "Routes the 1.135 ARM64 menu and click to existing open activity paths, disables the in-scene paywall blocker Image, enables local input and preserves camera navigation. Does not modify store receipts, subscription ownership or install missing scenes.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.bimiboo.playandlearn",
+          "name": "BimiBoo Play and Learn",
+          "description": null,
+          "apkFileType": "XAPK_REQUIRED",
+          "appIconColor": null,
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.135",
+              "versionCodes": {
+                "ARM64_V8A": 1281
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "RTL SMS lists",
       "description": "Adds RTL conversation rows while keeping conversation titles left to right.",
       "default": true,
@@ -620,6 +747,13 @@
             "85581f5f4501c97a2c8bfa6f8942cfa829b0fc2d531288d6d77ce16ff30e4219"
           ],
           "targets": [
+            {
+              "version": "8.30.07",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            },
             {
               "version": "8.26.1",
               "versionCodes": null,

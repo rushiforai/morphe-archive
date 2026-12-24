@@ -66,6 +66,7 @@ EXTRACTED = {
         'isCurrentTranslationRequestGeneration', 'pauseVideoForTranslation',
         'resumeVideoAfterTranslationReady', 'startTranslationRequest',
         'onAudioPrepared', *YANDEX_SEEK_METHODS, 'startAutomaticTranslation',
+        'newVideoStarted', 'onVideoIdChanged',
         'toggleTranslation', 'isTranslationRequested',
         'startTranslation', 'isOngoingLive', 'translationFailed', 'suspendTranslation',
     ]),

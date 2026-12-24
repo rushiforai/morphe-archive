@@ -14,6 +14,9 @@ import android.app.Activity;
 import android.app.Dialog;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.text.Editable;
+import android.text.Selection;
+import android.text.TextWatcher;
 import android.text.method.DigitsKeyListener;
 import android.widget.EditText;
 
@@ -171,11 +174,58 @@ public final class SaveStartTimePatch {
         }
     }
 
+    static String formatTyped(CharSequence text) {
+        StringBuilder digits = new StringBuilder(8);
+        for (int i = 0; i < text.length() && digits.length() < 6; i++) {
+            char c = text.charAt(i);
+            if (c >= '0' && c <= '9') digits.append(c);
+        }
+        for (int i = digits.length() - 2; i > 0; i -= 2) digits.insert(i, ':');
+        return digits.toString();
+    }
+
+    /**
+     * Number keyboards such as Gboard have no colon key, so the colons are added while typing.
+     */
+    private static final class ColonWatcher implements TextWatcher {
+        @Override
+        public void beforeTextChanged(CharSequence text, int start, int count, int after) {
+        }
+
+        @Override
+        public void onTextChanged(CharSequence text, int start, int before, int count) {
+        }
+
+        @Override
+        public void afterTextChanged(Editable text) {
+            String formatted = formatTyped(text);
+            if (formatted.contentEquals(text)) return;
+
+            final int cursor = Selection.getSelectionEnd(text);
+            int digitsAfterCursor = 0;
+            for (int i = cursor < 0 ? text.length() : cursor; i < text.length(); i++) {
+                if (text.charAt(i) != ':') digitsAfterCursor++;
+            }
+
+            text.replace(0, text.length(), formatted);
+
+            int newCursor = formatted.length();
+            while (newCursor > 0 && digitsAfterCursor > 0) {
+                newCursor--;
+                if (formatted.charAt(newCursor) != ':') digitsAfterCursor--;
+            }
+            // Before the colon, otherwise backspace only removes the colon that is added again.
+            if (newCursor > 0 && formatted.charAt(newCursor - 1) == ':') newCursor--;
+            Selection.setSelection(text, newCursor);
+        }
+    }
+
     private static EditText createInput(Context context, long savedStartTimeMs) {
         EditText input = CustomDialog.createEditText(context);
         input.setSingleLine(true);
         input.setKeyListener(DigitsKeyListener.getInstance("0123456789:"));
         input.setHint(str("morphe_music_start_time_dialog_hint"));
+        input.addTextChangedListener(new ColonWatcher());
 
         if (savedStartTimeMs > 0) {
             String formatted = formatTimestamp(savedStartTimeMs);

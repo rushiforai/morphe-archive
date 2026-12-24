@@ -1,6 +1,6 @@
 ---
 name: hermes-bundle-patch
-description: Patch Laftel's Hermes v98 JavaScript bundle (assets/index.android.bundle) with same-length byte replacements via morphe-patches-library hermesPatch. Use only when the behavior cannot be changed from the Java/native-module side; covers CodePush pinning, pattern derivation, uniqueness and per-version variants.
+description: Patch Laftel's Hermes JavaScript bundle (bytecode v99 in 3.126.0, v98 in 3.124.0) (assets/index.android.bundle) with same-length byte replacements via morphe-patches-library hermesPatch. Use only when the behavior cannot be changed from the Java/native-module side; covers CodePush pinning, pattern derivation, uniqueness and per-version variants.
 ---
 
 # Hermes 번들 바이트 패치 (최후 수단)

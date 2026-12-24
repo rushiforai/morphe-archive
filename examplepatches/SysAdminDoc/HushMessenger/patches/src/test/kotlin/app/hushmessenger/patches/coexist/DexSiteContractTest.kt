@@ -2,13 +2,14 @@ package app.hushmessenger.patches.coexist
 
 import app.hushmessenger.patches.MessengerTarget
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.SupportedAbi
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
-/** Every supported 590 build as a failure names them, in VERSIONS order. */
-internal val CODES_590 = MessengerTarget.VERSIONS.getValue("590.0.0.61.199").joinToString(" or ")
+/** Every supported 591 build as a failure names them, in VERSIONS order. */
+internal val CODES_591 = MessengerTarget.VERSIONS.getValue("591.1.0.72.94").joinToString(" or ")
 
 /** The supported sites with every load one instruction later, standing in for another build's. */
 private val otherSites = expectedDexSites.mapKeys { (site, _) ->
@@ -17,8 +18,8 @@ private val otherSites = expectedDexSites.mapKeys { (site, _) ->
 
 class DexSiteContractTest {
     private fun assertActionable(failure: PatchException) {
-        assertContains(failure.message.orEmpty(), "Use an unmodified Messenger 590.0.0.61.199 APK")
-        assertContains(failure.message.orEmpty(), "version code $CODES_590)")
+        assertContains(failure.message.orEmpty(), "Use an unmodified Messenger 591.1.0.72.94 APK")
+        assertContains(failure.message.orEmpty(), "version code $CODES_591)")
     }
 
     @Test
@@ -29,12 +30,18 @@ class DexSiteContractTest {
     @Test
     fun eachBuildAcceptsOnlyItsOwnInstructionSites() {
         assertEquals(MessengerTarget.VERSION_CODES.toSet(), expectedDexSitesByBuild.keys)
-        // 590's four arm64 builds load the permissions at the same sites.
-        for (code in listOf("348023504", "348023523", "348023594", "348023597")) validateDexSites(expectedDexSites348023504.toList(), expectedDexSitesFor(code))
-        assertEquals(3, expectedDexSites348023504.size)
+        // 591's arm64 builds load the permissions at the same sites, and so do its armv7 builds at theirs.
+        for ((code, abi) in MessengerTarget.ABIS) {
+            val own = if (abi == SupportedAbi.ARM64_V8A) expectedDexSites348119500 else expectedDexSites348119478
+            val others = if (abi == SupportedAbi.ARM64_V8A) expectedDexSites348119478 else expectedDexSites348119500
+            validateDexSites(own.toList(), expectedDexSitesFor("$code"))
+            assertFailsWith<PatchException> { validateDexSites(others.toList(), expectedDexSitesFor("$code")) }
+        }
+        assertEquals(3, expectedDexSites348119500.size)
+        assertEquals(3, expectedDexSites348119478.size)
         val sites = expectedDexSitesByBuild + (348023505 to otherSites)
         validateDexSites(otherSites.toList(), expectedDexSitesFor("348023505", sites))
-        assertFailsWith<PatchException> { validateDexSites(otherSites.toList(), expectedDexSitesFor("348023504", sites)) }
+        assertFailsWith<PatchException> { validateDexSites(otherSites.toList(), expectedDexSitesFor("348119500", sites)) }
         assertFailsWith<PatchException> { validateDexSites(expectedDexSites.toList(), expectedDexSitesFor("348023505", sites)) }
     }
 

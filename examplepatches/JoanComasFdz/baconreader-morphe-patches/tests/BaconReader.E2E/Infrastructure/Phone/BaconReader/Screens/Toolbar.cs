@@ -79,6 +79,9 @@ public sealed class Toolbar(AndroidDriver driver)
     /// <summary>Whether the toolbar shows "Account colors"' line along its bottom.</summary>
     public Task<ToolbarLineSnapshot> ReadLineAsync() => ToolbarLine.ReadAsync(driver);
 
+    /// <summary>What "Christmas theme" draws on the toolbar: its hat and its snow.</summary>
+    public Task<ChristmasToolbarSnapshot> ReadChristmasThemeAsync() => ChristmasDrawing.ReadToolbarAsync(driver);
+
     /// <summary>What the toolbar shows: the feed it names, and its buttons.</summary>
     public Task<ToolbarSnapshot> ReadAsync() =>
         OnScreen.ReadAsync(driver, () => new ToolbarSnapshot(FeedShowing.ReadFeed(driver.FindElement(Title).Text.Trim()))

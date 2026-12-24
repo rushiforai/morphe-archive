@@ -15,13 +15,13 @@ private const val AARCH64 = 0xb7
 private const val MOV_W0_WZR = 0x2a1f03e0
 private const val MOV_W0_ONE = 0x52800020
 
-private fun readUInt32LittleEndian(bytes: ByteArray, offset: Int): Int =
+internal fun readUInt32LittleEndian(bytes: ByteArray, offset: Int): Int =
     (bytes[offset].toInt() and 0xff) or
         ((bytes[offset + 1].toInt() and 0xff) shl 8) or
         ((bytes[offset + 2].toInt() and 0xff) shl 16) or
         ((bytes[offset + 3].toInt() and 0xff) shl 24)
 
-private fun writeUInt32LittleEndian(bytes: ByteArray, offset: Int, value: Int) {
+internal fun writeUInt32LittleEndian(bytes: ByteArray, offset: Int, value: Int) {
     bytes[offset] = value.toByte()
     bytes[offset + 1] = (value ushr 8).toByte()
     bytes[offset + 2] = (value ushr 16).toByte()
@@ -38,7 +38,7 @@ private fun branchTarget(offset: Int, instruction: Int, immediateBits: Int): Int
     return offset + (signExtend(immediate, immediateBits) shl 2)
 }
 
-private fun findSignerFailureOffset(bytes: ByteArray): Int {
+internal fun checkArm64Elf(bytes: ByteArray) {
     check(bytes.size >= 0x40 && bytes.copyOfRange(0, 4).contentEquals(byteArrayOf(0x7f, 0x45, 0x4c, 0x46))) {
         "Unexpected Zalo native library format"
     }
@@ -46,6 +46,10 @@ private fun findSignerFailureOffset(bytes: ByteArray): Int {
         (bytes[18].toInt() and 0xff) == AARCH64 && bytes[19].toInt() == 0) {
         "Unexpected Zalo native library architecture"
     }
+}
+
+private fun findSignerFailureOffset(bytes: ByteArray): Int {
+    checkArm64Elf(bytes)
 
     val matches = (0..bytes.size - 16 step 4).filter { offset ->
         val call = readUInt32LittleEndian(bytes, offset)

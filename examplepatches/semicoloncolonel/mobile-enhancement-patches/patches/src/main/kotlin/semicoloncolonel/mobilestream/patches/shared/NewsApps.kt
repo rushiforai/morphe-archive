@@ -19,6 +19,7 @@ import semicoloncolonel.mobilestream.patches.msnow.shared.Constants as MsNow
 import semicoloncolonel.mobilestream.patches.nbcnews.shared.Constants as NbcNews
 import semicoloncolonel.mobilestream.patches.newsbreak.shared.Constants as NewsBreak
 import semicoloncolonel.mobilestream.patches.newsnation.shared.Constants as NewsNation
+import semicoloncolonel.mobilestream.patches.newsweek.shared.Constants as Newsweek
 import semicoloncolonel.mobilestream.patches.nhkworld.shared.Constants as NhkWorld
 import semicoloncolonel.mobilestream.patches.nikkeiasia.shared.Constants as NikkeiAsia
 import semicoloncolonel.mobilestream.patches.npr.shared.Constants as Npr
@@ -59,6 +60,7 @@ internal val NEWS_APPS = arrayOf(
     NbcNews.COMPATIBILITY,
     NewsBreak.COMPATIBILITY,
     NewsNation.COMPATIBILITY,
+    Newsweek.COMPATIBILITY,
     NhkWorld.COMPATIBILITY,
     NikkeiAsia.COMPATIBILITY,
     Npr.COMPATIBILITY,

@@ -1,5 +1,5 @@
 {
-  "about": "Addon track matching: a YouTube Music song (target) against an addon's search rows (candidates). expect is what BitChord's TrackMatcher returns: ranked = accepted rows best first (pick = ranked[0]), scores = each accepted row's score, rejected = rows it refuses. Filled by scripts/addon_matcher_fixtures.mjs --update from BitChord v1.9.2 (a2d886e6) web/app/src/data/match/trackMatcher.ts. Cases named (ours, …) are our rules on top of BitChord a2d886e6 (protocol.md §7), their expect checked by hand.",
+  "about": "Addon track matching: a YouTube Music song (target) against an addon's search rows (candidates). expect is what the track matcher returns: ranked = accepted rows best first (pick = ranked[0]), scores = each accepted row's score, rejected = rows it refuses. Filled by scripts/addon_matcher_fixtures.mjs --update from that matcher. Cases named (ours, …) are the rules added to the base matcher (protocol.md §7), their expect checked by hand.",
   "cases": [
     {
       "name": "exact row wins; a row 45 s longer by the same artist is kept at 0 length points (shared-artist rows may drift up to 90 s)",

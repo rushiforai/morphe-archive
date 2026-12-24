@@ -11,20 +11,21 @@ A personal [Morphe](https://morphe.software/) patch bundle covering several Andr
 ## 🩹 Patches
 
 <!-- PATCHES_START -->
-> **[v1.6.0](https://gitlab.com/slyakot/slyakot-patches/-/releases/v1.6.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**31 patches** across **10 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.7.0](https://gitlab.com/slyakot/slyakot-patches/-/releases/v1.7.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**34 patches** across **11 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
 | 1 | [**Child Growth Tracker**](PATCHES.md#child-growth-tracker-comabqappsourcechildgrowthtracker) | 3 | `A.2026.11.12`, `A.2026.11.07` | [`com.abqappsource.childgrowthtracker`](https://play.google.com/store/apps/details?id=com.abqappsource.childgrowthtracker) |
-| 2 | [**LogicGames**](PATCHES.md#logicgames-comandreasabbatinilogicgamestk) | 3 | `1.2.4.2` | [`com.andreasabbatini.logicgamestk`](https://play.google.com/store/apps/details?id=com.andreasabbatini.logicgamestk) |
-| 3 | [**LogicGames2**](PATCHES.md#logicgames2-comandreasabbatinilogicgames2tk) | 3 | `1.0.6.8` | [`com.andreasabbatini.logicgames2tk`](https://play.google.com/store/apps/details?id=com.andreasabbatini.logicgames2tk) |
-| 4 | [**LogicGames3**](PATCHES.md#logicgames3-comandreasabbatinilogicgames3tk) | 3 | `1.0.4.1` | [`com.andreasabbatini.logicgames3tk`](https://play.google.com/store/apps/details?id=com.andreasabbatini.logicgames3tk) |
-| 5 | [**LogicGames4**](PATCHES.md#logicgames4-comandreasabbatinilogicgames4tk) | 3 | `1.0.4.1` | [`com.andreasabbatini.logicgames4tk`](https://play.google.com/store/apps/details?id=com.andreasabbatini.logicgames4tk) |
-| 6 | [**LogicGames5**](PATCHES.md#logicgames5-comandreasabbatinilogicgames5tk) | 3 | `1.0.3.9` | [`com.andreasabbatini.logicgames5tk`](https://play.google.com/store/apps/details?id=com.andreasabbatini.logicgames5tk) |
-| 7 | [**Parks: Seasons**](PATCHES.md#parks-seasons-comandreasabbatiniparksseasons) | 3 | `1.0.9.4` | [`com.andreasabbatini.parksseasons`](https://play.google.com/store/apps/details?id=com.andreasabbatini.parksseasons) |
-| 8 | [**Town and Country**](PATCHES.md#town-and-country-comandreasabbatinitownandcountry) | 3 | `1.6.0.9` | [`com.andreasabbatini.townandcountry`](https://play.google.com/store/apps/details?id=com.andreasabbatini.townandcountry) |
-| 9 | [**TuneIn Radio: Music &amp; Sports**](PATCHES.md#tunein-radio-music--sports-tuneinplayer) | 6 | `40.0` | [`tunein.player`](https://play.google.com/store/apps/details?id=tunein.player) |
-| 10 | [**Unolingo**](PATCHES.md#unolingo-comequaziunolingo) | 1 | `1.9.8` | [`com.equazi.unolingo`](https://play.google.com/store/apps/details?id=com.equazi.unolingo) |
+| 2 | [**Codewords**](PATCHES.md#codewords-netlrstudioscodewords) | 3 | `4.12` | [`net.lrstudios.codewords`](https://play.google.com/store/apps/details?id=net.lrstudios.codewords) |
+| 3 | [**LogicGames**](PATCHES.md#logicgames-comandreasabbatinilogicgamestk) | 3 | `1.2.4.2` | [`com.andreasabbatini.logicgamestk`](https://play.google.com/store/apps/details?id=com.andreasabbatini.logicgamestk) |
+| 4 | [**LogicGames2**](PATCHES.md#logicgames2-comandreasabbatinilogicgames2tk) | 3 | `1.0.6.8` | [`com.andreasabbatini.logicgames2tk`](https://play.google.com/store/apps/details?id=com.andreasabbatini.logicgames2tk) |
+| 5 | [**LogicGames3**](PATCHES.md#logicgames3-comandreasabbatinilogicgames3tk) | 3 | `1.0.4.1` | [`com.andreasabbatini.logicgames3tk`](https://play.google.com/store/apps/details?id=com.andreasabbatini.logicgames3tk) |
+| 6 | [**LogicGames4**](PATCHES.md#logicgames4-comandreasabbatinilogicgames4tk) | 3 | `1.0.4.1` | [`com.andreasabbatini.logicgames4tk`](https://play.google.com/store/apps/details?id=com.andreasabbatini.logicgames4tk) |
+| 7 | [**LogicGames5**](PATCHES.md#logicgames5-comandreasabbatinilogicgames5tk) | 3 | `1.0.3.9` | [`com.andreasabbatini.logicgames5tk`](https://play.google.com/store/apps/details?id=com.andreasabbatini.logicgames5tk) |
+| 8 | [**Parks: Seasons**](PATCHES.md#parks-seasons-comandreasabbatiniparksseasons) | 3 | `1.0.9.4` | [`com.andreasabbatini.parksseasons`](https://play.google.com/store/apps/details?id=com.andreasabbatini.parksseasons) |
+| 9 | [**Town and Country**](PATCHES.md#town-and-country-comandreasabbatinitownandcountry) | 3 | `1.6.0.9` | [`com.andreasabbatini.townandcountry`](https://play.google.com/store/apps/details?id=com.andreasabbatini.townandcountry) |
+| 10 | [**TuneIn Radio: Music &amp; Sports**](PATCHES.md#tunein-radio-music--sports-tuneinplayer) | 6 | `40.0` | [`tunein.player`](https://play.google.com/store/apps/details?id=tunein.player) |
+| 11 | [**Unolingo**](PATCHES.md#unolingo-comequaziunolingo) | 1 | `1.9.8` | [`com.equazi.unolingo`](https://play.google.com/store/apps/details?id=com.equazi.unolingo) |
 <!-- PATCHES_END -->
 
 ## 🚀 Getting started
@@ -64,6 +65,14 @@ Supported versions: `A.2026.11.12`, `A.2026.11.07`
   3. In the app, use **Account → Sign in with Google**; MicroG provides the account picker.
   4. If MicroG is not offered, enable its Google ID provider under Android Settings → Passwords & accounts → Preferred services, then reopen the app.
   5. Fallback: **Sign in with Email** (with “Forgot password” if your account was created with Google) works without MicroG.
+
+### Codewords (`net.lrstudios.codewords`)
+
+Supported versions: `4.12`
+
+- **`Unlock all puzzles`** — every puzzle pack in Volumes 1–4 (7,100 puzzles in total, including all extension packs) is immediately available to play, with no purchases needed. Extension-pack puzzle data is downloaded from the developer's public pack server the first time a pack is opened, as it is for paying users. Existing puzzle progress is kept.
+- **`Remove ads`** — removes the main-screen and puzzle-list banners, full-screen interstitials between games, and app-open ads, by making the app report the "Remove Ads" purchase as owned.
+- **`True black OLED`** — adds a **True Black OLED** theme to Settings → Theme: the dark Nightlife theme with pure-black (`#000000`) window, puzzle and letter-pad backgrounds for OLED screens. Select it in Settings → Theme to turn it on (applies immediately, like the built-in themes); pick any other theme to turn it off. Off by default until selected.
 
 ### LogicGames family (`com.andreasabbatini.*`)
 
@@ -107,6 +116,7 @@ Patches are matched to specific app versions (an app update can rename the code 
 | App | Supported versions (version code) | Input |
 | --- | --- | --- |
 | Child Growth Tracker | `A.2026.11.12` (463), `A.2026.11.07` (462) | APK/XAPK/APKM — arm64-v8a bundle recommended for `A.2026.11.12` (APKPure XAPK is x86-only); `A.2026.11.07` XAPK is armeabi-v7a |
+| Codewords | `4.12` (101) | `.apk+` bundle (arm64-v8a splits) repacked as `.xapk` |
 | LogicGames | `1.2.4.2` (1242) | `.apk+` bundle (arm64-v8a splits) repacked as `.xapk` |
 | LogicGames2 | `1.0.6.8` (1068) | `.apk+` bundle (arm64-v8a splits) repacked as `.xapk` |
 | LogicGames3 | `1.0.4.1` (1041) | `.apk+` bundle (arm64-v8a splits) repacked as `.xapk` |

@@ -6,6 +6,7 @@ import app.morphe.patcher.patch.readXml
 import app.morphe.patcher.patch.resourceXml
 import app.tweakbox.patches.reddit.settings.tweakboxSettingsPatch
 import app.tweakbox.patches.shared.Constants.COMPATIBILITY_REDDIT
+import app.tweakbox.patches.shared.executeNamed
 
 private const val UPDATES = "Lapp/tweakbox/extension/reddit/AppUpdates;"
 
@@ -21,7 +22,7 @@ val updatePromptPatch = patch(
     extendWith("extensions/reddit.mpe")
     dependsOn(tweakboxSettingsPatch)
 
-    execute {
+    executeNamed("Hide app update prompts") {
         checkNotNull(UpdateResources::class.java.getResourceAsStream("/reddit/updates/values/strings.xml")).use { source ->
             readXml(source).use { strings ->
                 resourceXml("res/values/strings.xml").use { destination ->

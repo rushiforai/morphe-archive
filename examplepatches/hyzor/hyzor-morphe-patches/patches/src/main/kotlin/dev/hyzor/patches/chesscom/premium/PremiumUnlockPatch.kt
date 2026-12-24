@@ -1,6 +1,6 @@
 package dev.hyzor.patches.chesscom.premium
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -29,7 +29,7 @@ val premiumUnlockPatch = patch(
         // SessionStore.K(): every tier-derived check (isPremium, isAtLeastGold...) reads the
         // account's PremiumStatus through here.
         SessionStoreGetPremiumStatusFingerprint.method.apply {
-            addInstructionsWithLabels(
+            addInstructions(
                 0,
                 """
                     invoke-static { }, $PREMIUM_UNLOCK->enabled()Z

@@ -17,7 +17,7 @@ import { GLIDE_REDUCED } from "./list-glide.js";
 import { renderInspector } from "./list-search.js";
 import { progScrollUntil, setProgScrollUntil } from "./list-changes.js";
 import { fT, unghost } from "./select.js";
-import { cancelPress } from "./press.js";
+import { pressWait, cancelPress } from "./press.js";
 
 // ------------------------------------------------------------------ interactions
 let snackTimer = null, undoFn = null;
@@ -41,7 +41,8 @@ const UNSUPPORTED_TEXT = "Preview unsupported yet";
 const NO_PREVIEW = new Set(["morphe_about", "morphe_caption_appearance_editor", "morphe_caption_known_audio_languages", "morphe_caption_language_order",
   "morphe_caption_translation_menu", "morphe_caption_reset_cc", "morphe_captions_about_$section", "morphe_discord_rpc_about", "morphe_discord_rpc_account",
   "morphe_niconico_comments_translate_deepl_api_key", "morphe_niconico_comments_translate_provider", "morphe_playlist_cleanup_open",
-  "morphe_unwatched_videos_about", "morphe_video_bookmarks_library", "morphe_daily_video_limit_screen", "morphe_settings_ai_search_type"]);
+  "morphe_unwatched_videos_about", "morphe_video_bookmarks_library", "morphe_daily_video_limit_screen", "morphe_settings_ai_search_type",
+  "morphe_force_rendernext", "morphe_theme_colors"]); // (another renderer for the same picture; a row that opens the colour choices)
 function unsupported(k, v = state[k]) {
   const p = PREF[k];
   if (!p || NO_PREVIEW.has(k)) return false;
@@ -673,7 +674,7 @@ function rubberBand(sc, topEl, botEl) {
       if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) { pull = null; return; } // sideways: the browser's
       if (Math.abs(dy) < 8) return;
       pull.on = true; pull.y += Math.sign(dy) * 8;
-      document.documentElement.classList.add("touchwait"); // no press looks while the list moves (as when the browser scrolled)
+      pressWait(t.target); // no press looks while the list moves (as when the browser scrolled)
       // nor a hold: its line under a row, or a hidden part of the preview showing as it charges, lit up for a
       // moment on swipes that began slowly (the hold only let go 10 px in, two px after the list moved)
       if (typeof cancelPress === "function") cancelPress();

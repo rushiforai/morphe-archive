@@ -70,6 +70,7 @@ internal fun translateMessages(switch: Switch, translator: Translator, saved: Se
         save(chats)
     }
     switch.gated {
+        val mutedColor = followTimestampColor()
         val messages = Recent<String, Content>(MAX_MESSAGES)
         var account: String? = null
 
@@ -94,7 +95,7 @@ internal fun translateMessages(switch: Switch, translator: Translator, saved: Se
         Phoenix.gated({ switch.saved }) {
             Views.append(MessageContent) { content, id ->
                 val message = messages[id]?.takeIf { isTranslated(id, it) } ?: return@append null
-                translatable(message.text)?.let { translation(content, translator[it], chosen[id] == true) }
+                translatable(message.text)?.let { translation(content, translator[it], chosen[id] == true, mutedColor) }
             }
             addToMessageMenu(
                 listOf(
@@ -130,7 +131,7 @@ internal fun translatable(content: String): String? =
     content.replace(MARKUP) { it.groupValues[1] + " " }.replace(SPACES, " ").trim().takeIf { it.any(Char::isLetter) }
 
 // A translated chat shows only translations and failures, and a message you [asked] for shows what became of it too.
-private fun translation(content: View, translation: Translation, asked: Boolean): Copy? {
+private fun translation(content: View, translation: Translation, asked: Boolean, mutedColor: (View) -> Long?): Copy? {
     val label = when (translation) {
         is Translation.Done -> "Translated from ${Locale.forLanguageTag(translation.from).getDisplayLanguage(Locale.ENGLISH)}"
         Translation.Failed -> "Couldn't translate, trying again soon"

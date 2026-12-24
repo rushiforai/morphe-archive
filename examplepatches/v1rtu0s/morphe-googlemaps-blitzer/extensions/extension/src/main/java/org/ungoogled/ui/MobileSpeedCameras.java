@@ -1725,13 +1725,16 @@ public final class MobileSpeedCameras {
     }
 
     static void onTransitStateChanged() {
-        if (Steer.isPublicTransportSuppressed()) {
+        if (Steer.isNonDrivingNavSuppressed()) {
             resetActiveNavAlert();
-            clearWatcherWake();
-        } else if (!navigating && !debugNavActive && (Steer.sessionOpen() || SavedOnMap.isRouteDrawn())
-                && ON && (MAP || NAV || WATCHER)) {
-            MAIN.removeCallbacks(DIRECTIONS_UPDATED_RUNNABLE);
-            MAIN.post(DIRECTIONS_UPDATED_RUNNABLE);
+        } else {
+            nativePanAnchorLat = Double.NaN;
+            nativePanAnchorLng = Double.NaN;
+            if (!navigating && !debugNavActive && (Steer.sessionOpen() || SavedOnMap.isRouteDrawn())
+                    && ON && (MAP || NAV || WATCHER)) {
+                MAIN.removeCallbacks(DIRECTIONS_UPDATED_RUNNABLE);
+                MAIN.post(DIRECTIONS_UPDATED_RUNNABLE);
+            }
         }
         invalidateMemoizedLists();
         SavedOnMap.refreshNow();
@@ -2455,7 +2458,6 @@ public final class MobileSpeedCameras {
      * Also keeps native GL map markers anchored to the live viewport when panning inside cached regions.
      */
     static void maybeAutoPrefetchViewport(ViewGroup decor) {
-        if (Steer.isPublicTransportSuppressed()) return;
         boolean routePreview = !navigating && (Steer.sessionOpen() || SavedOnMap.isRouteDrawn());
         if (!ON || debugNavActive) return;
         if (!MAP && !WATCHER && !(NAV && (navigating || routePreview))) return;
@@ -5676,15 +5678,16 @@ public final class MobileSpeedCameras {
     }
 
     static List<Object> mapItems() {
-        if (!ON || Steer.isPublicTransportSuppressed()) {
+        if (!ON) {
             memoizedMapCameras = Collections.emptyList();
             memoizedMapItems = Collections.emptyList();
             memoizedMapItemsKey = "";
             return Collections.emptyList();
         }
-        boolean nav = navigating || debugNavActive;
-        boolean routePreview = !nav && (Steer.sessionOpen() || SavedOnMap.isRouteDrawn());
-        if (nav && !NAV) return Collections.emptyList();
+        boolean nonDrivingNav = navigating && !debugNavActive && Steer.isNonDrivingNavSuppressed();
+        boolean nav = (navigating && !nonDrivingNav) || debugNavActive;
+        boolean routePreview = !nav && !nonDrivingNav && (Steer.sessionOpen() || SavedOnMap.isRouteDrawn());
+        if (nav && !NAV && !MAP) return Collections.emptyList();
         if (!nav && !MAP && !WATCHER && !hasScannedInSession && !(routePreview && NAV)) return Collections.emptyList();
 
         double anchorLat = !Double.isNaN(lastLiveCamLat) && !Double.isNaN(lastLiveCamLng)
@@ -6677,7 +6680,7 @@ public final class MobileSpeedCameras {
 
     private static void evaluateNavigationWarning(Location l, float speedMs, float headingDeg) {
         if (l == null || !ON || !NAV || !navigating) return;
-        if (Steer.isPublicTransportSuppressed()) {
+        if (Steer.isNonDrivingNavSuppressed()) {
             if (activeWarnCam != null) resetActiveNavAlert();
             return;
         }
@@ -7213,8 +7216,7 @@ public final class MobileSpeedCameras {
      * active/nearby speed trap (and traps along candidate navigation routes) stays visible at all times.
      */
     static List<NavRoadMarker> mainMapVisibleRoadMarkers(MapViewport vp, int maxCount) {
-        if (!ON || navigating || debugNavActive || maxCount <= 0
-                || Steer.isPublicTransportSuppressed()) return Collections.emptyList();
+        if (!ON || navigating || debugNavActive || maxCount <= 0) return Collections.emptyList();
         boolean routePreview = Steer.sessionOpen() || SavedOnMap.isRouteDrawn();
         MobileCamera wakeCam = activeWatcherWakeCam();
         if (!WATCHER && !MAP && !hasScannedInSession && wakeCam == null && !(routePreview && NAV)) {
@@ -7288,7 +7290,7 @@ public final class MobileSpeedCameras {
             return debugNavUpcomingMarkers(maxCount);
         }
         if (!ON || !NAV || !navigating || maxCount <= 0
-                || Steer.isPublicTransportSuppressed()) return Collections.emptyList();
+                || Steer.isNonDrivingNavSuppressed()) return Collections.emptyList();
         Location l = lastLocation;
         double lat, lng;
         if (l != null) {
@@ -7982,8 +7984,7 @@ public final class MobileSpeedCameras {
     }
 
     private static void prefetchCandidateRoutesForPreview() {
-        if (busy || !ON || (!MAP && !NAV && !WATCHER) || navigating || debugNavActive
-                || Steer.isPublicTransportSuppressed()) {
+        if (busy || !ON || (!MAP && !NAV && !WATCHER) || navigating || debugNavActive) {
             return;
         }
         long nowElapsed = SystemClock.elapsedRealtime();
@@ -8237,10 +8238,6 @@ public final class MobileSpeedCameras {
 
     private static void evaluateWatcherProximity(Location l, float speedMs, float headingDeg) {
         if (!ON || !WATCHER || navigating || debugNavActive || l == null) return;
-        if (Steer.isPublicTransportSuppressed()) {
-            if (watcherWakeCam != null) clearWatcherWake();
-            return;
-        }
         Context c = Shapes.appContext();
         if (c == null) return;
 
@@ -9454,7 +9451,7 @@ public final class MobileSpeedCameras {
                     evaluateNavigationWarning(cur, currentSpeedMs, currentHeading);
                 }
             } else if ((Steer.sessionOpen() || SavedOnMap.isRouteDrawn())
-                    && !Steer.isPublicTransportSuppressed() && ON && (MAP || NAV || WATCHER)) {
+                    && ON && (MAP || NAV || WATCHER)) {
                 prefetchCandidateRoutesForPreview();
                 MobileCameraOverlay.onSettingsOrStateChanged();
             }
@@ -9523,7 +9520,7 @@ public final class MobileSpeedCameras {
                     pendingForcePoll = false;
                     schedulePoll(true);
                 } else if (!navigating && !debugNavActive && Steer.sessionOpen()
-                        && !Steer.isPublicTransportSuppressed() && ON && (MAP || NAV || WATCHER)) {
+                        && ON && (MAP || NAV || WATCHER)) {
                     MAIN.postDelayed(new PreviewPrefetchFollowupRunnable(), 2_600L);
                 }
             }

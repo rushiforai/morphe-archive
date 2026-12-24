@@ -20,8 +20,16 @@ import semicoloncolonel.mobilestream.patches.yahoonews.shared.videoOptOutPatch
 //   AskScoutTooltip           the Ask Scout tooltip.
 //   YouTabReleaseTooltip      the tooltip that introduces the You tab.
 //
+//   enqueue                   103.0.0 shows its announcements, such as "Don't
+//                             Miss Breaking News", the Scout intro, and the
+//                             update reminder, from one queue. Nothing is added
+//                             to it now. Other functions share the name, so it
+//                             is found by the field it reads.
+//
 // The banners, card, and tooltips render nothing.
 // ─────────────────────────────────────────────────────────────────────────────
+
+private const val QUEUE_FIELD = "skippedThisLaunch"
 
 private val hidePopupsInBundlePatch = rawResourcePatch {
     execute {
@@ -33,6 +41,9 @@ private val hidePopupsInBundlePatch = rawResourcePatch {
         bundle.returnAtStart("NotificationsUpsellCard", HermesBundle.Value.NULL)
         bundle.returnAtStart("AskScoutTooltip", HermesBundle.Value.NULL)
         bundle.returnAtStart("YouTabReleaseTooltip", HermesBundle.Value.NULL)
+        if (bundle.hasString(QUEUE_FIELD)) {
+            bundle.returnAtStart("enqueue", QUEUE_FIELD, HermesBundle.Value.UNDEFINED)
+        }
         file.writeBytes(bundle.toByteArray())
     }
 }

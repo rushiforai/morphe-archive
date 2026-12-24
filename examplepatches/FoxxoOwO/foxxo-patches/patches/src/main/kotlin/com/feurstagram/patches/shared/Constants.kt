@@ -46,7 +46,7 @@ object Constants {
     )
 
     /** Vampire Survivors build the DLC patch is developed and verified against. */
-    const val VAMPIRESURVIVORS_VERSION = "1.17.121"
+    const val VAMPIRESURVIVORS_VERSION = "1.17.129"
 
     /**
      * The DLC patch rewrites absolute offsets in the native `libil2cpp.so`, so it is pinned to

@@ -1,5 +1,9 @@
 # Follows Morphe's stable releases: when Morphe moves to new YouTube versions, Jimaku's targets move with it,
-# each version is tested here, and a stable Jimaku release follows. A failed run is the only signal.
+# each version is tested here, and a stable Jimaku release follows. A failed run is the only signal, so a run fails
+# only for a fault in Jimaku or a hiccup the next day's run gets past. What it can't do anything about is a warning:
+# - APKMirror gives no YouTube APK (from 2026-12-05 it asked for a bot check): that version is released without the
+#   emulator check. Jimaku is still built, unit tested and patched against the Morphe release's own code.
+# - Jimaku's code doesn't compile with new Morphe libraries (2026-11-07): it is built with the ones it has.
 # Run by hand with a Morphe tag to test that release without pushing anything.
 name: Follow Morphe
 
@@ -59,6 +63,8 @@ jobs:
     permissions:
       contents: read
       packages: read
+    outputs:
+      libs: ${{ steps.build.outputs.libs }}
     steps:
       - uses: actions/checkout@v7.0.1
 
@@ -70,10 +76,22 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      # A bundle built with older Morphe libraries still works in a newer Morphe (one of patcher 2.0.1 runs in 2.9.0);
+      # the test job patches with it, so the day that ends, the run fails.
       - name: Build Jimaku's bundle and run its tests
+        id: build
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: ./gradlew :patches:buildAndroid :extensions:jimaku:testDebugUnitTest --no-daemon
+        run: |
+          build() { ./gradlew :patches:buildAndroid :extensions:jimaku:testDebugUnitTest --no-daemon; }
+          if build; then
+            echo "libs=followed" >> "$GITHUB_OUTPUT"
+          else
+            git checkout -- gradle/libs.versions.toml settings.gradle.kts
+            build
+            echo "libs=kept" >> "$GITHUB_OUTPUT"
+            echo "::warning title=Morphe's new libraries not taken::Jimaku doesn't build with them, so it keeps its own; its code needs a change to move on"
+          fi
 
       - uses: actions/upload-artifact@v7.0.2
         with:
@@ -108,30 +126,53 @@ jobs:
 
       - name: Fetch Morphe's patches, the latest Morphe CLI and MicroG
         run: |
+          # 2026-12-13: a dropped connection here failed three of four versions.
+          retry() { for n in 1 2 3 4; do "$@" && return; sleep $((n * 15)); done; return 1; }
           mkdir -p work
-          gh release download "$TAG" -R MorpheApp/morphe-patches -p 'patches-*.mpp' -D work
-          gh release download -R MorpheApp/morphe-desktop -p '*-all.jar' -D work
-          MICROG=$(gh release view -R MorpheApp/MicroG-RE --json tagName -q .tagName)
-          gh release download "$MICROG" -R MorpheApp/MicroG-RE -p "microg-${MICROG#v}.apk" -D work
+          retry gh release download "$TAG" -R MorpheApp/morphe-patches -p 'patches-*.mpp' -D work --clobber
+          retry gh release download -R MorpheApp/morphe-desktop -p '*-all.jar' -D work --clobber
+          MICROG=$(retry gh release view -R MorpheApp/MicroG-RE --json tagName -q .tagName)
+          retry gh release download "$MICROG" -R MorpheApp/MicroG-RE -p "microg-${MICROG#v}.apk" -D work --clobber
           ls work bundle
-
-      - name: Download YouTube ${{ matrix.version }}
-        run: python3 .github/follow-morphe/apk.py download "$VERSION" work/youtube.apk
-
-      - name: Check it is YouTube ${{ matrix.version }}, signed as Morphe expects
-        env:
-          SIGNATURES: ${{ needs.check.outputs.signatures }}
-        run: python3 .github/follow-morphe/apk.py verify work/youtube.apk "$VERSION" "$SIGNATURES"
-
-      - name: Check every name Jimaku looks up exists
-        run: python3 .github/follow-morphe/apk.py names work/youtube.apk
 
       - uses: actions/setup-java@v6.1.0
         with:
           distribution: temurin
           java-version: '21'
 
+      - name: Patch a stand-in for YouTube that holds this Morphe release's own code
+        run: |
+          python3 .github/follow-morphe/standin.py work/patches-*.mpp "$VERSION" work/standin.apk
+          java -jar work/morphe-desktop-*-all.jar patch -p bundle/patches-*.mpp \
+            -o work/standin-patched.apk work/standin.apk 2>&1 | sed 's/\x1b\[[0-9;]*m//g' | tee work/standin.log
+          grep -q 'Applied: Jimaku' work/standin.log
+
+      - name: Download YouTube ${{ matrix.version }}
+        id: youtube
+        run: |
+          python3 .github/follow-morphe/apk.py download "$VERSION" work/youtube.apk | tee -a "$GITHUB_OUTPUT"
+          echo "$VERSION" > work/untested.txt
+
+      - name: Say this version goes without the emulator check
+        if: steps.youtube.outputs.available != 'true'
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: untested-${{ matrix.version }}
+          retention-days: 3
+          path: work/untested.txt
+
+      - name: Check it is YouTube ${{ matrix.version }}, signed as Morphe expects
+        if: steps.youtube.outputs.available == 'true'
+        env:
+          SIGNATURES: ${{ needs.check.outputs.signatures }}
+        run: python3 .github/follow-morphe/apk.py verify work/youtube.apk "$VERSION" "$SIGNATURES"
+
+      - name: Check every name Jimaku looks up exists
+        if: steps.youtube.outputs.available == 'true'
+        run: python3 .github/follow-morphe/apk.py names work/youtube.apk
+
       - name: Patch with Morphe's patches and Jimaku
+        if: steps.youtube.outputs.available == 'true'
         run: |
           set -o pipefail
           java -Xmx4g -jar work/morphe-desktop-*-all.jar patch -p work/patches-*.mpp -p bundle/patches-*.mpp \
@@ -141,6 +182,7 @@ jobs:
           ! grep -q 'SEVERE' work/patch.log
 
       - name: Enable KVM
+        if: steps.youtube.outputs.available == 'true'
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
@@ -148,6 +190,7 @@ jobs:
 
       - name: Emulator check
         id: emulator
+        if: steps.youtube.outputs.available == 'true'
         continue-on-error: true
         uses: ReactiveCircus/android-emulator-runner@v2.38.0
         with: &emulator
@@ -184,6 +227,7 @@ jobs:
           retention-days: 3
           path: |
             work/report*.txt
+            work/standin.log
             work/patch.log
             work/logcat*.txt
             work/shots/
@@ -202,10 +246,11 @@ jobs:
       TAG: ${{ needs.check.outputs.tag }}
       DRY_RUN: ${{ needs.check.outputs.dry_run }}
     steps:
+      # A run off main, always dry, takes its own branch.
       # Commit on the newest main: an automatic release carries only the version change, never dev's work.
       - uses: actions/checkout@v7.0.1
         with:
-          ref: main
+          ref: ${{ github.ref }}
           fetch-depth: 0
 
       - name: Check main is what was tested
@@ -218,12 +263,23 @@ jobs:
 
       - name: Take Morphe's targets
         id: update
-        run: python3 .github/follow-morphe/morphe.py update --tag "$TAG" | tee -a "$GITHUB_OUTPUT"
+        env:
+          LIBS: ${{ needs.build.outputs.libs }}
+        run: |
+          [ "$LIBS" = followed ] || KEEP=--keep-libs
+          python3 .github/follow-morphe/morphe.py update --tag "$TAG" ${KEEP:-} | tee -a "$GITHUB_OUTPUT"
+
+      # One folder per version; none when every version was tested.
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          pattern: untested-*
+          path: ${{ runner.temp }}/untested
 
       - name: Commit, push and release
         env:
           CHANGED: ${{ steps.update.outputs.changed }}
           SUBJECT: ${{ steps.update.outputs.subject }}
+          LIBS: ${{ needs.build.outputs.libs }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -233,7 +289,11 @@ jobs:
             echo "Nothing to commit: Morphe $TAG is already followed"
             exit 0
           fi
-          git commit -q -m "$SUBJECT"
+          untested=$(find "$RUNNER_TEMP/untested" -name untested.txt -exec cat {} + 2>/dev/null | sort -rV | paste -sd ' ' || true)
+          body=()
+          [ -z "$untested" ] || body+=(-m "Not checked in the emulator, as APKMirror gave no APK: $untested")
+          [ "$LIBS" = followed ] || body+=(-m "Built with the Morphe libraries it had: Jimaku's code doesn't build with the new ones.")
+          git commit -q -m "$SUBJECT" "${body[@]}"
           git show --stat HEAD
           if [ "$DRY_RUN" = "true" ]; then
             git show HEAD -- patches gradle settings.gradle.kts

@@ -82,6 +82,7 @@ internal object HermesOp {
     const val LOAD_CONST_TRUE = Op.LOAD_CONST_TRUE
     const val LOAD_CONST_FALSE = Op.LOAD_CONST_FALSE
     const val LOAD_CONST_ZERO = Op.LOAD_CONST_ZERO
+    const val CREATE_REG_EXP = Op.CREATE_REG_EXP
     const val UINT_SWITCH = Op.UINT_SWITCH
     const val STRING_SWITCH = Op.STRING_SWITCH
     const val ITERATOR_NEXT = Op.ITERATOR_NEXT

@@ -4,8 +4,10 @@
 
 package app.edbfi.patches.syncforreddit.misc.enableultra
 
+import app.edbfi.behaviour.syncforreddit.ultra.TranslationCredit
 import app.edbfi.patches.shared.hasFlags
 import app.edbfi.patches.shared.isCallTo
+import app.edbfi.patches.shared.prototype
 import app.edbfi.patches.syncforreddit.declaredIn
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.util.getReference
@@ -36,7 +38,7 @@ internal fun purchaseCheckCalledBy(method: Method): MethodReference? {
     if (code.map { it.opcode } != listOf(Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.RETURN)) return null
     val callee = code[0].getReference<MethodReference>() ?: return null
     return callee.takeIf {
-        it.definingClass == method.definingClass && it.name != method.name && it.returnType == "Z" && it.parameterTypes.isEmpty()
+        it.definingClass == method.definingClass && it.name != method.name && it.prototype == "()Z"
     }
 }
 
@@ -73,7 +75,7 @@ internal class SearchIndexFingerprint(searchable: MethodReference) :
 /** The two TranslationHelper methods that end a comment's or a post's translation with Sync's "Translated by Google" badge. */
 internal object TranslationAttributionFingerprint : Fingerprint(
     returnType = "Ljava/lang/String;",
-    strings = listOf("[Translated by Google](translate)"),
+    strings = listOf(TranslationCredit.LINK),
     custom = declaredIn("TranslationHelper.java") { it.hasFlags(AccessFlags.PUBLIC, AccessFlags.STATIC) },
 )
 

@@ -1,24 +1,30 @@
 // What the plugin shows on a message the player sent with reminders: a row of pills inside the
 // message's row, above its text, one per reminder, as the chips above the input named them. A story
 // chat draws each row of its list with EpisodeChatMessage, which gets the row's messages, the
-// versions of one turn, as `messageGroup` (Crack 2.2.12, module 8053). The novel layout then draws
+// versions of one turn, as `messageGroup` (module 8146). The novel layout then draws
 // the row's parts in MessageWrapper, which puts a player's message between two dividers (module
-// 8090) and is not told which message it draws, so the row hands its reminders down in a context.
-// The bubble layout (module 8054) has no MessageWrapper: it draws the message in ChatBubble (module
-// 8084), which reads the same context and gets the pills above the bubble, on the player's side.
+// 8194) and is not told which message it draws, so the row hands its reminders down in a context.
+// The bubble layout (module 8169) has no MessageWrapper: it draws the message in ChatBubble (module
+// 8187), which reads the same context and gets the pills above the bubble, on the player's side.
+// A story event's direction is a row of its own, after the row of the reply it follows: its
+// `messageGroup` is the direction alone, the reply's versions come as `pairedAnswer`, and it is
+// drawn by PlotDirectionMessage (module 8147), in neither MessageWrapper nor ChatBubble. So the
+// reply's row is the one that holds its versions, and a direction's row gets no pill.
 // The pills are read from what the plugin recorded for the chat that is open, so a message copied
 // into a fork shows none.
 // Tapping a pill opens the dialog a chip in the composer opens, with what the message went out with.
 //
-// The row also shows a message as typed while Crack still stores it with its `[기억]` block: from
+// The row also shows a message as typed while Crack still stores it with its `[OOC 기억]` block: from
 // the moment the message is stored until the edit that takes the block out has answered.
 //
 // A reply the continuity check flagged (check/continuity.ts) gets one pill under its text, or under its bubble, while the
 // reply still reads as it was checked. It opens to the sentence and the memory it contradicts, and
 // can be dismissed there. The flag is in memory only, so it is gone after a restart.
 // In a chat that allowed reminders the dialog also repairs the reply: it rerolls it through Crack's
-// own reroll, handleReroll of useEpisodeChatSocketAction (Crack 2.2.12, modules 7986 and 8055),
-// and the reroll is given the flagged memory besides what it recalls (deliver/delivery.ts).
+// own reroll, handleReroll of useEpisodeChatSocketAction (modules 8038 and 8148),
+// and the reroll is given the flagged memory besides what it recalls (deliver/delivery.ts). Crack
+// drops a reroll asked for while it judges or enters a story event, without saying so; the memory
+// then goes with the next reroll.
 import type { App } from '../app.ts';
 import type { Flag } from '../check/continuity.ts';
 import { statement } from '../compose/recall.ts';
@@ -79,7 +85,7 @@ const FLAG_NOTE =
   '판단 모델이 이 문장이 기억과 어긋난다고 보았습니다. 이야기가 실제로 바뀐 것일 수도 있으니 직접 확인해 주세요.';
 const REPAIR_LABEL = '기억 붙여 다시 생성';
 const REPAIR_NOTE = `${REPAIR_LABEL}하면 이 기억을 메시지에 붙여 답변을 다시 생성합니다.`;
-/** Crack's limit of replies to one message, and what its reroll button says past it (Crack 2.2.12, modules 8069 and 8055). */
+/** Crack's limit of replies to one message, and what its reroll button says past it (modules 8162 and 8148). */
 const REPLIES_PER_MESSAGE = 5;
 const TOO_MANY_REPLIES = '리롤 횟수를 초과했습니다';
 
@@ -190,7 +196,10 @@ export function installMessageUi(app: App): () => void {
       // The row also takes what editing and copying start from out of its messages, so they get the typed text too.
       const typed = useSyncExternalStore(
         (onChange) => app.delivery.onChange(onChange),
-        () => (message ? app.delivery.shown(message._id, message.content) : undefined),
+        () =>
+          chatId !== null && message
+            ? app.delivery.shown(chatId, message._id, message.content)
+            : undefined,
       );
       const messageGroup =
         typed !== undefined && Array.isArray(props.messageGroup)

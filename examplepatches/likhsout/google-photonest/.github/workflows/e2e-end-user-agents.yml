@@ -1,0 +1,415 @@
+name: End-User Agent QA
+
+on:
+  pull_request:
+    branches:
+      - main
+      - dev
+  push:
+    branches:
+      - main
+  schedule:
+    - cron: "0 4 * * 3,6"
+  workflow_dispatch:
+    inputs:
+      target_url:
+        description: "Override site URL (leave empty to test staged repo build, or pass live Pages URL)"
+        required: false
+        default: ""
+      run_mode:
+        description: "Persona matrix scope: pr (fast) or full (broader browser/tablet matrix)"
+        type: choice
+        options:
+          - pr
+          - full
+        default: pr
+      enable_llm_explorer:
+        description: "Enable autonomous LLM-driven exploration (uses BYOK key or zero-secret cloud-runner Ollama)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  packages: read
+  pull-requests: write
+
+concurrency:
+  group: e2e-agents-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web-persona-replay:
+    name: Web Persona Replay (Chromium, WebKit, Firefox)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Resolve target URL and start staged preview server if needed
+        id: target
+        env:
+          INPUT_URL: ${{ inputs.target_url }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          echo 'Acquire::Retries "3"; Acquire::http::Timeout "30"; Acquire::https::Timeout "30";' | sudo tee /etc/apt/apt.conf.d/99qa-retries >/dev/null
+          if [ -n "$INPUT_URL" ]; then
+            echo "base_url=${INPUT_URL%/}" >> "$GITHUB_OUTPUT"
+            echo "Using explicit target_url=${INPUT_URL%/}"
+            exit 0
+          fi
+          if [ "$EVENT_NAME" = "schedule" ]; then
+            echo "base_url=https://likhsout.github.io/google-photonest" >> "$GITHUB_OUTPUT"
+            echo "Using live GitHub Pages for scheduled run"
+            exit 0
+          fi
+          bash e2e-cloud/scripts/stage-site.sh _site
+          (node e2e-cloud/scripts/serve-site.mjs _site </dev/null >/tmp/serve-site.log 2>&1 &)
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4173/__health >/dev/null 2>&1; then
+              echo "base_url=http://127.0.0.1:4173" >> "$GITHUB_OUTPUT"
+              echo "Staged preview server healthy at http://127.0.0.1:4173"
+              exit 0
+            fi
+            sleep 0.5
+          done
+          cat /tmp/serve-site.log || true
+          exit 1
+
+      - name: Replay web-agent-testers persona paths across browsers
+        uses: pierridotite/web-agent-testers@v0.2.0
+        env:
+          BASE_URL: ${{ steps.target.outputs.base_url }}
+        with:
+          base-url: ${{ steps.target.outputs.base_url }}
+          tests: e2e-cloud/web-personas/tests
+          browsers: chromium, webkit, firefox
+          comment: "false"
+          artifact-name: web-persona-replay-report
+
+  web-autonomous-agent:
+    name: Web Autonomous Agent & WCAG 2.1 AA Audit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Resolve target URL and install Playwright + axe-core
+        id: setup
+        env:
+          INPUT_URL: ${{ inputs.target_url }}
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_MODE: ${{ inputs.run_mode }}
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          set -euo pipefail
+          echo 'Acquire::Retries "3"; Acquire::http::Timeout "30"; Acquire::https::Timeout "30";' | sudo tee /etc/apt/apt.conf.d/99qa-retries >/dev/null
+          MODE="${INPUT_MODE:-pr}"
+          if [ "$EVENT_NAME" = "schedule" ]; then
+            MODE="full"
+          fi
+          echo "run_mode=${MODE}" >> "$GITHUB_OUTPUT"
+
+          pushd e2e-cloud >/dev/null
+          npm install --no-audit --no-fund
+          if [ "$MODE" = "full" ]; then
+            npx playwright install --with-deps chromium webkit firefox
+          else
+            npx playwright install --with-deps chromium webkit
+          fi
+          popd >/dev/null
+
+          if [ -n "$INPUT_URL" ]; then
+            echo "base_url=${INPUT_URL%/}" >> "$GITHUB_OUTPUT"
+          elif [ "$EVENT_NAME" = "schedule" ]; then
+            echo "base_url=https://likhsout.github.io/google-photonest" >> "$GITHUB_OUTPUT"
+          else
+            bash e2e-cloud/scripts/stage-site.sh _site
+            (node e2e-cloud/scripts/serve-site.mjs _site </dev/null >/tmp/serve-agent-site.log 2>&1 &)
+            for i in $(seq 1 30); do
+              if curl -fsS http://127.0.0.1:4173/__health >/dev/null 2>&1; then
+                echo "base_url=http://127.0.0.1:4173" >> "$GITHUB_OUTPUT"
+                break
+              fi
+              sleep 0.5
+            done
+          fi
+
+      - name: Cache Ollama model (zero-secret cloud LLM fallback)
+        uses: actions/cache@v4
+        with:
+          path: ~/.ollama/models
+          key: ollama-linux-qwen2.5-3b-v1
+
+      - name: Start Cloud-Runner Ollama (when no BYOK LLM secret is set)
+        env:
+          QA_LLM_API_KEY: ${{ secrets.QA_LLM_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -n "${QA_LLM_API_KEY}${OPENAI_API_KEY}${OPENROUTER_API_KEY}${GEMINI_API_KEY}" ]; then
+            echo "BYOK LLM secret detected; skipping cloud-runner Ollama."
+            exit 0
+          fi
+          curl -fsSL --retry 4 --retry-delay 3 --retry-all-errors https://ollama.com/install.sh -o /tmp/ollama-install.sh
+          sh /tmp/ollama-install.sh
+          sudo systemctl stop ollama 2>/dev/null || true
+          export OLLAMA_HOST=127.0.0.1:11434
+          export OLLAMA_MODELS="$HOME/.ollama/models"
+          export OLLAMA_NUM_GPU=0
+          export OLLAMA_MAX_LOADED_MODELS=1
+          export OLLAMA_NUM_PARALLEL=1
+          export OLLAMA_CONTEXT_LENGTH=4096
+          nohup ollama serve >/tmp/ollama.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:11434/api/tags >/dev/null; then break; fi
+            sleep 1
+          done
+          for attempt in 1 2 3; do
+            if ollama pull qwen2.5:3b; then break; fi
+            echo "ollama pull attempt ${attempt} failed; retrying..."
+            sleep 3
+          done
+          echo "OLLAMA_BASE_URL=http://127.0.0.1:11434/v1" >> "$GITHUB_ENV"
+          echo "OLLAMA_MODEL=qwen2.5:3b" >> "$GITHUB_ENV"
+
+      - name: Run autonomous explorer agent and UX/a11y probes
+        id: explore
+        env:
+          BASE_URL: ${{ steps.setup.outputs.base_url }}
+          RUN_MODE: ${{ steps.setup.outputs.run_mode }}
+          ENABLE_LLM_EXPLORER: ${{ (github.event_name != 'workflow_dispatch' || inputs.enable_llm_explorer) && 'true' || 'false' }}
+          QA_LLM_API_KEY: ${{ secrets.QA_LLM_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          QA_LLM_BASE_URL: ${{ vars.QA_LLM_BASE_URL }}
+          QA_LLM_MODEL: ${{ vars.QA_LLM_MODEL }}
+          OUT_DIR: e2e-cloud/out/web-agent
+        run: node e2e-cloud/agents/web-explorer-agent.mjs
+
+      - name: Upload web autonomous agent evidence (screenshots, videos, logs, axe)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-autonomous-agent-evidence
+          path: e2e-cloud/out/web-agent
+          if-no-files-found: warn
+          retention-days: 14
+
+  morphe-bundle-cli-journey:
+    name: Morphe Bundle, CLI & Helper Scripts Journey
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Cache Gradle
+        uses: burrunan/gradle-cache-action@v3
+
+      - name: Build .mpp bundle
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: >-
+          ./gradlew :patches:buildAndroid
+          -Pgpr.user=${{ github.actor }}
+          -Pgpr.key=${{ secrets.GITHUB_TOKEN }}
+
+      - name: Download latest Morphe CLI
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p work
+          python3 - <<'PY'
+          import json, os, urllib.request
+          hdr = {"Authorization": f"Bearer {os.environ['GITHUB_TOKEN']}", "Accept": "application/vnd.github+json"}
+          with urllib.request.urlopen(urllib.request.Request("https://api.github.com/repos/MorpheApp/morphe-desktop/releases/latest", headers=hdr), timeout=30) as r:
+              rel = json.loads(r.read().decode())
+          jar = next((a for a in rel.get("assets", []) if a["name"].endswith(".jar")), None)
+          if not jar:
+              raise SystemExit("No .jar asset found in MorpheApp/morphe-desktop")
+          print("Downloading", rel["tag_name"], jar["name"])
+          with urllib.request.urlopen(urllib.request.Request(jar["browser_download_url"], headers=hdr), timeout=180) as d:
+              with open("work/morphe-cli.jar", "wb") as f:
+                  f.write(d.read())
+          PY
+
+      - name: Run Morphe CLI, catalog & helper script consumer journey
+        env:
+          MORPHE_CLI_JAR: work/morphe-cli.jar
+          OUT_DIR: e2e-cloud/out/morphe
+        run: node e2e-cloud/morphe/test-bundle-consumer.mjs
+
+      - name: Upload Morphe CLI consumer report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: morphe-cli-consumer-report
+          path: e2e-cloud/out/morphe
+          if-no-files-found: warn
+          retention-days: 14
+
+  triage-and-report:
+    name: Triage Findings & Report Gate
+    needs:
+      - web-persona-replay
+      - web-autonomous-agent
+      - morphe-bundle-cli-journey
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Download all surface reports
+        uses: actions/download-artifact@v4
+        with:
+          path: collected-artifacts
+
+      - name: Cache Ollama model (zero-secret cloud LLM fallback)
+        uses: actions/cache@v4
+        with:
+          path: ~/.ollama/models
+          key: ollama-linux-qwen2.5-3b-v1
+
+      - name: Start Cloud-Runner Ollama (when no BYOK LLM secret is set)
+        env:
+          QA_LLM_API_KEY: ${{ secrets.QA_LLM_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -n "${QA_LLM_API_KEY}${OPENAI_API_KEY}${OPENROUTER_API_KEY}${GEMINI_API_KEY}" ]; then
+            echo "BYOK LLM secret detected; skipping cloud-runner Ollama."
+            exit 0
+          fi
+          curl -fsSL --retry 4 --retry-delay 3 --retry-all-errors https://ollama.com/install.sh -o /tmp/ollama-install.sh
+          sh /tmp/ollama-install.sh
+          sudo systemctl stop ollama 2>/dev/null || true
+          export OLLAMA_HOST=127.0.0.1:11434
+          export OLLAMA_MODELS="$HOME/.ollama/models"
+          export OLLAMA_NUM_GPU=0
+          export OLLAMA_MAX_LOADED_MODELS=1
+          export OLLAMA_NUM_PARALLEL=1
+          export OLLAMA_CONTEXT_LENGTH=4096
+          nohup ollama serve >/tmp/ollama.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:11434/api/tags >/dev/null; then break; fi
+            sleep 1
+          done
+          for attempt in 1 2 3; do
+            if ollama pull qwen2.5:3b; then break; fi
+            echo "ollama pull attempt ${attempt} failed; retrying..."
+            sleep 3
+          done
+          echo "OLLAMA_BASE_URL=http://127.0.0.1:11434/v1" >> "$GITHUB_ENV"
+          echo "OLLAMA_MODEL=qwen2.5:3b" >> "$GITHUB_ENV"
+
+      - name: Run Judge Triage & Enforce End-User Quality Gate
+        id: judge
+        continue-on-error: true
+        env:
+          QA_ARTIFACTS_DIR: collected-artifacts
+          TRIAGE_OUT_DIR: e2e-cloud/out/triaged
+          QA_LLM_API_KEY: ${{ secrets.QA_LLM_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          QA_LLM_BASE_URL: ${{ vars.QA_LLM_BASE_URL }}
+          QA_LLM_MODEL: ${{ vars.QA_LLM_MODEL }}
+        run: node e2e-cloud/agents/triage-judge.mjs
+
+      - name: Upload unified triaged report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: end-user-qa-triaged-report
+          path: e2e-cloud/out/triaged
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Post sticky PR comment with triaged QA findings
+        if: always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require("node:fs");
+            const marker = "<!-- gphotos-ultimate-cloud-e2e-qa -->";
+            let body = "Cloud End-User Agent QA completed, but triaged-report.md was not generated.";
+            if (fs.existsSync("e2e-cloud/out/triaged/triaged-report.md")) {
+              body = fs.readFileSync("e2e-cloud/out/triaged/triaged-report.md", "utf8");
+            }
+            const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const fullBody = `${marker}\n${body}\n\n[Workflow run & downloadable evidence artifacts](${runUrl})\n`;
+
+            const { data: comments } = await github.rest.issues.listComments({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              per_page: 100,
+            });
+            const existing = comments.find((c) => c.body && c.body.includes(marker));
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: existing.id,
+                body: fullBody,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                body: fullBody,
+              });
+            }
+
+      - name: Enforce triage gate outcome
+        if: steps.judge.outcome != 'success'
+        run: |
+          echo "::error::End-user agent QA detected failing journeys or high-confidence product bugs. See triaged report above."
+          exit 1

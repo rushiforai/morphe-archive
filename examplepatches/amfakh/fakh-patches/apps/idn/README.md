@@ -28,23 +28,6 @@ Off/On chip pair per feature that was patched in. On shows the thing (a tab, the
 banner) or, for Autoplay, lets it play; Off removes it. A snackbar offers to restart the app, because the changes apply
 on the next start. At least one home tab always stays.
 
-## How the patches work
-
-Every banner is loaded through Google's `AdManagerAdView`, so **Hide ads** skips that request and
-collapses the frame the banner would sit in. The popups are CleverTap in-app campaigns; the patch
-drops them before they are shown. Push notifications use another path and still arrive.
-
-The short movie player reads Developer options together with a root check and shows a "developer
-mode" sheet when the setting is on. **Allow Developer options** makes the app read the setting as
-off; the root check stays.
-
-The app's login token lasts about an hour. On a 401 the app refreshes it, but builds the retry request in the
-background and gives up before it is ready, so the screen shows the error. **Fix server error after idle** makes
-the request wait for that refresh, up to 20 seconds, and then retry once with the new token. A refresh that fails
-still ends in the error, as before.
-
-The installed Play Store app must be uninstalled first: it is signed with another key.
-
 ## Build
 
 See the [repo README](../../README.md).

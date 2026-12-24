@@ -12,6 +12,7 @@ import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.settings.Setting;
 import app.morphe.extension.tiktok.settings.Settings;
 import app.morphe.extension.tiktok.settings.SettingsStatus;
+import app.morphe.extension.tiktok.theme.AmoledThemeForTests;
 
 import android.app.Activity;
 import android.app.Dialog;
@@ -1663,6 +1664,125 @@ public class LivePanelThemeTest {
         assertTrue("and its name stays lit", ink.contains(name));
     }
 
+    /** A daily ranking over a white sheet that holds the list, both as wide as the window. */
+    private RankListDialog ranking(ViewGroup root, android.widget.LinearLayout sheet) {
+        sheet.setOrientation(android.widget.LinearLayout.VERTICAL);
+        GradientDrawable white = new GradientDrawable();
+        white.setColor(Color.WHITE);
+        sheet.setBackground(white);
+        root.addView(sheet, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        RankListDialog daily = new RankListDialog();
+        daily.overlay = OVERLAY;
+        daily.lightOverlay = DARK_OVERLAY;
+        daily.context = dark;
+        daily.view = root;
+        return daily;
+    }
+
+    /** One of the ranking's rows, with its name. */
+    private GradientRow rankingRow(TextView name) {
+        GradientRow row = new GradientRow(dark, new int[] {Color.WHITE, Color.WHITE});
+        row.addView(name);
+        return row;
+    }
+
+    /**
+     * #159 (0.89.0): the ranking's rows came in white and went dark while the list was scrolled. A
+     * list lays out the rows it makes while it scrolls on its own, with no layout pass of the
+     * window, and the fills were only swapped on one. A row the list makes and a row it fills
+     * again are dark by the next frame, with no layout in between.
+     */
+    @Test public void rowsTheRankingMakesWhileScrollingAreDarkWithoutALayout() {
+        Settings.DARK_LIVE_PANELS.save(true);
+        FrameLayout root = new FrameLayout(dark);
+        android.widget.LinearLayout sheet = new android.widget.LinearLayout(dark);
+        RankListDialog daily = ranking(root, sheet);
+        TextView firstName = text(dark, 0xFF161823);
+        GradientRow first = rankingRow(firstName);
+        sheet.addView(first, new android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 60));
+        Dialog shown = dialogWith(root);
+        layOut(root);
+        LivePanelTheme.darkLivePanel(daily, LayoutInflater.from(dark));
+        assertEquals("a row there from the start", LivePanelTheme.DARK_FILL, first.colors[0]);
+
+        // Scrolling: the list makes a row and fills one again, and lays both out itself. The looper
+        // isn't run and nothing dispatches a layout, so the next frame is all the window sees.
+        TextView name = text(dark, 0xFF161823);
+        GradientRow made = rankingRow(name);
+        sheet.addView(made);
+        made.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(60, View.MeasureSpec.EXACTLY));
+        made.layout(0, 60, 1080, 120);
+        first.colors = new int[] {Color.WHITE, Color.WHITE};
+        ReflectionHelpers.callInstanceMethod(root.getViewTreeObserver(), "dispatchOnPreDraw");
+
+        assertEquals("a row the list made while scrolling", LivePanelTheme.DARK_FILL, made.colors[0]);
+        assertEquals("its name is lit over it", Color.WHITE, name.getCurrentTextColor());
+        assertEquals("a row it filled again", LivePanelTheme.DARK_FILL, first.colors[0]);
+        shown.dismiss();
+    }
+
+    /**
+     * #159: with AMOLED dark mode on, the ranking's rows and header are as black as its sheet, and
+     * a tile narrower than the sheet keeps its gray, so it can still be seen. A row that had no
+     * size yet when it was first looked at goes black once it has one. With the switch off the
+     * rows keep the tiles' gray.
+     */
+    @Test public void theRankingsRowsAreBlackWithAmoledDarkModeOn() {
+        Settings.DARK_LIVE_PANELS.save(true);
+        try {
+            for (boolean amoled : new boolean[] {true, false}) {
+                Settings.AMOLED_DARK_MODE.save(amoled);
+                AmoledThemeForTests.use(0xFF000000);
+                FrameLayout root = new FrameLayout(dark);
+                android.widget.LinearLayout sheet = new android.widget.LinearLayout(dark);
+                RankListDialog daily = ranking(root, sheet);
+                FrameLayout header = new FrameLayout(dark);
+                header.setBackground(new ColorDrawable(Color.WHITE));
+                sheet.addView(header, new android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 60));
+                TextView name = text(dark, 0xFF161823);
+                GradientRow row = rankingRow(name);
+                sheet.addView(row, new android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 60));
+                FrameLayout pill = new FrameLayout(dark);
+                pill.setBackground(new ColorDrawable(0xFFF1F1F2));
+                sheet.addView(pill, new android.widget.LinearLayout.LayoutParams(200, 40));
+                layOut(root);
+                LivePanelTheme.darkLivePanel(daily, LayoutInflater.from(dark));
+
+                int across = amoled ? Color.BLACK : LivePanelTheme.DARK_FILL;
+                assertEquals("the sheet, AMOLED " + amoled, Color.BLACK,
+                        ((GradientDrawable) sheet.getBackground()).getColor().getDefaultColor());
+                assertEquals("the header, AMOLED " + amoled, across, ((ColorDrawable) header.getBackground()).getColor());
+                assertEquals("a row, AMOLED " + amoled, across, row.colors[0]);
+                assertEquals("its name", Color.WHITE, name.getCurrentTextColor());
+                assertEquals("a tile on the sheet", LivePanelTheme.DARK_FILL, ((ColorDrawable) pill.getBackground()).getColor());
+
+                TextView lateName = text(dark, 0xFF161823);
+                GradientRow late = rankingRow(lateName);
+                sheet.addView(late);
+                ReflectionHelpers.callInstanceMethod(root.getViewTreeObserver(), "dispatchOnPreDraw");
+                assertEquals("a row with no size yet", LivePanelTheme.DARK_FILL, late.colors[0]);
+                late.layout(0, 160, 1080, 220);
+                ReflectionHelpers.callInstanceMethod(root.getViewTreeObserver(), "dispatchOnPreDraw");
+                assertEquals("the same row once it has one, AMOLED " + amoled, across, late.colors[0]);
+                assertEquals("its name stays lit", Color.WHITE, lateName.getCurrentTextColor());
+            }
+            // A color of its own picked for AMOLED dark mode is the sheet's color too.
+            Settings.AMOLED_DARK_MODE.save(true);
+            AmoledThemeForTests.use(0xFF101820);
+            FrameLayout root = new FrameLayout(dark);
+            android.widget.LinearLayout sheet = new android.widget.LinearLayout(dark);
+            RankListDialog daily = ranking(root, sheet);
+            layOut(root);
+            LivePanelTheme.darkLivePanel(daily, LayoutInflater.from(dark));
+            assertEquals(0xFF101820, ((GradientDrawable) sheet.getBackground()).getColor().getDefaultColor());
+        } finally {
+            AmoledThemeForTests.reset();
+            Settings.AMOLED_DARK_MODE.resetToDefault();
+        }
+    }
+
     private Dialog dialogWith(View content) {
         Dialog dialog = new Dialog(dark);
         dialog.setContentView(content);
@@ -1746,6 +1866,78 @@ public class LivePanelThemeTest {
         assertEquals(LivePanelTheme.DARK_FILL, strip.selected.getColor());
         assertEquals(LivePanelTheme.DARK_FILL, strip.other.getColor());
         assertEquals(LivePanelTheme.DARK_TAB, strip.unselected.getColor());
+    }
+
+    /**
+     * #159: with AMOLED dark mode on, the fan club's card and its tab strip are black like the
+     * other LIVE panels, once they have a width to tell them from a tile by. The panel names no
+     * sheet of its own, so its whole width is what counts.
+     */
+    @Test public void theFanClubsWideFillsAreBlackWithAmoledDarkModeOn() {
+        Settings.DARK_LIVE_PANELS.save(true);
+        try {
+            Settings.AMOLED_DARK_MODE.save(true);
+            AmoledThemeForTests.use(0xFF000000);
+            FrameLayout root = new FrameLayout(dark);
+            CardView card = new CardView(dark);
+            card.setCardBackgroundColor(Color.WHITE);
+            StripView strip = new StripView(dark);
+            card.addView(strip, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 40));
+            CardView tile = new CardView(dark);
+            tile.setCardBackgroundColor(Color.WHITE);
+            card.addView(tile, new FrameLayout.LayoutParams(200, 100));
+            root.addView(card, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 300));
+            FansClubPanel panel = new FansClubPanel();
+            panel.overlay = OVERLAY;
+            panel.dialog = dialogWith(root);
+
+            LivePanelTheme.darkLivePanel(panel, LayoutInflater.from(dark));
+            assertEquals("no size yet", LivePanelTheme.DARK_FILL, card.getCardBackgroundColor().getDefaultColor());
+            layOut(panel.dialog.getWindow().getDecorView());
+            nextFrame(panel.dialog);
+            assertEquals(Color.BLACK, card.getCardBackgroundColor().getDefaultColor());
+            assertEquals("the tab that's open runs into the page", Color.BLACK, strip.selected.getColor());
+            assertEquals(LivePanelTheme.DARK_TAB, strip.unselected.getColor());
+            assertEquals("a tile on it", LivePanelTheme.DARK_FILL, tile.getCardBackgroundColor().getDefaultColor());
+        } finally {
+            AmoledThemeForTests.reset();
+            Settings.AMOLED_DARK_MODE.resetToDefault();
+        }
+    }
+
+    /** On its side, or on a tablet, the fan club stands beside the LIVE in a window it doesn't fill. */
+    @Test public void aFanClubNarrowerThanItsWindowIsBlackWithAmoledDarkModeOnToo() {
+        Settings.DARK_LIVE_PANELS.save(true);
+        try {
+            Settings.AMOLED_DARK_MODE.save(true);
+            AmoledThemeForTests.use(0xFF000000);
+            FrameLayout root = new FrameLayout(dark);
+            FrameLayout box = new FrameLayout(dark);
+            CardView card = new CardView(dark);
+            card.setCardBackgroundColor(Color.WHITE);
+            CardView tile = new CardView(dark);
+            tile.setCardBackgroundColor(Color.WHITE);
+            card.addView(tile, new FrameLayout.LayoutParams(100, 100));
+            FrameLayout.LayoutParams side = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 300);
+            side.leftMargin = 60;
+            box.addView(card, side);
+            root.addView(box, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 300));
+            FansClubPanel panel = new FansClubPanel();
+            panel.overlay = OVERLAY;
+            panel.dialog = dialogWith(root);
+            // The LIVE shows beside the panel, so its window paints nothing itself.
+            panel.dialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+
+            LivePanelTheme.darkLivePanel(panel, LayoutInflater.from(dark));
+            layOut(panel.dialog.getWindow().getDecorView());
+            nextFrame(panel.dialog);
+            assertTrue(card.getWidth() > 0 && card.getWidth() < root.getWidth());
+            assertEquals(Color.BLACK, card.getCardBackgroundColor().getDefaultColor());
+            assertEquals("a tile on it", LivePanelTheme.DARK_FILL, tile.getCardBackgroundColor().getDefaultColor());
+        } finally {
+            AmoledThemeForTests.reset();
+            Settings.AMOLED_DARK_MODE.resetToDefault();
+        }
     }
 
     /**

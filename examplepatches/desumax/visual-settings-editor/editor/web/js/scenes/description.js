@@ -39,7 +39,7 @@ const INFO_PARTS = ["hide_featured_videos_section", "hide_featured_playlists_sec
 // section in its own shape (chapter strip, music row, chips, link rows, channel row at the end).
 SCENES.description = () => {
   const H = (t, extra = "") => `<div style="display:flex;align-items:center;gap:6px;padding:14px 14px 8px"><b style="font-size:15px;flex:1">${t}</b>${extra}</div>`;
-  const strip = items => `<div style="display:flex;gap:8px;padding:0 14px;overflow-x:auto;scrollbar-width:none">${items}</div>`;
+  const strip = items => `<div class="hs7" style="display:flex;gap:8px;padding:0 14px;overflow-x:auto;scrollbar-width:none">${items}</div>`;
   const linkRow = (icon, t, sub) => `<div style="display:flex;gap:12px;align-items:center;padding:6px 14px">${I(icon, "ico", 'style="fill:#aaa;flex:none"')}<div style="min-width:0"><div style="font-size:13px">${t}</div><div class="t2" style="color:#3ea6ff">${sub}</div></div></div>`;
   const btn = t => `<div style="margin:6px 14px 2px"><span class="chip" style="height:32px;background:transparent;border:1px solid #555;width:100%;justify-content:center">${t}</span></div>`;
   const SEC = {
@@ -60,7 +60,7 @@ SCENES.description = () => {
     hide_featured_videos_section: () => H("Featured videos") + strip([1, 2, 5].map(i => `<div style="width:140px;flex:none">${thumb(i, "border-radius:8px")}<div style="font-size:12px;margin-top:4px">${esc(VIDEOS[i].t.slice(0, 32))}…</div></div>`).join("")),
     hide_featured_playlists_section: () => H("Featured playlists") + `<div style="display:flex;gap:10px;padding:0 14px;align-items:center"><div style="width:120px;position:relative;flex:none">${thumb(4, "border-radius:8px")}<span class="dur">${I("plist", "ico", 'style="width:12px;height:12px;vertical-align:-2px"')} 14</span></div><div><div style="font-size:13px">Cabin build</div><div class="t2">Fjord & Timber · Playlist</div></div></div>`,
     hide_featured_channels_section: () => H("Featured channels") + strip([[1, "Slow Rails"], [3, "Darkroom Diaries"], [5, "Pocket Science"]].map(([i, n]) => `<div style="display:grid;justify-items:center;gap:4px;width:84px;flex:none">${av(i, 52)}<div style="font-size:11.5px;text-align:center">${n}</div></div>`).join("")),
-    hide_channel_links_section: () => `<div style="display:flex;gap:8px;padding:6px 14px;overflow-x:auto;scrollbar-width:none">${["Videos", "About", "Instagram", "Patreon"].map(t => `<span class="chip" style="height:32px;flex:none;padding:0 16px;justify-content:center;background:transparent;border:1px solid #555">${t}</span>`).join("")}</div>`,
+    hide_channel_links_section: () => `<div class="hs7" style="display:flex;gap:8px;padding:6px 14px;overflow-x:auto;scrollbar-width:none">${["Videos", "About", "Instagram", "Patreon"].map(t => `<span class="chip" style="height:32px;flex:none;padding:0 16px;justify-content:center;background:transparent;border:1px solid #555">${t}</span>`).join("")}</div>`,
     hide_info_cards_section: () => INFO_PARTS.slice(0, 4).map(k => sec(DESC.find(d => d[0] === k))).join("")
       + `<div style="display:flex;align-items:center;gap:10px;padding:16px 14px 6px;margin-top:10px;border-top:1px solid #333">${av(0, 36)}<div style="flex:1;min-width:0"><div class="t1">${VIDEOS[0].c}</div><div class="t2">412K subscribers</div></div>
         ${C("hide_subscribe_button", `<span class="chip" style="background:#f1f1f1;color:#0f0f0f;height:30px">Subscribe</span>`)}</div>`

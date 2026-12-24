@@ -27,12 +27,13 @@ private const val LOAD_TRUE = 0x910082C0.toInt()
  *
  * `MeState.fromUser` copies that field, and `EntitlementRepository.isPlus` and `showAds` read it, so the Plus screens
  * and the ad slots all follow it. The pattern runs from the pool load of the "isPlus" key to the field store, so
- * `_$AppleMusicAuthFromJson`, which ends the same way for another field, does not match.
+ * `_$AppleMusicAuthFromJson`, which ends the same way for another field, does not match. The field offset in the store
+ * tells it from the other flags, since the pool slots are free.
  */
 private val IS_PLUS_FROM_JSON = listOf(
-    exact("91404f62"), // r2 = "isPlus"
-    exact("f9476042"),
-    exact("9112301e"),
+    free("91404f62", 0xFFC003FF), // r2 = "isPlus"
+    free("f946cc42", 0xFFC003FF),
+    free("d104ec1e", 0xBFC003FF), // the selector of [], added or subtracted
     exact("f87e7abe"),
     exact("d63f03c0"), // json[key]
     exact("aa0003e3"),
@@ -46,8 +47,8 @@ private val IS_PLUS_FROM_JSON = listOf(
     exact("f100fc9f"),
     exact("540000c0"),
     exact("91402b68"),
-    exact("f9400108"),
-    exact("91405363"),
+    free("f9405108", 0xFFC003FF),
+    free("91405363", 0xFFC003FF),
     free("f9408463", 0xFFC003FF), // the pool slot of the bool type, per call site
     free("97fa6993", 0xFC000000), // the type check stub
     exact("f85e83a0"),
@@ -64,8 +65,8 @@ private val IS_PLUS_FROM_JSON = listOf(
  * the server (`PUT v1/me`), so [REPORT_REAL_PLUS] replaces the forced value there.
  */
 private val IS_PLUS_TO_JSON = listOf(
-    exact("91404f70"), // r16 = "isPlus"
-    exact("f9476210"),
+    free("91404f70", 0xFFC003FF), // r16 = "isPlus"
+    free("f946ce10", 0xFFC003FF),
     exact("b8037050"),
     exact("b841b060"), // r0 = user.isPlus
     exact("8b1c8000"), // decompress r0

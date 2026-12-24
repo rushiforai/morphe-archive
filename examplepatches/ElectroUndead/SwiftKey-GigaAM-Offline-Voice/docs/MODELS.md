@@ -1,3 +1,5 @@
+In source builds from 0.7.28, Ukrainian requires the optional **GigaAM Ukrainian** patch. The punctuation indicator reports model capabilities. It does not insert punctuation.
+
 # Models
 
 The patch contains the libraries of two local engines (`sherpa-onnx` and `transcribe.cpp`) that run three offline models. The weight files are downloaded separately from Hugging Face through the SwiftKey settings screen.

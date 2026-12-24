@@ -2,11 +2,11 @@
 // then, and its send button with nothing typed starts auto-play, which would go out before the
 // held message. Both chat products draw their input with ChatInput, whose prohibited state, for a
 // chat the user may not write in, already hides the field and its buttons, blurs the field, and
-// shows one line of text in its place (Crack 2.2.12, module 7183).
+// shows one line of text in its place (module 7185).
 //
 // Pulling the chat list down to generate ("당겨서 자동 진행") starts auto-play the same way, and
 // neither chat list looks at the input's state, so the lock also turns that setting off while it
-// holds. Both lists read it from useGetChatGlobalSetting (Crack 2.2.12, module 7082).
+// holds. Both lists read it from useGetChatGlobalSetting (module 7083).
 //
 // The input is also the one component of ours that renders wherever a chat is open, so the
 // refiner's question about a reply (proposal.tsx) is mounted next to it, and so is what opens

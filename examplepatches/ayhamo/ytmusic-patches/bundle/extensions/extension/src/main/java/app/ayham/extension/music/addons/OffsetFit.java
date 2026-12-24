@@ -347,7 +347,7 @@ public final class OffsetFit {
     public static final double WINDOW_SEC = 12, MIN_WINDOW_FINE_SEC = 4;
 
     /**
-     * Ours (the phone, streaming like BitChord): the addon copy is known only over
+     * Ours (the phone, streaming like upstream): the addon copy is known only over
      * [winSec, winSec + lenSec) of its own time, the window the audition buffered at YouTube's
      * position (ad holds silence elsewhere). The same coarse (±15 s on the envelope) and fine (±20 ms
      * at 4 kHz) stages and 0.8 bars as {@link #fit}, on YouTube's span 1 s inside that window. On the

@@ -2,14 +2,13 @@
 
 package app.edbfi.patches.rifisfun.media.redgifs
 
-import app.edbfi.extension.rifisfun.redgifs.bindings.RedgifsLookup
+import app.edbfi.extension.rifisfun.bindings.Redgifs
 import app.edbfi.patches.rifisfun.RifPatchStrings
 import app.edbfi.patches.rifisfun.rifIsFun
 import app.reseam.patch.Type
 import app.reseam.patch.before
 import app.reseam.patch.classTarget
 import app.reseam.patch.dex.AccessFlags
-import app.reseam.patch.types.MethodRef
 import app.reseam.patch.dex.Opcode
 import app.reseam.patch.dex.fieldRef
 import app.reseam.patch.dex.methodRef
@@ -22,6 +21,7 @@ import app.reseam.patch.patch
 import app.reseam.patch.points
 import app.reseam.patch.redirectTo
 import app.reseam.patch.replace
+import app.reseam.patch.types.MethodRef
 
 // R8 renamed rif's Redgifs lookup, its members, and OkHttp: these match on literals, types and calls.
 
@@ -109,9 +109,6 @@ val fixRedgifs = patch(RifPatchStrings.fixRedgifs) {
             clientToken.method.instructions.any { it.opcode == Opcode.IPUT_BOOLEAN && it.fieldRef == newToken.ref } &&
             issuedToken.ref == newToken.ref
         ) { "The Redgifs lookup no longer keeps the status and new-token flag the token getter uses." }
-        tokenGetter.method
-        // The lookup's User-Agent is rif's own, from its OkHttp client factory.
-        stockUserAgent.instruction
         check(gifPath.method.classDef.superclass == lookup.descriptor) { "Expected rif's Redgifs gif path in a subclass of its lookup." }
         // rif pins api.redgifs.com to keys Redgifs no longer uses. Its host names are scrambled and decoded at run
         // time, so the builder's add filters every host's pins; nothing else in rif calls it.
@@ -127,12 +124,12 @@ val fixRedgifs = patch(RifPatchStrings.fixRedgifs) {
         tokenGetter.replace {
             val status = thisObject.field(lastStatus)
             whenTrue(status) { thisObject.set(newToken, bool(true)) }
-            returnValue(RedgifsLookup.token(status))
+            returnValue(Redgifs.token(status))
         }
         // A temporary token is bound to the User-Agent it was issued to: the lookup sends that one, not Reddit's.
-        stockUserAgent.redirectTo(RedgifsLookup.userAgent)
+        stockUserAgent.redirectTo(Redgifs.userAgent)
         // The API knows gif IDs only in lowercase; rif keeps the case of the link it took one from.
-        gifPath.before { param(0).assign(RedgifsLookup.gifId(param(0))) }
-        add.before { param(1).assign(RedgifsLookup.pins(param(0), param(1))) }
+        gifPath.before { param(0).assign(Redgifs.gifId(param(0))) }
+        add.before { param(1).assign(Redgifs.pins(param(0), param(1))) }
     }
 }

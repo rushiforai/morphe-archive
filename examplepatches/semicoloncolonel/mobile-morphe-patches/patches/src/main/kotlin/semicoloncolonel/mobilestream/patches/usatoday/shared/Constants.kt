@@ -11,6 +11,9 @@ object Constants {
         description = "The USA TODAY news app.",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x009BFF,
-        targets = listOf(AppTarget("8.15.0")),
+        targets = listOf(
+            // No version code: predates the version code rule.
+            AppTarget("8.15.0"),
+        ),
     )
 }

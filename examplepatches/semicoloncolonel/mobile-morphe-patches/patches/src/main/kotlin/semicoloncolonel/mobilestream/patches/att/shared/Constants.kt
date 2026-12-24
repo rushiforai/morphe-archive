@@ -11,6 +11,12 @@ object Constants {
         description = "The myAT&T app.",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x009FDB,
-        targets = listOf(AppTarget(version = "2026.10.2"), AppTarget("2026.11.1", versionCode = 46456), AppTarget("2026.11.2", versionCode = 46524), AppTarget("2026.10.1", versionCode = 46156))
+        targets = listOf(
+            // No version code: predates the version code rule.
+            AppTarget(version = "2026.10.2"),
+            AppTarget("2026.11.1", versionCode = 46456),
+            AppTarget("2026.11.2", versionCode = 46524),
+            AppTarget("2026.10.1", versionCode = 46156),
+        )
     )
 }

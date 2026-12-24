@@ -31,8 +31,8 @@ import app.template.extension.zalo.shared.ZaloEnv;
  *
  * <p>Zalo 26.12.01 already splits the Messages list into "Ưu tiên" (label tab 0) and "Khác" (tab 1)
  * behind its Conversation label feature. While the tab bar is enabled the patch forces that feature on
- * and uses label index 2, for which Zalo's own split returns the whole list, for every tab but Other:
- * All, Unread, Personal, Groups and one tab per Zalo label. That whole list is Focused followed by Other,
+ * and uses label index 2, for which Zalo's own split returns the whole list, for every tab but Focused
+ * and Other: All, Unread, Personal, Groups and one tab per Zalo label. That whole list is Focused followed by Other,
  * so it is put back in one order first. The filtering for those tabs happens here, on the list
  * MessagesView.V6 hands to the adapter (after Zalo applied its own funnel filter, so both apply).
  * The selected tab is kept in our preferences; Zalo keeps the label index (CURRENT_LABEL_INDEX) itself.
@@ -104,6 +104,7 @@ public final class LabelTabs {
     }
 
     public static int labelIndexOf(String tab) {
+        if (LabelTabStore.FOCUSED.equals(tab)) return 0;
         if (LabelTabStore.OTHER.equals(tab)) return 1;
         return EXTRA_INDEX;
     }
@@ -152,7 +153,23 @@ public final class LabelTabs {
         }
     }
 
-    /** End of MessagesView.X7 (updateTabUI): puts the glass bar in place of Zalo's label tabs. */
+    /**
+     * MainTabView.T6 (does Back go to the first label tab instead of leaving Zalo?): Zalo's first tab is
+     * index 0, ours is "All" on {@link #EXTRA_INDEX}, so report that one as 0 or Back would never leave Zalo.
+     */
+    public static int backIndex(int index) {
+        try {
+            Context context = ZaloEnv.appContext(PATCH);
+            if (index != EXTRA_INDEX || context == null || !isEnabled(context)) return index;
+            List<String> visible = load(context).visibleTabs(LabelTags.ids(LabelTags.all()));
+            return LabelTabStore.ALL.equals(selected(context, visible)) ? 0 : index;
+        } catch (RuntimeException | LinkageError failure) {
+            NezumiLog.swallowedOnce(PATCH, TAG, "backIndex failed", failure);
+            return 0;
+        }
+    }
+
+    /** MessagesView.X7 (updateTabUI), before it scrolls the list to the top: puts the glass bar in place of Zalo's label tabs. */
     public static void onTabUi(Object messagesView) {
         try {
             Context context = ZaloEnv.appContext(PATCH);
@@ -307,6 +324,7 @@ public final class LabelTabs {
     private static Map<String, Integer> counts(Context context, List<String> tabs, List all) {
         Map<String, Integer> counts = new HashMap<>();
         if (all == null) return counts;
+        Set<String> focused = tabs.contains(LabelTabStore.FOCUSED) ? labelUids(0) : null;
         Set<String> other = tabs.contains(LabelTabStore.OTHER) ? labelUids(1) : null;
         Map<String, Set<String>> tagMembers = new HashMap<>();
         for (String tab : tabs) {
@@ -323,7 +341,8 @@ public final class LabelTabs {
             for (String tab : tabs) {
                 boolean hit;
                 if (LabelTabStore.ALL.equals(tab) || LabelTabStore.UNREAD.equals(tab)) continue;
-                if (LabelTabStore.OTHER.equals(tab)) hit = other != null && other.contains(uid);
+                if (LabelTabStore.FOCUSED.equals(tab)) hit = focused != null && focused.contains(uid);
+                else if (LabelTabStore.OTHER.equals(tab)) hit = other != null && other.contains(uid);
                 else hit = matches(context, tab, tagMembers.get(tab), uid);
                 if (hit) counts.put(tab, counts.containsKey(tab) ? counts.get(tab) + 1 : 1);
             }

@@ -3,6 +3,7 @@ package semicoloncolonel.mobilestream.patches.hbomax.shared
 import app.morphe.patcher.patch.ApkFileType
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
+import semicoloncolonel.mobilestream.patches.shared.misc.devTarget
 
 private const val PHONE_VERSION = "22.0.0.321"
 
@@ -21,6 +22,7 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x002BE7,
         targets = listOf(
+            devTarget("22.2.1.2", versionCode = 1800030442, minSdk = PHONE_MIN_SDK),
             NEXT_PHONE_TARGET,
             AppTarget(version = PHONE_VERSION, versionCode = 1800026515, minSdk = PHONE_MIN_SDK),
             AppTarget(version = "7.14.0.530", versionCode = 1800025444),
@@ -35,7 +37,7 @@ object Constants {
         description = "The HBO Max phone app.",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x002BE7,
-        targets = listOf(NEXT_PHONE_TARGET, AppTarget(version = PHONE_VERSION, versionCode = 1800026515, minSdk = PHONE_MIN_SDK), AppTarget(version = "7.14.0.530", versionCode = 1800025444))
+        targets = listOf(devTarget("22.2.1.2", versionCode = 1800030442, minSdk = PHONE_MIN_SDK), NEXT_PHONE_TARGET, AppTarget(version = PHONE_VERSION, versionCode = 1800026515, minSdk = PHONE_MIN_SDK), AppTarget(version = "7.14.0.530", versionCode = 1800025444))
     )
 
     // The package name the Play Store installs (checked 2026-11-08).
@@ -46,6 +48,7 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x002BE7,
         targets = listOf(
+            devTarget("22.2.1.2", versionCode = 1800030442, minSdk = PHONE_MIN_SDK),
             NEXT_PHONE_TARGET,
             AppTarget(version = PHONE_VERSION, versionCode = 1800026515, minSdk = PHONE_MIN_SDK),
         )
@@ -59,6 +62,6 @@ object Constants {
         description = "The HBO Max phone app as the Play Store installs it (version $PHONE_VERSION).",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x002BE7,
-        targets = listOf(NEXT_PHONE_TARGET, AppTarget(version = PHONE_VERSION, versionCode = 1800026515, minSdk = PHONE_MIN_SDK))
+        targets = listOf(devTarget("22.2.1.2", versionCode = 1800030442, minSdk = PHONE_MIN_SDK), NEXT_PHONE_TARGET, AppTarget(version = PHONE_VERSION, versionCode = 1800026515, minSdk = PHONE_MIN_SDK))
     )
 }

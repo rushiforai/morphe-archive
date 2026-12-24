@@ -108,17 +108,20 @@ on:
       - '.github/scripts/prepare-v2.5.5-mpp.sh'
       - '.github/scripts/prepare-v2.6.0-mpp.sh'
       - '.github/scripts/prepare-v2.6.1-mpp.sh'
+      - '.github/scripts/prepare-v2.6.2-mpp.sh'
       - '.github/release-notes/v2.6.0.md'
       - '.github/release-notes/v2.6.1.md'
+      - '.github/release-notes/v2.6.2.md'
       - 'porting/revisions/v2.6.0-release/**'
       - 'porting/revisions/v2.6.1-release/**'
+      - 'porting/revisions/v2.6.2-release/**'
       - '.github/scripts/prepare-v2.5.6-mpp.sh'
       - '.github/release-notes/v2.5.5.md'
       - '.github/release-notes/v2.5.6.md'
       - 'porting/revisions/v2.5.5-release/**'
       - 'porting/revisions/v2.5.6-release/**'
   push:
-    branches: [main]
+    branches: [main, release/v2.6.2-prep]
     paths:
       - '.releaserc'
       - '.github/scripts/verify-release-mpp.py'
@@ -224,10 +227,13 @@ on:
       - '.github/scripts/prepare-v2.5.5-mpp.sh'
       - '.github/scripts/prepare-v2.6.0-mpp.sh'
       - '.github/scripts/prepare-v2.6.1-mpp.sh'
+      - '.github/scripts/prepare-v2.6.2-mpp.sh'
       - '.github/release-notes/v2.6.0.md'
       - '.github/release-notes/v2.6.1.md'
+      - '.github/release-notes/v2.6.2.md'
       - 'porting/revisions/v2.6.0-release/**'
       - 'porting/revisions/v2.6.1-release/**'
+      - 'porting/revisions/v2.6.2-release/**'
       - '.github/scripts/prepare-v2.5.6-mpp.sh'
       - '.github/release-notes/v2.5.5.md'
       - '.github/release-notes/v2.5.6.md'
@@ -280,7 +286,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]6[.]1[[:space:]]*$' gradle.properties; then
+          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]6[.]2[[:space:]]*$' gradle.properties; then
+            bash -n .github/scripts/prepare-v2.6.2-mpp.sh
+            python3 -m py_compile porting/revisions/v2.6.2-release/build.py porting/revisions/v2.6.2-release/online-metadata.py
+            if [[ "$GITHUB_REF" == refs/heads/main || "$GITHUB_REF" == refs/heads/release/v2.6.2-prep ]]; then
+              NICOID_OFFICIAL_RELEASE_APPROVED=VERIFY bash .github/scripts/prepare-v2.6.2-mpp.sh
+            fi
+          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]6[.]1[[:space:]]*$' gradle.properties; then
             bash -n .github/scripts/prepare-v2.6.1-mpp.sh
             python3 -m py_compile porting/revisions/v2.6.1-release/reconstruct.py porting/revisions/v2.6.1-release/online-metadata.py
             if [[ "$GITHUB_REF" == refs/heads/main ]]; then

@@ -11,6 +11,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import id.ikuradachi.patches.crunchyroll.shared.Constants.COMPATIBILITY_CRUNCHYROLL
+import id.ikuradachi.patches.crunchyroll.shared.findFreeLowRegister
 
 private const val SWIPE_HELPER_CLASS = "Lid/ikuradachi/onmitsu/extension/crunchyroll/SwipeGestureHelper;"
 private const val MASK_BRIGHTNESS = 1
@@ -158,16 +159,26 @@ val playerGesturesPatch = bytecodePatch(
             check(layoutReg in 0..15) {
                 "Layout register out of range in u10.c0.onTouch: v$layoutReg"
             }
+            val p2Reg = onTouchImpl.registerCount - 1
+            check(p2Reg in 0..15) {
+                "MotionEvent register p2 out of range in onTouch: v$p2Reg"
+            }
             val insertIdx = igetMatch.index + 1
             val resumeInstr = onTouchImpl.instructions[insertIdx]
+            val scratchReg = findFreeLowRegister(
+                instructions = onTouchImpl.instructions,
+                fromIndex = insertIdx,
+                localRegisterLimit = onTouchImpl.registerCount - 3,
+                protectedRegs = setOf(layoutReg),
+            )
             onTouchMethod.addInstructionsWithLabels(
                 insertIdx,
                 """
                     invoke-static {v$layoutReg, p2}, $SWIPE_HELPER_CLASS->onTouch(Landroid/view/ViewGroup;Landroid/view/MotionEvent;)Z
-                    move-result v0
-                    if-eqz v0, :normal_touch
-                    const/4 v0, 0x1
-                    return v0
+                    move-result v$scratchReg
+                    if-eqz v$scratchReg, :normal_touch
+                    const/4 v$scratchReg, 0x1
+                    return v$scratchReg
                 """.trimIndent(),
                 ExternalLabel("normal_touch", resumeInstr),
             )

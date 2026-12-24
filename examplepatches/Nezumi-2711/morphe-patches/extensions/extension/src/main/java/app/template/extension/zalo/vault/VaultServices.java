@@ -51,6 +51,9 @@ final class VaultServices {
     /** The chat-database catch-up scan (VaultBackfill); its thread starts only when a scan is scheduled. */
     static final ScheduledExecutorService BACKFILL = Executors.newSingleThreadScheduledExecutor(named("zvault-backfill"));
 
+    /** Listing, looking into and deleting what is in the bucket ({@link VaultCatalog}); one at a time. */
+    static final ExecutorService CATALOG = Executors.newSingleThreadExecutor(named("zvault-catalog"));
+
     /** "owner|gid" to whether it is in the uploaded table; bounded LRU in front of SQLite. */
     private static final Map<String, Boolean> VAULTED = Collections.synchronizedMap(
         new LinkedHashMap<String, Boolean>(256, 0.75f, true) {
@@ -164,6 +167,10 @@ final class VaultServices {
 
     static void rememberVaulted(String owner, String gid) {
         VAULTED.put(key(owner, gid), true);
+    }
+
+    static void forgetVaulted(String owner, String gid) {
+        VAULTED.remove(key(owner, gid));
     }
 
     /** Wi-Fi or Ethernet, judged by the active network's transports. */

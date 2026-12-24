@@ -1,5 +1,5 @@
 # Muse 21 MC Debug menu helper. Only called from the
-# surgically patched LX/0Ht builder / LX/17a click handler.
+# surgically patched LX/0Hd builder / LX/1H4 click handler.
 .class public final Lcom/facebook/aura/settings/internal/mcdebug/JsonMenuHelper;
 .super Ljava/lang/Object;
 .source ""
@@ -22,12 +22,12 @@
     const/4 v9, 0x0
     const/4 v10, 0x1
     const/4 v11, 0x0
-    sget-object v12, LX/2Uh;->A00:LX/2Um;
+    sget-object v12, LX/3du;->A00:LX/3dv;
     const/4 v13, 0x1
     const/4 v14, 0x1
     const/4 v15, 0x0
     const/16 v16, 0x0
-    invoke-direct/range {v0 .. v16}, LX/0Ql;-><init>(ILjava/lang/String;Ljava/lang/String;LX/2Y1;LX/3Eb;LX/2Y1;ZZZZZLX/2Uh;IILX/2Y1;Ljava/lang/String;)V
+    invoke-direct/range {v0 .. v16}, LX/0Ql;-><init>(ILjava/lang/String;Ljava/lang/String;LX/314;LX/CoB;LX/314;ZZZZZLX/3du;IILX/314;Ljava/lang/String;)V
     return-object v0
 .end method
 .method public static addItems([LX/0Ql;)[LX/0Ql;

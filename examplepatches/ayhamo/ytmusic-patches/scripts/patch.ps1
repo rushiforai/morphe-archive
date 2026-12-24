@@ -7,6 +7,8 @@
 #   The 5 universal patches (Clone app, Change installer source, Override certificate pinning,
 #   Spoof signature, Disable Play Store updates) stay off, as they are by default.
 # - Our bundle: its defaults.
+# Needs: Morphe's .mpp in work/bundles (its GitHub release), ours next to it (build-bundle.ps1) and the
+# XAPK in work/apk; docker/verify-xapk.sh prints a new XAPK's signing certificates.
 # Signing: Morphe's default shared keystore in work/morphe-data (alias/password "Morphe", same as Manager),
 # so every build installs over the previous one.
 param(
@@ -30,6 +32,6 @@ docker run --rm -v "${work}:/w" -v "${work}\morphe-data:/opt/tools/morphe-data" 
 if ($LASTEXITCODE -ne 0) { throw "Patching failed (see work\out\result.json)" }
 
 if ($Install) {
-    & "D:\Programs\LDPlayer\LDPlayer14\adb.exe" install -r "$work\out\ytm-patched.apk"
+    & "D:\Programs\LDPlayer\LDPlayer14\adb.exe" -s emulator-5558 install -r "$work\out\ytm-patched.apk"
     if ($LASTEXITCODE -ne 0) { throw "adb install failed" }
 }

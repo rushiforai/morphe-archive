@@ -16,12 +16,10 @@ import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
-import java.util.Locale;
 import java.util.WeakHashMap;
 
 /**
- * Sleep timer with smooth player fade-out and EN/RU localization.
- * All timer scheduling runs on the main looper.
+ * Sleep timer with smooth player fade-out and XML-driven localization (English inline fallback).
  */
 public final class SleepTimer {
     private static final String TAG = "SleepTimer";
@@ -52,30 +50,20 @@ public final class SleepTimer {
         applyVolume(1.0f);
     };
 
-    static boolean isRussian(Context context) {
-        if (context != null) {
-            try {
-                Locale loc = context.getResources().getConfiguration().getLocales().get(0);
-                if (loc != null) {
-                    return "ru".equalsIgnoreCase(loc.getLanguage());
-                }
-            } catch (Throwable ignored) {
-            }
-        }
-        return "ru".equalsIgnoreCase(Locale.getDefault().getLanguage());
-    }
-
     public static void showDialog(Context context) {
-        boolean ru = isRussian(context);
-        String[] labels = ru
-                ? new String[]{"15 минут", "30 минут", "45 минут", "60 минут", "Отключить таймер"}
-                : new String[]{"15 min", "30 min", "45 min", "60 min", "Turn off timer"};
+        PatchStrings.init(context);
         int[] minutes = {15, 30, 45, 60, 0};
-        String title = ru ? "Таймер сна" : "Sleep timer";
+        String[] labels = {
+                PatchStrings.fmt(context, "morphe_sleep_timer_min_item_fmt", "%1$d min", 15),
+                PatchStrings.fmt(context, "morphe_sleep_timer_min_item_fmt", "%1$d min", 30),
+                PatchStrings.fmt(context, "morphe_sleep_timer_min_item_fmt", "%1$d min", 45),
+                PatchStrings.fmt(context, "morphe_sleep_timer_min_item_fmt", "%1$d min", 60),
+                PatchStrings.get(context, "morphe_sleep_timer_turn_off", "Turn off timer")
+        };
         long left = remainingMinutes();
-        if (left > 0) {
-            title += ru ? (" (осталось " + left + " мин.)") : (" (" + left + " min left)");
-        }
+        String title = left > 0
+                ? PatchStrings.fmt(context, "morphe_sleep_timer_left_fmt", "Sleep timer (%1$d min left)", left)
+                : PatchStrings.get(context, "morphe_sleep_timer", "Sleep timer");
         try {
             new AlertDialog.Builder(context)
                     .setTitle(title)
@@ -124,7 +112,7 @@ public final class SleepTimer {
     }
 
     private static void set(Context app, int minutes) {
-        boolean ru = isRussian(app);
+        PatchStrings.init(app);
         boolean wasRunning = pending != null;
         if (wasRunning) HANDLER.removeCallbacks(pending);
         HANDLER.removeCallbacks(FADE_TICK);
@@ -135,8 +123,8 @@ public final class SleepTimer {
         if (minutes == 0) {
             applyVolume(1.0f);
             String msg = wasRunning
-                    ? (ru ? "Таймер сна отключён" : "Sleep timer turned off")
-                    : (ru ? "Таймер сна не был запущен" : "Sleep timer was not running");
+                    ? PatchStrings.get(app, "morphe_sleep_timer_stopped", "Sleep timer turned off")
+                    : PatchStrings.get(app, "morphe_sleep_timer_not_running", "Sleep timer was not running");
             Toast.makeText(app, msg, Toast.LENGTH_SHORT).show();
             return;
         }
@@ -149,9 +137,7 @@ public final class SleepTimer {
         HANDLER.postDelayed(pending, delay);
         scheduleFadeCheck(app);
 
-        String msg = ru
-                ? ("Музыка остановится через " + minutes + " мин.")
-                : ("Music will stop in " + minutes + " min.");
+        String msg = PatchStrings.fmt(app, "morphe_sleep_timer_started_fmt", "Music will stop in %1$d min.", minutes);
         Toast.makeText(app, msg, Toast.LENGTH_SHORT).show();
     }
 
@@ -204,7 +190,6 @@ public final class SleepTimer {
 
         fadingNow = true;
         float t = Math.max(0f, Math.min(1f, (float) left / Math.max(1L, fadeWindowMs)));
-        // Squared gain curve feels smooth and natural to human hearing.
         applyVolume(t * t);
         if (left > 0L) {
             HANDLER.postDelayed(FADE_TICK, Math.min(FADE_TICK_MS, left));
@@ -255,20 +240,16 @@ public final class SleepTimer {
 
     public static void start(Context context, int minutes) {
         if (context == null || minutes <= 0) return;
-        set(context.getApplicationContext(), minutes);
+        set(context, minutes);
     }
 
     public static void stop(Context context) {
         if (context == null) return;
-        set(context.getApplicationContext(), 0);
+        set(context, 0);
     }
 
-    /**
-     * Adds minutes to a running timer and restores full volume if a fade-out was already running.
-     */
     public static void extend(Context context, int minutes) {
         if (context == null || minutes <= 0 || pending == null) return;
-        Context app = context.getApplicationContext();
         long left = Math.max(0, endAtUptime - SystemClock.uptimeMillis());
         long delay = left + minutes * 60_000L;
         HANDLER.removeCallbacks(pending);
@@ -276,12 +257,10 @@ public final class SleepTimer {
         HANDLER.removeCallbacks(RESTORE_VOLUME_TASK);
         totalDurationMs = delay;
         endAtUptime = SystemClock.uptimeMillis() + delay;
-        pending = () -> onTimerFinished(app);
+        pending = () -> onTimerFinished(context.getApplicationContext());
         HANDLER.postDelayed(pending, delay);
-        scheduleFadeCheck(app);
+        scheduleFadeCheck(context);
     }
-
-    // ---- Bytecode hooks (BaseExoPlayer & MediaService) ------------------------------------
 
     public static void onPlayerActive(Object baseExoPlayer) {
         if (baseExoPlayer == null) return;

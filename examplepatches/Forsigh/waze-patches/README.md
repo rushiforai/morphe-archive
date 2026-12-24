@@ -1,6 +1,6 @@
 # 🧩 Forsigh Waze Patches
 
-Patches for Waze (`com.waze`), built for Morphe Manager. You get a settings panel inside Waze, map themes, speed cameras, the Driving assistant, Android Auto changes and a bunch of smaller fixes.
+Patches for Waze 5.30.0.0 (`com.waze`), built for Morphe Manager. You get a settings panel inside Waze, map themes, speed cameras, the Driving assistant, Android Auto changes and a bunch of smaller fixes.
 
 ## ➕ Add to Morphe
 
@@ -12,30 +12,18 @@ Or add it by hand: open Morphe Manager, go to patch sources, tap **+**, pick **R
 
 You need Morphe Manager 2.11.0 or newer. The bundle is built with Morphe patcher 2.9.0.
 
-Uninstall the Play Store copy of Waze first. The patched build is signed with a different key. On Android Auto, Waze sometimes refuses to show up; installing with Morphe Manager's **Install as Play Store** option handles that, and KingInstaller works too.
-
-`0.30.79` is the current stable build. `0.30.80-dev.6` is the current pre-release on the `dev` branch; it only shows up if you turn on *Pre-release patches* in Morphe Manager. Waze 5.29.5.0 is the stable target. Waze 5.30.0.0 is experimental: turn on *Experimental app versions* for the source to see it.
-
-The current pre-release, [0.30.80-dev.6](https://github.com/Forsigh/waze-patches/releases/tag/v0.30.80-dev.6), has 48 patches and adds Average speed zone bar on phone and Android Auto, No Google Assistant and No AI reporting (switches in Forsigh Patches under Privacy, restart to apply; classic voice search and manual reports still work), and Speed cameras everywhere. It also brings PR [#65](https://github.com/Forsigh/waze-patches/pull/65) from Raitofod: the one-tap fuel planner on the map, E85, background camera alerts while navigating, a 30-minute Keep Waze alive default on the phone, and safer convoys with directional arrows for members. Convoy codes changed in #65, so everyone in a convoy needs this build together. The table below is the pre-release list; [stable 0.30.79](https://github.com/Forsigh/waze-patches/releases/tag/v0.30.79) on main has 42.
-
-This is GPLv3 and not affiliated with Waze. 25 of the 48 patches start switched off; that's deliberate. Turn on what you actually use. The list below shows what defaults to on.
-
-## 🎯 Which Waze build
-
-Waze 5.29.5.0 is the stable target. Waze 5.30.0.0 is experimental and sits behind *Experimental app versions*. A patch that only works on one of them is skipped on the other.
-
 ## 🩹 Patches
 
 <!-- PATCHES_START EXPANDED -->
-> **[v0.30.80-dev.6](https://github.com/Forsigh/waze-patches/releases/tag/v0.30.80-dev.6)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;48 patches total
+> **[v0.30.80](https://github.com/Forsigh/waze-patches/releases/tag/v0.30.80)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;48 patches total
 <details open>
 <summary>📦 Waze&nbsp;&nbsp;•&nbsp;&nbsp;48 patches</summary>
 <br>
 
 **🎯 Supported versions:**
 
-| 5.29.5.0 | 🧪&nbsp;5.30.0.0 |
-| :---: | :---: |
+| 5.30.0.0 |
+| :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
@@ -56,7 +44,7 @@ Waze 5.29.5.0 is the stable target. Waze 5.30.0.0 is experimental and sits behin
 | **Enable police & enforcement alerts** | Turns police and enforcement alerts on. |  |
 | **Extra map info** | Adds switches for the compass and for toll prices on routes. | • Always show compass<br>• Toll price on route |
 | **Forsigh Waze Settings** | Adds the Forsigh Patches menu to Waze's own Settings. |  |
-| **🧪 Google Maps traffic** | Shows Google Maps live traffic on Waze's map (Waze 5.30, experimental). |  |
+| **Google Maps traffic** | Shows Google Maps live traffic on Waze's map (Waze 5.30, experimental). |  |
 | **Hide car info button** | Hides the blue Car info button on the car map. |  |
 | **Hide recent destinations** | Adds a switch to hide recent destinations. Waze still stores them. |  |
 | **Instrument cluster support** | Shows the map and alerts on the car's cluster screen. | • Light-commercial-vehicle mode (LCV) |
@@ -78,7 +66,7 @@ Waze 5.29.5.0 is the stable target. Waze 5.30.0.0 is experimental and sits behin
 | **Skip sign-in** | Starts as a guest, straight to the map. |  |
 | **Smoother Android Auto map** | Smooths map movement on Android Auto. |  |
 | **Speed cameras** | Shows fixed speed cameras from Radarbot, on the phone and Android Auto. |  |
-| **Speed cameras everywhere** | Turns on Waze's danger-zone layer and extra camera alert flags and runs our Speed cameras feed for exact camera pins and alerts where Waze only sends zones. Switch in Forsigh Patches (starts off; check local law). |  |
+| **Speed cameras everywhere** | Turns on Waze's danger-zone layer and runs our Speed cameras feed for exact camera pins and alerts where Waze only sends zones. Switch in Forsigh Patches (starts off; check local law). |  |
 | **Speed limits** | Keeps the limit sign on screen, warns when the limit drops and lets you report it. | • Sign always shown<br>• Limit-drop warnings<br>• Report the speed limit<br>• Sign style |
 | **Speedometer & limit sign** | Changes the size of the speedometer and limit sign, and keeps them visible. | • Always show speedometer<br>• Speedometer size<br>• Speed limit sign size |
 | **Stop signs on the map** | Shows OpenStreetMap stop signs on the map, offline. |  |
@@ -88,9 +76,8 @@ Waze 5.29.5.0 is the stable target. Waze 5.30.0.0 is experimental and sits behin
 | **Unlock driver moods** | Unlocks all moods on the device. | • Keep my mood after a restart |
 | **YouTube Music as a Waze audio partner** | Lets Morphe and stock YouTube Music play through Waze's audio player. |  |
 
-🧪 next to a patch name = only runs on an experimental Waze version. 🧪 in Supported versions = that Waze version is experimental (turn on Experimental app versions for the source).
-
 </details>
+
 <!-- PATCHES_END -->
 
 ## 🛠️ Building locally
@@ -108,7 +95,7 @@ Most of these patches started from someone else's work:
 - The **YouTube Music audio partner** patch comes from [Loupric/morphe-waze-music-patch](https://github.com/Loupric/morphe-waze-music-patch) (GPLv3). I extended it so it forces Waze's audio-extension switches rather than waiting on Waze's server flags.
 - **Unlock driver moods** and the resource refresh come from [aaayd/waze-custom-patches](https://github.com/aaayd/waze-custom-patches) (GPLv3).
 - **Disable Play Store updates** was adapted from [MorpheApp/morphe-patches](https://github.com/MorpheApp/morphe-patches) (GPLv3).
-- The in-app settings panel, audio apps, alert distances, speed cameras, map camera icons, Driving assistant, readably sized Picture-in-picture, road-feedback radar alerts, police controls and streamed stop-sign fetch come from pull requests by [@Raitofod](https://github.com/Raitofod) ([#30](https://github.com/Forsigh/waze-patches/pull/30), [#38](https://github.com/Forsigh/waze-patches/pull/38), [#39](https://github.com/Forsigh/waze-patches/pull/39), [#41](https://github.com/Forsigh/waze-patches/pull/41), [#50](https://github.com/Forsigh/waze-patches/pull/50), [#60](https://github.com/Forsigh/waze-patches/pull/60), [#63](https://github.com/Forsigh/waze-patches/pull/63), [#65](https://github.com/Forsigh/waze-patches/pull/65)). I moved them onto the in-app panel instead of their separate Mod settings page.
+- The in-app settings panel, audio apps, alert distances, speed cameras, map camera icons, Driving assistant, readably sized Picture-in-picture, road-feedback radar alerts, police controls and streamed stop-sign fetch come from pull requests by [@Raitofod](https://github.com/Raitofod) ([#30](https://github.com/Forsigh/waze-patches/pull/30), [#38](https://github.com/Forsigh/waze-patches/pull/38), [#39](https://github.com/Forsigh/waze-patches/pull/39), [#41](https://github.com/Forsigh/waze-patches/pull/41), [#50](https://github.com/Forsigh/waze-patches/pull/50), [#60](https://github.com/Forsigh/waze-patches/pull/60), [#65](https://github.com/Forsigh/waze-patches/pull/65), [#67](https://github.com/Forsigh/waze-patches/pull/67)). I moved them onto the in-app panel instead of their separate Mod settings page.
 - The speed-limit sign style, report speed limit, phone side of Keep Waze alive, and extra keys in Remove ads, police alerts and Alert distances come from [bearinmindcat/morphe-patches](https://github.com/bearinmindcat/morphe-patches) (GPLv3). The hook ideas, key names and AA pill seam behind **No Google Assistant**, **No AI reporting**, **Average speed zone bar** and **Speed cameras everywhere** were also cross-checked against their v2.10.6 (GPLv3); those four rows are our own code, switches and layout, and all four appear in **Forsigh Patches**.
 - The Google Maps traffic overlay comes from [ShindouAris/morphe-patches](https://github.com/ShindouAris/morphe-patches) (GPLv3).
 

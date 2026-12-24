@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (.gitlab-ci.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "patches": [
     {
       "name": "Block telemetry & tracking",
@@ -188,6 +188,33 @@
           "targets": [
             {
               "version": "1.6.0.9",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ads",
+      "description": "Removes all ads in Codewords 4.12: the main-screen and puzzle-list banners, full-screen interstitials between games and app-open ads. Makes the app report the \"remove_all_ads\" purchase as owned, which is the state its ad manager checks before loading or showing any ad.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "net.lrstudios.codewords",
+          "name": "Codewords",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#214677",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.12",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -423,6 +450,33 @@
     },
     {
       "name": "True black OLED",
+      "description": "Adds a \"True Black OLED\" theme to Settings → Theme: the app's dark Nightlife theme with pure black (#000000) window, main-screen, puzzle and letter-pad backgrounds and light text instead of dark purple/white, for OLED screens. Select it in Settings → Theme; it applies immediately like the built-in themes.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "net.lrstudios.codewords",
+          "name": "Codewords",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#214677",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.12",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "True black OLED",
       "description": "Uses pure black (#000000) as the window background instead of the Holo theme gradient, so pages that do not paint their own background (such as the first-launch info page) are fully black on OLED screens. The main and board pages already use pure black from the app's dark theme.",
       "default": true,
       "category": null,
@@ -600,6 +654,33 @@
           "targets": [
             {
               "version": "40.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock all puzzles",
+      "description": "Unlocks all 7,100 puzzles in Codewords 4.12 (Volumes 1-4, including every extension pack). The first pack of each volume is free and bundled with the app; the remaining packs are in-app purchases whose puzzle data is downloaded from the developer's public pack server when first opened, so this makes the app treat every pack as purchased and the downloads proceed as normal.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "net.lrstudios.codewords",
+          "name": "Codewords",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#214677",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.12",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

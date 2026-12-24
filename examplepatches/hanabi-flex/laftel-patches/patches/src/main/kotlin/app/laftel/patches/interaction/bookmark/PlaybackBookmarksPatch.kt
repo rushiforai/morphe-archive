@@ -29,11 +29,10 @@ val playbackBookmarksPatch = patch(
         "짧게 누르면 지금 위치를 추가하고 길게 누르면 마지막으로 추가한 북마크를 지웁니다. " +
         "가로 전체 화면 위쪽(자막 버튼 왼쪽)의 스위치로 버튼을 켜고 끕니다. " +
         "북마크는 에피소드마다 따로 저장되고 세로 플레이어의 에피소드 목록 아래에 보입니다. " +
-        "누르면 그 위치로 이동하고, 길게 누르면 그 위치로 이동한 뒤 모먼트 만들기를 엽니다. " +
+        "누르면 그 위치로 이동합니다. 모먼트 만들기가 있는 3.124.0에서는 길게 누르면 그 위치에서 모먼트 만들기를 열고, " +
         "모먼트 만들기 화면에도 북마크를 보여 줍니다. 패치 설정에서 JSON으로 백업하고 복원할 수 있습니다. " +
         "패치 설정 항목이 덮어쓰이지 않도록 라프텔 앱 내부 업데이트(CodePush)를 끕니다. Play 스토어 업데이트와는 관계없습니다.",
-    // Off by default: draws over the app's player and taps its moment button for you.
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_LAFTEL)
     dependsOn(sharedExtensionPatch, playerOverlayPatch, momentEditorHookPatch, patchSettingsPatch)

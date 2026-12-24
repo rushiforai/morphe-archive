@@ -32,6 +32,15 @@ public class PlaylistSearchRequestTest {
               {"messageRenderer": {}}
             ], "continuations": [{"nextContinuationData": {"continuation": "next"}}]}""";
 
+    @Test
+    public void membershipKeepsEntryIdsAcrossPagesAndSkipsDeletedRows() throws JSONException {
+        var ids = new java.util.HashMap<String, String>();
+        PlaylistSearchRequest.collectIds(new JSONObject(PAGE), ids);
+        PlaylistSearchRequest.collectIds(new JSONObject("""
+                {"contents":[{"playlistVideoRenderer":{"videoId":"c","setVideoId":"row-c"}}]}"""), ids);
+        assertEquals(java.util.Map.of("a", "", "b", "", "c", "row-c"), ids);
+    }
+
     private static String matchingIds(List<Video> videos, String query) {
         return PlaylistSearchRequest.matches(videos, ChannelUploadsRequest.normalizedWords(query)).stream()
                 .map(result -> result.videoId)

@@ -12,6 +12,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import id.ikuradachi.patches.crunchyroll.shared.Constants.COMPATIBILITY_CRUNCHYROLL
+import id.ikuradachi.patches.crunchyroll.shared.findFreeLowRegister
 
 private const val REMAINING_TIME_HELPER_CLASS =
     "Lid/ikuradachi/onmitsu/extension/crunchyroll/RemainingTimeHelper;"
@@ -121,17 +122,23 @@ val remainingTimePatch = bytecodePatch(
             ?.let { (instructions[it] as ReferenceInstruction).reference as FieldReference }
             ?: error("Failed to locate duration int field in n10.j.w5")
 
-        val scratchReg = (0..15).first { r ->
-            r != viewReg && r != formatterReg && r != textReg && r < 5
-        }
+        val p0Reg = updateImpl.registerCount - 2
+        val p1Reg = updateImpl.registerCount - 1
         check(
-            viewReg in 0..15 &&
+            p0Reg in 0..15 &&
+                p1Reg in 0..15 &&
+                viewReg in 0..15 &&
                 formatterReg in 0..15 &&
-                textReg in 0..15 &&
-                scratchReg in 0..15,
+                textReg in 0..15,
         ) {
-            "Registers out of range in n10.j.w5: view=v$viewReg, fmt=v$formatterReg, text=v$textReg"
+            "Registers out of range in n10.j.w5: p0=v$p0Reg, p1=v$p1Reg, view=v$viewReg, fmt=v$formatterReg, text=v$textReg"
         }
+        val scratchReg = findFreeLowRegister(
+            instructions = instructions,
+            fromIndex = formatInvokeIdx + 2,
+            localRegisterLimit = p0Reg,
+            protectedRegs = setOf(viewReg, formatterReg, textReg),
+        )
 
         val resumeInstr = instructions[formatInvokeIdx + 2]
         updateMethod.addInstructionsWithLabels(

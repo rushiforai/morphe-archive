@@ -6,7 +6,7 @@ import app.morphe.patcher.patch.Compatibility
 
 object Constants {
     /**
-     * Verified against the decompiled `apps/deviceinfo/3.4.4.7/3.4.4.7.apk` (versionCode 346,
+     * Verified against 3.4.5.2 (`apps/deviceinfo/3.4.5.2.apk`, merged from the apkm), the decompiled `apps/deviceinfo/3.4.4.7/3.4.4.7.apk` (versionCode 346,
      * merged from the xapk) and `apps/deviceinfo/dinfo.3.4.4.0.apk` (versionCode 336).
      */
     val COMPATIBILITY_DEVICEINFO = Compatibility(
@@ -15,6 +15,7 @@ object Constants {
         apkFileType = ApkFileType.APK,
         appIconColor = 0x1976D2,
         targets = listOf(
+            AppTarget(version = "3.4.5.2"),
             AppTarget(version = "3.4.4.7"),
             AppTarget(version = "3.4.4.0"),
         ),

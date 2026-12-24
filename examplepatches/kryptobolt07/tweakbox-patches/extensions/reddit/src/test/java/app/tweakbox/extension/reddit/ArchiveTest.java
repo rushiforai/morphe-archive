@@ -68,4 +68,15 @@ public class ArchiveTest {
         assertTrue(SettingsFinder.matches(new String[]{"deleted", "comm"}, SettingsFinder.normalize("Deleted comments in threads")));
         assertFalse(SettingsFinder.matches(new String[]{"deleted", "chat"}, SettingsFinder.normalize("Deleted comments in threads")));
     }
+
+    @Test public void anArchiveThatIsDownIsLeftAloneForAMoment() {
+        Archive.answered(true, 1_000);
+        Archive.answered(false, 1_000);
+        assertFalse(Archive.down(1_000));
+        Archive.answered(false, 2_000);
+        assertTrue(Archive.down(2_000));
+        assertFalse(Archive.down(40_000));
+        Archive.answered(true, 40_000);
+        assertFalse(Archive.down(2_000));
+    }
 }

@@ -18,7 +18,7 @@ import semicoloncolonel.mobilestream.patches.shared.privacy.blockTrackers
 
 @Suppress("unused")
 val blockAnalyticsPatch: BytecodePatch = bytecodePatch(
-    name = "Block analytics & tracking",
+    name = "Block NBC News analytics & tracking",
     description = "Blocks the tracking you choose in the patch options.",
 ) {
     category("Privacy")

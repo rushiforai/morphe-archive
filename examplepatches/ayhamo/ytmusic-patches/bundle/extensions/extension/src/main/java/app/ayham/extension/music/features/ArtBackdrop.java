@@ -25,7 +25,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * What the BitChord screen's background view draws under YT's art, as BitChord's own player does
+ * What the Apple Music style screen's background view draws under YT's art, as upstream's own player does
  * (ArtworkMeshBackdrop): no blur and no reflection, ArtMesh's tiny colour map of the cover stretched
  * over the whole screen, YT's art fading into it over its lowest quarter (FullArt). An animated cover
  * gets the same mesh from one of its frames every 3 s, its seam at the clip's bottom. Songs
@@ -44,7 +44,7 @@ final class ArtBackdrop {
     private static final long CHECK_MS = 100;
     /** BLURRED_ARTWORK_SCRIM_ALPHA; the mirrored tall clip's 24dp blur (ClipFrameBleed) and the full-screen 48dp one (FullscreenBackdropBlurRadius). */
     private static final int SCRIM = 0;
-    /** BitChord's MESH_REFRESH_MS: a clip's mesh is made again from its frame this often. */
+    /** Upstream's MESH_REFRESH_MS: a clip's mesh is made again from its frame this often. */
     private static final long CLIP_MESH_MS = 3000;
     private static long clipMeshAt;
     private static final float CLIP_BLUR_DP = 24, CLIP_SCALE = 8, BACKDROP_BLUR_DP = 48, BACKDROP_SCALE = 16;
@@ -86,7 +86,7 @@ final class ArtBackdrop {
     private ArtBackdrop() {
     }
 
-    /** Each frame of the BitChord screen: a new cover image starts a new bleed; a shown clip gets a fresh backdrop now and then. */
+    /** Each frame of the Apple Music style screen: a new cover image starts a new bleed; a shown clip gets a fresh backdrop now and then. */
     static void tick(Activity a, View decor, View view) {
         host = new WeakReference<>(view);
         long now = SystemClock.uptimeMillis();

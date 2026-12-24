@@ -28,9 +28,12 @@ Installed under `~/.local/share/android-tools` (persistent), with wrappers in
 | `java`, `javac`, `keytool` | Temurin JDK 21 (Gradle uses it; no `JAVA_HOME` needed) |
 | `adb`, `aapt2`, `apksigner`, `zipalign`, `d8`, `dexdump`, `sdkmanager` | Android SDK (`platforms;android-35`, `build-tools;35.0.0`) |
 | `apktool` | apktool 3.x (`apktool d app.apk -o out/`) |
+| `apkeditor` | REAndroid APKEditor (`apkeditor m -i bundle.apkm -o merged.apk` to merge split APKs/bundles) |
 | `jadx` | jadx CLI (`jadx -d out/ app.apk`). jadx renames obfuscated classes (`p172ft` = `Lft/`), so confirm every name in smali before writing a fingerprint |
 | `morphe-desktop` | Morphe Desktop CLI for applying the bundle to a real APK |
 | `glab` | GitLab CLI, already logged in |
+| `rg`, `fd` | ripgrep and fd for fast searches across large decompiled `jadx`/`apktool` trees |
+| `apkeep` | CLI APK downloader (APKPure, F-Droid, etc.) for pulling updates into `dist/<app>/` |
 | `androguard`, `apkInspector` | Python APK analysis (in `~/.local/bin`) |
 
 `morphe-desktop` signs with the keystore in
@@ -83,10 +86,7 @@ To add a tool, add it to `scripts/setup-dev-env.sh` so the next thread has it to
    `extensions/extension.mpe` are in `patches/build/libs/patches-<version>.mpp`.
 5. **Prove it:** apply the patch with
    `morphe-desktop patch -p patches/build/libs/patches-<version>.mpp -e "<Patch name>" -o=<out>.apk <original>`,
-   (add `--exclusive` to apply only the `-e` patches), then `apktool d` or `dexdump` the output and confirm the injected code is there. Say
-   what you verified, and what still needs testing on the user's phone. This machine
-   has no connected Android device: on-device checks happen through the user, who
-   installs the build with Morphe Manager and may send logcats or screenshots.
+   (add `--exclusive` to apply only the `-e` patches), then `apktool d` or `dexdump` the output and confirm the injected code is there. For runtime/UI checks, start StrawDroid if needed, install and test the patched APK via `adb`, capture screenshots/logcats as needed, and stop StrawDroid once verification for the task is complete (see section 7). Say clearly what you verified statically, what you verified on StrawDroid, and what still needs testing on the user's real phone (for example, Play Integrity, personal accounts, or ARM-only behavior).
 6. **Docs:** update the app's section in `README.md` ("Supported patches" and
    "Supported versions") and its reference list in UPDATE.md §4.2. Then regenerate the
    generated tables (UPDATE.md §5): `./gradlew generatePatchesList`, then
@@ -116,3 +116,33 @@ To add a tool, add it to `scripts/setup-dev-env.sh` so the next thread has it to
 - After pushing, watch the pipeline with `glab ci status --branch <branch>` (or
   `glab ci view`) and report the result with the pipeline URL. If `release` fails
   with `EINVALIDGLTOKEN`, see section 3.
+
+## 7. Android test target (StrawDroid)
+
+- Lifecycle (via restricted SSH alias `strawdroid-ctl`):
+  - Start and wait until healthy: `ssh strawdroid-ctl start`
+  - Check status: `ssh strawdroid-ctl status`
+  - Stop when Android verification for the task is complete (not between quick edits)
+    to free ~6 GB RAM: `ssh strawdroid-ctl stop`
+- ADB binary: `adb` (`~/.local/bin/adb`, on `PATH` after `scripts/setup-dev-env.sh`).
+- Target: stored in `~/.config/strawdroid-adb` (kept outside git so host/Tailscale
+  addresses are not committed). Specs: Android 16 (API 36), `x86_64` (with `arm64-v8a`
+  translation), `ROOT=false`.
+- Live viewer (for the user): stored in `~/.config/strawdroid-url`.
+- Connect and verify (safe even if already connected; expect the target in `device`
+  state):
+
+  ```bash
+  adb connect "$(cat ~/.config/strawdroid-adb)" && adb devices -l
+  ```
+
+- Do not install a local Android emulator inside this container; use StrawDroid via
+  `ssh strawdroid-ctl` and `adb`.
+- Quick smoke-test helper: `scripts/test-on-strawdroid.sh <patched.apk>` (ensures
+  StrawDroid is healthy, connects ADB, installs, launches, and saves `screenshot.png`,
+  `ui.xml`, and `logcat.txt`; pass `--stop` to stop StrawDroid afterward, or `--help`
+  for all flags).
+- Once connected, you can also run `adb install -r` (or `adb install-multiple` for
+  split APKs), `adb logcat`, `adb shell uiautomator dump`, and
+  `adb exec-out screencap -p > screen.png` directly to inspect behavior and capture
+  screenshots.

@@ -27,15 +27,16 @@ import app.template.extension.zalo.shared.ZaloEnv;
 import app.template.extension.zalo.ui.ZaloUi;
 
 /**
- * The What's new carousel: one page per {@link WhatsNew.Entry} (title, text, a {@link MockScreen} with
- * a {@link Spotlight}), and within a page one caption per step. Next/Back and a horizontal swipe walk
- * the steps, then the pages; "Try it" opens the feature's settings row; Skip, Done, Back and a tap
- * outside close it. With release notes, a last page lists them (Changelog sections, scrolling) with a
- * link to the GitHub release. Seen state is the caller's: {@link WhatsNewPrompt} marks entries before showing.
+ * The What's new carousel: one page per {@link WhatsNew.Entry} (title, text, its self-running
+ * {@link WhatsNew.Screen}, a caption). Next/Back and a horizontal swipe turn the pages; "Try it" opens the
+ * feature's settings row; Skip, Done, Back and a tap outside close it. With release notes, a last page lists
+ * them (Changelog sections, scrolling) with a link to the GitHub release. Seen state is the caller's:
+ * {@link WhatsNewPrompt} marks entries before showing.
  */
 final class WhatsNewDialog {
     private static final String TAG = "WhatsNew";
     private static final long SLIDE_MS = 200;
+    private static final int STAGE_DP = 220;
 
     private final Context context;
     private final List<WhatsNew.Entry> entries;
@@ -51,13 +52,6 @@ final class WhatsNewDialog {
     private final TextView tryIt;
     private final TextView next;
     private int entryIndex;
-    private int stepIndex;
-    /** Holds the step's screen: a {@link MockScreen} or a {@link CompareView}. */
-    private FrameLayout stage;
-    private MockScreen mock;
-    /** What {@link #stage} shows now ({@code mock name} or {@code mock name + compare}), to rebuild only on change. */
-    private String staged;
-    private TextView caption;
 
     /** {@code notes}: release-notes markdown of {@code version}, or null for no notes page. */
     static void show(Context context, List<WhatsNew.Entry> entries, String notes, String version) {
@@ -151,18 +145,8 @@ final class WhatsNewDialog {
         return page == entries.size();
     }
 
-    private int stepCount(int page) {
-        return isNotesPage(page) ? 1 : entries.get(page).steps.size();
-    }
-
-    /** One step forward ({@code 1}) or back ({@code -1}), crossing into the next or previous page. */
+    /** One page forward ({@code 1}) or back ({@code -1}). */
     private void move(int delta) {
-        int step = stepIndex + delta;
-        if (step >= 0 && step < stepCount(entryIndex)) {
-            stepIndex = step;
-            renderStep();
-            return;
-        }
         int target = entryIndex + delta;
         if (target >= pageCount()) {
             dialog.dismiss();
@@ -170,7 +154,6 @@ final class WhatsNewDialog {
         }
         if (target < 0) return;
         entryIndex = target;
-        stepIndex = delta > 0 ? 0 : stepCount(target) - 1;
         render(delta);
     }
 
@@ -206,7 +189,7 @@ final class WhatsNewDialog {
             page.animate().alpha(1f).translationX(0f).setDuration(SLIDE_MS).start();
         }
         renderDots();
-        renderStep();
+        renderActions();
     }
 
     private void renderNotes(LinearLayout page) {
@@ -217,15 +200,10 @@ final class WhatsNewDialog {
         LinearLayout.LayoutParams listParams = matchWrap();
         listParams.topMargin = px(10);
         // About the height of an entry page, so the dialog does not jump between pages.
-        page.addView(UpdateDialog.changes(context, notes, px(MockScreen.HEIGHT_DP + 100), dark, vietnamese), listParams);
-        stage = null;
-        mock = null;
-        staged = null;
-        caption = null;
+        page.addView(UpdateDialog.changes(context, notes, px(STAGE_DP + 100), dark, vietnamese), listParams);
     }
 
     private void renderEntry(LinearLayout page, WhatsNew.Entry entry) {
-
         LinearLayout titleRow = new LinearLayout(context);
         titleRow.setGravity(Gravity.CENTER_VERTICAL);
         Drawable icon = ZaloUi.icon(context, entry.icon, dark);
@@ -246,63 +224,28 @@ final class WhatsNewDialog {
         bodyParams.topMargin = px(6);
         page.addView(body, bodyParams);
 
-        stage = new FrameLayout(context);
-        mock = null;
-        staged = null;
+        View stage = entry.screen.create(context, dark, vietnamese);
+        ZaloUi.clipRounded(stage, px(12));
+        // Decorative: the caption under it carries the meaning for screen readers.
+        stage.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         LinearLayout.LayoutParams stageParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-            px(MockScreen.HEIGHT_DP));
+            px(STAGE_DP));
         stageParams.topMargin = px(12);
         page.addView(stage, stageParams);
 
-        caption = label("", 15, ZaloUi.primaryText(context, dark));
-        // Read out when the step changes.
-        caption.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        TextView caption = label(entry.caption(vietnamese), 15, ZaloUi.primaryText(context, dark));
         caption.setMinLines(2);
         LinearLayout.LayoutParams captionParams = matchWrap();
         captionParams.topMargin = px(10);
         page.addView(caption, captionParams);
     }
 
-    private void renderStep() {
+    private void renderActions() {
         boolean notesPage = isNotesPage(entryIndex);
-        boolean lastStep = stepIndex == stepCount(entryIndex) - 1;
-        boolean tryable;
-        if (notesPage) {
-            tryIt.setText(vietnamese ? "Xem trên GitHub" : "View on GitHub");
-            tryable = true;
-        } else {
-            WhatsNew.Entry entry = entries.get(entryIndex);
-            WhatsNew.Step step = entry.steps.get(stepIndex);
-            stage(entry.mockOf(step), step.compare);
-            if (mock != null) mock.spotlight.focus(mock.slot(step.slot));
-            String counter = entry.steps.size() > 1 ? (stepIndex + 1) + "/" + entry.steps.size() + "  " : "";
-            caption.setText(counter + step.caption(vietnamese));
-            tryIt.setText(vietnamese ? "Thử ngay" : "Try it");
-            tryable = lastStep && entry.settingsKey != null;
-        }
-        boolean first = entryIndex == 0 && stepIndex == 0;
-        boolean last = entryIndex == pageCount() - 1 && lastStep;
-        back.setVisibility(first ? View.INVISIBLE : View.VISIBLE);
-        tryIt.setVisibility(tryable ? View.VISIBLE : View.GONE);
-        next.setText(last ? (vietnamese ? "Xong" : "Done") : (vietnamese ? "Tiếp" : "Next"));
-    }
-
-    /** Puts {@code screen} on the stage (side by side when {@code compare}), unless it is there already. */
-    private void stage(WhatsNew.Mock screen, boolean compare) {
-        String key = screen.name() + (compare ? "+compare" : "");
-        if (key.equals(staged)) return;
-        staged = key;
-        stage.removeAllViews();
-        View view;
-        if (compare) {
-            mock = null;
-            view = CompareView.withLegend(context, screen, dark, vietnamese);
-        } else {
-            mock = MockScreen.build(context, screen, dark, vietnamese);
-            view = mock.root;
-        }
-        stage.addView(view, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-            ViewGroup.LayoutParams.MATCH_PARENT));
+        tryIt.setText(notesPage ? (vietnamese ? "Xem trên GitHub" : "View on GitHub") : (vietnamese ? "Thử ngay" : "Try it"));
+        tryIt.setVisibility(notesPage || entries.get(entryIndex).settingsKey != null ? View.VISIBLE : View.GONE);
+        back.setVisibility(entryIndex == 0 ? View.INVISIBLE : View.VISIBLE);
+        next.setText(entryIndex == pageCount() - 1 ? (vietnamese ? "Xong" : "Done") : (vietnamese ? "Tiếp" : "Next"));
     }
 
     private void renderDots() {

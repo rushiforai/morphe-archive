@@ -55,6 +55,7 @@ public final class NotificationPrivacyShield {
     }
 
     public static int currentMode(Context context) {
+        if (app.zaxor.extension.zalo.settings.LocalPolicy.shield(context) == 2) return 2;
         if (context == null) return MODE_OFF;
         return resolveEffectiveMode(
             ZaxorPrefs.integer(context, ZaxorPrefs.NOTIFICATION_PRIVACY_MODE, MODE_OFF),
@@ -140,6 +141,7 @@ public final class NotificationPrivacyShield {
 
     @SuppressWarnings("deprecation")
     public static Notification apply(int notificationId, Notification notification, Object notifModel) {
+        notification = app.zaxor.extension.zalo.settings.ConversationTools.group(notification, notifModel);
         if (notification == null) return null;
         try {
             Context context = ZaloEnv.appContext(Patch.NOTIFICATION_PRIVACY_SHIELD);

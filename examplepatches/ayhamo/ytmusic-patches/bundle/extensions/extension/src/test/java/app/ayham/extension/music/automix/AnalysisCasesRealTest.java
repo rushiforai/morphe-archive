@@ -23,8 +23,8 @@ import ai.onnxruntime.OrtSession;
  * The synthetic analysis cases on the phone's real analyser, run on the PC (local only, skipped
  * without the natives): Analyzer.analyze's steps from the decode on, with its own code where it can be
  * called (Models.beats and Models.vocals, BeatGrid, EssentiaKey, Analyzer's resampleMono /
- * Pcm), on BitChord's native analyser built for linux x86_64 from its source and ONNX Runtime's desktop
- * natives under the onnxruntime-android Java API. The models are the ones the "Automix libraries" patch
+ * Pcm), on upstream's native analyser built for linux x86_64 from its source and ONNX Runtime's desktop
+ * natives under the onnxruntime-android Java API. The models are the ones the "Automix v2 libraries" patch
  * ships (bundle/patches/src/main/resources/automix).
  *
  * What differs from the phone: the native code is compiled for x86_64 by g++ (the phone's is arm64 by
@@ -65,11 +65,11 @@ public class AnalysisCasesRealTest {
         if (ready) return;
         File dir = natives(), models = models();
         Assume.assumeTrue("AUTOMIX_NATIVES not set: the real analyser runs only where its natives are built", dir != null);
-        Assume.assumeTrue("no " + new File(dir, "libbitchord_analysis.so"), new File(dir, "libbitchord_analysis.so").isFile());
+        Assume.assumeTrue("no " + new File(dir, "libautomix_analysis.so"), new File(dir, "libautomix_analysis.so").isFile());
         assertNotNull("models folder not found (AUTOMIX_MODELS)", models);
         // ONNX Runtime's Java API (onnxruntime-android's classes) loads its natives from here off Android
         System.setProperty("onnxruntime.native.path", dir.getAbsolutePath());
-        System.load(new File(dir, "libbitchord_analysis.so").getAbsolutePath());
+        System.load(new File(dir, "libautomix_analysis.so").getAbsolutePath());
         set(Models.class, "nativeLoaded", true);
         OrtEnvironment env = OrtEnvironment.getEnvironment();
         set(Models.class, "beat", env.createSession(new File(models, Models.BEAT).getPath(), new OrtSession.SessionOptions()));
@@ -139,9 +139,9 @@ public class AnalysisCasesRealTest {
                 a.tailBeats = a.headBeats;
             }
             // the native analyser runs on the phone for the key (and the grid when Beat This! finds none)
-            double ar = com.music.bitchord.playback.smart.TrackFeatures.nativeSampleRate();
+            double ar = app.ayham.extension.music.natives.TrackFeatures.nativeSampleRate();
             float[] whole = (float[]) call("resampleMono", new Class<?>[]{Analyzer.Decoded.class, double.class}, d, ar);
-            String natText = com.music.bitchord.playback.smart.TrackFeatures.nativeAnalyze(whole, ar, dur);
+            String natText = app.ayham.extension.music.natives.TrackFeatures.nativeAnalyze(whole, ar, dur);
             // the key as Analyzer finds it: Essentia's KeyExtractor on the whole song at 44.1 kHz
             float[] m44 = (float[]) call("resampleMono", new Class<?>[]{Analyzer.Decoded.class, double.class}, d, (double) EssentiaKey.SR);
             EssentiaKey.Key key = EssentiaKey.of(m44, m44.length);

@@ -1578,6 +1578,8 @@ public class Settings extends BaseSettings {
      * ({@link app.hushgram.extension.instagram.direct.GlassChat}, #449). Off to start.
      */
     public static final BooleanSetting GLASS_CHAT = new BooleanSetting("hushgram_glass_chat", FALSE);
+    public static final BooleanSetting GLASS_CHAT_WALLPAPER =
+            new BooleanSetting("hushgram_glass_chat_wallpaper", FALSE, parent(GLASS_CHAT));
     /**
      * With Glass in chats on, the chat's top bar takes the frosted glass too. Off leaves the top bar as
      * Instagram draws it while the round buttons and the message bar keep theirs (#670). On to start.
@@ -3342,6 +3344,8 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting HIGHEST_REFRESH_RATE =
             new BooleanSetting("hushgram_highest_refresh_rate", FALSE);
+    public static final BooleanSetting ADAPTIVE_REFRESH =
+            new BooleanSetting("hushgram_adaptive_refresh", FALSE, parent(HIGHEST_REFRESH_RATE));
 
     /**
      * A playing video's view asks Android for the video's own frame rate, Android 15 and up (#868,

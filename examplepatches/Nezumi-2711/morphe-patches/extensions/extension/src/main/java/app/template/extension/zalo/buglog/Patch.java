@@ -74,7 +74,8 @@ public enum Patch {
     OPEN_DOCUMENTS_IN_APP("open-documents-in-app", "document."),
     GROUP_NOTIFICATIONS_BY_CONVERSATION("group-notifications-by-conversation", "chat.GroupNotifications"),
     COLLAPSE_CHAT_HEADER_BUTTONS("collapse-chat-header-buttons", "chat.ChatHeaderCollapse"),
-    CONVERSATION_NOTES("conversation-notes", "notes.");
+    CONVERSATION_NOTES("conversation-notes", "notes."),
+    CUSTOM_AUTO_REPLIES("custom-auto-replies", "autoreply.");
 
     static final String EXTENSION_PACKAGE = "app.template.extension.zalo.";
 

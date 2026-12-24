@@ -21,10 +21,12 @@ private const val LOCK_SCREEN = "bliola-lock"
 /** Long enough to copy a code or pick a photo in another app, short enough that a phone put down is locked. */
 internal const val GRACE_PERIOD = 30_000L
 
+/** Discord's activities that show chats. Phoenix swaps each of React Native's for its own as Android makes it. */
 private val CHAT_SCREENS = setOf(
     "com.discord.main.MainActivity",
     "com.discord.nativeapp.MainActivity",
-    "com.discord.share.ShareActivity"
+    "com.discord.share.ShareActivity",
+    "com.discord.nativeapp.ShareActivity"
 )
 
 private lateinit var keyguard: KeyguardManager

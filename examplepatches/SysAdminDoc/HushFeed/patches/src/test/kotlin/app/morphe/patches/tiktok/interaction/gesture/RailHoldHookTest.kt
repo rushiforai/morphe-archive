@@ -340,6 +340,151 @@ class RailHoldHookTest {
     }
 
     @Test
+    fun `the hold's one post goes through the extension with TikTok's handler, start and delay`() {
+        val method = method("LX/0ATZ;", "onTouch", listOf(view, "Landroid/view/MotionEvent;"), "Z", 5, """
+            const-wide/16 v2, 0x12c
+            iget-object v1, p0, LX/0ATZ;->handler:Landroid/os/Handler;
+            iget-object v0, p0, LX/0ATZ;->start:LX/0AUA;
+            invoke-virtual {v1, v0, v2, v3}, Landroid/os/Handler;->postDelayed(Ljava/lang/Runnable;J)Z
+            const/4 v0, 0x0
+            return v0
+        """)
+        val before = method.implementation!!.instructions.toList()
+
+        method.routeHoldStart()
+
+        val after = method.implementation!!.instructions.toList()
+        assertEquals(before.size, after.size)
+        assertEquals(Opcode.INVOKE_STATIC, after[3].opcode)
+        assertExtensionCall(after[3], "holdPosted", listOf("Landroid/os/Handler;", "Ljava/lang/Runnable;", "J"), "Z")
+        val call = after[3] as FiveRegisterInstruction
+        assertEquals(listOf(4, 1, 0, 2, 3),
+            listOf(call.registerCount, call.registerC, call.registerD, call.registerE, call.registerF))
+        before.indices.filter { it != 3 }.forEach { assertSame(before[it], after[it]) }
+    }
+
+    /** 48.3.3's press branch: the hold check asked with the press's place, its answer branched on. */
+    private fun holdPress(beforeAsk: String = "", registers: Int = 11, afterAsk: String = "move-result v0") =
+        method("LX/0ATZ;", "onTouch", listOf(view, "Landroid/view/MotionEvent;"), "Z", registers, """
+            iget-object v4, p0, LX/0ATZ;->LLJLIL:$EDGE_SPEEDUP_ABILITY
+            invoke-virtual {v4}, Ljava/lang/Object;->hashCode()I
+            move-result v7
+            if-eqz v7, :press
+            :done
+            invoke-interface {v4}, $EDGE_SPEEDUP_ABILITY->KG2()Z
+            move-result v0
+            return v0
+            :press
+            $beforeAsk
+            const/4 v1, 0x0
+            const/4 v0, 0x0
+            invoke-interface {v4, v1, v0}, $EDGE_SPEEDUP_ABILITY->zQ0(FF)Z
+            $afterAsk
+            if-eqz v0, :done
+            goto :done
+        """)
+
+    @Test
+    fun `the hold check's answer goes through the extension with the cell and the press`() {
+        val method = holdPress()
+        val before = method.implementation!!.instructions.toList()
+        val kept = branches(before)
+        val moveAt = before.indexOfFirst { it.asksHoldCheck() } + 1
+
+        method.checkHoldAgainstDrawnButtons()
+
+        val after = method.implementation!!.instructions.toList()
+        assertEquals(before.size + 2, after.size)
+        assertEquals(Opcode.INVOKE_STATIC, after[moveAt + 1].opcode)
+        assertExtensionCall(after[moveAt + 1], "holdStarts", listOf("I", view, "Landroid/view/MotionEvent;"), "Z")
+        val call = after[moveAt + 1] as FiveRegisterInstruction
+        assertEquals("TikTok's answer, the cell and the press", listOf(3, 0, 9, 10),
+            listOf(call.registerCount, call.registerC, call.registerD, call.registerE))
+        assertEquals(Opcode.MOVE_RESULT, after[moveAt + 2].opcode)
+        assertEquals(0, (after[moveAt + 2] as OneRegisterInstruction).registerA)
+        before.forEachIndexed { index, instruction -> assertSame(instruction, after[if (index <= moveAt) index else index + 2]) }
+        assertBranchesKept(kept, after)
+    }
+
+    @Test
+    fun `a hold listener that lost its press, its cell or its one check is refused`() {
+        for (lost in listOf("const/4 v10, 0x0", "move-object v9, v4")) {
+            assertThrows(PatchException::class.java) { holdPress(beforeAsk = lost).checkHoldAgainstDrawnButtons() }
+        }
+        val twice = "invoke-interface {v4, v7, v7}, $EDGE_SPEEDUP_ABILITY->zQ0(FF)Z"
+        assertThrows(PatchException::class.java) { holdPress(beforeAsk = twice).checkHoldAgainstDrawnButtons() }
+        assertThrows(PatchException::class.java) { holdPress(afterAsk = "const/4 v0, 0x0").checkHoldAgainstDrawnButtons() }
+        assertThrows(PatchException::class.java) { holdPress(registers = 17).checkHoldAgainstDrawnButtons() }
+    }
+
+    /** 48.3.3's second menu timer: the hold check asked with the press's place on the screen, a yes leaving at once. */
+    private fun menuTimer(ask: String = "invoke-interface {v3, v1, v0}, $EDGE_SPEEDUP_ABILITY->zQ0(FF)Z", afterAsk: String = "move-result v0") =
+        method("LY/ATListenerS420S0100000_20_I1;", "onTouch$0", listOf("LY/ATListenerS420S0100000_20_I1;", view, "Landroid/view/MotionEvent;"), "Z", 13, """
+            const/4 v4, 0x1
+            invoke-virtual {p3}, Landroid/view/MotionEvent;->getRawX()F
+            move-result v1
+            invoke-virtual {p3}, Landroid/view/MotionEvent;->getRawY()F
+            move-result v0
+            $ask
+            $afterAsk
+            if-ne v0, v4, :set
+            const/4 v0, 0x0
+            return v0
+            :set
+            const/4 v0, 0x1
+            return v0
+        """)
+
+    @Test
+    fun `the second menu timer's answer goes through the extension before it's read`() {
+        val method = menuTimer()
+        val before = method.implementation!!.instructions.toList()
+        val kept = branches(before)
+        val moveAt = before.indexOfFirst { it.asksHoldCheck() } + 1
+
+        method.keepMenuTimerOffHeldPress()
+
+        val after = method.implementation!!.instructions.toList()
+        assertEquals(before.size + 2, after.size)
+        assertExtensionCall(after[moveAt + 1], "heldForMenu", listOf("Z"), "Z")
+        assertEquals(0, (after[moveAt + 1] as FiveRegisterInstruction).registerC)
+        assertEquals(Opcode.MOVE_RESULT, after[moveAt + 2].opcode)
+        assertEquals(0, (after[moveAt + 2] as OneRegisterInstruction).registerA)
+        before.forEachIndexed { index, instruction -> assertSame(instruction, after[if (index <= moveAt) index else index + 2]) }
+        assertBranchesKept(kept, after)
+    }
+
+    @Test
+    fun `a second menu timer that lost its one check or its answer is refused`() {
+        assertThrows(PatchException::class.java) { menuTimer(ask = "nop", afterAsk = "nop").keepMenuTimerOffHeldPress() }
+        assertThrows(PatchException::class.java) { menuTimer(afterAsk = "const/4 v0, 0x0").keepMenuTimerOffHeldPress() }
+    }
+
+    @Test
+    fun `a hold listener that posts nothing is refused`() {
+        assertThrows(PatchException::class.java) { holdTouch().routeHoldStart() }
+    }
+
+    @Test
+    fun `the hold menu's show asks the extension first and leaves when one is already up`() {
+        val method = method("LX/1EKk;", "show", emptyList(), "V", 3, """
+            invoke-super {p0}, LX/02oA;->show()V
+            return-void
+        """)
+        val before = method.implementation!!.instructions.toList()
+
+        method.showHoldMenuOnce()
+
+        val after = method.implementation!!.instructions.toList()
+        assertEquals(before.size + 4, after.size)
+        val call = after[0].getReference<MethodReference>()!!
+        assertEquals("$HOLD_MENU_EXTENSION->alreadyOpen", "${call.definingClass}->${call.name}")
+        assertEquals(listOf("Landroid/app/Dialog;"), call.parameterTypes.map(CharSequence::toString))
+        assertEquals(listOf(Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.RETURN_VOID), after.subList(1, 4).map { it.opcode })
+        before.forEachIndexed { index, instruction -> assertSame(instruction, after[index + 4]) }
+    }
+
+    @Test
     fun `each of Share's long presses goes through the extension with TikTok's view and listener`() {
         val method = method(VIDEO_SHARE_ASSEM, "onViewCreated", listOf(view), "V", 4, """
             new-instance v0, LX/08pM;

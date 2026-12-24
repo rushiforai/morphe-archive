@@ -899,6 +899,36 @@ public final class ChatBackground {
         parsed = null;
     }
 
+    public static int tintFor(View bar, int base) {
+        View messages = list.get();
+        if (messages == null || messages.getRootView() != bar.getRootView()
+                || !(messages.getBackground() instanceof Cover)) return base;
+        Cover cover = (Cover) messages.getBackground();
+        return Color.alpha(cover.tint) == 0 ? base :
+                Color.rgb(
+                        (3 * Color.red(base) + Color.red(cover.tint)) / 4,
+                        (3 * Color.green(base) + Color.green(cover.tint)) / 4,
+                        (3 * Color.blue(base) + Color.blue(cover.tint)) / 4);
+    }
+
+    static int sample(Drawable picture) {
+        if (!(picture instanceof android.graphics.drawable.BitmapDrawable)) return 0;
+        Bitmap b = ((android.graphics.drawable.BitmapDrawable) picture).getBitmap();
+        if (b == null || b.isRecycled() || b.getConfig() == Bitmap.Config.HARDWARE) return 0;
+        int r = 0, g = 0, blue = 0, n = 0;
+        for (int y = 1; y < 8; y += 2) {
+            for (int x = 1; x < 8; x += 2) {
+                int c = b.getPixel(x * b.getWidth() / 8, y * b.getHeight() / 8);
+                if (Color.alpha(c) < 128) continue;
+                r += Color.red(c);
+                g += Color.green(c);
+                blue += Color.blue(c);
+                n++;
+            }
+        }
+        return n == 0 ? 0 : Color.rgb(r / n, g / n, blue / n);
+    }
+
     /**
      * The list's background while it shows the picture: the background it had, the picture covering its
      * bounds from the middle, then the veil. A GIF's frames come through as this drawable's own.
@@ -907,12 +937,14 @@ public final class ChatBackground {
         final Drawable picture;
         @Nullable final Drawable under;
         final int veil;
+        final int tint;
         private final Paint paint = new Paint();
 
         Cover(Drawable picture, @Nullable Drawable under, int veil) {
             this.picture = picture;
             this.under = under;
             this.veil = veil;
+            tint = sample(picture);
             paint.setColor(veil);
             picture.setCallback(this);
         }

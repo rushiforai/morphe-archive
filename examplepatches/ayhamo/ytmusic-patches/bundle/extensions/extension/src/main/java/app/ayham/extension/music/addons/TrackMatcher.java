@@ -16,10 +16,9 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Whether an addon's row is the same recording as a YouTube Music song: BitChord's TrackMatcher
- * (v1.9.2, web/app/src/data/match/trackMatcher.ts, GPL-3.0, by the BitChord authors) as the
- * extension ports it in src/addons/track-matcher.js, line for line. spec/addons/matcher-cases.json
- * holds for it as for BitChord (protocol.md §7), except our mashup rule ({@link #isMashup}, the
+ * Whether an addon's row is the same recording as a YouTube Music song: the
+ * extension's src/addons/track-matcher.js, line for line. spec/addons/matcher-cases.json
+ * holds for it (protocol.md §7), with our mashup rule ({@link #isMashup}, the
  * "(ours, mashups)" cases).
  *
  * Titles are taken apart into the words that carry identity (must agree), the markers of a
@@ -300,7 +299,7 @@ public final class TrackMatcher {
         // the row's credit versions must name someone the YouTube side names (protocol.md §7)
         Parsed got = parseTitle(nz(candidate.title), nz(candidate.artist), nz(target.title) + " " + nz(target.artist));
         if (Js.blank(wanted.core) || Js.blank(got.core)) return null;
-        // ours (protocol.md §7, mashups; not in BitChord a2d886e6): a mashup's title holds whole song
+        // ours (protocol.md §7, mashups; not in upstream a2d886e6): a mashup's title holds whole song
         // titles, so one of them inside it is another song; the whole title must match, and the credit must
         boolean mashup = isMashup(target.title, nz(target.artist));
         boolean isTitleMatch = wanted.core.equals(got.core)

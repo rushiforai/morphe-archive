@@ -453,6 +453,11 @@
             <SwitchPreference android:title="@string/revanced_hide_search_bar_back_button_title" android:key="revanced_hide_search_bar_back_button" android:summaryOn="@string/revanced_hide_search_bar_back_button_summary_on" android:summaryOff="@string/revanced_hide_search_bar_back_button_summary_off" />
             <SwitchPreference android:title="@string/revanced_hide_voice_search_button_title" android:key="revanced_hide_voice_search_button" android:summaryOn="@string/revanced_hide_voice_search_button_summary_on" android:summaryOff="@string/revanced_hide_voice_search_button_summary_off" />SETTINGS: TOOLBAR_COMPONENTS -->
 
+            <!-- SETTINGS: MOVE_YOU_BUTTON_TO_TOOLBAR
+            <SwitchPreference android:key="morphe_move_you_button_to_toolbar"
+                android:title="@string/morphe_move_you_button_to_toolbar_title"
+                android:summary="@string/morphe_move_you_button_to_toolbar_summary" />
+            SETTINGS: MOVE_YOU_BUTTON_TO_TOOLBAR -->
             <!-- SETTINGS: SHOW_TOOLBAR_SETTINGS_BUTTON
             <SwitchPreference android:title="@string/revanced_show_toolbar_settings_button_title" android:key="revanced_show_toolbar_settings_button" android:summaryOn="@string/revanced_show_toolbar_settings_button_summary_on" android:summaryOff="@string/revanced_show_toolbar_settings_button_summary_off" />
             <app.morphe.extension.shared.settings.preference.CustomDialogListPreference android:entries="@array/revanced_show_toolbar_settings_button_index_entries" android:title="@string/revanced_show_toolbar_settings_button_index_title" android:key="revanced_show_toolbar_settings_button_index" android:entryValues="@array/revanced_show_toolbar_settings_button_index_entry_values" />
@@ -536,6 +541,10 @@
         <!-- SETTINGS: DISABLE_LAYOUT_UPDATES
         <SwitchPreference android:title="@string/revanced_disable_layout_updates_title" android:key="revanced_disable_layout_updates" android:summaryOn="@string/revanced_disable_layout_updates_summary_on" android:summaryOff="@string/revanced_disable_layout_updates_summary_off" />SETTINGS: DISABLE_LAYOUT_UPDATES -->
 
+        <!-- SETTINGS: RESTORE_OLD_YOUTUBE_FONT
+        <SwitchPreference android:key="morphe_restore_old_youtube_font"
+            android:title="@string/morphe_restore_old_youtube_font_title"
+            android:summary="@string/morphe_restore_old_youtube_font_summary" />SETTINGS: RESTORE_OLD_YOUTUBE_FONT -->
         <!-- SETTINGS: FORCE_SYSTEM_FONT
         <app.morphe.extension.shared.settings.preference.CustomDialogListPreference android:title="@string/revanced_font_source_title" android:key="revanced_font_source" android:entries="@array/revanced_font_source_entries" android:entryValues="@array/revanced_font_source_entry_values" android:defaultValue="DEFAULT" />SETTINGS: FORCE_SYSTEM_FONT -->
 
@@ -837,10 +846,19 @@
         <!-- SETTINGS: RESTORE_ORIGINAL_TITLES
         <SwitchPreference android:title="@string/morphe_restore_original_titles_title" android:key="morphe_restore_original_titles" android:summary="@string/morphe_restore_original_titles_summary" />SETTINGS: RESTORE_ORIGINAL_TITLES -->
 
+        <!-- SETTINGS: SHOW_FULL_FEED_TITLES
+        <SwitchPreference android:key="morphe_show_full_feed_titles"
+            android:title="@string/morphe_show_full_feed_titles_title"
+            android:summary="@string/morphe_show_full_feed_titles_summary" />SETTINGS: SHOW_FULL_FEED_TITLES -->
         <!-- SETTINGS: FEED_VIDEO_ACTIONS
         <SwitchPreference android:title="@string/morphe_feed_long_press_menu_title" android:key="morphe_feed_long_press_menu" android:summary="@string/morphe_feed_long_press_menu_summary" />
         <SwitchPreference android:title="@string/morphe_feed_watch_later_button_title" android:key="morphe_feed_watch_later_button" android:summary="@string/morphe_feed_watch_later_button_summary" />
         <SwitchPreference android:title="@string/morphe_mark_as_watched_flyout_button_title" android:key="morphe_mark_as_watched_flyout_button" android:summary="@string/morphe_mark_as_watched_flyout_button_summary" />SETTINGS: FEED_VIDEO_ACTIONS -->
+
+        <!-- SETTINGS: KEEP_PLAYLIST_PANEL_POSITION
+        <SwitchPreference android:key="morphe_keep_playlist_panel_position"
+            android:title="@string/morphe_keep_playlist_panel_position_title"
+            android:summary="@string/morphe_keep_playlist_panel_position_summary" />SETTINGS: KEEP_PLAYLIST_PANEL_POSITION -->
 
         <!-- SETTINGS: PLAYLIST_IMPROVEMENTS
         <SwitchPreference android:key="morphe_playlist_wide_drag_handles"
@@ -1081,7 +1099,15 @@
 
         <!-- SETTINGS: BILINGUAL_CAPTIONS
         <PreferenceScreen android:key="morphe_captions_screen" android:title="@string/morphe_captions_screen_title" android:summary="@string/morphe_captions_screen_summary">
-            <app.morphe.extension.youtube.settings.preference.CaptionLanguagePreference android:key="morphe_secondary_caption_language" android:title="@string/morphe_secondary_caption_language_title" />
+            <app.morphe.extension.youtube.settings.preference.CaptionLanguagePreference
+                android:key="morphe_secondary_caption_language"
+                android:title="@string/morphe_secondary_caption_language_title" />SETTINGS: BILINGUAL_CAPTIONS -->
+            <!-- SETTINGS: HIDE_CAPTIONS_ON_FULLSCREEN_DRAG
+            <SwitchPreference android:key="morphe_hide_captions_on_fullscreen_drag"
+                android:title="@string/morphe_hide_captions_on_fullscreen_drag_title"
+                android:summary="@string/morphe_hide_captions_on_fullscreen_drag_summary" />
+            SETTINGS: HIDE_CAPTIONS_ON_FULLSCREEN_DRAG -->
+            <!-- SETTINGS: BILINGUAL_CAPTIONS
             <app.morphe.extension.shared.settings.preference.SeekBarPreference android:key="morphe_caption_scale" android:title="@string/morphe_caption_scale_title" android:summary="@string/morphe_caption_scale_summary" />
             <SwitchPreference android:key="morphe_stable_caption_blocks" android:title="@string/morphe_stable_caption_blocks_title" android:summary="@string/morphe_stable_caption_blocks_summary" />
             <app.morphe.extension.shared.settings.preference.SeekBarPreference android:key="morphe_caption_timing_offset" android:title="@string/morphe_caption_timing_offset_title" android:summary="@string/morphe_caption_timing_offset_summary" />
@@ -1477,6 +1503,11 @@
 
         <!-- SETTINGS: DISABLE_PLAYLIST_AUTOPLAY
         <SwitchPreference android:title="@string/revanced_disable_playlist_autoplay_title" android:key="revanced_disable_playlist_autoplay" android:summaryOn="@string/revanced_disable_playlist_autoplay_summary_on" android:summaryOff="@string/revanced_disable_playlist_autoplay_summary_off" />SETTINGS: DISABLE_PLAYLIST_AUTOPLAY -->
+
+        <!-- SETTINGS: DOUBLE_TAP_SEEK_PILL
+        <SwitchPreference android:key="morphe_disable_double_tap_seek_pill"
+            android:title="@string/morphe_disable_double_tap_seek_pill_title"
+            android:summary="@string/morphe_disable_double_tap_seek_pill_summary" />SETTINGS: DOUBLE_TAP_SEEK_PILL -->
 
         <!-- SETTINGS: DIRECTIONAL_DOUBLE_TAP_SEEK
         <ListPreference android:title="@string/revanced_double_tap_seek_backward_title"

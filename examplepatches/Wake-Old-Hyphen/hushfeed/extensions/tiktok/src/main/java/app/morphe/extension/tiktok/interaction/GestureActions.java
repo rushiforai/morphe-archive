@@ -46,7 +46,9 @@ import app.morphe.extension.tiktok.speed.PlaybackSpeedPatch;
 import app.morphe.extension.tiktok.wellbeing.SleepTimer;
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Method;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -127,6 +129,26 @@ public final class GestureActions {
             if (entry.getKey() != owner && entry.getValue().get() == view) entry.getValue().clear();
         }
         HEARTS.put(owner, new WeakReference<>(view));
+    }
+
+    /** Every heart TikTok still holds, for the hold speed's check of where a press landed (#675). */
+    static List<View> hearts() {
+        List<View> views = new ArrayList<>();
+        for (WeakReference<View> heart : HEARTS.values()) {
+            View view = heart.get();
+            if (view != null) views.add(view);
+        }
+        return views;
+    }
+
+    /** Every comment button TikTok still holds, for the same check. */
+    static List<View> commentButtons() {
+        List<View> views = new ArrayList<>();
+        for (CommentControl control : COMMENTS.values()) {
+            View view = control.view.get();
+            if (view != null) views.add(view);
+        }
+        return views;
     }
 
     /**
@@ -577,18 +599,19 @@ public final class GestureActions {
     /**
      * Runs before TikTok's own long press handling. Returning true swallows the gesture,
      * which is what keeps the 2x hold and the quick share sheet from also firing. A double tap
-     * Hushfeed took keeps its second touch: the press is swallowed and nothing else runs.
+     * Hushfeed took keeps its second touch: the press is swallowed and nothing else runs. So is a
+     * press TikTok already plays at the hold speed, which its menu would open over (#780).
      */
     public static boolean onLongPress(MotionEvent event) {
         boolean taken = (event == null ? isTakenDoubleTap() : isTakenDoubleTap(event.getDownTime()))
-                || handleLongPress(edgeSeekDelta(event), sideOf(event));
+                || handleLongPress(edgeSeekDelta(event), sideOf(event)) || RailHold.holdsPress();
         logPress("detector", event == null ? Float.NaN : event.getX(), taken);
         return taken;
     }
 
     /** Ordinary feed cells deliver the saved local DOWN x through their native timer. */
     public static boolean onLongPress(float x) {
-        boolean taken = isTakenDoubleTap() || handleLongPress(edgeSeekDelta(x), sideOf(x));
+        boolean taken = isTakenDoubleTap() || handleLongPress(edgeSeekDelta(x), sideOf(x)) || RailHold.holdsPress();
         logPress("timer", x, taken);
         return taken;
     }
@@ -754,6 +777,24 @@ public final class GestureActions {
         } catch (RuntimeException failure) {
             Logger.printException(() -> "Could not open the search page", failure);
             Utils.showToastShort(L10n.t("Search didn't open. Restart TikTok and try again."));
+            return false;
+        }
+    }
+
+    /**
+     * TikTok's own link to its camera. It opens on a screen of its own over the feed, whether or
+     * not the bottom bar has a Create button (#784).
+     */
+    static final String CAMERA_URI = "snssdk1233://openRecord?shoot_way=direct_shoot&enter_from=homepage_hot";
+
+    /** Opens TikTok's camera. False when TikTok has no screen for the link. */
+    public static boolean openCamera(Activity activity) {
+        try {
+            activity.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(CAMERA_URI))
+                    .setPackage(activity.getPackageName()));
+            return true;
+        } catch (RuntimeException failure) {
+            Logger.printException(() -> "Could not open the camera", failure);
             return false;
         }
     }
@@ -1008,6 +1049,21 @@ public final class GestureActions {
         return playingId != null && playingId.equals(screen.control.videoId) ? playing : null;
     }
 
+    /**
+     * Whether the feed in front is on a cell without a comment button, which is a LIVE or an ad.
+     * Halfway into a swipe to one, the post before it is the only button left on screen, so a post
+     * showing less than half of itself doesn't count.
+     */
+    static boolean showsNoPost() {
+        OnScreen screen = onScreen(null);
+        return screen.feedInFront && screen.registeredInFront && (screen.control == null || screen.share < 0.5f);
+    }
+
+    /** Whether the window in front shows no cell of TikTok's feed pager. */
+    static boolean offTheFeed() {
+        return !onScreen(null).feedInFront;
+    }
+
     /** A controller may still report progress for the previous cell after a swipe. */
     public static boolean canChangeSpeed(Object playing, String id) {
         if (photoOrLive(playing)) return false;
@@ -1054,6 +1110,8 @@ public final class GestureActions {
         Object owner;
         View view;
         CommentControl control;
+        /** How much of that cell shows, from 0 to 1. */
+        float share;
         /** The window in front shows a cell of TikTok's feed pager, with a button or without. */
         boolean feedInFront;
         /** Some registered button, on screen or not, lives in the window in front. */
@@ -1090,6 +1148,7 @@ public final class GestureActions {
             screen.owner = entry.getKey();
             screen.view = view;
             screen.control = entry.getValue();
+            screen.share = share;
             bestInFront = inFront;
             bestShare = share;
             bestPlaying = playing;

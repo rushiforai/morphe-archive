@@ -6,6 +6,7 @@
 import * as v from 'valibot';
 import { aiHelpers } from '../../ai/src/api.ts';
 import type { Ai, AiChoice, AiFeature, AiFeatureRef, Provider } from '../../ai/src/api.ts';
+import { isEventMessage } from '../../lib/crack-chat.ts';
 import type { CrackChat, RawChatMessage } from '../../lib/crack-chat.ts';
 import { errorMessage, isRecord, sleep } from '../../lib/util.ts';
 import { FOOTER_QUESTION, WRITER_INSTRUCTION } from './prompts.ts';
@@ -149,9 +150,9 @@ export interface Outcome {
 
 export interface FillerDeps {
   ai: Pick<Ai, 'resolve' | 'generate' | 'decide'>;
-  chat: Pick<CrackChat, 'noteKind' | 'fetchLogs' | 'patchMessage'>;
-  /** Shows a message's new text in the chat on screen. */
-  show: (messageId: string, content: string) => void;
+  chat: Pick<CrackChat, 'noteKind' | 'fetchLogs' | 'readMessage' | 'patchMessage'>;
+  /** Shows a message's new text in the chat's screen. */
+  show: (chatId: string, messageId: string, content: string) => void;
   settings: () => Settings;
   warn: (message: string) => void;
   /** Tells the user a reply was filled in. */
@@ -210,6 +211,24 @@ export function createFiller(deps: FillerDeps): Filler {
     return Math.round(answer.value.probabilities.footer_cut_off * 100);
   }
 
+  /**
+   * Stores the filled reply in place of the one the models read. 'edited' when Crack holds another
+   * text by now, which stays. A reply Crack does not list yet is a 404, as it is to a PATCH.
+   */
+  async function store(
+    chatId: string,
+    reply: RawChatMessage,
+    filled: string,
+  ): Promise<'edited' | Awaited<ReturnType<CrackChat['patchMessage']>>> {
+    const stored = await chat.readMessage(chatId, reply.id);
+    if (!stored) {
+      return { ok: false, status: 404, error: '응답을 찾지 못함' };
+    }
+    return stored.content === reply.content
+      ? chat.patchMessage(chatId, reply.id, filled)
+      : 'edited';
+  }
+
   async function fill(
     chatId: string,
     reply: RawChatMessage,
@@ -219,7 +238,12 @@ export function createFiller(deps: FillerDeps): Filler {
     chat.noteKind(chatId, 'episode');
     const logs = await chat.fetchLogs(chatId, 2 * EARLIER_REPLIES + 4);
     const earlier = logs
-      .filter((message) => message.role.toLowerCase() === 'assistant' && message.id !== reply.id)
+      .filter(
+        (message) =>
+          message.role.toLowerCase() === 'assistant' &&
+          message.id !== reply.id &&
+          !isEventMessage(message),
+      )
       .slice(-EARLIER_REPLIES)
       .map((message) => message.content);
     if (!earlier.length) {
@@ -261,10 +285,13 @@ export function createFiller(deps: FillerDeps): Filler {
     }
 
     const filled = reply.content + continuation;
-    let result = await chat.patchMessage(chatId, reply.id, filled);
-    if (!result.ok && result.status === 404) {
+    let result = await store(chatId, reply, filled);
+    if (result !== 'edited' && !result.ok && result.status === 404) {
       await wait(NOT_LISTED_RETRY_MS);
-      result = await chat.patchMessage(chatId, reply.id, filled);
+      result = await store(chatId, reply, filled);
+    }
+    if (result === 'edited') {
+      return report(`${judged}그사이 응답이 수정되어 채우지 않음`);
     }
     if (!result.ok) {
       return report(
@@ -272,7 +299,7 @@ export function createFiller(deps: FillerDeps): Filler {
         'error',
       );
     }
-    deps.show(reply.id, filled);
+    deps.show(chatId, reply.id, filled);
     deps.notify('잘린 하단을 채움');
     report(`${judged}하단을 ${continuation.length}자 채움`, 'ok');
   }

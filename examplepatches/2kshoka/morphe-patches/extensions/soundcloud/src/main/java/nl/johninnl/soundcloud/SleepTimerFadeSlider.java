@@ -27,7 +27,6 @@ final class SleepTimerFadeSlider extends View {
 
     private final float density;
     private final int touchSlop;
-    private final boolean dark;
     private final String title;
     private final String unit;
 
@@ -87,13 +86,12 @@ final class SleepTimerFadeSlider extends View {
         }
     };
 
-    SleepTimerFadeSlider(Context context, boolean dark, boolean ru, int initialSeconds) {
+    SleepTimerFadeSlider(Context context, boolean dark, int initialSeconds) {
         super(context);
-        this.dark = dark;
         this.density = context.getResources().getDisplayMetrics().density;
         this.touchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
-        this.title = ru ? "Плавное затухание" : "Fade out";
-        this.unit = ru ? "с" : "s";
+        this.title = PatchStrings.get(context, "morphe_sleep_timer_fade_out", "Fade out");
+        this.unit = PatchStrings.get(context, "morphe_sleep_timer_sec_unit", "s");
 
         int clamped = clamp(initialSeconds);
         this.value = clamped;

@@ -1,6 +1,9 @@
 package app.hushmessenger.patches.controls
 
+import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.Opcode
@@ -126,7 +129,6 @@ internal fun MutableMethod.validateTabIcons(): List<TabIconSite> {
     calls.firstOrNull { code[it] !is FiveRegisterInstruction }?.let { iconsChanged("an icon is built from a wide call") }
     calls.firstOrNull { code.tabKey(it) == null }?.let { iconsChanged("a tab's icon has no plugin of its own") }
     val flow = ReadFlow(this)
-    val targets = jumpTargets()
     val frame = implementation?.registerCount ?: 0
     return tabIconSites().map { site ->
         val call = code[site.at] as FiveRegisterInstruction
@@ -135,8 +137,6 @@ internal fun MutableMethod.validateTabIcons(): List<TabIconSite> {
         val others = listOf(call.registerD, call.registerE, call.registerF, call.registerG).take(call.registerCount - 1)
         if (site.register in others) iconsChanged("${site.key}'s drawable is passed twice")
         if (code.getOrNull(site.at + 1)?.opcode != Opcode.MOVE_RESULT_OBJECT) iconsChanged("${site.key}'s icon is dropped")
-        // A jump onto the call would reach the holder with the drawable the extension never saw.
-        if (site.at in targets) iconsChanged("a jump lands on ${site.key}'s icon")
         val scratch = (0..minOf(15, frame - 1)).firstOrNull { it != site.register && flow.deadAt(site.at, it) }
         if (scratch != null) return@map site.copy(scratch = scratch)
         // The copy and the name are written with eight-bit destinations, so the pair has to start below 255.
@@ -150,7 +150,8 @@ internal fun MutableMethod.validateTabIcons(): List<TabIconSite> {
 /**
  * Each drawable goes through the extension on its way into the holder, with its tab's name alongside it, and the
  * answer comes back into the register the holder reads. Sites go in from the last backwards, so the ones still to come
- * keep the places they were found at.
+ * keep the places they were found at. 591 picks an icon's size in a branch that jumps straight onto the holder call, so
+ * the hook's first instruction takes the call's own place, where those jumps land, and the call goes back in after it.
  */
 internal fun MutableMethod.injectTabIcons() {
     for (site in validateTabIcons().sortedByDescending { it.at }) {
@@ -164,6 +165,10 @@ internal fun MutableMethod.injectTabIcons() {
             invoke-static {v${site.register}, v${site.scratch}}, $PICK_TAB_ICON
             move-result-object v${site.register}
         """
-        addInstructions(site.at, smali.trimIndent())
+        val lines = smali.trimIndent().lines()
+        val call = getInstruction(site.at)
+        replaceInstruction(site.at, lines.first())
+        addInstructions(site.at + 1, lines.drop(1).joinToString("\n"))
+        addInstruction(site.at + site.size, call)
     }
 }

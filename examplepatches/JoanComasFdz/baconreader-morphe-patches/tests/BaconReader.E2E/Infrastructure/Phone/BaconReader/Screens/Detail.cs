@@ -53,6 +53,9 @@ public sealed class Detail(AndroidDriver driver)
     /// <summary>Whether the post's toolbar, over the post, shows "Account colors"' line along its bottom.</summary>
     public Task<ToolbarLineSnapshot> ReadToolbarLineAsync() => ToolbarLine.ReadAsync(driver);
 
+    /// <summary>What "Christmas theme" draws on the post's toolbar: its hat and its snow.</summary>
+    public Task<ChristmasToolbarSnapshot> ReadChristmasThemeAsync() => ChristmasDrawing.ReadToolbarAsync(driver);
+
     /// <summary>What the post shows over its comments: its title, and how many award icons.</summary>
     public Task<DetailPostSnapshot> ReadPostAsync() =>
         OnScreen.ReadAsync(driver, () => new DetailPostSnapshot(

@@ -1,3 +1,42 @@
+## [1.15.0](https://github.com/sjshb57/Morphe-Patches/compare/v1.14.0...v1.15.0) (2026-12-23)
+
+### ✨ New Features
+
+* **小米音乐:** 支持非小米设备安装 ([105f36b](https://github.com/sjshb57/Morphe-Patches/commit/105f36b5f36be329d3e6b8e2573d045506f19cc6))
+
+### 🔧 Improvements
+
+* 更新 Morphe Patcher 依赖至 2.9.1 ([aa1846c](https://github.com/sjshb57/Morphe-Patches/commit/aa1846c3291f4e4f29cb520dcf2b04bb7f3953fa))
+
+### 🚀 Updated App Support
+
+* **Battery Guru:** 适配 2.5.1.4 并修复更新检查补丁 ([4973734](https://github.com/sjshb57/Morphe-Patches/commit/4973734a6b0324a492ff9a8be1084094d8b52771))
+* **Battery Guru:** 适配 2.5.1.5版本 ([abc3660](https://github.com/sjshb57/Morphe-Patches/commit/abc366015656134ac9936cd1d6fe447df6460980))
+
+## [1.15.0-dev.4](https://github.com/sjshb57/Morphe-Patches/compare/v1.15.0-dev.3...v1.15.0-dev.4) (2026-12-23)
+
+### 🚀 Updated App Support
+
+* **Battery Guru:** 适配 2.5.1.5版本 ([abc3660](https://github.com/sjshb57/Morphe-Patches/commit/abc366015656134ac9936cd1d6fe447df6460980))
+
+## [1.15.0-dev.3](https://github.com/sjshb57/Morphe-Patches/compare/v1.15.0-dev.2...v1.15.0-dev.3) (2026-12-20)
+
+### 🔧 Improvements
+
+* 更新 Morphe Patcher 依赖至 2.9.1 ([aa1846c](https://github.com/sjshb57/Morphe-Patches/commit/aa1846c3291f4e4f29cb520dcf2b04bb7f3953fa))
+
+## [1.15.0-dev.2](https://github.com/sjshb57/Morphe-Patches/compare/v1.15.0-dev.1...v1.15.0-dev.2) (2026-12-20)
+
+### 🚀 Updated App Support
+
+* **Battery Guru:** 适配 2.5.1.4 并修复更新检查补丁 ([4973734](https://github.com/sjshb57/Morphe-Patches/commit/4973734a6b0324a492ff9a8be1084094d8b52771))
+
+## [1.15.0-dev.1](https://github.com/sjshb57/Morphe-Patches/compare/v1.14.0...v1.15.0-dev.1) (2026-12-17)
+
+### ✨ New Features
+
+* **小米音乐:** 支持非小米设备安装 ([105f36b](https://github.com/sjshb57/Morphe-Patches/commit/105f36b5f36be329d3e6b8e2573d045506f19cc6))
+
 ## [1.14.0](https://github.com/sjshb57/Morphe-Patches/compare/v1.13.0...v1.14.0) (2026-12-17)
 
 ### ✨ New Features

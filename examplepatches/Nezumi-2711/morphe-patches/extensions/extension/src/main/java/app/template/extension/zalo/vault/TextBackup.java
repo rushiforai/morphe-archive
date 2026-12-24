@@ -114,9 +114,26 @@ final class TextBackup {
     private static void runSafely() {
         Context context = VaultServices.context();
         if (context == null || !VaultServices.isMainProcess() || !enabled(context)) return;
+        attempt(context, false);
+    }
+
+    /**
+     * For "Back up now", on the backup thread: runs at once. Without Wi-Fi under "Wi-Fi only" it needs
+     * {@code mobileData}. False when messages are on and did not get through.
+     */
+    static boolean runManual(boolean mobileData) {
+        Context context = VaultServices.context();
+        if (context == null || !VaultServices.isMainProcess()) return false;
+        if (!enabled(context)) return true;
+        // Wi-Fi may have gone since the tap, which then asked nothing.
+        if (!mobileData && VaultConfig.wifiOnly(context) && !VaultServices.onWifi(context)) return false;
+        return attempt(context, true);
+    }
+
+    private static boolean attempt(Context context, boolean now) {
         running = true;
         try {
-            run(context, false);
+            return run(context, now) != null;
         } catch (Aborted aborted) {
             NezumiLog.i(Patch.CHAT_FILE_KEEPER, TAG, "message backup stopped: " + aborted.getMessage());
         } catch (IOException | GeneralSecurityException failure) {
@@ -127,6 +144,7 @@ final class TextBackup {
         } finally {
             running = false;
         }
+        return false;
     }
 
     // ==================== one run ====================
@@ -197,7 +215,7 @@ final class TextBackup {
     }
 
     /** Conversations behind Zalo's hidden-chat PIN. Throws rather than guess: they must not be uploaded. */
-    private static Set<String> hiddenChats(Context context, String uid) {
+    static Set<String> hiddenChats(Context context, String uid) {
         Set<String> hidden = new HashSet<>();
         try (SQLiteDatabase db = SQLiteDatabase.openDatabase(context.getDatabasePath("zalo").getPath(), null,
                 SQLiteDatabase.OPEN_READONLY);
@@ -205,6 +223,20 @@ final class TextBackup {
             while (cursor.moveToNext()) hidden.add(cursor.getString(0));
         }
         return hidden;
+    }
+
+    /** Names of every object of this account's message backup, all installs; empty when the vault is not set up. */
+    static Set<String> objectKeys(Context context) throws Aborted, IOException, GeneralSecurityException {
+        Set<String> keys = new HashSet<>();
+        Remote remote = Remote.open(context);
+        if (remote == null) return keys;
+        keys.add(remote.logsKey());
+        for (String install : remote.logs()) {
+            keys.add(remote.headKey(install));
+            // One more than counted: a pack is uploaded before its head.
+            for (int pack = remote.next(install); pack >= 0; pack--) keys.add(remote.packKey(install, pack));
+        }
+        return keys;
     }
 
     /** The message objects of one account on the server, decrypted. */

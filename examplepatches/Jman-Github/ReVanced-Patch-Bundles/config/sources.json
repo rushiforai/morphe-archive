@@ -4550,18 +4550,8 @@
     "integrations": false,
     "disabled": false
   },
-  "dutch-app-patches": {
-    "patches": "https://github.com/Jonas8274/Dutch-App-Patches",
-    "integrations": false,
-    "disabled": false
-  },
   "bettercord-patches": {
     "patches": "https://github.com/Kevz-ozz/Bettercord-Patches",
-    "integrations": false,
-    "disabled": false
-  },
-  "lurk-morphe-patches": {
-    "patches": "https://github.com/Jonas8274/lurk-morphe-patches",
     "integrations": false,
     "disabled": false
   },
@@ -5077,11 +5067,6 @@
   },
   "morphe-patches-40": {
     "patches": "https://github.com/Ch4s3r/morphe-patches",
-    "integrations": false,
-    "disabled": false
-  },
-  "ginarena-patch-2": {
-    "patches": "https://github.com/ginDoki19/GinArena-patch",
     "integrations": false,
     "disabled": false
   },
@@ -6340,11 +6325,6 @@
     "integrations": false,
     "disabled": false
   },
-  "hogwarts-mystery-morphe-patches": {
-    "patches": "https://github.com/Asphali0n/hogwarts-mystery-morphe-patches",
-    "integrations": false,
-    "disabled": false
-  },
   "whoscall-morphe-patches": {
     "patches": "https://github.com/R0bo5tudi0/whoscall-morphe-patches",
     "integrations": false,
@@ -6417,6 +6397,36 @@
   },
   "files-by-google-for-byd-destroyer": {
     "patches": "https://github.com/darkfakinaway69/files-by-google-for-byd-destroyer",
+    "integrations": false,
+    "disabled": false
+  },
+  "gin-patches": {
+    "patches": "https://gitlab.com/ginDoki19/gin-patches",
+    "integrations": false,
+    "disabled": false
+  },
+  "salmonpatches": {
+    "patches": "https://github.com/Arlangue/SalmonPatches",
+    "integrations": false,
+    "disabled": false
+  },
+  "morphe-patches-67": {
+    "patches": "https://github.com/Diegiwg/morphe-patches",
+    "integrations": false,
+    "disabled": false
+  },
+  "bino-morphe-patch": {
+    "patches": "https://github.com/binolus/bino-morphe-patch",
+    "integrations": false,
+    "disabled": false
+  },
+  "morphe-patches-72": {
+    "patches": "https://github.com/VoidPanther0/Morphe-Patches",
+    "integrations": false,
+    "disabled": false
+  },
+  "hogwarts-mystery-morphe-patches": {
+    "patches": "https://github.com/Asphali0n/hogwarts-mystery-morphe-patches",
     "integrations": false,
     "disabled": false
   }

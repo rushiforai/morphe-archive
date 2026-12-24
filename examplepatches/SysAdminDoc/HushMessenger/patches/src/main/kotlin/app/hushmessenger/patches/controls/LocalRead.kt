@@ -36,8 +36,10 @@ internal fun Method.isUnreadPredicate(): Boolean {
     if (!AccessFlags.STATIC.isSet(accessFlags) || returnType != "Z") return false
     if (parameterTypes.map { it.toString() } != listOf(THREAD_SUMMARY)) return false
     val code = localCode()
-    // The watermark comparison, the newest-message maximum, and the summary's own time fields it reads.
-    if (code.count { it.opcode == Opcode.CMP_LONG } != 3) return false
+    // The watermark comparison, the newest-message maximum, and the summary's own time fields it reads. 591 also
+    // compares the chat key's own id for one kind of chat, one more comparison for each key field it reads.
+    val keyReads = code.count { it.opcode == Opcode.IGET_WIDE && (it.localRef() as? FieldReference)?.definingClass == THREAD_KEY_TYPE }
+    if (code.count { it.opcode == Opcode.CMP_LONG } != 3 + keyReads) return false
     if (code.none { (it.localRef() as? MethodReference)?.toString() == LONG_MAX }) return false
     val times = code.filter { it.opcode == Opcode.IGET_WIDE }
         .mapNotNull { it.localRef() as? FieldReference }

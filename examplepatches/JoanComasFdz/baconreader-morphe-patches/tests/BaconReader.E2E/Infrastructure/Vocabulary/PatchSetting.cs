@@ -53,6 +53,9 @@ public partial record PatchSetting
     /// <summary>"Imgur proxy"'s address of the custom proxy, in the same section.</summary>
     public partial record CustomProxyUrl;
 
+    /// <summary>"Christmas theme"'s one setting, in its section of the same title: when the theme shows.</summary>
+    public partial record ChristmasTheme;
+
     /// <summary>What the app shows that no case names yet: a failing assertion names it as the app shows it.</summary>
     public partial record Unlisted(string Shown);
 }
@@ -89,6 +92,7 @@ public static class PatchSettingShowing
         new PatchSetting.QuoteLineColor(),
         new PatchSetting.ImgurProxy(),
         new PatchSetting.CustomProxyUrl(),
+        new PatchSetting.ChristmasTheme(),
     ];
 
     /// <summary>What the app shows for <paramref name="value"/>.</summary>
@@ -120,6 +124,7 @@ public static class PatchSettingShowing
             quoteLineColor => "Quote line color",
             imgurProxy => "Imgur proxy",
             customProxyUrl => "Custom proxy URL",
+            christmasTheme => "Christmas theme",
             unlisted => unlisted.Shown);
 
     /// <summary>The case the app's <paramref name="shown"/> text names, or <see cref="PatchSetting.Unlisted"/>.</summary>

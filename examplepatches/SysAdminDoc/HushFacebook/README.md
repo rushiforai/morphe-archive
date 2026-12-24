@@ -22,7 +22,7 @@ Each row in the [patch table](docs/patches.md) says how its switch starts. The a
 
 This project has no connection to Meta or to the Morphe project. Neither endorses it, and neither wrote it.
 
-The latest release is [v0.28.0](https://github.com/SysAdminDoc/Hushfacebook/releases/tag/v0.28.0), with 133 patches. It includes all changes since v0.27.0, among them a signed bundle, `Audio delay`, `Pinch to zoom reels` and your own order for the 3-dot menus, as the [changelog](CHANGELOG.md) describes.
+The latest release is [v0.29.0](https://github.com/SysAdminDoc/Hushfacebook/releases/tag/v0.29.0), with 139 patches. It includes all changes since v0.28.0, among them Facebook 591 and Facebook Lite support, `Delete your posts in bulk`, your own order for Facebook's Menu, and pictures that show what a setting does before you flip it, as the [changelog](CHANGELOG.md) describes.
 
 [Add to Morphe](https://morphe.software/add-source?github=SysAdminDoc%2FHushfacebook) | [Download a release](https://github.com/SysAdminDoc/Hushfacebook/releases/latest) | [Browse the patches](docs/patches.md)
 
@@ -30,8 +30,6 @@ The latest release is [v0.28.0](https://github.com/SysAdminDoc/Hushfacebook/rele
 > Back up your signing key after your first patch. Android only installs an update over your patched Facebook when it's signed with the same key, and without that key you'd have to uninstall, which deletes Facebook's data. [Keep your signing key](#keep-your-signing-key) shows how.
 
 ## Install
-
-Until the next release, download Facebook 589.0.0.103.55 in step 3, build 707827137 or on a 32-bit phone 707827136. v0.28.0 patches 589 only, and Facebook 591.1.0.61.56 needs the next release.
 
 1. Install [Morphe Manager](https://github.com/MorpheApp/morphe-manager) 2.12.0 or newer.
 2. Add Hushfacebook as a patch source: https://morphe.software/add-source?github=SysAdminDoc%2FHushfacebook
@@ -191,7 +189,7 @@ SHA-256 of the .apkm files the patches are checked against:
 
 On Windows, compare yours with `Get-FileHash -Algorithm SHA256 .\facebook.apkm`, or use `sha256sum facebook.apkm` on Linux and macOS. APKMirror sometimes adds files to a bundle after posting it, which changes the hash but not the build. If the build number matches, yours is fine to patch.
 
-For Facebook Lite (`com.facebook.lite`), use the plain [APKMirror APK](https://www.apkmirror.com/apk/facebook-2/lite/) for `543.0.0.6.108`. Pick build `517902000` for a 64-bit phone or `517902008` for a 32-bit phone. Run it through Hush Unpacker, then patch the APK it saves.
+For Facebook Lite (`com.facebook.lite`), use the plain [APKMirror APK](https://www.apkmirror.com/apk/facebook-2/lite/) for `543.0.0.6.108`. Pick build `517902000` for a 64-bit phone or `517902008` for a 32-bit phone. Run it through Hush Unpacker, then patch the APK it saves. Manager says that APK [fails its signature check](docs/help.md#fails-its-signature-check), and **Proceed anyway** is right for it.
 
 Along with [Hide sponsored posts in Lite](docs/patches.md#facebook-lite), you can pick either video patch.
 

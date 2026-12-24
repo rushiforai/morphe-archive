@@ -647,10 +647,14 @@ public final class ZaloUi {
     public static final String PAGE_TITLE_TAG = "nezumi-page-title";
 
     public static Dialog page(Context context, String title, boolean darkMode) {
+        // Modern UI: the flat theme header of Zalo's white headers, no accent (as on the main screen).
+        return page(context, title, darkMode, ModernHeader.pagesUseFlatHeader(context));
+    }
+
+    /** {@link #page(Context, String, boolean)} with the header kind chosen by the caller: flat or coloured. */
+    public static Dialog page(Context context, String title, boolean darkMode, boolean flat) {
         Dialog page = new Dialog(context);
         page.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        // Modern UI: the flat theme header of Zalo's white headers, no accent (as on the main screen).
-        boolean flat = ModernHeader.pagesUseFlatHeader(context);
         // Light mode with a Custom accent color: Zalo's header gradient and its on-header content color.
         int[] accentHeader = darkMode || flat ? null : accentHeader();
         int onHeader = flat ? textColor(context, darkMode) : accentHeader == null ? 0xFFFFFFFF : accentHeader[2];
@@ -724,6 +728,28 @@ public final class ZaloUi {
         Dialog dialog = new Dialog(context);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         boolean[] decided = { false };
+        dialog.setOnCancelListener(view -> {
+            if (decided[0]) return;
+            decided[0] = true;
+            if (onNegative != null) onNegative.run();
+        });
+        dialog.setContentView(confirmBox(context, darkMode, title, message, negative, positive, dialog::cancel, () -> {
+            if (decided[0]) return;
+            decided[0] = true;
+            dialog.dismiss();
+            onPositive.run();
+        }));
+        Window window = dialog.getWindow();
+        window.setBackgroundDrawable(new ColorDrawable(0x00000000));
+        dialog.show();
+        int width = Math.min(context.getResources().getDisplayMetrics().widthPixels - dp(context, 48), dp(context, 320));
+        window.setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT);
+        return dialog;
+    }
+
+    /** What {@link #confirm} shows, without its dialog. */
+    public static LinearLayout confirmBox(Context context, boolean darkMode, String title, String message,
+            String negative, String positive, Runnable onNegative, Runnable onPositive) {
         LinearLayout box = new LinearLayout(context);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(context, 20), dp(context, 22), dp(context, 20), dp(context, 16));
@@ -754,25 +780,9 @@ public final class ZaloUi {
         nowParams.leftMargin = dp(context, 8);
         actions.addView(now, nowParams);
         box.addView(actions);
-        later.setOnClickListener(view -> dialog.cancel());
-        now.setOnClickListener(view -> {
-            if (decided[0]) return;
-            decided[0] = true;
-            dialog.dismiss();
-            onPositive.run();
-        });
-        dialog.setOnCancelListener(view -> {
-            if (decided[0]) return;
-            decided[0] = true;
-            if (onNegative != null) onNegative.run();
-        });
-        dialog.setContentView(box);
-        Window window = dialog.getWindow();
-        window.setBackgroundDrawable(new ColorDrawable(0x00000000));
-        dialog.show();
-        int width = Math.min(context.getResources().getDisplayMetrics().widthPixels - dp(context, 48), dp(context, 320));
-        window.setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT);
-        return dialog;
+        later.setOnClickListener(view -> onNegative.run());
+        now.setOnClickListener(view -> onPositive.run());
+        return box;
     }
 
     /** A tinted strip with an info icon, a message and one action button, for the top of a page. */
@@ -900,19 +910,6 @@ public final class ZaloUi {
                 outline.setRoundRect(0, 0, target.getWidth(), target.getHeight(), radiusPx);
             }
         });
-    }
-
-    /** {start, end, on-header} of Zalo's classic header (blue, or the Custom accent gradient), for drawn previews. */
-    public static int[] classicHeader(Context context, boolean darkMode) {
-        int[] accent = darkMode ? null : accentHeader();
-        if (accent != null) return accent;
-        int fill = headerColor(context, darkMode);
-        return new int[] { fill, fill, 0xFFFFFFFF };
-    }
-
-    /** {fill, on-header} of Modern UI's flat header, for drawn previews. */
-    public static int[] flatHeader(Context context, boolean darkMode) {
-        return new int[] { flatHeaderColor(context, darkMode), textColor(context, darkMode) };
     }
 
     /** {start, end, on-header} of the accented light header, or null for the stock blue header. */

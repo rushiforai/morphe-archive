@@ -40,4 +40,9 @@ public class Utils {
             queue.remove().run();
         }
     }
+
+    public static void runOnMainThreadNowOrLater(Runnable r) {
+        if (mainThread) r.run();
+        else runOnMainThread(r);
+    }
 }

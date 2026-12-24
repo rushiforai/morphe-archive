@@ -343,5 +343,12 @@
   "subs.search.empty": "لم يتم العثور على قنوات مطابقة",
   "subs.search.no_channels": "مرّر في الاشتراكات لتحميل قنواتك",
   "subs.search.setting_title": "البحث في قنوات الاشتراكات",
-  "subs.search.setting_summary": "إضافة زر البحث في قائمة قنوات الاشتراكات للعثور بسرعة على القنوات المشترك بها"
+  "subs.search.setting_summary": "إضافة زر البحث في قائمة قنوات الاشتراكات للعثور بسرعة على القنوات المشترك بها",
+  "appearance.sidebar_order.title": "ترتيب القائمة الجانبية",
+  "appearance.sidebar_order.summary": "إعادة ترتيب البحث والرئيسية والاشتراكات والمكتبة وShorts وتبويبات المواضيع في القائمة الجانبية",
+  "appearance.sidebar_order.default": "افتراضي",
+  "appearance.sidebar_order.custom": "مخصص",
+  "appearance.sidebar_order.hint": "اضغط OK لاختيار تبويب، ثم أعلى/أسفل لتحريكه وOK لتثبيته",
+  "appearance.sidebar_order.save": "حفظ",
+  "appearance.sidebar_order.reset": "إعادة للافتراضي"
 }

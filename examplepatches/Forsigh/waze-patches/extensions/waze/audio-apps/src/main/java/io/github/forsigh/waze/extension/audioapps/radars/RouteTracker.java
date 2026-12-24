@@ -134,6 +134,7 @@ public final class RouteTracker {
             Route r = new Route(lat, lon);
             route = r;
             DebugLog.log(TAG, "route: " + n + " points, " + Math.round(r.length()) + " m");
+            NavWatch.onRoute(true);
             try {
                 io.github.forsigh.waze.extension.audioapps.drive.Drive.onRoute(r);
             } catch (Throwable t) {
@@ -159,6 +160,7 @@ public final class RouteTracker {
     public static void clear() {
         if (route != null) DebugLog.log(TAG, "route: cleared");
         route = null;
+        NavWatch.onRoute(false);
         try {
             io.github.forsigh.waze.extension.audioapps.drive.Drive.onRoute(null);
         } catch (Throwable ignored) {

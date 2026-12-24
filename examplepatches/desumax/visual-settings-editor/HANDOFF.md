@@ -2,6 +2,12 @@
 
 One section per thread. Update it before a thread ends or nears its context limit.
 
+## Fixes after 0.1.42 (Dec 23, release thread)
+- **State and files:** STATUS.md, first section. Pull request 43 into `main`; no release asked yet (the next is 0.1.43).
+- **To see a blank frame:** only on Android: `editor/tools/device/flash.js` (README there). Headless Chromium never shows it;
+  count raster tiles there instead (a fold: 44, not 332).
+- **Left to gain:** what a tap on a menu card still does after the screen is drawn (growing it, about 25 ms).
+
 ## Glass performance, taken over from Codex (Dec 22)
 - **Goal:** Glass answers as quickly as Original and Morphe, with the same look and motion.
 - **Progress and files:** see STATUS.md; branch `claude/glass-performance-0.1.42`: `editor/app/app-post.js`, `app.css`,

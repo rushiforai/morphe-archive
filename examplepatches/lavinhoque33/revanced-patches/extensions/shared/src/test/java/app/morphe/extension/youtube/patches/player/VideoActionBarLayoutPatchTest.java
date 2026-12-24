@@ -391,7 +391,9 @@ public class VideoActionBarLayoutPatchTest {
         String affected = "compactify_video_action_bar.eml-js-fe|5f9760354894e368";
         String fallback = "compactify_video_action_bar.eml-js_63d061719812760";
         ByteString existingTheme = ByteString.copyFrom(field(4, field(5, varint(2, 16))));
-        for (String uri : new String[]{affected, fallback}) {
+        for (String uri : new String[]{affected, fallback,
+                "compactify_video_action_bar.eml-js-fe|d8f2e109a9874318",
+                "compactify_video_action_bar.eml-js-fe|433b9651989c6ba4"}) {
             VideoActionBarViewModel original = classic();
             LockupModel source = LockupModel.newBuilder()
                     .setTheme(existingTheme)
@@ -408,7 +410,7 @@ public class VideoActionBarLayoutPatchTest {
             LockupModel model = split.getType().getComponentType().getModel().getLockupModel();
             assertEquals(uri, existingTheme, model.getTheme());
             VideoActionBarViewModel buttons = model.getViewModel().getVideoActionBarViewModel();
-            int pillIndex = uri.equals(affected) ? 1 : 0;
+            int pillIndex = uri.equals(fallback) ? 0 : 1;
             if (pillIndex == 1) {
                 assertEquals(VideoActionBarItem.getDefaultInstance(), buttons.getActions(0));
             }

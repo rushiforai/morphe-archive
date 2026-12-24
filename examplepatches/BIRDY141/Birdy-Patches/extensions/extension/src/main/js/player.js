@@ -3303,6 +3303,107 @@
         });
     }
 
+    // ---- Sidebar Tab Reordering (/guide) ------------------------------------------------------
+    var SIDEBAR_ORDER_KEY = "yt.leanback.default::YOUTV_SIDEBAR_ORDER";
+
+    function readSidebarOrder() {
+        try {
+            var raw = localStorage.getItem(SIDEBAR_ORDER_KEY);
+            if (!raw) return null;
+            var parsed = youtv.rawParse(raw);
+            var str = typeof parsed === "string"
+                ? parsed.trim()
+                : (parsed && typeof parsed.data === "string" ? parsed.data.trim() : "");
+            if (!str) return null;
+            var list = str.split(",").map(function (s) { return s.trim().toLowerCase(); }).filter(Boolean);
+            return list.length ? list : null;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function classifyGuideEntry(entry) {
+        var rdr = entry && entry.guideEntryRenderer;
+        if (!rdr) return null;
+        var nav = rdr.navigationEndpoint || {};
+        var bid = nav.browseEndpoint && nav.browseEndpoint.browseId ? String(nav.browseEndpoint.browseId) : "";
+        var iconType = rdr.icon && rdr.icon.iconType ? String(rdr.icon.iconType).toUpperCase() : "";
+        if (nav.searchEndpoint || bid === "FEsearch" || iconType === "SEARCH") return "search";
+        if (nav.reelWatchEndpoint || bid === "FEshorts" || iconType === "TAB_SHORTS" || iconType === "SHORTS") return "shorts";
+        if (bid === "FEwhat_to_watch" || bid === "FEtopics" || iconType === "WHAT_TO_WATCH" || iconType === "HOME") return "home";
+        if (bid === "FEsubscriptions" || iconType === "SUBSCRIPTIONS" || iconType === "TAB_SUBSCRIPTIONS") return "subscriptions";
+        if (bid === "FElibrary" || bid === "FEyou" || bid === "FEmy_youtube" ||
+            iconType === "VIDEO_LIBRARY" || iconType === "LIBRARY_OUTLINE" || iconType === "TAB_LIBRARY") return "library";
+        if (/^FEtopics_./.test(bid)) {
+            var suf = bid.slice("FEtopics_".length).toLowerCase();
+            var tKeys = ["gaming", "music", "news", "sports", "podcasts", "movies"];
+            for (var i = 0; i < tKeys.length; i++) {
+                if (suf === tKeys[i] || suf.indexOf(tKeys[i]) === 0) return tKeys[i];
+            }
+        }
+        return null;
+    }
+
+    function reorderGuideTabs(response) {
+        if (!response || !Array.isArray(response.items)) return;
+        var order = readSidebarOrder();
+        if (!order) return;
+        var rankMap = Object.create(null);
+        for (var r = 0; r < order.length; r++) rankMap[order[r]] = r;
+
+        var collected = [];
+        var primarySec = null;
+        var firstSlotInPrimary = -1;
+        var touchedSections = [];
+
+        for (var si = 0; si < response.items.length; si++) {
+            var sec = response.items[si] && response.items[si].guideSectionRenderer;
+            if (!sec || !Array.isArray(sec.items)) continue;
+            var hasAny = false;
+            var keptNonReorderable = [];
+            for (var ei = 0; ei < sec.items.length; ei++) {
+                var entry = sec.items[ei];
+                var tabId = classifyGuideEntry(entry);
+                if (tabId) {
+                    if (!primarySec) {
+                        primarySec = sec;
+                        firstSlotInPrimary = keptNonReorderable.length;
+                    }
+                    hasAny = true;
+                    collected.push({
+                        entry: entry,
+                        rank: typeof rankMap[tabId] === "number" ? rankMap[tabId] : 999,
+                        origIdx: collected.length
+                    });
+                } else {
+                    keptNonReorderable.push(entry);
+                }
+            }
+            if (hasAny) {
+                sec.items = keptNonReorderable;
+                touchedSections.push(sec);
+            }
+        }
+
+        if (!primarySec || collected.length < 2) return;
+
+        collected.sort(function (a, b) {
+            return a.rank !== b.rank ? (a.rank - b.rank) : (a.origIdx - b.origIdx);
+        });
+        var sortedEntries = collected.map(function (c) { return c.entry; });
+        var insertAt = firstSlotInPrimary >= 0 && firstSlotInPrimary <= primarySec.items.length ? firstSlotInPrimary : 0;
+        Array.prototype.splice.apply(primarySec.items, [insertAt, 0].concat(sortedEntries));
+
+        // Remove any secondary section that became completely empty after consolidation
+        for (var rm = response.items.length - 1; rm >= 0; rm--) {
+            var s = response.items[rm] && response.items[rm].guideSectionRenderer;
+            if (s && s !== primarySec && touchedSections.indexOf(s) !== -1 && Array.isArray(s.items) && s.items.length === 0) {
+                response.items.splice(rm, 1);
+            }
+        }
+        youtv.report("sidebar: reordered " + collected.length + " tab(s)");
+    }
+
     var playerFeature = youtv.feature({
         id: "player",
         nameKey: "feature.player.name",
@@ -3342,6 +3443,7 @@
                         }
                     }
                 }
+                reorderGuideTabs(response);
             }
             // Always disable YouTube TV's "Video paused. Continue watching?" (youThere) idle prompt
             if (Array.isArray(response.messages)) {

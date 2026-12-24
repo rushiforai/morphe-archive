@@ -7,7 +7,6 @@ import android.util.Log;
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
-import java.util.Locale;
 
 /**
  * "Auto-skip" for the Apple TV phone app.
@@ -21,9 +20,10 @@ import java.util.Locale;
  * one plays it.
  *
  * Recaps and intros are told apart by their button label ("Skip Recap",
- * "Skip Intro"). Every other segment is a promo, whether or not it carries
- * promo details, as on the Android TV app, where a promo's button is a plain
- * "Skip". Segments whose action is to play the next video are left alone.
+ * "Skip Intro"), which Apple sends in the viewer's language (SkipLabels reads
+ * it). A segment with promo details, a plain "Skip" button, or no label is a
+ * promo. Segments with any other label, and segments whose action is to play
+ * the next video, are left alone.
  */
 @SuppressWarnings("unused")
 public final class PhoneAutoSkipper {
@@ -163,9 +163,9 @@ public final class PhoneAutoSkipper {
                 if (read(skip, actionField()) != null || read(skip, promoField()) != null) {
                     continue;
                 }
-                String text = label == null ? "" : label.toString().toLowerCase(Locale.ROOT);
-                String watch = text.contains("recap") && skipRecaps() ? WATCH_RECAP
-                        : text.contains("intro") && skipIntros() ? WATCH_INTRO : null;
+                int kind = SkipLabels.kind(label == null ? null : label.toString());
+                String watch = kind == SkipLabels.RECAP && skipRecaps() ? WATCH_RECAP
+                        : kind == SkipLabels.INTRO && skipIntros() ? WATCH_INTRO : null;
                 Object start = read(skip, startField());
                 Object end = read(skip, targetField());
                 if (watch == null || !(start instanceof Double) || !(end instanceof Double)) {
@@ -258,15 +258,20 @@ public final class PhoneAutoSkipper {
         if (action != null || isWatch(label)) {
             return false;
         }
-        String text = label == null ? "" : label.toString().toLowerCase(Locale.ROOT);
-        if (promo == null && text.contains("recap")) {
-            return skipRecaps();
+        String text = label == null ? "" : label.toString().trim();
+        if (promo != null || text.isEmpty()) {
+            return skipPromos();
         }
-        if (promo == null && text.contains("intro")) {
-            return skipIntros();
+        switch (SkipLabels.kind(text)) {
+            case SkipLabels.PROMO:
+                return skipPromos();
+            case SkipLabels.RECAP:
+                return skipRecaps();
+            case SkipLabels.INTRO:
+                return skipIntros();
+            default:
+                return false;
         }
-        // Promos: a segment with promo details, or a plain "Skip" button.
-        return skipPromos();
     }
 
     /** Called each time a Skip segment becomes the active one. */

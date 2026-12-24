@@ -53,6 +53,10 @@ public final class SBrowserXPrefs {
     public static final String KEY_SP_WP_DATE = "start_page_wp_date";
     public static final String KEY_SP_WP_IDX = "start_page_wp_idx";
     public static final String KEY_SP_WP_VER = "start_page_wp_ver";
+    public static final String KEY_SP_WP_ONLINE_SOURCE = "start_page_wp_online_source";
+    public static final String KEY_SP_WP_INTERVAL = "start_page_wp_interval";
+    public static final String KEY_SP_WP_LAST_TS = "start_page_wp_last_ts";
+    public static final String KEY_SP_WP_MIX_CURSOR = "start_page_wp_mix_cursor";
     public static final String KEY_SP_WX_ENABLED = "start_page_wx_enabled";
     public static final String KEY_SP_WX_CITY = "start_page_wx_city";
     public static final String KEY_SP_WX_UNIT = "start_page_wx_unit";
@@ -158,6 +162,9 @@ public final class SBrowserXPrefs {
     public static final String FEATURE_TILE_FILL_STYLE_164 = "feat_tile_fill_style_164";
     public static final String FEATURE_AMOLED_164 = "feat_amoled_164";
     public static final String FEATURE_TRANSLATE_164 = "feat_translate_164";
+    public static final String FEATURE_ONLINE_WP_SOURCE_165 = "feat_online_wp_source_165";
+    public static final String FEATURE_ONLINE_WP_INTERVAL_165 = "feat_online_wp_interval_165";
+    public static final String FEATURE_ONLINE_WP_GALLERY_165 = "feat_online_wp_gallery_165";
 
     private static final String[] ALL_FEATURES = new String[] {
             FEATURE_WEBRTC,
@@ -199,7 +206,10 @@ public final class SBrowserXPrefs {
             FEATURE_EXT_DOWNLOADER_163,
             FEATURE_TILE_FILL_STYLE_164,
             FEATURE_AMOLED_164,
-            FEATURE_TRANSLATE_164
+            FEATURE_TRANSLATE_164,
+            FEATURE_ONLINE_WP_SOURCE_165,
+            FEATURE_ONLINE_WP_INTERVAL_165,
+            FEATURE_ONLINE_WP_GALLERY_165
     };
 
     private static final String[] HUB_FEATURES = new String[] {
@@ -590,6 +600,53 @@ public final class SBrowserXPrefs {
     public static void bumpStartPageWallpaperVersion(Context context) {
         int next = getStartPageWallpaperVersion(context) + 1;
         prefs(context).edit().putInt(KEY_SP_WP_VER, next).apply();
+    }
+
+    public static String getStartPageOnlineWallpaperSource(Context context) {
+        String def = SBrowserXStartPageServer.ONLINE_SRC_BING;
+        String val = prefs(context).getString(KEY_SP_WP_ONLINE_SOURCE, def);
+        return (val != null && !val.isEmpty()) ? val : def;
+    }
+
+    public static void setStartPageOnlineWallpaperSource(Context context, String source) {
+        String s = (source != null && !source.isEmpty())
+                ? source : SBrowserXStartPageServer.ONLINE_SRC_BING;
+        prefs(context).edit().putString(KEY_SP_WP_ONLINE_SOURCE, s).apply();
+    }
+
+    public static String getStartPageWallpaperInterval(Context context) {
+        String val = prefs(context).getString(KEY_SP_WP_INTERVAL, null);
+        if (val != null && !val.isEmpty()) return val;
+        // Migrate smoothly from legacy boolean daily toggle
+        return isStartPageDailyWallpaperEnabled(context)
+                ? SBrowserXStartPageServer.WP_INTERVAL_DAILY
+                : SBrowserXStartPageServer.WP_INTERVAL_MANUAL;
+    }
+
+    public static void setStartPageWallpaperInterval(Context context, String interval) {
+        String v = (interval != null && !interval.isEmpty())
+                ? interval : SBrowserXStartPageServer.WP_INTERVAL_DAILY;
+        boolean autoEnabled = !SBrowserXStartPageServer.WP_INTERVAL_MANUAL.equals(v);
+        prefs(context).edit()
+                .putString(KEY_SP_WP_INTERVAL, v)
+                .putBoolean(KEY_SP_WP_DAILY, autoEnabled)
+                .apply();
+    }
+
+    public static long getStartPageOnlineWallpaperLastTs(Context context) {
+        return prefs(context).getLong(KEY_SP_WP_LAST_TS, 0L);
+    }
+
+    public static void setStartPageOnlineWallpaperLastTs(Context context, long ts) {
+        prefs(context).edit().putLong(KEY_SP_WP_LAST_TS, ts).apply();
+    }
+
+    public static int getStartPageOnlineWallpaperMixCursor(Context context) {
+        return prefs(context).getInt(KEY_SP_WP_MIX_CURSOR, 0);
+    }
+
+    public static void setStartPageOnlineWallpaperMixCursor(Context context, int cursor) {
+        prefs(context).edit().putInt(KEY_SP_WP_MIX_CURSOR, Math.max(0, cursor)).apply();
     }
 
     public static boolean isStartPageWeatherEnabled(Context context) {

@@ -30,6 +30,11 @@ final class ArchivedCommentSearch {
         return post;
     }
 
+    /** Whether this asks for a later page of ours, which Reddit must never see. */
+    static boolean continues(JSONObject vars) {
+        return vars != null && vars.optString("afterCursor", "").startsWith(PREFIX);
+    }
+
     static JSONObject reply(ArchiveComments.Held held, JSONObject vars, ArchiveComments.Source source)
             throws JSONException {
         return reply(held, vars, source, ArchiveModel.NO_ICONS);
@@ -61,7 +66,11 @@ final class ArchivedCommentSearch {
             while (matches.size() < limit) {
                 if (offset == held.size()) {
                     if (held.complete() || reads++ >= 2) break;
-                    if (!held.load(source)) return null;
+                    if (!held.load(source)) {
+                        // Show what was found; the next page asks again.
+                        if (matches.isEmpty()) return null;
+                        break;
+                    }
                     continue;
                 }
                 JSONObject row = held.at(offset++);

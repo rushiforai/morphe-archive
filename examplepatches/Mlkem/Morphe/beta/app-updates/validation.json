@@ -1,0 +1,111 @@
+{
+  "mppSha256": "aabe567c8d072b2797bf62840afed238eb09a96faedbe7ddce0ecd14229649b3",
+  "morpheDesktopVersion": "1.20.0",
+  "phoneTested": false,
+  "tests": [
+    {
+      "packageName": "ca.walmart.ecommerceapp",
+      "version": "26.41.4",
+      "versionCode": 26410415,
+      "appliedPatches": [
+        "Aeroplan shopping for Walmart Canada",
+        "Aisle-Sorted Checklist — Canada",
+        "Clearer Unit Prices — Canada",
+        "Default Lists Tab — Canada",
+        "Find Item for Linked Items — Canada",
+        "Hide Ads and Sponsored Content — Canada",
+        "Patch Tools — Canada",
+        "Personal Price History — Canada",
+        "Promotion Cleanup — Canada",
+        "Quick Scanner — Canada",
+        "Remove Shop — Canada",
+        "Running List Total — Canada",
+        "Sale-Ending Reminders — Canada",
+        "Shopping Mode — Canada",
+        "Stock Availability — Canada"
+      ],
+      "patchAndRebuild": "passed",
+      "testedBundleVersion": "1.0.0-beta.1"
+    },
+    {
+      "packageName": "com.musicleague.app",
+      "version": "2.0.0",
+      "versionCode": 515,
+      "appliedPatches": [
+        "Disable ad SDK manifest components",
+        "Hide tab bar ad banner and reserved space"
+      ],
+      "patchAndRebuild": "passed",
+      "testedBundleVersion": "1.0.0-beta.1"
+    },
+    {
+      "packageName": "com.pushpress.memberportal",
+      "version": "3.49.0",
+      "versionCode": 1850681661,
+      "appliedPatches": [
+        "Workouts: force CrossFit class"
+      ],
+      "patchAndRebuild": "passed",
+      "testedBundleVersion": "1.0.0-beta.1"
+    },
+    {
+      "packageName": "com.rosteam.gpsemulator",
+      "version": "3.44",
+      "versionCode": 344,
+      "appliedPatches": [
+        "Disable Play Store updates for tested app versions"
+      ],
+      "patchAndRebuild": "passed",
+      "testedBundleVersion": "1.0.0-beta.2",
+      "sourceArchiveSha256": "a48c10ed761942a86ace4d27308e9d30071d79183f80953cecb562249c754042",
+      "splitCountIncludingBase": 4
+    },
+    {
+      "packageName": "com.openwith.app",
+      "version": "1.5",
+      "versionCode": 23,
+      "appliedPatches": [
+        "Disable Play Store updates for tested app versions"
+      ],
+      "patchAndRebuild": "passed",
+      "testedBundleVersion": "1.0.0-beta.2",
+      "sourceArchiveSha256": "cea8490b66b14b2a822c65767abcacf1356735b539c0268cadd50e10b6387679",
+      "splitCountIncludingBase": 4
+    },
+    {
+      "packageName": "com.oceanwing.battery.cam",
+      "version": "6.1.40_33274",
+      "versionCode": 33274,
+      "appliedPatches": [
+        "Auto-confirm Eufy mobile-data streaming",
+        "Hide Eufy Discover, Smart and Shop",
+        "Hide Eufy promotions"
+      ],
+      "patchAndRebuild": "passed",
+      "originalBaseSha256": "9dcf0a1050b87c858dafd3f77810de2e3eeeca84c5f89ed4c0c85878b01fa48a",
+      "assetsAndArm64LibrariesComparedBySha256": 3150,
+      "missingOrChanged": 0,
+      "splitCountIncludingBase": 5,
+      "testedBundleVersion": "1.0.0-beta.1"
+    }
+  ],
+  "walmart": {
+    "verifiedInjectedCalls": 55,
+    "argumentChecks": 59,
+    "hookReturnPathChecks": 59,
+    "methodCount": 26,
+    "failures": 0,
+    "pureJvmChecksPassed": 99,
+    "nativeBrowsePriceGetter": "M"
+  },
+  "musicLeague": {
+    "adComponentsRemoved": 50,
+    "adPermissionsRemoved": 4,
+    "nativeBannerVisibilityAndReservedSpaceReturnFalse": true
+  },
+  "previousValidation": {
+    "bundleVersion": "1.0.0-beta.1",
+    "mppSha256": "e0465270de6d338554b270aeb8cc422cc7d18951c1e6a5c2d7ae8154e2fb4765",
+    "preserved": "Every pre-existing JVM patch class and extension matches beta.1 byte for byte."
+  }
+}

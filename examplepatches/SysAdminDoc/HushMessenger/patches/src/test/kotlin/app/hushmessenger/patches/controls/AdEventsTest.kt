@@ -1,25 +1,23 @@
 package app.hushmessenger.patches.controls
 
+import app.hushmessenger.patches.stockApksByProfile
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.DexFileFactory
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
-import java.nio.file.Files
-import java.nio.file.Path
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
+import app.hushmessenger.patches.StockFixtureCache
 
 private const val S = "Ljava/lang/String;"
 internal const val SYNTHETIC_AD_ENTRY = "LX/6J3;->A00(LX/6Bz;$FB_USER_SESSION$S$S$S$S)V"
@@ -131,7 +129,7 @@ class AdEventsTest {
     }
 
     @Test fun everyProfileHooksBothEvents() {
-        assertEquals(setOf("LX/2Jv;->GiQ(LX/03L;Z)V", "LX/5EY;->A00(LX/5B9;$FB_USER_SESSION$S$S$S$S)V"),
+        assertEquals(setOf("LX/2Er;->Gm9(LX/0Ct;Z)V", "LX/59w;->A00(LX/56U;$FB_USER_SESSION$S$S$S$S)V"),
             BASE_PROFILE.hooks.getValue(AD_EVENTS))
         assertEquals(setOf(SYNTHETIC_INBOX_VISIBILITY, SYNTHETIC_AD_ENTRY), SYNTHETIC_PROFILE.hooks.getValue(AD_EVENTS))
     }
@@ -205,6 +203,21 @@ class AdEventsTest {
         assertEquals(before, code.take(name + 1) + code.drop(name + 4))
     }
 
+    /** 591 hands the logger the user session next to the event. */
+    @Test fun aLoggerThatTakesTheSessionIsSkippedWithTheEvent() {
+        val submit = "LX/5vW;->A04(LX/2Kb;Lcom/facebook/auth/usersession/FbUserSession;)V"
+        val method = visibility(body = VISIBILITY_BODY.replace("invoke-virtual {v0, v2}, LX/5vW;->A03(LX/2Kb;)V",
+            "iget-object v1, v11, LX/24f;->A00:Lcom/facebook/auth/usersession/FbUserSession;\ninvoke-virtual {v0, v2, v1}, $submit"))
+        val before = method.code()
+        val name = before.indexOfFirst { it.string() == INBOX_VISIBILITY_EVENT }
+        injectControl(AD_EVENTS, mapOf(AD_EVENTS to listOf(method)))
+        val code = method.code()
+        val guard = code.indexOfLast { it.opcode == Opcode.IF_EQZ }
+        assertEquals(guard, code.branchTarget(name + 3))
+        assertEquals(submit, code[guard - 1].ref())
+        assertEquals(before, code.take(name + 1) + code.drop(name + 4))
+    }
+
     @Test fun aChangedCallbackRefusesBothEventsBeforeAnyEdit() {
         val getter = "invoke-virtual {v11}, LX/24f;->A02()I\nmove-result v0"
         val bodies = mapOf(
@@ -255,16 +268,12 @@ class AdEventsTest {
         assertEquals(tightBefore, tight.code())
     }
 
-    @Test fun everySupportedBuildSkipsBothEvents() {
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        assertEquals(controlProfiles.size, apks.size)
+    @Tag("native") @Test fun everySupportedBuildSkipsBothEvents() {
+        val apks = stockApksByProfile()
         for (apk in apks) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
             activeProfile = controlProfileFor(code)
-            val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val events = findAdEvents(dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes })
+            val events = findAdEvents(StockFixtureCache.classes(apk))
             assertEquals(activeProfile.hooks.getValue(AD_EVENTS), events.map { it.hookId() }.toSet(), code)
             validateControls(mapOf(AD_EVENTS to events), setOf(AD_EVENTS))
             val methods = events.map { MutableMethod(it) }

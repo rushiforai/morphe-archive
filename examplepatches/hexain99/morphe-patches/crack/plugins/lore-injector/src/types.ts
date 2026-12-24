@@ -76,7 +76,7 @@ export interface EntryVersionRow {
   ts: number;
   turn: number;
   reason: string;
-  /** The entry without its ID. One from a backup may lack fields. */
+  /** The entry without its ID, or null once it is gzipped. One from a backup may lack fields. */
   snapshot: EntryDraft | null;
   snapshotGzip?: string;
   snapshotEncoding?: string;
@@ -88,7 +88,7 @@ export interface SnapshotRow {
   timestamp: number;
   label: string;
   type: string;
-  /** The pack's entries without their IDs. Ones from a backup may lack fields. */
+  /** The pack's entries without their IDs, or null once they are gzipped. Ones from a backup may lack fields. */
   data: Array<EntryDraft> | null;
   itemCount?: number;
   dataGzip?: string;
