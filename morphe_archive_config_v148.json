@@ -6611,14 +6611,6 @@
                 "updatedAt": 1796344883234
             },
             {
-                "name": "De-Vanced",
-                "source": "https://raw.githubusercontent.com/Jonas8274/De-Vanced/main/patches-bundle.json",
-                "autoUpdate": true,
-                "sortOrder": 975,
-                "createdAt": 1796344887813,
-                "updatedAt": 1796344887813
-            },
-            {
                 "name": "x-country-filter",
                 "source": "https://raw.githubusercontent.com/mustiiiiiiiii/x-country-filter/main/patches-bundle.json",
                 "autoUpdate": true,
@@ -7065,14 +7057,6 @@
                 "sortOrder": 1035,
                 "createdAt": 1796724518396,
                 "updatedAt": 1796724518396
-            },
-            {
-                "name": "GinArena-patch",
-                "source": "https://raw.githubusercontent.com/ginDoki19/GinArena-patch/main/patches-bundle.json",
-                "autoUpdate": true,
-                "sortOrder": 1036,
-                "createdAt": 1796724521153,
-                "updatedAt": 1796724521153
             },
             {
                 "name": "qq-english-patches",
@@ -8457,6 +8441,358 @@
                 "sortOrder": 1216,
                 "createdAt": 1798003893958,
                 "updatedAt": 1798003893958
+            },
+            {
+                "name": "ChapChap",
+                "source": "https://raw.githubusercontent.com/AP-Dro1d/ChapChap/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1217,
+                "createdAt": 1798089127878,
+                "updatedAt": 1798089127878
+            },
+            {
+                "name": "google-photos-patches",
+                "source": "https://raw.githubusercontent.com/Airstrike200/google-photos-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1218,
+                "createdAt": 1798089128455,
+                "updatedAt": 1798089128455
+            },
+            {
+                "name": "ame-morphe-patches",
+                "source": "https://raw.githubusercontent.com/Ama-yes/ame-morphe-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1219,
+                "createdAt": 1798089129808,
+                "updatedAt": 1798089129808
+            },
+            {
+                "name": "SalmonPatches",
+                "source": "https://raw.githubusercontent.com/Arlangue/SalmonPatches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1220,
+                "createdAt": 1798089130257,
+                "updatedAt": 1798089130257
+            },
+            {
+                "name": "drikpanchang-patches",
+                "source": "https://raw.githubusercontent.com/Ashishsri2018/drikpanchang-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1221,
+                "createdAt": 1798089131344,
+                "updatedAt": 1798089131344
+            },
+            {
+                "name": "hogwarts-mystery-morphe-patches",
+                "source": "https://raw.githubusercontent.com/Asphali0n/hogwarts-mystery-morphe-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1222,
+                "createdAt": 1798089131602,
+                "updatedAt": 1798089131602
+            },
+            {
+                "name": "Banphimmode",
+                "source": "https://raw.githubusercontent.com/Blaise0707/Banphimmode/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1223,
+                "createdAt": 1798089132151,
+                "updatedAt": 1798089132151
+            },
+            {
+                "name": "glowing-winner",
+                "source": "https://raw.githubusercontent.com/Cloud69-straight/glowing-winner/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1224,
+                "createdAt": 1798089133611,
+                "updatedAt": 1798089133611
+            },
+            {
+                "name": "morphe-patches",
+                "source": "https://raw.githubusercontent.com/Diegiwg/morphe-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1225,
+                "createdAt": 1798089134523,
+                "updatedAt": 1798089134523
+            },
+            {
+                "name": "roveridev-morphe-patches",
+                "source": "https://raw.githubusercontent.com/GabrielCR99/roveridev-morphe-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1226,
+                "createdAt": 1798089135740,
+                "updatedAt": 1798089135740
+            },
+            {
+                "name": "gboard-ai-rewrite",
+                "source": "https://raw.githubusercontent.com/JayeshVegda/gboard-ai-rewrite/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1227,
+                "createdAt": 1798089138138,
+                "updatedAt": 1798089138138
+            },
+            {
+                "name": "vetra-instagram-patches",
+                "source": "https://raw.githubusercontent.com/K1at3s/vetra-instagram-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1228,
+                "createdAt": 1798089140171,
+                "updatedAt": 1798089140171
+            },
+            {
+                "name": "Lupus-WearOs-Patches",
+                "source": "https://raw.githubusercontent.com/LWLupus/Lupus-WearOs-Patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1229,
+                "createdAt": 1798089141364,
+                "updatedAt": 1798089141364
+            },
+            {
+                "name": "morphe-patches",
+                "source": "https://raw.githubusercontent.com/LinkSheet/morphe-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1230,
+                "createdAt": 1798089141661,
+                "updatedAt": 1798089141661
+            },
+            {
+                "name": "itu-mobil-morphe-patches",
+                "source": "https://raw.githubusercontent.com/Makroselo/itu-mobil-morphe-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1231,
+                "createdAt": 1798089142600,
+                "updatedAt": 1798089142600
+            },
+            {
+                "name": "geniusboard",
+                "source": "https://raw.githubusercontent.com/MannyMor112/geniusboard/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1232,
+                "createdAt": 1798089142857,
+                "updatedAt": 1798089142857
+            },
+            {
+                "name": "eleventh-morphe-patches",
+                "source": "https://raw.githubusercontent.com/Office48/eleventh-morphe-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1233,
+                "createdAt": 1798089144315,
+                "updatedAt": 1798089144315
+            },
+            {
+                "name": "morphe-patches",
+                "source": "https://raw.githubusercontent.com/OverLeo007/morphe-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1234,
+                "createdAt": 1798089144605,
+                "updatedAt": 1798089144605
+            },
+            {
+                "name": "whoscall-morphe-patches",
+                "source": "https://raw.githubusercontent.com/R0bo5tudi0/whoscall-morphe-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1235,
+                "createdAt": 1798089145358,
+                "updatedAt": 1798089145358
+            },
+            {
+                "name": "gemini-privacy-patches",
+                "source": "https://raw.githubusercontent.com/Shaaaafin/gemini-privacy-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1236,
+                "createdAt": 1798089146840,
+                "updatedAt": 1798089146840
+            },
+            {
+                "name": "Morphe-Patches",
+                "source": "https://raw.githubusercontent.com/VoidPanther0/Morphe-Patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1237,
+                "createdAt": 1798089148399,
+                "updatedAt": 1798089148399
+            },
+            {
+                "name": "zboard-gboard-patches",
+                "source": "https://raw.githubusercontent.com/ZarakiTweaks/zboard-gboard-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1238,
+                "createdAt": 1798089149040,
+                "updatedAt": 1798089149040
+            },
+            {
+                "name": "meitu-morphe-patches",
+                "source": "https://raw.githubusercontent.com/azkiabenington/meitu-morphe-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1239,
+                "createdAt": 1798089151556,
+                "updatedAt": 1798089151556
+            },
+            {
+                "name": "bino-morphe-patch",
+                "source": "https://raw.githubusercontent.com/binolus/bino-morphe-patch/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1240,
+                "createdAt": 1798089152303,
+                "updatedAt": 1798089152303
+            },
+            {
+                "name": "bare-patches",
+                "source": "https://raw.githubusercontent.com/blankspace/bare-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1241,
+                "createdAt": 1798089152579,
+                "updatedAt": 1798089152579
+            },
+            {
+                "name": "morphe-patches",
+                "source": "https://raw.githubusercontent.com/d3skdev/morphe-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1242,
+                "createdAt": 1798089154299,
+                "updatedAt": 1798089154299
+            },
+            {
+                "name": "documentsui-for-byd-destroyer",
+                "source": "https://raw.githubusercontent.com/darkfakinaway69/documentsui-for-byd-destroyer/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1243,
+                "createdAt": 1798089154969,
+                "updatedAt": 1798089154969
+            },
+            {
+                "name": "ytmusic-spotify-for-byd-destroyer",
+                "source": "https://raw.githubusercontent.com/darkfakinaway69/ytmusic-spotify-for-byd-destroyer/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1244,
+                "createdAt": 1798089155229,
+                "updatedAt": 1798089155229
+            },
+            {
+                "name": "potify-morphe-patches",
+                "source": "https://raw.githubusercontent.com/drizzt09/potify-morphe-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1245,
+                "createdAt": 1798089155948,
+                "updatedAt": 1798089155948
+            },
+            {
+                "name": "bourbon-patches",
+                "source": "https://raw.githubusercontent.com/emberglazee/bourbon-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1246,
+                "createdAt": 1798089156415,
+                "updatedAt": 1798089156415
+            },
+            {
+                "name": "plex-seek-patches",
+                "source": "https://raw.githubusercontent.com/hartmanfrost/plex-seek-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1247,
+                "createdAt": 1798089161427,
+                "updatedAt": 1798089161427
+            },
+            {
+                "name": "rea-morphe-patches",
+                "source": "https://raw.githubusercontent.com/initguru/rea-morphe-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1248,
+                "createdAt": 1798089163271,
+                "updatedAt": 1798089163271
+            },
+            {
+                "name": "TermuxPatches",
+                "source": "https://raw.githubusercontent.com/ivanniks-sudo/TermuxPatches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1249,
+                "createdAt": 1798089164539,
+                "updatedAt": 1798089164539
+            },
+            {
+                "name": "google-photonest",
+                "source": "https://raw.githubusercontent.com/likhsout/google-photonest/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1250,
+                "createdAt": 1798089167603,
+                "updatedAt": 1798089167603
+            },
+            {
+                "name": "mattis-patches",
+                "source": "https://raw.githubusercontent.com/mattiasploesch-cpu/mattis-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1251,
+                "createdAt": 1798089169167,
+                "updatedAt": 1798089169167
+            },
+            {
+                "name": "iconswap",
+                "source": "https://raw.githubusercontent.com/pedrostarkealexis/iconswap/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1252,
+                "createdAt": 1798089171378,
+                "updatedAt": 1798089171378
+            },
+            {
+                "name": "yandex-weather-patches",
+                "source": "https://raw.githubusercontent.com/relationblip/yandex-weather-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1253,
+                "createdAt": 1798089172324,
+                "updatedAt": 1798089172324
+            },
+            {
+                "name": "chmate-mark-width-patches",
+                "source": "https://raw.githubusercontent.com/rikunode/chmate-mark-width-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1254,
+                "createdAt": 1798089172589,
+                "updatedAt": 1798089172589
+            },
+            {
+                "name": "morphe-patches",
+                "source": "https://raw.githubusercontent.com/ryan-c-official/morphe-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1255,
+                "createdAt": 1798089173479,
+                "updatedAt": 1798089173479
+            },
+            {
+                "name": "morphe-muse-patches",
+                "source": "https://raw.githubusercontent.com/sanketkheni01/morphe-muse-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1256,
+                "createdAt": 1798089173760,
+                "updatedAt": 1798089173760
+            },
+            {
+                "name": "morphe-patches",
+                "source": "https://raw.githubusercontent.com/vi11ain/morphe-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1257,
+                "createdAt": 1798089177277,
+                "updatedAt": 1798089177277
+            },
+            {
+                "name": "qconcursos-patches",
+                "source": "https://raw.githubusercontent.com/warleysr/qconcursos-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1258,
+                "createdAt": 1798089178202,
+                "updatedAt": 1798089178202
+            },
+            {
+                "name": "soundcloud-patches",
+                "source": "https://raw.githubusercontent.com/warleysr/soundcloud-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1259,
+                "createdAt": 1798089178481,
+                "updatedAt": 1798089178481
+            },
+            {
+                "name": "morphe-patches",
+                "source": "https://raw.githubusercontent.com/wertos97/morphe-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1260,
+                "createdAt": 1798089178943,
+                "updatedAt": 1798089178943
             }
         ]
     }
