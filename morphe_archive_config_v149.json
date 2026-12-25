@@ -6715,14 +6715,6 @@
                 "updatedAt": 1796537874647
             },
             {
-                "name": "Rambler-Bangla",
-                "source": "https://raw.githubusercontent.com/muhib-karim/Rambler-Bangla/main/patches-bundle.json",
-                "autoUpdate": true,
-                "sortOrder": 990,
-                "createdAt": 1796537881219,
-                "updatedAt": 1796537881219
-            },
-            {
                 "name": "Gboard-by-Dutch",
                 "source": "https://raw.githubusercontent.com/oomblues-ai/Gboard-by-Dutch/main/patches-bundle.json",
                 "autoUpdate": true,
@@ -8571,14 +8563,6 @@
                 "updatedAt": 1798089142857
             },
             {
-                "name": "eleventh-morphe-patches",
-                "source": "https://raw.githubusercontent.com/Office48/eleventh-morphe-patches/main/patches-bundle.json",
-                "autoUpdate": true,
-                "sortOrder": 1233,
-                "createdAt": 1798089144315,
-                "updatedAt": 1798089144315
-            },
-            {
                 "name": "morphe-patches",
                 "source": "https://raw.githubusercontent.com/OverLeo007/morphe-patches/main/patches-bundle.json",
                 "autoUpdate": true,
@@ -8793,6 +8777,126 @@
                 "sortOrder": 1260,
                 "createdAt": 1798089178943,
                 "updatedAt": 1798089178943
+            },
+            {
+                "name": "DuyD3v-Patches",
+                "source": "https://raw.githubusercontent.com/Duy-D3v/DuyD3v-Patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1261,
+                "createdAt": 1798174639405,
+                "updatedAt": 1798174639405
+            },
+            {
+                "name": "fishyau-morphe-patches",
+                "source": "https://raw.githubusercontent.com/FISHYau/fishyau-morphe-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1262,
+                "createdAt": 1798174639752,
+                "updatedAt": 1798174639752
+            },
+            {
+                "name": "morphe-me-patches",
+                "source": "https://raw.githubusercontent.com/HTTPS1121/morphe-me-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1263,
+                "createdAt": 1798174640143,
+                "updatedAt": 1798174640143
+            },
+            {
+                "name": "k-nection-patches",
+                "source": "https://raw.githubusercontent.com/KNection/k-nection-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1264,
+                "createdAt": 1798174642643,
+                "updatedAt": 1798174642643
+            },
+            {
+                "name": "morphe-jumpjump-patches",
+                "source": "https://raw.githubusercontent.com/NaxonM/morphe-jumpjump-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1265,
+                "createdAt": 1798174643472,
+                "updatedAt": 1798174643472
+            },
+            {
+                "name": "vk-zen-10",
+                "source": "https://raw.githubusercontent.com/Sevoni/vk-zen-10/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1266,
+                "createdAt": 1798174644825,
+                "updatedAt": 1798174644825
+            },
+            {
+                "name": "braveink-patches",
+                "source": "https://raw.githubusercontent.com/Skyler-xiao/braveink-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1267,
+                "createdAt": 1798174644989,
+                "updatedAt": 1798174644989
+            },
+            {
+                "name": "files-by-google-for-byd-destroyer",
+                "source": "https://raw.githubusercontent.com/darkfakinaway69/files-by-google-for-byd-destroyer/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1268,
+                "createdAt": 1798174647953,
+                "updatedAt": 1798174647953
+            },
+            {
+                "name": "gin-patches",
+                "source": "https://gitlab.com/ginDoki19/gin-patches/-/raw/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1269,
+                "createdAt": 1798174652376,
+                "updatedAt": 1798174652376
+            },
+            {
+                "name": "samsung-music-custom-patches",
+                "source": "https://raw.githubusercontent.com/happymanv-1/samsung-music-custom-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1270,
+                "createdAt": 1798174653300,
+                "updatedAt": 1798174653300
+            },
+            {
+                "name": "dimen",
+                "source": "https://raw.githubusercontent.com/koonplo/dimen/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1271,
+                "createdAt": 1798174655017,
+                "updatedAt": 1798174655017
+            },
+            {
+                "name": "ig-minimal-patches",
+                "source": "https://raw.githubusercontent.com/piko-org/ig-minimal-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1272,
+                "createdAt": 1798174657189,
+                "updatedAt": 1798174657189
+            },
+            {
+                "name": "BitLife-Morphe-Patches",
+                "source": "https://raw.githubusercontent.com/rahmanjimmy504-code/BitLife-Morphe-Patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1273,
+                "createdAt": 1798174657477,
+                "updatedAt": 1798174657477
+            },
+            {
+                "name": "Vector-Morphe-Patches",
+                "source": "https://raw.githubusercontent.com/rahmanjimmy504-code/Vector-Morphe-Patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1274,
+                "createdAt": 1798174657655,
+                "updatedAt": 1798174657655
+            },
+            {
+                "name": "pure-patches",
+                "source": "https://raw.githubusercontent.com/victorshx/pure-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1275,
+                "createdAt": 1798174659403,
+                "updatedAt": 1798174659403
             }
         ]
     }
